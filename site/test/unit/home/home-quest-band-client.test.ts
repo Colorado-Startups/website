@@ -34,7 +34,7 @@ const BAND_IDS = [
 function makeBandsDom(): Document {
   const html = BAND_IDS.map(
     (id) => `<section data-home-quest-band="${id}" data-quest-state="pending">
-      <span class="hall-badge" data-home-quest-status="${id}">Pending</span>
+      <span class="hall-badge" data-home-quest-status="${id}" hidden></span>
       <a href="/example/${id}/" class="btn btn--gold" data-home-quest-cta="${id}">Start Quest</a>
       <p data-home-quest-note="${id}" role="status"></p>
     </section>`,
@@ -343,7 +343,9 @@ describe("initHomeQuestBands", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc1.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc1.querySelector<HTMLElement>('[data-home-quest-status="explore_perks"]')?.hidden).toBe(false);
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
+    expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.className).toBe("hall-badge hall-badge--gold");
 
     const progCta = doc1.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_credit_programs"]')!;
     progCta.click();
@@ -413,7 +415,9 @@ describe("initHomeQuestBands", () => {
     expect(readGuestQuests(store)).toEqual([]);
     expect(doc.querySelector('[data-home-quest-band="explore_resources"]')?.getAttribute("data-quest-state")).toBe("completed");
     expect(doc.querySelector('[data-home-quest-band="join_linkedin_group"]')?.getAttribute("data-quest-state")).toBe("completed");
+    expect(doc.querySelector<HTMLElement>('[data-home-quest-status="join_linkedin_group"]')?.hidden).toBe(false);
     expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.textContent).toBe("Completed");
+    expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.className).toBe("hall-badge hall-badge--pine");
 
     // 429 transient error shows retry note and leaves band pending.
     const eventsCta = doc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_events"]')!;
@@ -469,7 +473,7 @@ describe("initHomeQuestBands", () => {
     eventsCta.click();
     await Promise.resolve();
     expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
-    expect(guestDoc.querySelector('[data-home-quest-status="explore_events"]')?.textContent).toBe("Pending");
+    expect(guestDoc.querySelector<HTMLElement>('[data-home-quest-status="explore_events"]')?.hidden).toBe(true);
     expect(guestDoc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("not saved");
     guestCleanup();
 
@@ -491,12 +495,12 @@ describe("initHomeQuestBands", () => {
   });
 });
 
-describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perkules and both Gameia instances)", () => {
+describe("shared WebGL pool cap across all 9 homepage NPCs (including both Perkules, both Gameia, and Webseidon MCP)", () => {
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
-  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 2 when scrolling through all 8 stages", async () => {
-    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 3 when scrolling through all 9 stages", async () => {
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(3);
     const npcInstances = [
       ["gameia", "home-hero"],
       ["leaderbeard", "home-leaderbeard"],
@@ -505,7 +509,8 @@ describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perku
       ["calendriel", "home-calendriel"],
       ["linken", "home-linken"],
       ["perkules", "home-perkules-programs"],
-      ["gameia", "home-mcp"],
+      ["webseidon", "home-mcp"],
+      ["gameia", "home-colympus"],
     ] as const;
 
     const doc = new DOMParser().parseFromString(
@@ -560,18 +565,20 @@ describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perku
       }
       observers[0]!([{ target: stages[i]!, isIntersecting: true }]);
       await flush();
-      expect(maxObserved).toBeLessThanOrEqual(2);
-      expect(activeWebglSlotCount()).toBeLessThanOrEqual(2);
+      expect(maxObserved).toBeLessThanOrEqual(3);
+      expect(activeWebglSlotCount()).toBeLessThanOrEqual(3);
     }
 
-    // Both Gameia instances intersecting at the same time stay within the 2-context cap.
+    // Both Gameia instances and Webseidon MCP intersecting at the same time stay within the 3-context cap.
+    observers[0]!([{ target: stages[7]!, isIntersecting: true }]);
     observers[0]!([{ target: stages[0]!, isIntersecting: true }]);
     await flush();
-    expect(maxObserved).toBeLessThanOrEqual(2);
-    expect(active.size).toBe(2);
-    expect(activeWebglSlotCount()).toBe(2);
+    expect(maxObserved).toBeLessThanOrEqual(3);
+    expect(active.size).toBe(3);
+    expect(activeWebglSlotCount()).toBe(3);
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-mcp")).toBe(true);
+    expect(active.has("npc:home-colympus")).toBe(true);
 
     disposeNpcs();
     expect(active.size).toBe(0);

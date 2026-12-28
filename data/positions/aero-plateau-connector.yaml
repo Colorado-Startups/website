@@ -1,0 +1,23 @@
+# Hand-authored seat data for the Aero Plateau Connector seat.
+id: aero-plateau-connector
+title: Aero Plateau Connector
+kind: region
+region: Aero Plateau
+eyebrow: Centennial, Lone Tree and Greenwood Village
+where: Centennial, Lone Tree, Greenwood Village and the south corridor
+one_liner: Be the friendly face at Aero Plateau startup events, meet everybody, and connect south corridor founders with each other and with the rest of the state.
+do:
+  - Go to as many startup events in Centennial, Lone Tree, Greenwood Village and Watkins as you can.
+  - Greet newcomers, and introduce them to the people they should know.
+  - Connect Aero Plateau founders with founders in Genome Basin and Space Peak.
+  - Have coffee with people who raise their hand to help, and match them to a project.
+  - Invite the people you meet to the Slack, the Startupers newsletter and the next event.
+  - Follow up within two days with the next step you promised.
+  - Share local wins with the whole community.
+bring:
+  - You love meeting people, and you love introducing them to each other.
+  - You love building, and you like being around people who build.
+  - You can get to events in Centennial, Lone Tree and Greenwood Village.
+  - You are curious about what people are building, and you ask good questions.
+rules_extra: []
+extra_courses: []

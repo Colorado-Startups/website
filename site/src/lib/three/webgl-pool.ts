@@ -2,7 +2,7 @@
 // contexts across CharacterNpcStage and ColympusQuestBanner controllers.
 // Zero external imports so up-front JS stays minimal.
 
-export const MAX_ACTIVE_WEBGL_CONTEXTS = 2;
+export const MAX_ACTIVE_WEBGL_CONTEXTS = 3;
 
 export interface WebglPoolEntry {
   isHidden?: () => boolean;

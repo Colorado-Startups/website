@@ -5,6 +5,8 @@ import type { APIContext } from "astro";
 import {
   ALL_IN_ONE_MCP_URL,
   HERO_AGENT_CARDS,
+  PLATFORM_BOUNDARIES,
+  PQ_AUTH_REPO,
   PRIMARY_MCP_KEEPERS,
   ROOT_MCP_KEEPER,
 } from "../../lib/agents/agents-view";
@@ -30,6 +32,14 @@ export function GET({ site }: APIContext): Response {
         `- **${keeper.name}** (${keeper.role}): ${abs(keeper.path)} (server card: ${abs(`${keeper.path}/server-card`)})`,
         `  ${keeper.summary} ${keeper.disclosure}`,
       ].join("\n"),
+    ),
+    "",
+    "## Post-Quantum Auth, Quests & Character Boundaries",
+    "",
+    `Post-Quantum Logins SDK: ${PQ_AUTH_REPO}`,
+    "",
+    ...PLATFORM_BOUNDARIES.map(
+      (row) => `- **${row.scope}**: ${row.live} Boundary: ${row.boundary}`,
     ),
     "",
     "## All 10 Open-Source Hero Agents",

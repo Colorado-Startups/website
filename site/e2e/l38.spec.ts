@@ -6,7 +6,16 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-const SEATS = ["slack-community-lead", "photon-mountain-connector", "space-peak-connector", "fusion-canyon-connector"];
+const SEATS = [
+  "slack-community-lead",
+  "photon-mountain-connector",
+  "space-peak-connector",
+  "fusion-canyon-connector",
+  "genome-basin-connector",
+  "aero-plateau-connector",
+  "therma-caldera-connector",
+  "helios-mesa-connector",
+];
 
 for (const width of [1280, 375]) {
   test.describe(`at ${width} px`, () => {

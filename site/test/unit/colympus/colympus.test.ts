@@ -12,10 +12,12 @@ import {
   CAPABILITIES,
   CHECKOUT,
   COLYMPUS_HANDOFFS,
+  COLYMPUS_LINUX_RELEASE,
   COLYMPUS_PILLARS,
   COLYMPUS_REGION_LORE,
   IAP_TIERS,
   MCP_SETUP_STEPS,
+  PQ_AUTH_REPO,
   PRICING,
   SECURITY_CONTROLS,
   STORE_CHANNELS,
@@ -164,9 +166,13 @@ describe("/colympus/ config", () => {
       "Cloudflare",
       "Keychain",
       "Credential Locker",
+      "ML-DSA-65",
+      "ML-KEM-768",
     ]) {
       expect(combined, term).toContain(term);
     }
+    expect(COLYMPUS_LINUX_RELEASE).toMatch(/\/v1\.2\.0$/);
+    expect(PQ_AUTH_REPO).toBe("https://github.com/Colorado-Startups/post-quantum-encrypted-logins");
     expect(combined).not.toMatch(/\u2014|\s\u2013\s/);
     expect(combined).not.toMatch(/non-PRC|\b19\s+.*hosts|13\+|14 AI apps/i);
   });

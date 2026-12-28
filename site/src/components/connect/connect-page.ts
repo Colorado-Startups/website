@@ -3,14 +3,14 @@
 // 2. Calm master-detail AI App Explorer & Setup Workbench: instant search (including
 //    legacy names like Cursor and Windsurf), category/surface filters, context-smart
 //    Desktop/CLI tab selection, dynamic brand logo switching, ?client= / ?mode=
-//    deep-linking, and optional "Show all 23 setup cards" overview toggle.
+//    deep-linking, and optional "Show all 14 setup cards" overview toggle.
 // 3. Dynamic Keeper Armory switching across URLs, CLI commands, AI setup prompts,
 //    plugin commands, spotlight card, and the 5 tailored starter prompts.
 // 4. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
-import { resolveAiClientId } from "../../lib/auth/oauth-catalog";
+import { isValidAiClientId, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { copyText } from "../kit/copy";
-import type { ConnectorFilter } from "./client-variants";
+import { CONNECTOR_APP_BY_ID, type ConnectorAppDef, type ConnectorFilter } from "./client-variants";
 import { KEEPER_BY_ID, KEEPERS, type ConnectKeeper } from "./keepers-data";
 
 export const SITE_ORIGIN = "https://coloradostartups.org";
@@ -191,10 +191,172 @@ export function applyVariantSelection(card: HTMLElement, mode: string): void {
   }
 }
 
+function focusSectionHeading(el: HTMLElement | null): void {
+  if (!el) return;
+  el.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
+}
+
+function renderDeeplinkCard(
+  root: Document | HTMLElement,
+  slot: HTMLElement,
+  app: ConnectorAppDef,
+  mode?: string,
+): void {
+  const doc = slot.ownerDocument;
+  const activeKeeperId =
+    root.querySelector<HTMLAnchorElement>('[data-keeper][aria-current="true"]')?.dataset.keeper ?? "coloradostartups";
+  const activeKeeper = Object.hasOwn(KEEPER_BY_ID, activeKeeperId) ? KEEPER_BY_ID[activeKeeperId]! : KEEPERS[0]!;
+  const resolvedMode = mode && app.surfaces.some((s) => s.mode === mode) ? mode : app.defaultMode;
+  const defaultSurface = app.surfaces.find((s) => s.mode === resolvedMode) ?? app.surfaces[0]!;
+
+  slot.replaceChildren();
+
+  const head = doc.createElement("div");
+  head.className = "connect-card__head";
+
+  const titleWrap = doc.createElement("div");
+  titleWrap.className = "connect-card__title-wrap";
+
+  const logoFrame = doc.createElement("span");
+  logoFrame.className = "brand-icon-frame brand-icon-frame--lg";
+  logoFrame.setAttribute("aria-hidden", "true");
+  const logoImg = doc.createElement("img");
+  logoImg.src = defaultSurface.logo;
+  logoImg.alt = "";
+  logoImg.width = 28;
+  logoImg.height = 28;
+  logoImg.decoding = "async";
+  logoImg.dataset.cardLogo = "";
+  logoFrame.appendChild(logoImg);
+
+  const titles = doc.createElement("div");
+  titles.className = "connect-card__titles";
+  const heading = doc.createElement("h3");
+  heading.textContent = app.name;
+  const tagline = doc.createElement("p");
+  tagline.className = "meta connect-card__surface";
+  tagline.textContent = app.tagline;
+  titles.appendChild(heading);
+  titles.appendChild(tagline);
+
+  titleWrap.appendChild(logoFrame);
+  titleWrap.appendChild(titles);
+
+  const docsLink = doc.createElement("a");
+  docsLink.className = "connect-card__docs";
+  docsLink.href = defaultSurface.docsUrl;
+  docsLink.dataset.docsLink = "";
+  docsLink.target = "_blank";
+  docsLink.rel = "noopener noreferrer";
+  docsLink.textContent = "Docs ↗";
+
+  head.appendChild(titleWrap);
+  head.appendChild(docsLink);
+  slot.appendChild(head);
+
+  if (app.surfaces.length > 1) {
+    const tabs = doc.createElement("div");
+    tabs.className = "workbench-tabs";
+    tabs.setAttribute("role", "group");
+    tabs.setAttribute("aria-label", `${app.name} setup surface`);
+    for (const surface of app.surfaces) {
+      const btn = doc.createElement("button");
+      btn.type = "button";
+      btn.className = "workbench-tab";
+      btn.dataset.variantBtn = surface.mode;
+      btn.dataset.surfaceKind = surface.surfaceKind;
+      btn.dataset.variantLogo = surface.logo;
+      btn.dataset.variantDocs = surface.docsUrl;
+      btn.setAttribute("aria-pressed", surface.mode === resolvedMode ? "true" : "false");
+      const icon = doc.createElement("img");
+      icon.src = surface.logo;
+      icon.alt = "";
+      icon.width = 16;
+      icon.height = 16;
+      icon.decoding = "async";
+      icon.setAttribute("aria-hidden", "true");
+      const span = doc.createElement("span");
+      span.textContent = surface.shortLabel;
+      btn.appendChild(icon);
+      btn.appendChild(span);
+      btn.addEventListener("click", () => applyVariantSelection(slot, surface.mode));
+      tabs.appendChild(btn);
+    }
+    slot.appendChild(tabs);
+  }
+
+  for (const surface of app.surfaces) {
+    const panel = doc.createElement("div");
+    panel.className = "connect-variant-panel";
+    panel.dataset.variantPanel = surface.mode;
+    panel.hidden = surface.mode !== resolvedMode;
+
+    const hint = doc.createElement("p");
+    hint.className = "meta connect-prompt-hint";
+    hint.textContent = surface.hint;
+
+    const pre = doc.createElement("pre");
+    pre.className = surface.kind === "prompt" ? "connect-code connect-code--prompt" : "connect-code";
+    const code = doc.createElement("code");
+    code.dataset.variantTemplate = surface.template;
+    code.textContent = renderKeeperPrompt(surface.template, activeKeeper);
+    pre.appendChild(code);
+
+    const cta = doc.createElement("div");
+    cta.className = "connect-card__cta";
+    const copyBtn = doc.createElement("button");
+    copyBtn.type = "button";
+    copyBtn.className = "btn btn--gold";
+    copyBtn.dataset.ready = "";
+    copyBtn.textContent = surface.copyLabel;
+    copyBtn.addEventListener("click", async () => {
+      const ok = await copyText(code.textContent ?? "", doc.defaultView?.navigator.clipboard);
+      if (!ok) {
+        const range = doc.createRange();
+        range.selectNodeContents(code);
+        const selection = doc.defaultView?.getSelection();
+        selection?.removeAllRanges();
+        selection?.addRange(range);
+      }
+      const status = doc.querySelector<HTMLElement>("[data-copy-status]");
+      const localProgress = doc.querySelector<HTMLElement>("[data-quest-local-progress]");
+      if (status) {
+        status.textContent = ok
+          ? "Copied."
+          : "Your browser blocked the copy. The text is selected; copy it from the keyboard.";
+      }
+      if (ok && localProgress) localProgress.hidden = false;
+      copyBtn.textContent = ok ? "Copied" : "Copy blocked";
+      setTimeout(() => {
+        copyBtn.textContent = surface.copyLabel;
+      }, 2000);
+    });
+    cta.appendChild(copyBtn);
+
+    panel.appendChild(hint);
+    panel.appendChild(pre);
+    panel.appendChild(cta);
+    if (surface.note) {
+      const note = doc.createElement("p");
+      note.className = "meta";
+      note.textContent = surface.note;
+      panel.appendChild(note);
+    }
+    slot.appendChild(panel);
+  }
+
+  slot.hidden = false;
+  applyVariantSelection(slot, resolvedMode);
+  focusSectionHeading(heading);
+}
+
 export interface ConnectorSelectionOptions {
   mode?: string;
   preferSurfaceKind?: "desktop" | "cli";
   scrollIntoView?: boolean;
+  scrollToAnyOnMissing?: boolean;
 }
 
 export function applyConnectorSelection(
@@ -207,6 +369,19 @@ export function applyConnectorSelection(
   if (cards.length === 0) return null;
 
   const canonical = resolveAiClientId(clientId) ?? clientId;
+  const matchedCard = cards.find((c) => c.dataset.client === canonical);
+
+  if (!matchedCard && options.scrollToAnyOnMissing) {
+    const deeplinkSlot = root.querySelector<HTMLElement>("[data-deeplink-card]");
+    if (deeplinkSlot && isValidAiClientId(canonical)) {
+      renderDeeplinkCard(root, deeplinkSlot, CONNECTOR_APP_BY_ID[canonical], options.mode);
+      return canonical;
+    }
+    const anySection =
+      root instanceof Document ? root.getElementById("any-title") : root.querySelector<HTMLElement>("#any-title");
+    focusSectionHeading(anySection);
+    return null;
+  }
 
   const stage = root.querySelector<HTMLElement>("[data-connector-stage]");
   if (stage) {
@@ -218,7 +393,7 @@ export function applyConnectorSelection(
     showAllBtn.textContent = `Show all ${cards.length} setup cards`;
   }
 
-  const targetCard = cards.find((c) => c.dataset.client === canonical) ?? cards[0]!;
+  const targetCard = matchedCard ?? cards[0]!;
   const resolvedClientId = targetCard.dataset.client ?? "hermes";
 
   for (const card of cards) {
@@ -442,12 +617,8 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
   if (otherBtn) {
     otherBtn.addEventListener("click", () => {
       const anySection =
-        doc instanceof Document ? doc.getElementById("any-title") : doc.querySelector("#any-title");
-      anySection?.scrollIntoView({ behavior: "smooth", block: "start" });
-      if (anySection instanceof HTMLElement) {
-        anySection.setAttribute("tabindex", "-1");
-        anySection.focus({ preventScroll: true });
-      }
+        doc instanceof Document ? doc.getElementById("any-title") : doc.querySelector<HTMLElement>("#any-title");
+      focusSectionHeading(anySection);
     });
   }
 
@@ -456,7 +627,7 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
     const params = new URLSearchParams(window.location.search);
     const link = inferDeepLink(params.get("client") ?? "", params.get("mode") ?? "");
     if (link) {
-      applyConnectorSelection(doc, link.clientId, { mode: link.mode });
+      applyConnectorSelection(doc, link.clientId, { mode: link.mode, scrollToAnyOnMissing: true });
     }
   }
 }

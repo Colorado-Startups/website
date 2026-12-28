@@ -14,23 +14,12 @@ const readSource = (rel: string) => readFileSync(path.join(SITE_DIR, rel), "utf8
 
 const EXPECTED_GIVERS = [
   {
-    instanceId: "home-connect",
-    slug: "webseidon",
-    label: "Webseidon · Hero Agent",
-    prop: "trident",
-    modelUrl: "/art/quests/webseidon.glb",
-    posterSrc: "/art/avatars/webseidon-256.webp",
-    defer: false,
-    ctaHref: "/connect/",
-  },
-  {
     instanceId: "home-contribute",
     slug: "guildalf",
     label: "Guildalf · Hero Agent",
     prop: "staff",
     modelUrl: "/art/quests/guildalf.glb",
     posterSrc: "/art/avatars/guildalf-256.webp",
-    defer: false,
     ctaHref: "/contribute/",
   },
   {
@@ -40,18 +29,7 @@ const EXPECTED_GIVERS = [
     prop: "ledger",
     modelUrl: "/art/quests/assistwen.glb",
     posterSrc: "/art/avatars/assistwen-256.webp",
-    defer: true,
     ctaHref: "/ask/",
-  },
-  {
-    instanceId: "home-resourcus",
-    slug: "resourzeus",
-    label: "Resourzeus · Hero Agent",
-    prop: "scroll",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
-    defer: true,
-    ctaHref: "/ask/#resourcus",
   },
   {
     instanceId: "home-colympus",
@@ -60,16 +38,15 @@ const EXPECTED_GIVERS = [
     prop: "prism",
     modelUrl: "/art/quests/gameia.glb",
     posterSrc: "/art/avatars/gameia-256.webp",
-    defer: true,
     ctaHref: "/colympus/",
   },
 ] as const;
 
-describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
+describe("Homepage Bottom Band: 3 Full-Body 3D Quest Givers (HQ1)", () => {
   const section = main.querySelector<HTMLElement>("section#quest-givers[data-home-quest-givers]")!;
   const cards = [...section.querySelectorAll<HTMLElement>("[data-home-quest-giver]")];
 
-  it("renders all 5 quest givers in order with valid GLBs, medallions, defer3D on 2..4, and one motion toggle", () => {
+  it("renders all 3 quest givers in order with valid GLBs, medallions, no defer3D, and one motion toggle", () => {
     expect(section).not.toBeNull();
     expect(section.getAttribute("aria-labelledby")).toBe("ask");
     expect(section.querySelector("h2#ask")?.textContent?.trim()).toBe("Quest Givers");
@@ -95,11 +72,7 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
       expect(actor?.getAttribute("href"), spec.instanceId).toBe(spec.ctaHref);
       expect(existsSync(path.join(DIST_DIR, spec.modelUrl.replace(/^\//, ""))), spec.modelUrl).toBe(true);
 
-      if (spec.defer) {
-        expect(actor?.getAttribute("data-npc-defer"), spec.instanceId).toBe("interaction");
-      } else {
-        expect(actor?.hasAttribute("data-npc-defer"), spec.instanceId).toBe(false);
-      }
+      expect(actor?.hasAttribute("data-npc-defer"), spec.instanceId).toBe(false);
 
       const img = npc!.querySelector<HTMLImageElement>("img.npc-stage__fallback--medallion");
       expect(img, spec.instanceId).not.toBeNull();
@@ -123,9 +96,9 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(text(section)).not.toContain("People verify submissions");
   });
 
-  it("keeps 0 duplicate DOM/SVG IDs across the entire homepage, including all 13 CharacterNpcStage instances", () => {
+  it("keeps 0 duplicate DOM/SVG IDs across the entire homepage, including all 11 CharacterNpcStage instances", () => {
     const allStages = [...main.querySelectorAll<HTMLElement>("[data-character-npc]")];
-    expect(allStages).toHaveLength(13);
+    expect(allStages).toHaveLength(11);
     expect(allStages.map((el) => el.dataset.npcInstance)).toEqual([
       "home-hero",
       "home-leaderbeard",
@@ -135,10 +108,8 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
       "home-linken",
       "home-perkules-programs",
       "home-mcp",
-      "home-connect",
       "home-contribute",
       "home-search",
-      "home-resourcus",
       "home-colympus",
     ]);
 
@@ -147,13 +118,9 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(duplicates).toEqual([]);
 
     for (const prefix of ["npc-quest-dialog", "npc-quest-title", "npc-mark-grad"]) {
-      const gameiaIds = ["home-hero", "home-mcp", "home-colympus"].map((inst) => `${prefix}-${inst}`);
-      expect(new Set(gameiaIds).size).toBe(3);
+      const gameiaIds = ["home-hero", "home-colympus"].map((inst) => `${prefix}-${inst}`);
+      expect(new Set(gameiaIds).size).toBe(2);
       for (const id of gameiaIds) expect(home.getElementById(id), id).not.toBeNull();
-
-      const resourzeusIds = ["home-resourzeus", "home-resourcus"].map((inst) => `${prefix}-${inst}`);
-      expect(new Set(resourzeusIds).size).toBe(2);
-      for (const id of resourzeusIds) expect(home.getElementById(id), id).not.toBeNull();
 
       const perkulesIds = ["home-perkules-perks", "home-perkules-programs"].map((inst) => `${prefix}-${inst}`);
       expect(new Set(perkulesIds).size).toBe(2);
@@ -161,14 +128,9 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
     }
   });
 
-  it("wires each quest giver dialog to its target route, MCP endpoint, and required search form", () => {
-    const connectCard = section.querySelector<HTMLElement>('[data-home-quest-giver="home-connect"]')!;
-    expect(connectCard.querySelector("code")?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
-    const connectCta = connectCard.querySelector<HTMLAnchorElement>('a.btn--gold[href="/connect/"]');
-    expect(connectCta?.getAttribute("data-track")).toBe("connect_click");
-    expect(connectCta?.getAttribute("data-track-where")).toBe("home-ask");
-    expect(connectCta?.getAttribute("data-track-target")).toBe("connect-page");
-    expect(connectCard.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
+  it("wires each quest giver dialog to its target route and required search form without removed duplicates", () => {
+    expect(section.querySelector('[data-home-quest-giver="home-connect"]')).toBeNull();
+    expect(section.querySelector('[data-home-quest-giver="home-resourcus"]')).toBeNull();
 
     const contributeCard = section.querySelector<HTMLElement>('[data-home-quest-giver="home-contribute"]')!;
     expect(contributeCard.querySelector('a.btn--gold[href="/contribute/"]')).not.toBeNull();
@@ -185,12 +147,11 @@ describe("Homepage Bottom Band: 5 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(submitBtn?.getAttribute("data-track-where")).toBe("home-ask");
     expect(submitBtn?.getAttribute("data-track-kind")).toBe("search");
     expect(searchCard.querySelector("a.npc-parchment__accept")).toBeNull();
-
-    const resourcusCard = section.querySelector<HTMLElement>('[data-home-quest-giver="home-resourcus"]')!;
-    const resourcusCta = resourcusCard.querySelector<HTMLAnchorElement>('a.btn--gold[href="/ask/#resourcus"]');
-    expect(resourcusCta?.getAttribute("data-track")).toBe("ask_used");
-    expect(resourcusCta?.getAttribute("data-track-where")).toBe("home-ask");
-    expect(resourcusCta?.getAttribute("data-track-kind")).toBe("resourcus");
+    const resourcusLink = searchCard.querySelector<HTMLAnchorElement>('a[href="/ask/#resourcus"]');
+    expect(resourcusLink).not.toBeNull();
+    expect(resourcusLink?.getAttribute("data-track")).toBe("ask_used");
+    expect(resourcusLink?.getAttribute("data-track-where")).toBe("home-ask");
+    expect(resourcusLink?.getAttribute("data-track-kind")).toBe("resourcus");
 
     const colympusCard = section.querySelector<HTMLElement>('[data-home-quest-giver="home-colympus"]')!;
     expect(colympusCard.querySelector('a.btn--gold[href="/colympus/"]')).not.toBeNull();

@@ -19,13 +19,14 @@
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
+import { checkConfigDrift, checkLiveDrift } from "./lib/drift.mjs";
 import { compare, gradeSite } from "./lib/grade.mjs";
 import { load } from "./lib/load.mjs";
 import { CouldNotCheck, observeSite } from "./lib/observe.mjs";
 import { renderGrid } from "./lib/report.mjs";
 
 const USAGE =
-  "usage: node scripts/sites/check.mjs (--live [--record FILE] | --from FILE) [--site ID]... [--origin URL] [--target]";
+  "usage: node scripts/sites/check.mjs (--live [--record FILE] | --from FILE) [--site ID]... [--origin URL] [--target] [--drift]";
 
 // The origin in the form a URL reports it, or null. A redirect's origin is compared with it,
 // so "http://localhost:80" must become "http://localhost". No path, query, fragment or sign-in.
@@ -44,11 +45,12 @@ function bareOrigin(value) {
 const TAKES_VALUE = { "--from": "from", "--record": "record", "--origin": "origin", "--site": "sites" };
 
 export function parseArgs(argv) {
-  const args = { live: false, from: null, record: null, sites: [], origin: null, target: false };
+  const args = { live: false, from: null, record: null, sites: [], origin: null, target: false, drift: false };
   for (let i = 0; i < argv.length; i += 1) {
     const flag = argv[i];
     if (flag === "--live") args.live = true;
     else if (flag === "--target") args.target = true;
+    else if (flag === "--drift") args.drift = true;
     else if (flag in TAKES_VALUE) {
       const value = argv[(i += 1)];
       // A flag is never another flag's value.
@@ -69,7 +71,10 @@ export function parseArgs(argv) {
   return args;
 }
 
-export async function run(argv, { log = console.log, warn = console.error, observe = observeSite, loadSites = load } = {}) {
+export async function run(
+  argv,
+  { log = console.log, warn = console.error, observe = observeSite, loadSites = load, checkConfig = checkConfigDrift } = {},
+) {
   const args = parseArgs(argv);
   if (!args) {
     warn(USAGE);
@@ -85,6 +90,7 @@ export async function run(argv, { log = console.log, warn = console.error, obser
     warn(`site contract: ${err.message}`);
     return 1;
   }
+  const allSites = sites;
   if (args.sites.length) {
     const unknown = args.sites.filter((id) => !sites.some((site) => site.id === id));
     if (unknown.length) {
@@ -94,6 +100,9 @@ export async function run(argv, { log = console.log, warn = console.error, obser
     sites = sites.filter((site) => args.sites.includes(site.id));
   }
   const options = args.origin ? { origin: args.origin } : undefined;
+  const needMainRef =
+    args.live && args.drift && args.sites.length > 0 && sites.some((s) => s.region !== null) && !sites.some((s) => s.id === "main");
+  const mainRefSite = needMainRef ? allSites.find((s) => s.id === "main") : undefined;
 
   let observed;
   if (args.from) {
@@ -114,11 +123,19 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   } else {
     // One site that does not answer must not void the others: each is read on its own.
     // Only "a site did not answer" is exit 3. A bug in the check is thrown, so the run goes red.
-    const all = await Promise.allSettled(sites.map((site) => (options ? observe(contract, site, options) : observe(contract, site))));
+    const siteOpts = args.drift ? { ...(options ?? {}), includeFeeds: true } : options;
+    const targets = mainRefSite ? [...sites, mainRefSite] : sites;
+    const all = await Promise.allSettled(
+      targets.map((site) => {
+        const optsForSite =
+          mainRefSite && site.id === "main" ? { includeFeeds: true } : siteOpts;
+        return optsForSite ? observe(contract, site, optsForSite) : observe(contract, site);
+      }),
+    );
     observed = {};
     all.forEach((result, i) => {
-      if (result.status === "fulfilled") observed[sites[i].id] = result.value;
-      else if (result.reason instanceof CouldNotCheck) warn(`site contract: could not check ${sites[i].id}. ${result.reason.message}`);
+      if (result.status === "fulfilled") observed[targets[i].id] = result.value;
+      else if (result.reason instanceof CouldNotCheck) warn(`site contract: could not check ${targets[i].id}. ${result.reason.message}`);
       else throw result.reason;
     });
   }
@@ -165,12 +182,30 @@ export async function run(argv, { log = console.log, warn = console.error, obser
   for (const m of short) {
     lines.push(`- SHORT: ${m.site} ${m.surface} is ${m.grade}${m.grade === "present" ? ", but not at the contract path and label" : ""}.`);
   }
+  let configIssues = [];
+  let liveDrift = { issues: [], checkedSites: 0, checkedFeeds: 0 };
+  if (args.drift) {
+    if ((mainRefSite || (args.from && sites.some((s) => s.region !== null))) && !observed.main && !unread.includes("main")) {
+      unread.push("main");
+      lines.push("- NOT READ: main has no observations, so feed drift cannot be checked.");
+    }
+    const cfg = checkConfig();
+    configIssues = cfg.issues;
+    liveDrift = checkLiveDrift(contract, sites, observed);
+    for (const issue of configIssues) lines.push(`- CONFIG DRIFT: ${issue}`);
+    for (const d of liveDrift.issues) lines.push(`- DRIFT: ${d.site} ${d.kind}/${d.id}: ${d.detail}`);
+    if (configIssues.length === 0 && liveDrift.issues.length === 0 && unread.length === 0) {
+      lines.push(
+        `Drift check: 0 config issues, 0 live parity/data drift issues across ${liveDrift.checkedSites} sites (${liveDrift.checkedFeeds} feeds checked).`,
+      );
+    }
+  }
   const report = lines.join("\n");
   log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Site contract\n\n${report}\n`);
   // A fallen cell on a site that answered outranks a site that could not be read.
   // Against the target an unread site fails too: a gate must not pass a build nobody saw.
-  if (below.length || short.length || (args.target && unread.length)) return 1;
+  if (below.length || short.length || configIssues.length || liveDrift.issues.length || (args.target && unread.length)) return 1;
   return unread.length ? 3 : 0;
 }
 

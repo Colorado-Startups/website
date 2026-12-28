@@ -81,11 +81,18 @@ describe("contractProblems (self-test)", () => {
 });
 
 describe("data/positions/ against positions.yaml and REQUIRED_COURSES", () => {
-  it("names the four seats, the same titles and the same courses", () => {
+  it("names the eight seats, the same titles and the same courses", () => {
     expect(contractProblems(seats, common.core_courses, positions, REQUIRED_COURSES)).toEqual([]);
-    expect(seats.map((s) => s.id).sort()).toEqual(
-      ["fusion-canyon-connector", "photon-mountain-connector", "slack-community-lead", "space-peak-connector"],
-    );
+    expect(seats.map((s) => s.id).sort()).toEqual([
+      "aero-plateau-connector",
+      "fusion-canyon-connector",
+      "genome-basin-connector",
+      "helios-mesa-connector",
+      "photon-mountain-connector",
+      "slack-community-lead",
+      "space-peak-connector",
+      "therma-caldera-connector",
+    ]);
   });
 
   it("matches only seats that take applications today, so every seat page has a form to send people to", () => {
@@ -109,7 +116,15 @@ describe("the layouts and the synced data", () => {
 
   it("parses the map data, with each outpost's cities on it", () => {
     const geo = loadGeo();
-    for (const region of ["photon-mountain", "fusion-canyon", "space-peak"]) {
+    for (const region of [
+      "photon-mountain",
+      "fusion-canyon",
+      "space-peak",
+      "genome-basin",
+      "aero-plateau",
+      "therma-caldera",
+      "helios-mesa",
+    ]) {
       expect(geo.cities.filter((c) => c.region === region && c.core).length, region).toBeGreaterThan(0);
     }
   });

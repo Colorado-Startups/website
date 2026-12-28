@@ -1,5 +1,5 @@
 // Client controller for the 6 homepage quest bands (Resourzeus, Perkules for
-// Perks, Calendriel, Linken, Perkules for Credit Programs, and Gameia MCP).
+// Perks, Calendriel, Linken, Perkules for Credit Programs, and Webseidon MCP).
 // Clicking the single primary CTA naturally navigates while recording quest
 // completion automatically: localStorage for guests (zero Worker calls) and a
 // keepalive POST to /api/quests/complete when signed in. Zero third-party imports.
@@ -34,13 +34,16 @@ function applyBandState(band: HTMLElement, state: BandVisualState, noteText?: st
 
   if (badge instanceof HTMLElement) {
     if (state === "completed") {
+      badge.hidden = false;
       badge.textContent = "Completed";
       badge.className = "hall-badge hall-badge--pine";
     } else if (state === "saved-local") {
+      badge.hidden = false;
       badge.textContent = "Saved on device";
       badge.className = "hall-badge hall-badge--gold";
     } else {
-      badge.textContent = "Pending";
+      badge.hidden = true;
+      badge.textContent = "";
       badge.className = "hall-badge";
     }
   }

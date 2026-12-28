@@ -55,7 +55,7 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("renders all 7 separate karma quests with pending badges, plain English copy, and #rate-karma links", () => {
+  it("renders all 7 separate karma quests with yellow Start Quest buttons, plain English copy, and #rate-karma links", () => {
     const expected = [
       { id: "karma_startups", href: "/startups/#rate-karma", file: "startups/index.html" },
       { id: "karma_investors", href: "/investors/#rate-karma", file: "investors/index.html" },
@@ -73,8 +73,18 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     for (const tc of expected) {
       const card = band3.querySelector<HTMLElement>(`[data-karma-quest-card="${tc.id}"]`)!;
       expect(card.dataset.questState).toBe("pending");
-      expect(text(card.querySelector(`[data-karma-quest-status="${tc.id}"]`))).toBe("Pending");
-      expect(card.querySelector(`a[href="${tc.href}"]`)).not.toBeNull();
+      const questBtn = card.querySelector<HTMLAnchorElement>(`[data-karma-quest-start="${tc.id}"]`);
+      expect(questBtn?.tagName).toBe("A");
+      expect(questBtn?.hidden).toBe(false);
+      expect(questBtn?.getAttribute("href")).toBe(tc.href);
+      expect(questBtn?.classList.contains("btn")).toBe(true);
+      expect(questBtn?.classList.contains("btn--gold")).toBe(true);
+      expect(text(questBtn)).toBe("Start Quest");
+      expect(questBtn?.getAttribute("aria-label")).toMatch(/^Start Quest: .+$/);
+      const statusBadge = card.querySelector<HTMLElement>(`[data-karma-quest-status="${tc.id}"]`);
+      expect(statusBadge?.tagName).toBe("SPAN");
+      expect(statusBadge?.hidden).toBe(true);
+      expect(card.querySelector(`a.karma-quest-card__link[href="${tc.href}"]`)).not.toBeNull();
 
       const hubDoc = new DOMParser().parseFromString(readDist(tc.file), "text/html");
       const anchors = hubDoc.querySelectorAll("#rate-karma");

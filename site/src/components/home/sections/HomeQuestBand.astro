@@ -1,7 +1,7 @@
 ---
 // Reusable full-size 3D homepage quest band (Resourzeus, Perkules for Perks,
-// Calendriel, Linken, Perkules for Credit Programs, and Gameia MCP). Reuses
-// CharacterNpcStage so shared webgl-pool.ts caps live WebGL contexts at <= 2,
+// Calendriel, Linken, Perkules for Credit Programs, and Webseidon MCP). Reuses
+// CharacterNpcStage so shared webgl-pool.ts caps live WebGL contexts at <= 3,
 // reduced-motion falls back to lazy -256.webp medallions, and clicking the
 // single primary CTA records quest completion automatically (localStorage for
 // guests with zero Worker calls; keepalive POST when signed in).
@@ -67,7 +67,7 @@ const ctaAttrs =
     <div class="hq-band__body">
       <div class="hq-band__eyebrow">
         <p class="kicker hq-band__kicker">{band.kicker}</p>
-        <span class="hall-badge" data-home-quest-status={band.questId}>Pending</span>
+        <span class="hall-badge" data-home-quest-status={band.questId} hidden></span>
       </div>
 
       <h2 id={band.headingId}>{band.heading}</h2>
@@ -257,6 +257,9 @@ const ctaAttrs =
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-2) var(--s-3);
+  }
+  .hq-band__eyebrow [hidden] {
+    display: none;
   }
   .hq-band__kicker {
     margin: 0;

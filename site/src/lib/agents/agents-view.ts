@@ -104,7 +104,7 @@ export interface HeroAgentCard {
 
 export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links: readonly AgentSiteLink[] }>> = {
   webseidon: {
-    summary: "Powers edge architecture and the 23-app MCP explorer.",
+    summary: "Powers edge architecture, keyless /mcp, and the 23-app AI explorer.",
     links: [{ label: "Connect your AI", href: "/connect/" }],
   },
   perkules: {
@@ -134,7 +134,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
     links: [{ label: "Legallas App", href: "/legallas-app/" }],
   },
   gameia: {
-    summary: "Powers interactive 3D stages, quests, and the Colympus world.",
+    summary: "Powers interactive 3D stages, 20 site quests (data/quests.json), and the Colympus world.",
     links: [{ label: "Colympus", href: "/colympus/" }],
   },
   guildalf: {
@@ -225,6 +225,41 @@ export const AGENT_COMBOS: readonly AgentCombo[] = [
 ] as const;
 
 export const ALL_IN_ONE_MCP_URL = "https://coloradostartups.org/mcp";
+export const PQ_AUTH_REPO = "https://github.com/Colorado-Startups/post-quantum-encrypted-logins";
+
+export interface PlatformBoundaryRow {
+  id: string;
+  scope: string;
+  live: string;
+  boundary: string;
+}
+
+export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
+  {
+    id: "pq-auth",
+    scope: "Post-Quantum Auth SDK",
+    live: "Apache-2.0 post-quantum-encrypted-logins runs /login/, /account/#security, and /.well-known/jwks.json with ML-DSA-65 verified-member tokens, ML-KEM-768 encrypted TOTP and recovery codes, and WebAuthn L3 Passkeys.",
+    boundary: "Host-only cookies and isolated tenant tables keep Founders Guild (guild.coloradostartups.org) separate from core community accounts.",
+  },
+  {
+    id: "split-mcp",
+    scope: "Split-Auth /mcp* & 23 AI Apps",
+    live: "All 5 open-data /mcp* endpoints stay free, read-only, and keyless; opt-in account-level OAuth 2.1 and CIMD AI app pairing lives at /account/#ai-apps.",
+    boundary: "Public open data never requires sign-in, and AI app tokens never bypass your explicit consent or approval click.",
+  },
+  {
+    id: "site-quests",
+    scope: "Declarative Quests (data/quests.json)",
+    live: "20 community quests (colorado-startups.site-quests/v1) span onboarding, 7 regions, 7 leaderboards, perks, resources, events, and MCP setup.",
+    boundary: "Quests stay declarative JSON with server-verified actions where needed and an optional separate Founders Guild application quest.",
+  },
+  {
+    id: "character-boundaries",
+    scope: "Hero Agent Ownership",
+    live: "Each Hero Agent owns one domain: Webseidon (sites and edge), Guildalf (forums and Sparks), Leaderbeard (7 leaderboards), Resourzeus (758 resources), Perkules (47 perks), Calendriel (events), Legallas (legal data rooms), Assistwen (ops), Linken (LinkedIn), Gameia (3D stages and quests).",
+    boundary: "No Hero Agent duplicates another's domain. Legallas is not a lawyer or law firm, and human moderators govern community rooms.",
+  },
+] as const;
 export const ALL_IN_ONE_MCP_PROMPT =
   'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp, Streamable HTTP, no key or sign-in required) under "coloradostartups" in my MCP configuration, preserving existing servers. Then verify the connection.';
 
@@ -328,7 +363,7 @@ export function buildHeroAgentCards(
         {
           id: "colympus",
           label: "Colympus App",
-          hint: "Run in Colympus on Linux v1.1.0, or unlock on Mac & Windows.",
+          hint: "Run in Colympus on Linux v1.2.0, or unlock on Mac & Windows.",
         },
         buildCliTab(project, mcpServerId),
       ],

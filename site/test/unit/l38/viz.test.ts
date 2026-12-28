@@ -7,6 +7,7 @@ import { JSDOM } from "jsdom";
 import { describe, expect, it } from "vitest";
 
 import { loadGeo } from "../../../src/lib/seats/load";
+import { FRONT_RANGE_ALL } from "../../../src/lib/seats/map-geometry";
 import {
   esc,
   frontRangeMap,
@@ -19,8 +20,26 @@ import {
 } from "../../../src/lib/seats/viz";
 
 const geo = loadGeo();
-const REGIONS: MapRegion[] = ["all", "photon-mountain", "fusion-canyon", "space-peak"];
-const SEATS: NetworkSeat[] = ["slack-community-lead", "photon-mountain-connector", "fusion-canyon-connector", "space-peak-connector"];
+const REGIONS: MapRegion[] = [
+  "all",
+  "photon-mountain",
+  "fusion-canyon",
+  "space-peak",
+  "genome-basin",
+  "aero-plateau",
+  "therma-caldera",
+  "helios-mesa",
+];
+const SEATS: NetworkSeat[] = [
+  "slack-community-lead",
+  "photon-mountain-connector",
+  "fusion-canyon-connector",
+  "space-peak-connector",
+  "genome-basin-connector",
+  "aero-plateau-connector",
+  "therma-caldera-connector",
+  "helios-mesa-connector",
+];
 
 /** The SVG parsed as XML. Throws on a parse error, which jsdom reports as a <parsererror> document. */
 function svgOf(markup: string): SVGSVGElement {
@@ -78,6 +97,10 @@ describe("frontRangeMap", () => {
     ["photon-mountain", ["Boulder", "Golden", "Arvada", "Denver"]],
     ["fusion-canyon", ["Fort Collins", "Loveland", "Windsor", "Greeley"]],
     ["space-peak", ["Colorado Springs", "Fountain"]],
+    ["genome-basin", ["Aurora", "Glendale", "Cherry Hills Village"]],
+    ["aero-plateau", ["Centennial", "Lone Tree", "Greenwood Village"]],
+    ["therma-caldera", ["Durango", "Bayfield", "Ignacio"]],
+    ["helios-mesa", ["Grand Junction", "Fruita", "Palisade"]],
   ] as const)("draws %s's core cities as core", (region, cities) => {
     const svg = svgOf(frontRangeMap(region, geo));
     expect(svg.querySelectorAll(".sv-city-core")).toHaveLength(cities.length);
@@ -89,7 +112,12 @@ describe("frontRangeMap", () => {
     const svg = svgOf(frontRangeMap("all", geo));
     const strong = [...svg.querySelectorAll(".sv-label-strong")].map((t) => t.textContent).sort();
     expect(strong).toEqual(["Boulder", "Colorado Springs", "Denver", "Fort Collins", "Golden"]);
-    expect(strong).toEqual(geo.cities.filter((c) => c.hub).map((c) => c.name).sort());
+    expect(strong).toEqual(
+      geo.cities
+        .filter((c) => c.hub && (FRONT_RANGE_ALL as readonly string[]).includes(c.region))
+        .map((c) => c.name)
+        .sort(),
+    );
   });
 });
 

@@ -472,4 +472,47 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     initConnectorSwitcher(document);
     expect(document.querySelector<HTMLElement>('[data-client="github-copilot"] [data-variant-panel="cli"]')?.hidden).toBe(false);
   });
+
+  it("scrolls to and focuses #any-title when deep-linking to a non-featured app with scrollToAnyOnMissing", () => {
+    document.body.innerHTML = `
+      <ul data-connector-stage data-show-all="false">
+        <li data-client="hermes" data-default-mode="desktop"></li>
+      </ul>
+      <h2 id="any-title">Any other app that speaks MCP</h2>
+    `;
+    const anyHeading = document.getElementById("any-title")!;
+    const scrollSpy = vi.fn();
+    anyHeading.scrollIntoView = scrollSpy;
+
+    window.history.replaceState(null, "", "/connect/?client=jan");
+    initConnectorSwitcher(document);
+
+    expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+    expect(document.activeElement).toBe(anyHeading);
+    expect(anyHeading.getAttribute("tabindex")).toBe("-1");
+    expect(document.querySelector<HTMLElement>('[data-client="hermes"]')?.hidden).toBe(false);
+  });
+
+  it("renders non-featured deep-linked app instructions inside [data-deeplink-card] (e.g. Ollama CLI bridge)", () => {
+    document.body.innerHTML = `
+      <ul data-connector-stage data-show-all="false">
+        <li data-client="hermes" data-default-mode="desktop"></li>
+      </ul>
+      <div data-deeplink-card hidden></div>
+      <h2 id="any-title">Any other app that speaks MCP</h2>
+    `;
+    const slot = document.querySelector<HTMLElement>("[data-deeplink-card]")!;
+
+    window.history.replaceState(null, "", "/connect/?client=ollama&mode=cli");
+    initConnectorSwitcher(document);
+
+    expect(slot.hidden).toBe(false);
+    expect(slot.querySelector("h3")?.textContent).toBe("Ollama");
+    expect(slot.querySelector("code")?.textContent).toBe(
+      "ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp",
+    );
+    expect(slot.textContent).toContain("Ollama Desktop has no native MCP client yet");
+    expect(slot.querySelector("button")?.textContent).toBe("Copy command");
+    expect(document.activeElement).toBe(slot.querySelector("h3"));
+  });
 });

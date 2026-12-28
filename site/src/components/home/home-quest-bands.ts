@@ -1,6 +1,6 @@
 // Data for the 6 full-size 3D homepage quest bands: Resourzeus, Perkules
 // (Startup Perks), Calendriel, Linken, Perkules (Startup Credit Programs), and
-// Gameia MCP. The two Perkules bands are intentionally separated by Calendriel
+// Webseidon MCP. The two Perkules bands are intentionally separated by Calendriel
 // and Linken. Zero zod/three imports so up-front JS stays minimal.
 import { WAYS_IN } from "@cs/shared";
 
@@ -236,18 +236,18 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
     },
     {
       questId: "connect_mcp",
-      slug: "gameia",
+      slug: "webseidon",
       instanceId: "home-mcp",
       sectionId: "mcp-quest",
       headingId: "mcp-quest-title",
-      name: "Gameia",
-      title: "World Builder",
-      prop: "prism",
-      modelUrl: "/art/quests/gameia.glb",
-      posterSrc: "/art/avatars/gameia-256.webp",
+      name: "Webseidon",
+      title: "Sovereign of Edge",
+      prop: "trident",
+      modelUrl: "/art/quests/webseidon.glb",
+      posterSrc: "/art/avatars/webseidon-256.webp",
       surface: "lit",
       flip: true,
-      kicker: "Gameia's MCP Quest",
+      kicker: "Webseidon's MCP Quest",
       heading: "Connect Your AI via MCP",
       whatIcon: "plug",
       whyIcon: "zap",
@@ -259,7 +259,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       whyText: "Search Colorado resources, events, perks, and leaderboards from your tools.",
       codeLabel: "Remote MCP endpoint",
       codeSnippet: "https://coloradostartups.org/mcp",
-      dialogAvatarAlt: "Gameia, a Hero Agent guiding the Colorado Startups MCP Quest in a sunlit crest frame.",
+      dialogAvatarAlt: "Webseidon, a Hero Agent guiding the Colorado Startups MCP Quest in a sunlit crest frame.",
       questTitle: "Connect Your AI via MCP",
       questBadge: "AI Setup Quest",
       questDialogue: "Plug your AI app into Colorado Startups once and ask it about local resources, perks, events, and leaderboards anytime.",

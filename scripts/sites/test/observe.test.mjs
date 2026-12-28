@@ -191,3 +191,51 @@ test("observeSite normalises origin for direct callers so same-origin redirects 
   assert.equal(obs.origin, "http://localhost");
   assert.deepEqual(obs.paths["/map/"], { status: 301, location: "/live-map/", final: 200, landed: "/live-map/" });
 });
+
+test("observeSite with includeFeeds records counts, idsHash, 404s, and checks mainHref on main", async () => {
+  const feedContract = {
+    ...contract,
+    requiredNavLinks: [
+      { id: "econ", label: "Economic Dev & SBDC", mainHref: "/economic-development/", regionHref: "https://x.example/economic-development/" },
+    ],
+    dataFeeds: ["companies", "missing-feed", "no-ids"],
+  };
+  const mainSite = { id: "main", domain: "x.example", region: null };
+  const fetchImpl = fakeFetch({
+    "https://x.example/": { body: HOME },
+    "https://x.example/economic-development/": { status: 200, body: "<title>ED</title>" },
+    "https://x.example/data/companies.json": { status: 200, body: JSON.stringify([{ id: "b" }, { id: "a" }]) },
+    "https://x.example/data/no-ids.json": { status: 200, body: JSON.stringify([{ name: "no-id" }]) },
+  });
+  const obs = await observeSite(feedContract, mainSite, { fetchImpl, retries: 0, includeFeeds: true });
+  assert.deepEqual(obs.paths["/economic-development/"], { status: 200 });
+  assert.equal(obs.feeds.companies.status, 200);
+  assert.equal(obs.feeds.companies.count, 2);
+  assert.match(obs.feeds.companies.idsHash, /^[a-f0-9]{64}$/);
+  assert.deepEqual(obs.feeds["missing-feed"], { status: 404 });
+  assert.deepEqual(obs.feeds["no-ids"], { status: 200, count: 1 });
+
+  const brokenFeedFetch = fakeFetch({
+    "https://x.example/": { body: HOME },
+    "https://x.example/data/companies.json": { status: 503 },
+  });
+  await assert.rejects(
+    observeSite(feedContract, mainSite, { fetchImpl: brokenFeedFetch, retries: 0, includeFeeds: true }),
+    CouldNotCheck,
+  );
+
+  const stalledFeedFetch = async (url) => {
+    if (url !== "https://x.example/data/companies.json") return new Response(HOME, { status: 200 });
+    return {
+      status: 200,
+      headers: new Headers(),
+      text: async () => {
+        throw new DOMException("The operation timed out.", "TimeoutError");
+      },
+    };
+  };
+  await assert.rejects(
+    observeSite(feedContract, mainSite, { fetchImpl: stalledFeedFetch, retries: 0, includeFeeds: true }),
+    CouldNotCheck,
+  );
+});

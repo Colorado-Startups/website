@@ -523,7 +523,7 @@ describe("initCharacterNpcs", () => {
   });
 
   it("caps active WebGL controllers via LRU eviction across 6 stages and cleanly replaces canvases on remount", async () => {
-    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(3);
     const { document, stages } = makeMultiDom(
       [1, 2, 3, 4, 5, 6].map((n) => ({ slug: `char-${n}`, instanceId: `inst-${n}` })),
     );
@@ -562,21 +562,24 @@ describe("initCharacterNpcs", () => {
 
     const stage1InitialCanvas = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
 
-    // Mount stage 1 and stage 2.
+    // Mount stages 1, 2, and 3.
     observerCb!([{ target: stages[0]!, isIntersecting: true }]);
     await flushMicrotasks();
     observerCb!([{ target: stages[1]!, isIntersecting: true }]);
     await flushMicrotasks();
-    expect(active.size).toBe(2);
-    expect(stages[0]!.dataset.npc3dReady).toBe("true");
-    expect(stages[1]!.dataset.npc3dReady).toBe("true");
-
-    // Scroll stage 1 out and stage 3 in: stage 1 is evicted with canvas replaced.
-    observerCb!([{ target: stages[0]!, isIntersecting: false }]);
     observerCb!([{ target: stages[2]!, isIntersecting: true }]);
     await flushMicrotasks();
+    expect(active.size).toBe(3);
+    expect(stages[0]!.dataset.npc3dReady).toBe("true");
+    expect(stages[1]!.dataset.npc3dReady).toBe("true");
+    expect(stages[2]!.dataset.npc3dReady).toBe("true");
 
-    expect(active.size).toBe(2);
+    // Scroll stage 1 out and stage 4 in: stage 1 is evicted with canvas replaced.
+    observerCb!([{ target: stages[0]!, isIntersecting: false }]);
+    observerCb!([{ target: stages[3]!, isIntersecting: true }]);
+    await flushMicrotasks();
+
+    expect(active.size).toBe(3);
     expect(records[0]!.dispose).toHaveBeenCalledTimes(1);
     expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
     const stage1FreshCanvas = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
@@ -585,19 +588,22 @@ describe("initCharacterNpcs", () => {
     expect(stage1FreshCanvas.getAttribute("aria-hidden")).toBe("true");
     expect(stage1FreshCanvas.getAttribute("data-slot")).toBe("inst-1");
 
-    // Cycle through stages 4, 5, 6 while scrolling earlier ones off-screen.
-    for (let i = 3; i < 6; i += 1) {
-      observerCb!([{ target: stages[i - 2]!, isIntersecting: false }]);
+    // Cycle through stages 5 and 6 while scrolling earlier ones off-screen.
+    for (let i = 4; i < 6; i += 1) {
+      observerCb!([{ target: stages[i - 3]!, isIntersecting: false }]);
       observerCb!([{ target: stages[i]!, isIntersecting: true }]);
       await flushMicrotasks();
-      expect(active.size).toBeLessThanOrEqual(2);
+      expect(active.size).toBeLessThanOrEqual(3);
     }
 
-    // Scroll stage 6 off-screen so both active stages (5 and 6) are off-screen.
+    // Scroll active stages (4, 5, 6) off-screen.
+    observerCb!([{ target: stages[3]!, isIntersecting: false }]);
     observerCb!([{ target: stages[4]!, isIntersecting: false }]);
     observerCb!([{ target: stages[5]!, isIntersecting: false }]);
 
-    // Touch stage 5 by bringing it briefly back into view so stage 6 becomes LRU off-screen.
+    // Touch stages 4 and 5 so stage 6 becomes LRU off-screen.
+    observerCb!([{ target: stages[3]!, isIntersecting: true }]);
+    observerCb!([{ target: stages[3]!, isIntersecting: false }]);
     observerCb!([{ target: stages[4]!, isIntersecting: true }]);
     observerCb!([{ target: stages[4]!, isIntersecting: false }]);
 
@@ -605,9 +611,10 @@ describe("initCharacterNpcs", () => {
     observerCb!([{ target: stages[0]!, isIntersecting: true }]);
     await flushMicrotasks();
 
-    expect(maxObserved).toBe(2);
-    expect(active.size).toBe(2);
+    expect(maxObserved).toBe(3);
+    expect(active.size).toBe(3);
     expect(active.has(stages[0]!)).toBe(true);
+    expect(active.has(stages[3]!)).toBe(true);
     expect(active.has(stages[4]!)).toBe(true);
     expect(active.has(stages[5]!)).toBe(false);
     expect(stages[5]!.dataset.npc3dReady).toBeUndefined();
@@ -622,6 +629,7 @@ describe("initCharacterNpcs", () => {
       { slug: "a", instanceId: "a" },
       { slug: "b", instanceId: "b" },
       { slug: "c", instanceId: "c" },
+      { slug: "d", instanceId: "d" },
     ]);
 
     const active = new Set<HTMLElement>();
@@ -656,24 +664,26 @@ describe("initCharacterNpcs", () => {
       })),
     });
 
-    // Mount a and b, pause a, then mount c (evicting a).
+    // Mount a, b, and c, pause a, then mount d (evicting a).
     observerCb!([{ target: stages[0]!, isIntersecting: true }]);
     await flushMicrotasks();
     observerCb!([{ target: stages[1]!, isIntersecting: true }]);
     await flushMicrotasks();
-    pauseBtns[0]!.click();
     observerCb!([{ target: stages[2]!, isIntersecting: true }]);
     await flushMicrotasks();
+    pauseBtns[0]!.click();
+    observerCb!([{ target: stages[3]!, isIntersecting: true }]);
+    await flushMicrotasks();
 
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
     expect(active.has(stages[0]!)).toBe(false);
     expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
 
-    // Resume a while still visible: remounts cleanly and keeps pool capped at 2.
+    // Resume a while still visible: remounts cleanly and keeps pool capped at 3.
     const canvasBeforeResume = stages[0]!.querySelector<HTMLCanvasElement>("canvas")!;
     pauseBtns[0]!.click();
     await flushMicrotasks();
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
     expect(active.has(stages[0]!)).toBe(true);
     expect(stages[0]!.dataset.npc3dReady).toBe("true");
     expect(stages[0]!.querySelector<HTMLCanvasElement>("canvas")).toBe(canvasBeforeResume);
@@ -688,11 +698,12 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
-  it("serializes simultaneous mounts so concurrent mounted plus mounting WebGL contexts never exceed 2", async () => {
+  it("serializes simultaneous mounts so concurrent mounted plus mounting WebGL contexts never exceed 3", async () => {
     const { document, stages, pauseBtns } = makeMultiDom([
       { slug: "s1", instanceId: "s1" },
       { slug: "s2", instanceId: "s2" },
       { slug: "s3", instanceId: "s3" },
+      { slug: "s4", instanceId: "s4" },
     ]);
 
     const resolvers = new Map<
@@ -755,18 +766,19 @@ describe("initCharacterNpcs", () => {
       })),
     });
 
-    // All 3 intersect simultaneously: only s1 starts mounting first.
+    // All 4 intersect simultaneously: only s1 starts mounting first.
     observerCb!([
       { target: stages[0]!, isIntersecting: true },
       { target: stages[1]!, isIntersecting: true },
       { target: stages[2]!, isIntersecting: true },
+      { target: stages[3]!, isIntersecting: true },
     ]);
     await flushMicrotasks(4);
     expect(mountCalls).toEqual([stages[0]!]);
     expect(active.size + inFlight.size).toBe(1);
 
-    // Pause s3 while queued: once s1 and s2 fill the pool, s3 is skipped without mounting.
-    pauseBtns[2]!.click();
+    // Pause s4 while queued: once s1, s2, and s3 fill the pool, s4 is skipped without mounting.
+    pauseBtns[3]!.click();
 
     resolveStage(stages[0]!);
     await flushMicrotasks(6);
@@ -775,23 +787,28 @@ describe("initCharacterNpcs", () => {
 
     resolveStage(stages[1]!);
     await flushMicrotasks(6);
-    expect(mountCalls).toEqual([stages[0]!, stages[1]!]);
-    expect(active.size).toBe(2);
-    expect(peakContexts).toBe(2);
-
-    // Unpause s3: s1 is evicted BEFORE s3 calls mountNpcStage3D, keeping peak at 2.
-    pauseBtns[2]!.click();
-    await flushMicrotasks(6);
     expect(mountCalls).toEqual([stages[0]!, stages[1]!, stages[2]!]);
-    expect(active.has(stages[0]!)).toBe(false);
-    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
-    expect(active.size + inFlight.size).toBe(2);
-    expect(peakContexts).toBe(2);
+    expect(active.size + inFlight.size).toBe(3);
 
     resolveStage(stages[2]!);
     await flushMicrotasks(6);
-    expect(active.size).toBe(2);
-    expect(peakContexts).toBe(2);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!, stages[2]!]);
+    expect(active.size).toBe(3);
+    expect(peakContexts).toBe(3);
+
+    // Unpause s4: s1 is evicted BEFORE s4 calls mountNpcStage3D, keeping peak at 3.
+    pauseBtns[3]!.click();
+    await flushMicrotasks(6);
+    expect(mountCalls).toEqual([stages[0]!, stages[1]!, stages[2]!, stages[3]!]);
+    expect(active.has(stages[0]!)).toBe(false);
+    expect(stages[0]!.dataset.npc3dReady).toBeUndefined();
+    expect(active.size + inFlight.size).toBe(3);
+    expect(peakContexts).toBe(3);
+
+    resolveStage(stages[3]!);
+    await flushMicrotasks(6);
+    expect(active.size).toBe(3);
+    expect(peakContexts).toBe(3);
 
     dispose();
   });
@@ -801,6 +818,7 @@ describe("initCharacterNpcs", () => {
       { slug: "s1", instanceId: "s1" },
       { slug: "s2", instanceId: "s2" },
       { slug: "s3", instanceId: "s3" },
+      { slug: "s4", instanceId: "s4" },
     ]);
 
     const active = new Set<HTMLElement>();
@@ -816,7 +834,7 @@ describe("initCharacterNpcs", () => {
       },
       loadStage3D: vi.fn(async () => {
         calls += 1;
-        if (calls === 3) throw new Error("chunk fetch failed");
+        if (calls === 4) throw new Error("chunk fetch failed");
         return {
           mountNpcStage3D: async (el: HTMLElement) => {
             el.dataset.npc3dReady = "true";
@@ -838,14 +856,17 @@ describe("initCharacterNpcs", () => {
     await flushMicrotasks();
     observerCb!([{ target: stages[1]!, isIntersecting: true }]);
     await flushMicrotasks();
-    expect(active.size).toBe(2);
-
     observerCb!([{ target: stages[2]!, isIntersecting: true }]);
     await flushMicrotasks();
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
+
+    observerCb!([{ target: stages[3]!, isIntersecting: true }]);
+    await flushMicrotasks();
+    expect(active.size).toBe(3);
     expect(active.has(stages[0]!)).toBe(true);
     expect(active.has(stages[1]!)).toBe(true);
-    expect(stages[2]!.dataset.npc3dError).toBe("true");
+    expect(active.has(stages[2]!)).toBe(true);
+    expect(stages[3]!.dataset.npc3dError).toBe("true");
 
     dispose();
   });
@@ -883,7 +904,7 @@ describe("initCharacterNpcs", () => {
     dispose();
   });
 
-  it("defers 3D mount for data-npc-defer=interaction until hover intent, focus, click, or npc-stage:promote while capping pool at 2", async () => {
+  it("defers 3D mount for data-npc-defer=interaction until hover intent, focus, click, or npc-stage:promote while capping pool at 3", async () => {
     vi.useFakeTimers();
     try {
       const { document, stages, openBtns } = makeMultiDom([
@@ -963,20 +984,21 @@ describe("initCharacterNpcs", () => {
       expect(active.has(stages[1]!)).toBe(true);
       expect(active.size).toBe(2);
 
-      // Click promotes c3 (evicting LRU c1) and triggers celebrate on already-active cards.
+      // Click promotes c3 and triggers celebrate on already-active cards.
       openBtns[1]!.click();
       expect(celebrates.get(stages[1]!)).toHaveBeenCalledTimes(1);
       openBtns[2]!.click();
       await flushMicrotasks();
       expect(active.has(stages[2]!)).toBe(true);
-      expect(active.size).toBe(2);
+      expect(active.size).toBe(3);
 
-      // Custom event npc-stage:promote promotes c4 while keeping active pool <= 2.
+      // Custom event npc-stage:promote promotes c4 while keeping active pool <= 3 (evicts LRU c1).
       npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
       await flushMicrotasks();
       expect(active.has(stages[3]!)).toBe(true);
-      expect(active.size).toBe(2);
-      expect(peakActive).toBe(2);
+      expect(active.has(stages[0]!)).toBe(false);
+      expect(active.size).toBe(3);
+      expect(peakActive).toBe(3);
 
       // WebGL availability probe is cached once per init (no context leaks on repeated hover/focus/click/promote).
       expect(hasWebGL).toHaveBeenCalledTimes(1);
@@ -1026,8 +1048,9 @@ describe("initCharacterNpcs", () => {
       { slug: "a", instanceId: "a" },
       { slug: "b", instanceId: "b" },
       { slug: "c", instanceId: "c" },
+      { slug: "d", instanceId: "d" },
     ]);
-    stages[2]!.dataset.npcDefer = "interaction";
+    stages[3]!.dataset.npcDefer = "interaction";
     const npcs = [...document.querySelectorAll<HTMLElement>("[data-character-npc]")];
     const active = new Set<HTMLElement>();
     const visByStage = new Map<HTMLElement, ReturnType<typeof vi.fn>>();
@@ -1061,26 +1084,27 @@ describe("initCharacterNpcs", () => {
     observerCb!([
       { target: stages[0]!, isIntersecting: true },
       { target: stages[1]!, isIntersecting: true },
-      { target: stages[2]!, isIntersecting: false },
+      { target: stages[2]!, isIntersecting: true },
+      { target: stages[3]!, isIntersecting: false },
     ]);
     await flushMicrotasks();
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
 
-    // Promote offscreen stage c: mounts while keeping pool capped at 2, stays invisible (setVisible(false)).
-    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    // Promote offscreen stage d: mounts while keeping pool capped at 3, stays invisible (setVisible(false)).
+    npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
     await flushMicrotasks();
-    expect(active.size).toBe(2);
-    expect(active.has(stages[2]!)).toBe(true);
-    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(false);
+    expect(active.size).toBe(3);
+    expect(active.has(stages[3]!)).toBe(true);
+    expect(visByStage.get(stages[3]!)).toHaveBeenLastCalledWith(false);
 
     // Re-promoting while still offscreen keeps it invisible.
-    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
     await flushMicrotasks();
-    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(false);
+    expect(visByStage.get(stages[3]!)).toHaveBeenLastCalledWith(false);
 
-    // Observer later reports stage c intersecting: now setVisible(true) fires.
-    observerCb!([{ target: stages[2]!, isIntersecting: true }]);
-    expect(visByStage.get(stages[2]!)).toHaveBeenLastCalledWith(true);
+    // Observer later reports stage d intersecting: now setVisible(true) fires.
+    observerCb!([{ target: stages[3]!, isIntersecting: true }]);
+    expect(visByStage.get(stages[3]!)).toHaveBeenLastCalledWith(true);
 
     dispose();
   });
@@ -1091,9 +1115,10 @@ describe("initCharacterNpcs", () => {
       { slug: "b", instanceId: "b" },
       { slug: "c", instanceId: "c" },
       { slug: "d", instanceId: "d" },
+      { slug: "e", instanceId: "e" },
     ]);
-    stages[2]!.dataset.npcDefer = "interaction";
     stages[3]!.dataset.npcDefer = "interaction";
+    stages[4]!.dataset.npcDefer = "interaction";
     const npcs = [...document.querySelectorAll<HTMLElement>("[data-character-npc]")];
     const active = new Set<HTMLElement>();
     let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
@@ -1121,27 +1146,30 @@ describe("initCharacterNpcs", () => {
       })),
     });
 
-    // a and b are active and still in visibleStages.
+    // a, b, and c are active and still in visibleStages.
     observerCb!([
       { target: stages[0]!, isIntersecting: true },
       { target: stages[1]!, isIntersecting: true },
+      { target: stages[2]!, isIntersecting: true },
     ]);
     await flushMicrotasks();
     expect(active.has(stages[0]!)).toBe(true);
     expect(active.has(stages[1]!)).toBe(true);
+    expect(active.has(stages[2]!)).toBe(true);
 
-    // Track filter hides a and b synchronously and promotes c and d before observerCb fires.
+    // Track filter hides a and b synchronously and promotes d and e before observerCb fires.
     npcs[0]!.hidden = true;
     npcs[1]!.hidden = true;
-    npcs[2]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
     npcs[3]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
+    npcs[4]!.dispatchEvent(new CustomEvent("npc-stage:promote"));
     await flushMicrotasks();
 
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
     expect(active.has(stages[0]!)).toBe(false);
     expect(active.has(stages[1]!)).toBe(false);
     expect(active.has(stages[2]!)).toBe(true);
     expect(active.has(stages[3]!)).toBe(true);
+    expect(active.has(stages[4]!)).toBe(true);
 
     dispose();
   });

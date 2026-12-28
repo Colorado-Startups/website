@@ -108,10 +108,28 @@ function drawing(markup: string): Drawing {
 const geo = loadGeo();
 /** Each map and diagram: its name, its wide drawing and its phone drawing. */
 const figures: [string, Drawing, Drawing][] = [
-  ...(["all", "photon-mountain", "fusion-canyon", "space-peak"] as MapRegion[]).map(
+  ...([
+    "all",
+    "photon-mountain",
+    "fusion-canyon",
+    "space-peak",
+    "genome-basin",
+    "aero-plateau",
+    "therma-caldera",
+    "helios-mesa",
+  ] as MapRegion[]).map(
     (r) => [`map ${r}`, drawing(frontRangeMap(r, geo)), drawing(frontRangeMap(r, geo, { narrow: true }))] as [string, Drawing, Drawing],
   ),
-  ...(["slack-community-lead", "photon-mountain-connector", "fusion-canyon-connector", "space-peak-connector"] as NetworkSeat[]).map(
+  ...([
+    "slack-community-lead",
+    "photon-mountain-connector",
+    "fusion-canyon-connector",
+    "space-peak-connector",
+    "genome-basin-connector",
+    "aero-plateau-connector",
+    "therma-caldera-connector",
+    "helios-mesa-connector",
+  ] as NetworkSeat[]).map(
     (s) => [`network ${s}`, drawing(networkDiagram(s)), drawing(networkDiagram(s, { narrow: true }))] as [string, Drawing, Drawing],
   ),
 ];

@@ -1,8 +1,9 @@
 // /connect/ over the built site (run `npm run build` first):
-// calm master-detail AI App Explorer with 23 canonical 2026 app families
-// (13 open-source & open-weight first, 10 commercial & cloud), real official
-// brand logos via <img>, verified Desktop/CLI tabs, search & filters, dynamic
-// Keeper Armory, 5 Ask-your-AI rows, and the optional connect_mcp quest card.
+// quest-first hero with Resourzeus, curated Top 7 open-source & open-weight
+// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 closed-weight & commercial apps
+// (Devin #1 .. BoodleBox [Colorado Springs] #7), Desktop-first workbench tabs,
+// unified "Any other app that speaks MCP" block with URL/facts/modes, Keeper
+// Armory, and 5 Ask-your-AI rows.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -22,65 +23,68 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("shows the Open State banner, compact facts, MCP URL, and real Crusoe logo", () => {
-    const hero = page.querySelector<HTMLElement>(".connect-hero__copy")!;
-    const banner = hero.querySelector<HTMLElement>("[data-open-state-banner]");
+  it("leads with the concise Connect your AI hero, Quest card, and Resourzeus NPC before #setup", () => {
+    const hero = page.querySelector<HTMLElement>(".connect-hero")!;
+    const heroCopy = hero.querySelector<HTMLElement>(".connect-hero__copy")!;
+    expect(heroCopy.querySelector("h1")?.textContent?.trim()).toBe("Connect your AI");
+    expect(heroCopy.querySelector("[data-connect-quest] h2")?.textContent?.trim()).toBe("Claim the Connect your AI Quest");
+    expect(hero.querySelector(".connect-hero__stage [data-character-npc='resourzeus']")).not.toBeNull();
+    expect(hero.querySelector("[data-mcp-url]")).toBeNull();
+    expect(hero.querySelector("[data-facts]")).toBeNull();
+    expect(hero.querySelector("[data-mcp-modes-callout]")).toBeNull();
+    expect(hero.querySelector("[data-open-state-banner]")).toBeNull();
+
+    const setupEl = page.getElementById("setup")!;
+    const anyEl = page.querySelector<HTMLElement>("[data-any-mcp]")!;
+    const armoryEl = page.getElementById("keeper-armory")!;
+    expect(hero.compareDocumentPosition(setupEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(setupEl.compareDocumentPosition(anyEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(anyEl.compareDocumentPosition(armoryEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    const banner = setupEl.querySelector<HTMLElement>("[data-open-state-banner]");
     expect(banner?.textContent).toContain("Colorado is the Open State.");
     expect(banner?.textContent).toContain("Open Weight Models");
     expect(banner?.textContent).toContain("Open Source Training Data");
 
-    const modes = hero.querySelector<HTMLElement>("[data-mcp-modes-callout]");
-    expect(modes).not.toBeNull();
-    expect(modes?.textContent).toContain("Keyless public MCP");
-    expect(modes?.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
-
-    const setupEl = page.getElementById("setup")!;
-    const armoryEl = page.getElementById("keeper-armory")!;
-    expect(setupEl.compareDocumentPosition(armoryEl) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-
-    const crusoe = page.querySelector<HTMLElement>('[data-open-weight-host="crusoe"]');
-    expect(crusoe?.textContent).toContain("Crusoe Managed Inference");
-    expect(crusoe?.textContent).toContain("Denver, CO");
-    const crusoeImg = crusoe?.querySelector("img");
-    expect(crusoeImg?.getAttribute("src")).toBe("/art/clients/crusoe.svg");
-    expect(existsSync(path.join(SITE_DIR, "public", "art", "clients", "crusoe.svg"))).toBe(true);
+    expect(page.querySelector('[data-open-weight-host="crusoe"]')).toBeNull();
+    expect(page.querySelector("[data-connector-other]")).toBeNull();
   });
 
-  it("lists all 23 canonical 2026 app families, open-source first, with zero stale Cursor/Windsurf duplicates", () => {
+  it("lists the curated Top 7 open-source and Top 7 closed-weight apps in exact order", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
       "hermes",
-      "goose",
       "openclaw",
-      "openhands",
       "opencode",
-      "mistral-vibe",
-      "kilo",
-      "cline",
-      "jan",
-      "zed",
+      "openhands",
       "anythingllm",
-      "ollama",
-      "lmstudio",
-      "boodlebox",
-      "claude",
-      "gemini",
-      "antigravity",
-      "openai",
-      "grok",
+      "goose",
+      "zed",
       "devin",
-      "github-copilot",
+      "openai",
+      "gemini",
+      "claude",
       "m365-copilot",
-      "kiro",
+      "grok",
+      "boodlebox",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "open",
       "desktop",
     ]);
+
+    const zedTile = page.querySelector('[data-connector-tile="zed"]')!;
+    expect(zedTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Boulder");
+    const boodleTile = page.querySelector('[data-connector-tile="boodlebox"]')!;
+    expect(boodleTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Colorado Springs");
+    expect(boodleTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Web");
+    const chatgptTile = page.querySelector('[data-connector-tile="openai"]')!;
+    expect(chatgptTile.querySelector(".app-tile__name")?.textContent?.trim()).toBe("ChatGPT");
+    expect(chatgptTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Desktop · Web");
   });
 
-  it("renders 23 clean explorer tiles with real local <img> logos and search/filter controls", () => {
+  it("renders 14 clean explorer tiles with local logos, zero IDE labels, zero & names, and Desktop-first tabs", () => {
     const tiles = [...page.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
-    expect(tiles).toHaveLength(23);
+    expect(tiles).toHaveLength(14);
     expect(page.querySelector("[data-connector-search]")).not.toBeNull();
     expect(page.querySelector('[data-surface-filter="all"]')).not.toBeNull();
     expect(page.querySelector('[data-surface-filter="open"]')).not.toBeNull();
@@ -93,37 +97,41 @@ describe("/connect/", () => {
       const src = img?.getAttribute("src") ?? "";
       expect(src, tile.dataset.connectorTile).toMatch(/^\/art\/clients\/[a-z0-9-]+\.(svg|png|webp)$/);
       expect(existsSync(path.join(SITE_DIR, "public", src)), src).toBe(true);
+      expect(tile.querySelector(".app-tile__surfaces")?.textContent ?? "").not.toMatch(/\bIDE\b/i);
+      expect(tile.querySelector(".app-tile__name")?.textContent ?? "").not.toContain("&");
+    }
+    for (const btn of page.querySelectorAll(".explorer-filter-btn, .workbench-tab")) {
+      expect(btn.textContent ?? "").not.toMatch(/\bIDE\b/i);
     }
 
     // Legacy names remain searchable via data-search-text.
     expect(
       page.querySelector('[data-connector-tile="grok"]')?.getAttribute("data-search-text")?.toLowerCase(),
     ).toContain("cursor");
-    expect(
-      page.querySelector('[data-connector-tile="antigravity"]')?.getAttribute("data-search-text")?.toLowerCase(),
-    ).toContain("windsurf");
 
-    // Multi-surface tabs reflect verified 2026 Desktop + CLI support.
-    expect(card("jan").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(page.getElementById("alt-jan-cli")?.textContent).toBe(
-      `jan cli mcp add coloradostartups --type http --url ${MCP_URL} --active`,
-    );
-    expect(card("mistral-vibe").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("kilo").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("cline").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("gemini").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("openai").querySelectorAll("[data-variant-btn]")).toHaveLength(3);
-    expect(card("claude").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("antigravity").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("grok").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("github-copilot").querySelectorAll("[data-variant-btn]")).toHaveLength(3);
-    expect(card("m365-copilot").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
-    expect(card("kiro").querySelectorAll("[data-variant-btn]")).toHaveLength(2);
+    // Every featured card defaults to Desktop and orders Desktop before CLI.
+    for (const c of cards) {
+      expect(c.dataset.defaultMode, c.dataset.client).toBe("desktop");
+      const tabs = [...c.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")];
+      if (tabs.length > 1) {
+        expect(tabs[0]?.dataset.surfaceKind, c.dataset.client).toBe("desktop");
+        expect(tabs[0]?.getAttribute("aria-pressed"), c.dataset.client).toBe("true");
+        expect(tabs[tabs.length - 1]?.dataset.surfaceKind, c.dataset.client).toBe("cli");
+      }
+    }
 
     // Default active card is Hermes; others start hidden until chosen or Show all.
     expect(card("hermes").hasAttribute("hidden")).toBe(false);
     expect(card("claude").hasAttribute("hidden")).toBe(true);
     expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
+
+    // No-JS fallback reveals alternate CLI panels and labels while hiding JS tabs and empty deep-link slot.
+    const noscriptCss = page.querySelector(".workbench-pane noscript")?.innerHTML ?? "";
+    expect(noscriptCss).toContain(".connect-card:not(.connect-deeplink-card)[hidden]");
+    expect(noscriptCss).toContain(".connect-variant-panel[hidden]");
+    expect(noscriptCss).toContain(".connect-variant-panel__noscript-label");
+    expect(noscriptCss).toContain(".workbench-tabs");
+    expect(card("hermes").querySelectorAll(".connect-variant-panel__noscript-label")).toHaveLength(2);
   });
 
   it("pins its tool and prompt counts to the server", () => {
@@ -195,17 +203,23 @@ describe("/connect/", () => {
     );
   });
 
-  it("has one neutral block for any other MCP app, with URL and prompt", () => {
+  it("has one unified neutral block for any other MCP app, with URL, facts, prompt, modes callout, and deep-link slot", () => {
     const any = page.querySelector<HTMLElement>("[data-any-mcp]")!;
+    expect(any.querySelector("[data-deeplink-card]")?.hasAttribute("hidden")).toBe(true);
     expect(any.querySelector("h2")?.textContent).toBe("Any other app that speaks MCP");
-    expect(any.querySelector("code")?.textContent).toBe(MCP_URL);
+    expect(any.querySelector("[data-mcp-url]")?.textContent).toBe(MCP_URL);
+    expect(any.querySelector("[data-facts]")).not.toBeNull();
     expect(any.querySelector("#prompt-any")?.textContent).toContain(MCP_URL);
     expect(any.querySelector("#prompt-any")?.hasAttribute("data-prompt-template")).toBe(true);
-    expect(any.querySelector('button[data-copy="mcp-url-any"]')).not.toBeNull();
+    expect(any.querySelector('button[data-copy="mcp-url"]')).not.toBeNull();
     expect(any.querySelector('button[data-copy="prompt-any"]')?.textContent?.trim()).toBe("Copy prompt");
-    expect(any.textContent).toContain("no key and no sign in");
+    expect(any.textContent).toContain("No key and no sign in");
     expect(any.textContent).toContain("remote MCP");
-    expect(any.querySelectorAll("a")).toHaveLength(0);
+    const modes = any.querySelector<HTMLElement>("[data-mcp-modes-callout]");
+    expect(modes).not.toBeNull();
+    expect(modes?.textContent).toContain("Keyless public MCP");
+    expect(modes?.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
+    expect(any.querySelectorAll("a")).toHaveLength(1);
   });
 
   it("lists 5 asks, each a shared row with Copy prompt only, and is linked from /ask/#connect and home", () => {

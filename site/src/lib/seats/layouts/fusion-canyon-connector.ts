@@ -20,19 +20,19 @@ export const FUSION_CANYON_CONNECTOR: SeatLayout = {
             {
               kind: "network",
               seat: "fusion-canyon-connector",
-              caption: "You link Northern Colorado founders to Photon Mountain and Space Peak.",
+              caption: "Link Northern Colorado to other regions.",
             },
           ],
           right: [
             {
               kind: "tiles",
               tiles: [
-                { icon: "calendar", label: "Show up at startup events" },
-                { icon: "door", label: "Greet the newcomer first" },
-                { icon: "link", label: "Link the regions" },
-                { icon: "coffee", label: "Coffee with helpers" },
-                { icon: "chat", label: "Invite people to the Slack" },
-                { icon: "star", label: "Share local wins" },
+                { icon: "calendar", label: "Attend events" },
+                { icon: "door", label: "Greet newcomers" },
+                { icon: "link", label: "Bridge regions" },
+                { icon: "coffee", label: "Coffee chats" },
+                { icon: "chat", label: "Invite to Slack" },
+                { icon: "star", label: "Share wins" },
               ],
             },
           ],
@@ -46,8 +46,8 @@ export const FUSION_CANYON_CONNECTOR: SeatLayout = {
         { kind: "perks" },
         {
           kind: "split",
-          left: [{ kind: "map", region: "fusion-canyon", caption: "Fusion Canyon: Fort Collins, Loveland, Windsor and Greeley." }],
-          right: [{ kind: "bars", facts: WEAK_TIES, caption: "How often people saw the contact who led them to new work." }],
+          left: [{ kind: "map", region: "fusion-canyon", caption: "Fort Collins, Loveland, Windsor and Greeley." }],
+          right: [{ kind: "bars", facts: WEAK_TIES, caption: "How often contacts led to new work." }],
         },
       ],
     },

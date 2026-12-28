@@ -8,10 +8,14 @@
 // and which facts each figure shows. SeatLayout keys the sections by
 // question, and SECTION_ORDER fixes the order.
 import { SECTION_ORDER, type Block, type SeatLayout, type SectionKey } from "./layout-types";
+import { AERO_PLATEAU_CONNECTOR } from "./layouts/aero-plateau-connector";
 import { FUSION_CANYON_CONNECTOR } from "./layouts/fusion-canyon-connector";
+import { GENOME_BASIN_CONNECTOR } from "./layouts/genome-basin-connector";
+import { HELIOS_MESA_CONNECTOR } from "./layouts/helios-mesa-connector";
 import { PHOTON_MOUNTAIN_CONNECTOR } from "./layouts/photon-mountain-connector";
 import { SLACK_COMMUNITY_LEAD } from "./layouts/slack-community-lead";
 import { SPACE_PEAK_CONNECTOR } from "./layouts/space-peak-connector";
+import { THERMA_CALDERA_CONNECTOR } from "./layouts/therma-caldera-connector";
 import { COURSES_REF } from "./sources";
 import type { NetworkSeat } from "./viz";
 
@@ -33,6 +37,10 @@ export const SEAT_LAYOUTS: Readonly<Record<NetworkSeat, SeatLayout>> = {
   "photon-mountain-connector": PHOTON_MOUNTAIN_CONNECTOR,
   "fusion-canyon-connector": FUSION_CANYON_CONNECTOR,
   "space-peak-connector": SPACE_PEAK_CONNECTOR,
+  "genome-basin-connector": GENOME_BASIN_CONNECTOR,
+  "aero-plateau-connector": AERO_PLATEAU_CONNECTOR,
+  "therma-caldera-connector": THERMA_CALDERA_CONNECTOR,
+  "helios-mesa-connector": HELIOS_MESA_CONNECTOR,
 };
 
 /** True for a seat id that has a layout here. */

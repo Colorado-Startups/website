@@ -93,7 +93,35 @@ describe("sunlit panoramic homepage hero", () => {
     }
 
     expect(hero.querySelector("h1")?.textContent?.trim().length).toBeGreaterThan(0);
-    expect(hero.querySelector(".lede")?.textContent?.trim().length).toBeGreaterThan(0);
+    const lede = hero.querySelector(".lede")?.textContent?.replace(/\s+/g, " ").trim() ?? "";
+    expect(lede).toMatch(/peers/i);
+    expect(lede).toMatch(/help each other/i);
+    expect(lede).toMatch(/capital.*mentors.*resources/i);
+
+    const pills = [...hero.querySelectorAll("[data-hero-proof] .hero__pill")].map((el) => el.textContent?.trim());
+    expect(pills).toEqual(["Founded in 2014", "13,000+ Startupers", "7 Colorado Regions"]);
+    expect(hero.querySelectorAll("img")).toHaveLength(0);
+
+    const guestBeats = [...(guestGate?.querySelectorAll(".cj__beats li") ?? [])].map((el) => el.textContent?.trim());
+    expect(guestBeats).toHaveLength(3);
+    const foundersNote = guestGate?.querySelector("[data-join-founders-note]");
+    expect(foundersNote).not.toBeNull();
+    expect(foundersNote?.querySelector('a[href="/founders/"]')).not.toBeNull();
+    expect(foundersNote?.querySelector('a[href="/colympus/"]')).not.toBeNull();
+    expect(foundersNote?.textContent?.replace(/\s+/g, " ")).toContain("Guildalf, a Hero Agent");
+
+    const successPanel = hero.querySelector<HTMLElement>("[data-join-success]");
+    expect(successPanel?.hasAttribute("hidden")).toBe(true);
+    expect(successPanel?.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
+    expect(successPanel?.querySelector('a[href="/account/#profile"]')).not.toBeNull();
+    expect(successPanel?.querySelector('a[href="/account/#quests"]')).not.toBeNull();
+    const nextSteps = successPanel?.querySelector("[data-join-next-steps]");
+    expect(nextSteps).not.toBeNull();
+    expect(nextSteps?.querySelector('a[href="/regions/"]')).not.toBeNull();
+    expect(nextSteps?.querySelector('a[href="/resources/"]')).not.toBeNull();
+    expect(nextSteps?.querySelector('a[href="/perks/"]')).not.toBeNull();
+    expect(nextSteps?.querySelector('a[href="/founders/"]')).not.toBeNull();
+    expect(nextSteps?.textContent?.replace(/\s+/g, " ")).toContain("Guildalf, a Hero Agent");
 
     const dialog = hero.querySelector("#npc-quest-dialog-home-hero");
     expect(dialog).not.toBeNull();
@@ -110,13 +138,13 @@ describe("sunlit panoramic homepage hero", () => {
     expect(gold).toHaveLength(4);
     expect(actions?.contains(gold[0]!)).toBe(true);
     expect(gold[0]?.hasAttribute("data-hero-quest-open")).toBe(true);
-    expect(gold[0]?.textContent?.trim().length).toBeGreaterThan(0);
+    expect(gold[0]?.textContent?.trim()).toBe("Join Colorado Startups");
     expect(guestGate?.contains(gold[1]!)).toBe(true);
     expect(unverifiedGate?.contains(gold[2]!)).toBe(true);
     expect(form?.contains(gold[3]!)).toBe(true);
 
     const linkTexts = [...hero.querySelectorAll(".hero__actions a")].map((a) => a.textContent?.trim());
-    expect(linkTexts).toHaveLength(1);
+    expect(linkTexts).toEqual(["Join Colorado Startups"]);
     expect(hero.textContent).not.toContain("Join the LinkedIn Group");
     expect(hero.querySelector('.hero__actions a[href="/colympus/"]')).toBeNull();
   });

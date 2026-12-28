@@ -8,10 +8,8 @@ function buildFixture() {
   doc.body.innerHTML = `
     <section data-home-quest-givers>
       <button type="button" data-hqg-motion-toggle aria-pressed="false">Pause 3D motion</button>
-      <div data-character-npc="webseidon" data-npc-instance="home-connect"></div>
       <div data-character-npc="guildalf" data-npc-instance="home-contribute"></div>
       <div data-character-npc="assistwen" data-npc-instance="home-search"></div>
-      <div data-character-npc="resourzeus" data-npc-instance="home-resourcus"></div>
       <div data-character-npc="gameia" data-npc-instance="home-colympus"></div>
     </section>
   `;
@@ -19,7 +17,7 @@ function buildFixture() {
 }
 
 describe("initHomeQuestGivers", () => {
-  it("broadcasts npc-stage:set-paused to all 5 NPCs with a stable button label and supports cleanup", () => {
+  it("broadcasts npc-stage:set-paused to all 3 NPCs with a stable button label and supports cleanup", () => {
     const doc = buildFixture();
     const toggle = doc.querySelector<HTMLButtonElement>("[data-hqg-motion-toggle]")!;
     const npcs = [...doc.querySelectorAll<HTMLElement>("[data-character-npc]")];
@@ -91,7 +89,7 @@ describe("initHomeQuestGivers", () => {
     for (const cb of listeners) cb({ matches: false });
     expect(toggle.hidden).toBe(false);
     toggle.click();
-    expect(events).toBe(5);
+    expect(events).toBe(3);
 
     cleanup();
     expect(listeners.size).toBe(0);

@@ -16,6 +16,7 @@ export const GET: APIRoute = () => {
     `- [Angel Investors](${base}/angel-investors/): Publicly self-disclosed individual angel investors in ${site.name}`,
     `- [Sponsors](${base}/sponsors/): Community sponsors`,
     `- [Mentors](${base}/mentors/): Community mentors`,
+    `- [Economic Dev & SBDC](https://coloradostartups.org/economic-development/): Statewide Economic Development and SBDC leaderboard`,
     `- [Resources](${base}/resources/): Ecosystem resources, grants, and programs`,
     `- [Events](${base}/events/): Upcoming startup events`,
     `- [3D Map](${base}/map/): Interactive 3D regional map`,
