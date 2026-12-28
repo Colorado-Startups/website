@@ -165,6 +165,25 @@ describe("/login/ and /account/ built pages", () => {
     ]);
     expect(settingsPanel.textContent).not.toContain("Link Claude");
     expect(settingsPanel.textContent).not.toContain("Link ChatGPT");
+    expect(settingsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain(
+      "Colorado is the Open State.",
+    );
+    const settingsPrimaryImgs = [
+      ...settingsPanel.querySelectorAll<HTMLImageElement>(
+        '[data-oauth-link-group="primary"] .acct-oauth-primary-btn img',
+      ),
+    ];
+    const settingsStandardImgs = [
+      ...settingsPanel.querySelectorAll<HTMLImageElement>(
+        '[data-oauth-link-group="standard"] .acct-oauth-pill img',
+      ),
+    ];
+    expect(settingsPrimaryImgs).toHaveLength(7);
+    expect(settingsStandardImgs).toHaveLength(6);
+    for (const img of [...settingsPrimaryImgs, ...settingsStandardImgs]) {
+      const src = img.getAttribute("src") ?? "";
+      expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
+    }
 
     const aiAppCards = [...aiAppsPanel.querySelectorAll("[data-ai-app-card]")];
     expect(aiAppCards).toHaveLength(23);
