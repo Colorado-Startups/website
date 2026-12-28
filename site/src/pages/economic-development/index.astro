@@ -43,7 +43,7 @@ const labelFor = (slug: string) =>
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
-  name: edition?.title ?? "Colorado Economic Development & SBDC Directory",
+  name: edition?.title ?? "Colorado Agencies Directory",
   numberOfItems: rows.length,
   itemListElement: rows.map((org, idx) => ({
     "@type": "ListItem",

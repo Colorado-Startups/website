@@ -1,21 +1,35 @@
 // Single declarative quest catalog derived from data/quests.json (aligned to
-// @colorado-startups/character-kit/game site-quests.schema.json v1).
-// Zero Zod and zero third-party imports so /account/ and /login/ client
+// @colorado-startups/character-kit/game site-quests.schema.json v2, with
+// backward-compatible validation for v1 catalogs).
+// Zero Zod and zero third-party imports so /account/, /login/, and / client
 // bundles stay Zod-free and under budget.
 // test/unit/community/quests-catalog.test.ts asserts parity with
 // WAYS_IN["linkedin-group"], KARMA_QUESTS, HOME_QUEST_BAND_IDS, and
 // KARMA_QUEST_BY_TARGET.
 import questsCatalogRaw from "../../../../data/quests.json";
 
-export const SITE_QUEST_SCHEMA_ID = "colorado-startups.site-quests/v1" as const;
+export const SITE_QUEST_SCHEMA_V1_ID = "colorado-startups.site-quests/v1" as const;
+export const SITE_QUEST_SCHEMA_ID = "colorado-startups.site-quests/v2" as const;
 export const SITE_QUEST_VERIFICATION_MODES = [
   "self_report",
   "server_action",
   "signed_evidence",
 ] as const;
+export const SITE_QUEST_TRACKS = ["main", "side"] as const;
 
 export type QuestVerificationMode = (typeof SITE_QUEST_VERIFICATION_MODES)[number];
+export type QuestTrack = (typeof SITE_QUEST_TRACKS)[number];
 export type QuestGroup = "general" | "founders_guild";
+export type SupportedSchemaId = typeof SITE_QUEST_SCHEMA_V1_ID | typeof SITE_QUEST_SCHEMA_ID;
+
+export interface QuestHeroMetadata {
+  readonly badge: string;
+  readonly plateHint: string;
+  readonly ctaLabel: string;
+  readonly dialogTitle?: string;
+  readonly dialogDialogue?: string;
+  readonly opensOnboardingDialog?: boolean;
+}
 
 export interface QuestCatalogItem {
   readonly id: string;
@@ -27,6 +41,10 @@ export interface QuestCatalogItem {
   readonly description: string;
   readonly category: string;
   readonly group: QuestGroup;
+  readonly track: QuestTrack;
+  readonly order?: number;
+  readonly prerequisites?: readonly string[];
+  readonly hero?: QuestHeroMetadata;
   readonly verification: QuestVerificationMode;
   readonly guestSyncable: boolean;
   readonly optional: boolean;
@@ -35,10 +53,25 @@ export interface QuestCatalogItem {
 }
 
 export interface ValidatedSiteQuestCatalogData {
-  readonly schema: typeof SITE_QUEST_SCHEMA_ID;
-  readonly version: 1;
+  readonly schema: SupportedSchemaId;
+  readonly version: 1 | 2;
   readonly storageKey: string;
   readonly quests: readonly QuestCatalogItem[];
+}
+
+export interface ActiveHeroQuest {
+  readonly kind: "guest" | "unverified" | "onboarding" | "main" | "champion";
+  readonly quest: QuestCatalogItem | null;
+  readonly badge: string;
+  readonly plateHint: string;
+  readonly ctaLabel: string;
+  readonly href: string;
+  readonly external: boolean;
+  readonly dialogTitle: string;
+  readonly dialogDialogue: string;
+  readonly opensOnboardingDialog: boolean;
+  readonly mainCompleted: number;
+  readonly mainTotal: number;
 }
 
 const UNSAFE_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -56,6 +89,10 @@ const QUEST_KEYS = new Set([
   "title",
   "description",
   "category",
+  "track",
+  "order",
+  "prerequisites",
+  "hero",
   "keeper",
   "keeperSlug",
   "href",
@@ -66,7 +103,16 @@ const QUEST_KEYS = new Set([
   "xp",
   "evidenceIssuers",
 ]);
+const HERO_KEYS = new Set([
+  "badge",
+  "plateHint",
+  "ctaLabel",
+  "dialogTitle",
+  "dialogDialogue",
+  "opensOnboardingDialog",
+]);
 const VERIFICATION_SET: ReadonlySet<string> = new Set(SITE_QUEST_VERIFICATION_MODES);
+const TRACK_SET: ReadonlySet<string> = new Set(SITE_QUEST_TRACKS);
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
@@ -107,6 +153,48 @@ function isSafeQuestHref(value: unknown): value is string {
   }
 }
 
+function isSafeText(value: unknown, maxLen: number): value is string {
+  return (
+    typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.length <= maxLen &&
+    !CONTROL_RE.test(value)
+  );
+}
+
+function validateHeroMetadata(raw: unknown, prefix: string, errors: string[]): QuestHeroMetadata | undefined {
+  if (!isPlainObject(raw)) {
+    errors.push(`${prefix}.hero must be a plain object`);
+    return undefined;
+  }
+  for (const key of Object.keys(raw)) {
+    if (!HERO_KEYS.has(key)) errors.push(`${prefix}.hero has unknown property: ${key}`);
+  }
+  if (!isSafeText(raw.badge, 64)) errors.push(`${prefix}.hero.badge is invalid`);
+  if (!isSafeText(raw.plateHint, 80)) errors.push(`${prefix}.hero.plateHint is invalid`);
+  if (!isSafeText(raw.ctaLabel, 48)) errors.push(`${prefix}.hero.ctaLabel is invalid`);
+  if (raw.dialogTitle !== undefined && !isSafeText(raw.dialogTitle, 120)) {
+    errors.push(`${prefix}.hero.dialogTitle is invalid`);
+  }
+  if (raw.dialogDialogue !== undefined && !isSafeText(raw.dialogDialogue, 360)) {
+    errors.push(`${prefix}.hero.dialogDialogue is invalid`);
+  }
+  if (raw.opensOnboardingDialog !== undefined && typeof raw.opensOnboardingDialog !== "boolean") {
+    errors.push(`${prefix}.hero.opensOnboardingDialog must be a boolean`);
+  }
+  if (errors.length > 0) return undefined;
+  return Object.freeze({
+    badge: raw.badge as string,
+    plateHint: raw.plateHint as string,
+    ctaLabel: raw.ctaLabel as string,
+    ...(raw.dialogTitle !== undefined ? { dialogTitle: raw.dialogTitle as string } : {}),
+    ...(raw.dialogDialogue !== undefined ? { dialogDialogue: raw.dialogDialogue as string } : {}),
+    ...(raw.opensOnboardingDialog !== undefined
+      ? { opensOnboardingDialog: raw.opensOnboardingDialog as boolean }
+      : {}),
+  });
+}
+
 export function validateSiteQuestCatalogData(
   input: unknown,
 ): { ok: true; catalog: ValidatedSiteQuestCatalogData; errors: [] } | { ok: false; catalog: null; errors: string[] } {
@@ -121,12 +209,12 @@ export function validateSiteQuestCatalogData(
   for (const key of Object.keys(input)) {
     if (!TOP_LEVEL_KEYS.has(key)) errors.push(`unknown top-level property: ${key}`);
   }
-  if (input.schema !== SITE_QUEST_SCHEMA_ID) {
-    errors.push(`schema must equal "${SITE_QUEST_SCHEMA_ID}"`);
+  const isV1 = input.schema === SITE_QUEST_SCHEMA_V1_ID && input.version === 1;
+  const isV2 = input.schema === SITE_QUEST_SCHEMA_ID && input.version === 2;
+  if (!isV1 && !isV2) {
+    errors.push(`schema/version must be ("${SITE_QUEST_SCHEMA_V1_ID}", 1) or ("${SITE_QUEST_SCHEMA_ID}", 2)`);
   }
-  if (input.version !== 1) {
-    errors.push("version must equal integer 1");
-  }
+
   const storageKey = input.storageKey === undefined ? "cs_guest_quests_v1" : input.storageKey;
   if (typeof storageKey !== "string" || !STORAGE_KEY_RE.test(storageKey)) {
     errors.push("storageKey must match /^[a-z0-9_.-]{1,64}$/");
@@ -134,6 +222,9 @@ export function validateSiteQuestCatalogData(
 
   const quests: QuestCatalogItem[] = [];
   const seenIds = new Set<string>();
+  const seenMainOrders = new Set<number>();
+  const prereqsToVerify: Array<{ prefix: string; prereqs: readonly string[] }> = [];
+
   if (!Array.isArray(input.quests) || input.quests.length === 0 || input.quests.length > 256) {
     errors.push("quests must be a non-empty array with at most 256 entries");
   } else {
@@ -154,21 +245,60 @@ export function validateSiteQuestCatalogData(
       } else {
         seenIds.add(raw.id);
       }
-      if (typeof raw.title !== "string" || raw.title.trim().length === 0 || raw.title.length > 160 || CONTROL_RE.test(raw.title)) {
+      if (!isSafeText(raw.title, 160)) {
         errors.push(`${prefix}.title is invalid`);
       }
-      if (
-        typeof raw.description !== "string"
-        || raw.description.trim().length === 0
-        || raw.description.length > 500
-        || CONTROL_RE.test(raw.description)
-      ) {
+      if (!isSafeText(raw.description, 500)) {
         errors.push(`${prefix}.description is invalid`);
       }
       if (typeof raw.category !== "string" || !CATEGORY_RE.test(raw.category)) {
         errors.push(`${prefix}.category is invalid`);
       }
-      if (typeof raw.keeper !== "string" || raw.keeper.trim().length === 0 || raw.keeper.length > 64 || CONTROL_RE.test(raw.keeper)) {
+      const track: QuestTrack =
+        raw.track === undefined ? "side" : typeof raw.track === "string" && TRACK_SET.has(raw.track) ? (raw.track as QuestTrack) : "side";
+      if (raw.track !== undefined && (typeof raw.track !== "string" || !TRACK_SET.has(raw.track))) {
+        errors.push(`${prefix}.track is invalid`);
+      }
+      if (raw.order !== undefined) {
+        if (!Number.isInteger(raw.order) || (raw.order as number) < 1 || (raw.order as number) > 256) {
+          errors.push(`${prefix}.order must be a positive integer`);
+        } else if (track === "main") {
+          const ord = raw.order as number;
+          if (seenMainOrders.has(ord)) errors.push(`${prefix}.order duplicates main order ${ord}`);
+          else seenMainOrders.add(ord);
+        }
+      } else if (isV2 && track === "main") {
+        errors.push(`${prefix}.order is required for main track quests in v2`);
+      }
+
+      let prerequisites: readonly string[] | undefined;
+      if (raw.prerequisites !== undefined) {
+        if (!Array.isArray(raw.prerequisites) || raw.prerequisites.length > 16) {
+          errors.push(`${prefix}.prerequisites is invalid`);
+        } else {
+          const cleaned: string[] = [];
+          const seenPre = new Set<string>();
+          for (const pre of raw.prerequisites) {
+            if (typeof pre !== "string" || !QUEST_ID_RE.test(pre) || seenPre.has(pre)) {
+              errors.push(`${prefix}.prerequisites entry is invalid`);
+            } else {
+              seenPre.add(pre);
+              cleaned.push(pre);
+            }
+          }
+          prerequisites = Object.freeze(cleaned);
+          prereqsToVerify.push({ prefix, prereqs: prerequisites });
+        }
+      }
+
+      let hero: QuestHeroMetadata | undefined;
+      if (raw.hero !== undefined) {
+        const before = errors.length;
+        hero = validateHeroMetadata(raw.hero, prefix, errors);
+        if (errors.length > before) hero = undefined;
+      }
+
+      if (!isSafeText(raw.keeper, 64)) {
         errors.push(`${prefix}.keeper is invalid`);
       }
       if (raw.keeperSlug !== undefined && (typeof raw.keeperSlug !== "string" || !KEEPER_SLUG_RE.test(raw.keeperSlug))) {
@@ -225,6 +355,10 @@ export function validateSiteQuestCatalogData(
             description: raw.description as string,
             category,
             group,
+            track,
+            ...(raw.order !== undefined ? { order: raw.order as number } : {}),
+            ...(prerequisites !== undefined ? { prerequisites } : {}),
+            ...(hero !== undefined ? { hero } : {}),
             verification: raw.verification as QuestVerificationMode,
             guestSyncable: (raw.guestSyncable as boolean | undefined) ?? true,
             optional: (raw.optional as boolean | undefined) ?? false,
@@ -236,6 +370,14 @@ export function validateSiteQuestCatalogData(
     }
   }
 
+  for (const { prefix, prereqs } of prereqsToVerify) {
+    for (const pre of prereqs) {
+      if (!seenIds.has(pre)) {
+        errors.push(`${prefix}.prerequisites references unknown quest "${pre}"`);
+      }
+    }
+  }
+
   if (errors.length > 0) {
     return { ok: false, catalog: null, errors };
   }
@@ -243,8 +385,8 @@ export function validateSiteQuestCatalogData(
   return {
     ok: true,
     catalog: Object.freeze({
-      schema: SITE_QUEST_SCHEMA_ID,
-      version: 1,
+      schema: input.schema as SupportedSchemaId,
+      version: input.version as 1 | 2,
       storageKey: storageKey as string,
       quests: Object.freeze(quests),
     }),
@@ -284,6 +426,95 @@ export const GENERAL_QUESTS: readonly QuestCatalogItem[] = Object.freeze(
   QUEST_CATALOG.filter((q) => q.group === "general"),
 );
 
+export const MAIN_QUESTS: readonly QuestCatalogItem[] = Object.freeze(
+  GENERAL_QUESTS.filter((q) => q.track === "main").sort((a, b) => (a.order ?? 999) - (b.order ?? 999)),
+);
+
+export const SIDE_QUESTS: readonly QuestCatalogItem[] = Object.freeze(
+  GENERAL_QUESTS.filter((q) => q.track === "side"),
+);
+
 export const FOUNDERS_GUILD_QUEST: QuestCatalogItem = QUEST_CATALOG.find(
   (q) => q.group === "founders_guild",
 )!;
+
+export function resolveActiveHeroQuest(
+  completedIds: ReadonlySet<string>,
+  opts: { loggedIn: boolean; emailVerified: boolean },
+): ActiveHeroQuest {
+  const mainTotal = MAIN_QUESTS.length;
+  const mainCompleted = MAIN_QUESTS.reduce((count, q) => count + (completedIds.has(q.id) ? 1 : 0), 0);
+  const starter = getQuestById("join_community") ?? MAIN_QUESTS[0] ?? null;
+
+  if (!opts.loggedIn) {
+    return {
+      kind: "guest",
+      quest: starter,
+      badge: starter?.hero?.badge ?? "Starter Quest",
+      plateHint: starter?.hero?.plateHint ?? "Starter Quest: Join Startupers",
+      ctaLabel: starter?.hero?.ctaLabel ?? "Join Colorado Startups",
+      href: "/join/slack/",
+      external: false,
+      dialogTitle: "Welcome, Startuper",
+      dialogDialogue:
+        "Building a startup is better with peers beside you, friends helping first, and Colorado's resources within reach. Plug into your region, the Startupers newsletter, and Slack.",
+      opensOnboardingDialog: true,
+      mainCompleted,
+      mainTotal,
+    };
+  }
+
+  if (!opts.emailVerified) {
+    return {
+      kind: "unverified",
+      quest: starter,
+      badge: "Starter Quest · Verify Email",
+      plateHint: "Verify Email to Unlock Badge",
+      ctaLabel: "Verify Your Email",
+      href: "/account/?next=%2F%23join#settings",
+      external: false,
+      dialogTitle: "Verify Your Email",
+      dialogDialogue:
+        "Verify your email address in Account Settings to unlock your Membership Badge and continue your onboarding quest.",
+      opensOnboardingDialog: true,
+      mainCompleted,
+      mainTotal,
+    };
+  }
+
+  const next = MAIN_QUESTS.find((q) => !completedIds.has(q.id));
+  if (next) {
+    const opensOnboardingDialog = next.hero?.opensOnboardingDialog === true;
+    const href = next.href;
+    return {
+      kind: opensOnboardingDialog ? "onboarding" : "main",
+      quest: next,
+      badge: next.hero?.badge ?? `Main Quest ${next.order ?? 1} of ${mainTotal}`,
+      plateHint: next.hero?.plateHint ?? `Next Quest: ${next.title}`,
+      ctaLabel: next.hero?.ctaLabel ?? next.title,
+      href,
+      external: href.startsWith("https://"),
+      dialogTitle: next.hero?.dialogTitle ?? next.title,
+      dialogDialogue: next.hero?.dialogDialogue ?? next.description,
+      opensOnboardingDialog,
+      mainCompleted,
+      mainTotal,
+    };
+  }
+
+  return {
+    kind: "champion",
+    quest: null,
+    badge: "Main Storyline Complete",
+    plateHint: "Champion: Explore Side Quests",
+    ctaLabel: "View Your Quests",
+    href: "/account/#quests",
+    external: false,
+    dialogTitle: "Main Storyline Complete",
+    dialogDialogue:
+      "You completed every Main Quest across Colorado Startups. Explore side quests or update your profile anytime in your Account.",
+    opensOnboardingDialog: false,
+    mainCompleted,
+    mainTotal,
+  };
+}

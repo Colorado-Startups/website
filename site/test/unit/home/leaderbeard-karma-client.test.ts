@@ -60,6 +60,7 @@ describe("initLeaderbeardKarma", () => {
     });
     expect(ok).toBe(true);
     expect(fetchImpl).toHaveBeenCalledWith("/api/quests/list", {
+      method: "GET",
       credentials: "same-origin",
       headers: { Accept: "application/json" },
     });

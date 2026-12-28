@@ -3,8 +3,10 @@
 // on first click copies the dialog out of its <template> onto <body> so it
 // escapes the phone menu and keeps the initial DOM light.
 import { copyText } from "../kit/copy";
+import { hasLoggedInCookie } from "../ui/header/account-slot";
 
 const defaultClipboard = () => navigator.clipboard;
+const defaultCookie = () => (typeof document !== "undefined" ? document.cookie : "");
 
 interface CommandLikeEvent extends Event {
   command?: string;
@@ -14,6 +16,7 @@ interface CommandLikeEvent extends Event {
 export function initConnectMcpDialog(
   root: HTMLElement,
   getClipboard: () => Pick<Clipboard, "writeText"> | undefined = defaultClipboard,
+  getCookie: () => string = defaultCookie,
 ): () => void {
   const link = root.querySelector<HTMLAnchorElement>("[data-connect-mcp-link]");
   const button = root.querySelector<HTMLButtonElement>("[data-connect-mcp-open]");
@@ -155,9 +158,17 @@ export function initConnectMcpDialog(
     return made;
   };
 
+  const syncAccountLink = (el: HTMLDialogElement) => {
+    const accountLink = el.querySelector<HTMLAnchorElement>("[data-mcp-account-link]");
+    if (accountLink) {
+      accountLink.hidden = !hasLoggedInCookie(getCookie());
+    }
+  };
+
   const open = () => {
     dialog ??= build();
     if (!dialog || dialog.open) return;
+    syncAccountLink(dialog);
     // Safari does not focus clicked buttons, so focus the trigger explicitly
     // before opening so closing returns keyboard focus to the launch point.
     button.focus();

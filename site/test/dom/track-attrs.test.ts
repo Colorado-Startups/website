@@ -286,11 +286,16 @@ describe("the required controls", () => {
     const [dialog] = all(doc, "dialog.connect-mcp-dialog");
     expect(dialog).toBeTruthy();
     const copies = [...dialog!.querySelectorAll("button[data-mcp-copy]")];
-    expect(copies).toHaveLength(5);
+    expect(copies).toHaveLength(14);
     for (const btn of copies) {
       expect(mark(btn)?.event, describe1(btn)).toBe("connect_copy");
       expect(mark(btn)?.where, describe1(btn)).toBe("connect-dialog");
     }
+    expect(mark(dialog!.querySelector('a[href="/account/#ai-apps"]'))).toEqual({
+      event: "connect_click",
+      where: "connect-dialog",
+      target: "account-ai-apps",
+    });
     expect(mark(dialog!.querySelector('a[href="/connect/"]'))).toEqual({
       event: "connect_click",
       where: "connect-dialog",

@@ -386,7 +386,7 @@ describe("activity math", () => {
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
-    expect(singleMd).toContain("investment firms 0, angel investors 2, sponsors 1, mentors 1, contributors 0");
+    expect(singleMd).toContain("investors 0, angels 2, sponsors 1, mentors 1, contributors 0");
   });
 
   it("places west-slope-angels in zeolite-plateau so Region Games credits Zeolite Plateau", () => {
