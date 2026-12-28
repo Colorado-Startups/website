@@ -1,20 +1,48 @@
 ---
 // Tab 5: Quests: Main Storyline (1 to 10 sequential progression with Next Quest
-// highlight), Side Quests (10), and optional Founders Guild badge.
-import {
-  FOUNDERS_GUILD_QUEST,
-  GENERAL_QUESTS,
-  MAIN_QUESTS,
-  QUEST_CATALOG,
-  SIDE_QUESTS,
-} from "../../lib/community/quests-catalog";
+// highlight), Side Quests (10), and optional Founders Guild badge. Available
+// cards display dancing 3D Hero Agents with golden `!` beacons; completed cards
+// swap to bespoke forged SVG quest crests with Hero Agent avatar stamps.
+import { QUEST_CATALOG } from "../../lib/community/quests-catalog";
 import { joinAttrs } from "../../lib/track-attrs";
+import CharacterNpcStage from "../colympus/CharacterNpcStage.astro";
+import {
+  ACCOUNT_FOUNDERS_GUILD_QUEST,
+  ACCOUNT_GENERAL_QUESTS,
+  ACCOUNT_MAIN_QUESTS,
+  ACCOUNT_SIDE_QUESTS,
+  type AccountQuestViewItem,
+} from "./account-quests-data";
+import QuestBadgeSvg from "./QuestBadgeSvg.astro";
 
 const QUEST_KEEPERS = [...new Set(QUEST_CATALOG.map((q) => q.keeper))];
 const questKeepersText =
   QUEST_KEEPERS.length > 1
     ? `${QUEST_KEEPERS.slice(0, -1).join(", ")}, and ${QUEST_KEEPERS[QUEST_KEEPERS.length - 1]}`
     : (QUEST_KEEPERS[0] ?? "");
+
+const QUEST_SECTIONS: ReadonlyArray<{
+  track: "main" | "side";
+  headingId: string;
+  heading: string;
+  description: string;
+  items: readonly AccountQuestViewItem[];
+}> = [
+  {
+    track: "main",
+    headingId: "quests-main-heading",
+    heading: "Main Storyline",
+    description: "10 sequential quests powering your homepage Hero companion.",
+    items: ACCOUNT_MAIN_QUESTS,
+  },
+  {
+    track: "side",
+    headingId: "quests-side-heading",
+    heading: "Side Quests",
+    description: "Explore maps, credits, leaderboards, and Karma ratings in any order.",
+    items: ACCOUNT_SIDE_QUESTS,
+  },
+];
 ---
 
 <section
@@ -35,10 +63,10 @@ const questKeepersText =
 
     <div class="acct-progress-card">
       <div class="acct-progress-head">
-        <strong data-quests-summary>0 of {GENERAL_QUESTS.length} general community quests completed</strong>
+        <strong data-quests-summary>0 of {ACCOUNT_GENERAL_QUESTS.length} general community quests completed</strong>
         <div class="acct-quest-progress-pills">
           <span class="hall-badge hall-badge--sky" data-main-quests-summary>
-            Main Storyline: 0 of {MAIN_QUESTS.length}
+            Main Storyline: 0 of {ACCOUNT_MAIN_QUESTS.length}
           </span>
           <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
         </div>
@@ -48,115 +76,692 @@ const questKeepersText =
         role="progressbar"
         aria-label="Community quests completed"
         aria-valuemin="0"
-        aria-valuemax={String(GENERAL_QUESTS.length)}
+        aria-valuemax={String(ACCOUNT_GENERAL_QUESTS.length)}
         aria-valuenow="0"
         data-quests-bar
       >
         <div class="acct-progress-fill" data-quests-fill style="width: 0%;"></div>
       </div>
+
+      <div class="acct-badge-shelf">
+        <div class="acct-badge-shelf__head">
+          <span class="acct-badge-shelf__label">Quest Badges</span>
+          <span class="meta" data-badges-earned-count>0 of {ACCOUNT_GENERAL_QUESTS.length} badges earned</span>
+        </div>
+        <div class="acct-badge-shelf__row">
+          <ul class="acct-badge-shelf__list" role="list" aria-label="Main Storyline quest badges">
+            {
+              ACCOUNT_MAIN_QUESTS.map((item) => (
+                <li>
+                  <button
+                    type="button"
+                    class="acct-shelf-badge"
+                    data-shelf-badge={item.quest.id}
+                    data-badge-earned="false"
+                    data-badge-title={item.badge.badgeTitle}
+                    aria-label={`${item.badge.badgeTitle}: ${item.quest.title} (Available)`}
+                    title={`Main Quest ${item.quest.order}: ${item.badge.badgeTitle} (${item.keeper.name})`}
+                  >
+                    <QuestBadgeSvg
+                      questId={item.quest.id}
+                      icon={item.badge.icon}
+                      tone={item.badge.tone}
+                      size="shelf"
+                    />
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+          <span class="acct-badge-shelf__divider" aria-hidden="true"></span>
+          <ul class="acct-badge-shelf__list" role="list" aria-label="Side quest badges">
+            {
+              ACCOUNT_SIDE_QUESTS.map((item) => (
+                <li>
+                  <button
+                    type="button"
+                    class="acct-shelf-badge"
+                    data-shelf-badge={item.quest.id}
+                    data-badge-earned="false"
+                    data-badge-title={item.badge.badgeTitle}
+                    aria-label={`${item.badge.badgeTitle}: ${item.quest.title} (Available)`}
+                    title={`${item.badge.badgeTitle} (${item.keeper.name})`}
+                  >
+                    <QuestBadgeSvg
+                      questId={item.quest.id}
+                      icon={item.badge.icon}
+                      tone={item.badge.tone}
+                      size="shelf"
+                    />
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+          <span class="acct-badge-shelf__divider" aria-hidden="true"></span>
+          <button
+            type="button"
+            class="acct-shelf-badge acct-shelf-badge--optional"
+            data-shelf-badge={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
+            data-badge-earned="false"
+            data-optional="true"
+            data-badge-title={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle}
+            aria-label={`${ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle}: ${ACCOUNT_FOUNDERS_GUILD_QUEST.quest.title} (Available)`}
+            title={`${ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle} (Optional, ${ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name})`}
+          >
+            <QuestBadgeSvg
+              questId={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
+              icon={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.icon}
+              tone={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.tone}
+              size="shelf"
+            />
+          </button>
+        </div>
+      </div>
+
       <p class="acct-feedback" data-quests-status role="status" aria-live="polite" hidden></p>
     </div>
 
-    <div class="acct-quest-section" aria-labelledby="quests-main-heading">
-      <div class="acct-quest-section-head">
-        <h3 id="quests-main-heading">Main Storyline</h3>
-        <p class="meta">10 sequential quests powering your homepage Hero companion.</p>
+    <div class="acct-quests-toolbar">
+      <div class="acct-quests-filters" role="group" aria-label="Filter community quests">
+        <button
+          type="button"
+          class="acct-quest-filter"
+          data-quest-filter="all"
+          aria-pressed="true"
+        >
+          All (<span data-quest-count="all">{ACCOUNT_GENERAL_QUESTS.length}</span>)
+        </button>
+        <button
+          type="button"
+          class="acct-quest-filter"
+          data-quest-filter="available"
+          aria-pressed="false"
+        >
+          Available (<span data-quest-count="available">{ACCOUNT_GENERAL_QUESTS.length}</span>)
+        </button>
+        <button
+          type="button"
+          class="acct-quest-filter"
+          data-quest-filter="completed"
+          aria-pressed="false"
+        >
+          Completed (<span data-quest-count="completed">0</span>)
+        </button>
       </div>
-      <ul class="acct-quest-grid" role="list">
-        {
-          MAIN_QUESTS.map((quest) => (
-            <li class="hall-card acct-quest-card" data-quest-card={quest.id} data-quest-track="main">
-              <div class="hall-card__body">
-                <div class="acct-quest-top">
-                  <span class="hall-badge hall-badge--sky">Main Quest {quest.order}</span>
-                  <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
-                </div>
-                <h4 class="acct-quest-title">{quest.title}</h4>
-                <p class="meta">{quest.description}</p>
-                <p class="meta">Keeper: {quest.keeper}</p>
-                <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
-                <div class="acct-quest-actions">
-                  <a
-                    class="btn btn--stone"
-                    href={quest.href}
-                    target={quest.href.startsWith("https://") ? "_blank" : undefined}
-                    rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
-                    {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
-                  >
-                    Go to quest
-                  </a>
-                  {quest.verification === "self_report" && (
-                    <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
-                      Mark complete
-                    </button>
-                  )}
-                </div>
-              </div>
-            </li>
-          ))
-        }
-      </ul>
+      <button
+        type="button"
+        class="acct-quests-motion-btn"
+        data-quests-motion-toggle
+        aria-pressed="false"
+      >
+        Pause 3D motion
+      </button>
     </div>
 
-    <div class="acct-quest-section" aria-labelledby="quests-side-heading">
-      <div class="acct-quest-section-head">
-        <h3 id="quests-side-heading">Side Quests</h3>
-        <p class="meta">Explore maps, credits, leaderboards, and Karma ratings in any order.</p>
-      </div>
-      <ul class="acct-quest-grid" role="list">
-        {
-          SIDE_QUESTS.map((quest) => (
-            <li class="hall-card acct-quest-card" data-quest-card={quest.id} data-quest-track="side">
-              <div class="hall-card__body">
-                <div class="acct-quest-top">
-                  <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
-                  <span class="meta">Keeper: {quest.keeper}</span>
-                </div>
-                <h4 class="acct-quest-title">{quest.title}</h4>
-                <p class="meta">{quest.description}</p>
-                <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
-                <div class="acct-quest-actions">
-                  <a
-                    class="btn btn--stone"
-                    href={quest.href}
-                    target={quest.href.startsWith("https://") ? "_blank" : undefined}
-                    rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
-                    {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
+    {
+      QUEST_SECTIONS.map((section) => (
+        <div class="acct-quest-section" data-quest-section={section.track} aria-labelledby={section.headingId}>
+          <div class="acct-quest-section-head">
+            <h3 id={section.headingId}>{section.heading}</h3>
+            <p class="meta">{section.description}</p>
+          </div>
+          <ul class="acct-quest-grid" role="list">
+            {
+              section.items.map((item, index) => {
+                const isExternal = item.quest.href.startsWith("https://");
+                const isLinkedIn = item.quest.id === "join_linkedin_group";
+                const linkAttrs = isLinkedIn ? joinAttrs("account-quests", "linkedin-group") : undefined;
+                const externalAttrs = isExternal
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : undefined;
+                const ctaAttrs =
+                  linkAttrs || externalAttrs ? { ...linkAttrs, ...externalAttrs } : undefined;
+                const dialogCtaHref = item.quest.href.startsWith("/account/#")
+                  ? item.quest.href.slice("/account/".length)
+                  : item.quest.href;
+                const defer3D = section.track !== "main" || index >= 3;
+                return (
+                  <li
+                    id={`quest-card-${item.quest.id}`}
+                    class="hall-card acct-quest-card"
+                    data-quest-card={item.quest.id}
+                    data-quest-track={section.track}
+                    data-quest-state="available"
                   >
-                    Go to quest
-                  </a>
-                  {quest.verification === "self_report" && (
-                    <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
-                      Mark complete
-                    </button>
-                  )}
-                </div>
-              </div>
-            </li>
-          ))
-        }
-      </ul>
-    </div>
+                    <div class="hall-card__body">
+                      <div class="acct-quest-top">
+                        <div class="acct-quest-top-badges">
+                          {section.track === "main" && item.quest.order !== undefined && (
+                            <span class="hall-badge hall-badge--sky">Main Quest {item.quest.order}</span>
+                          )}
+                          <span class="hall-badge" data-quest-badge={item.quest.id}>Available</span>
+                        </div>
+                        <span class="meta acct-quest-keeper">{item.keeper.name} · Hero Agent</span>
+                      </div>
 
-    <div class="hall-card hall-card--gilded acct-guild-card" data-quest-card={FOUNDERS_GUILD_QUEST.id}>
-      <div class="hall-card__body">
+                      <div class="acct-quest-visual">
+                        <div class="acct-quest-stage" data-quest-stage={item.quest.id}>
+                          <CharacterNpcStage
+                            slug={item.keeper.slug}
+                            instanceId={`acct-quest-${item.quest.id}`}
+                            name={item.keeper.name}
+                            title={item.keeper.title}
+                            prop={item.keeper.prop}
+                            modelUrl={item.keeper.modelUrl}
+                            posterSrc={item.keeper.posterSrc}
+                            posterStyle="medallion"
+                            baseYaw={item.keeper.baseYaw}
+                            dialogAvatarSrc={item.keeper.posterSrc}
+                            dialogAvatarAlt={`${item.keeper.name}, a Hero Agent guiding ${item.quest.title}.`}
+                            giverLabel={`${item.keeper.name} · Hero Agent`}
+                            questBadge={item.badge.badgeTitle}
+                            questTitle={item.quest.title}
+                            questDialogue={item.badge.dialogue}
+                            questTask={item.quest.description}
+                            questWhy="Track your Colorado Startups milestones and unlock this custom badge on your account."
+                            questReward={`${item.badge.badgeTitle} Badge`}
+                            ctaHref={dialogCtaHref}
+                            ctaLabel="Go to quest"
+                            ctaAttrs={ctaAttrs}
+                            actorAttrs={linkAttrs}
+                            plateHint={item.badge.plateHint}
+                            compact
+                            hidePauseButton
+                            defer3D={defer3D}
+                            closeLabel="Close"
+                          />
+                        </div>
+
+                        <div class="acct-quest-earned" data-quest-earned={item.quest.id} hidden>
+                          <div class="acct-quest-earned__crest">
+                            <QuestBadgeSvg
+                              questId={item.quest.id}
+                              icon={item.badge.icon}
+                              tone={item.badge.tone}
+                              size="card"
+                            />
+                            <img
+                              class="acct-quest-earned__avatar"
+                              src={item.keeper.avatarSmallSrc}
+                              alt={`${item.keeper.name}, Hero Agent`}
+                              width="36"
+                              height="36"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          <p class="acct-quest-earned__title">{item.badge.badgeTitle}</p>
+                          <p class="acct-quest-earned__keeper">Awarded by {item.keeper.name} · Hero Agent</p>
+                        </div>
+                      </div>
+
+                      <h4 class="acct-quest-title">{item.quest.title}</h4>
+                      <p class="meta">{item.quest.description}</p>
+                      <p class="meta acct-quest-date" data-quest-date={item.quest.id} hidden></p>
+                      <div class="acct-quest-actions">
+                        <a
+                          class="btn btn--stone"
+                          href={item.quest.href}
+                          {...externalAttrs}
+                          {...linkAttrs}
+                        >
+                          Go to quest
+                        </a>
+                        {item.quest.verification === "self_report" && (
+                          <button type="button" class="btn btn--quiet" data-complete-quest={item.quest.id}>
+                            Mark complete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      ))
+    }
+
+    <p class="meta acct-quests-empty" data-quests-empty role="status" aria-live="polite" hidden></p>
+
+    <div
+      id={`quest-card-${ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}`}
+      class="hall-card hall-card--gilded acct-guild-card"
+      data-quest-card={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
+      data-quest-state="available"
+    >
+      <div class="hall-card__body acct-guild-card__body">
         <div class="acct-quest-top">
           <span class="hall-badge hall-badge--sky">Optional badge</span>
-          <span class="hall-badge" data-quest-badge={FOUNDERS_GUILD_QUEST.id}>Not completed</span>
+          <span class="hall-badge" data-quest-badge={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}>Not completed</span>
         </div>
-        <h3>{FOUNDERS_GUILD_QUEST.title}</h3>
-        <p class="meta">
-          Keeper: {FOUNDERS_GUILD_QUEST.keeper} (Hero Agent). The Founders Guild is a separate, acceptance-required
-          forum for active founders.
-        </p>
-        <p class="meta acct-quest-date" data-quest-date={FOUNDERS_GUILD_QUEST.id} hidden></p>
-        <div class="acct-quest-actions">
-          <a class="btn btn--bronze" href={FOUNDERS_GUILD_QUEST.href}>Visit Founders Guild</a>
-          <button type="button" class="btn btn--quiet" data-complete-quest={FOUNDERS_GUILD_QUEST.id}>
-            Mark badge complete
-          </button>
+
+        <div class="acct-guild-card__layout">
+          <div class="acct-quest-visual acct-guild-card__visual">
+            <div class="acct-quest-stage" data-quest-stage={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}>
+              <CharacterNpcStage
+                slug={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.slug}
+                instanceId={`acct-quest-${ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}`}
+                name={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name}
+                title={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.title}
+                prop={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.prop}
+                modelUrl={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.modelUrl}
+                posterSrc={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.posterSrc}
+                posterStyle="medallion"
+                baseYaw={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.baseYaw}
+                dialogAvatarSrc={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.posterSrc}
+                dialogAvatarAlt={`${ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name}, a Hero Agent guiding ${ACCOUNT_FOUNDERS_GUILD_QUEST.quest.title}.`}
+                giverLabel={`${ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name} · Hero Agent`}
+                questBadge={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle}
+                questTitle={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.title}
+                questDialogue={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.dialogue}
+                questTask={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.description}
+                questWhy="Unlock the optional Founders Guild Crest badge once you apply to the separate guild forum."
+                questReward={`${ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle} Badge`}
+                ctaHref={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.href}
+                ctaLabel="Visit Founders Guild"
+                plateHint={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.plateHint}
+                compact
+                hidePauseButton
+                defer3D={true}
+                closeLabel="Close"
+              />
+            </div>
+
+            <div class="acct-quest-earned" data-quest-earned={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id} hidden>
+              <div class="acct-quest-earned__crest">
+                <QuestBadgeSvg
+                  questId={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
+                  icon={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.icon}
+                  tone={ACCOUNT_FOUNDERS_GUILD_QUEST.badge.tone}
+                  size="card"
+                />
+                <img
+                  class="acct-quest-earned__avatar"
+                  src={ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.avatarSmallSrc}
+                  alt={`${ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name}, Hero Agent`}
+                  width="36"
+                  height="36"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+              <p class="acct-quest-earned__title">{ACCOUNT_FOUNDERS_GUILD_QUEST.badge.badgeTitle}</p>
+              <p class="acct-quest-earned__keeper">
+                Awarded by {ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name} · Hero Agent
+              </p>
+            </div>
+          </div>
+
+          <div class="acct-guild-card__copy">
+            <h3>{ACCOUNT_FOUNDERS_GUILD_QUEST.quest.title}</h3>
+            <p class="meta">
+              Keeper: {ACCOUNT_FOUNDERS_GUILD_QUEST.keeper.name} (Hero Agent). The Founders Guild is a separate,
+              acceptance-required forum for active founders.
+            </p>
+            <p class="meta acct-quest-date" data-quest-date={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id} hidden></p>
+            <div class="acct-quest-actions">
+              <a class="btn btn--bronze" href={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.href}>Visit Founders Guild</a>
+              <button
+                type="button"
+                class="btn btn--quiet"
+                data-complete-quest={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
+              >
+                Mark badge complete
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </section>
+
+<style>
+  .acct-badge-shelf {
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-3);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .acct-badge-shelf__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .acct-badge-shelf__label {
+    font-family: var(--font-display);
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .acct-badge-shelf__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .acct-badge-shelf__list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .acct-badge-shelf__divider {
+    inline-size: 2px;
+    block-size: 1.75rem;
+    border-radius: 1px;
+    background: var(--c-rule);
+    flex: none;
+  }
+  .acct-shelf-badge {
+    position: relative;
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    padding: 0.125rem;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    color: var(--c-text-dim);
+    cursor: pointer;
+    transition: transform 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  }
+  .acct-shelf-badge:hover {
+    transform: translateY(-2px);
+    border-color: var(--c-link);
+  }
+  .acct-shelf-badge:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .acct-shelf-badge[data-badge-earned="false"] :global(.qb-shelf__rim) {
+    fill: var(--c-surface-2);
+    stroke: var(--c-border);
+    opacity: 0.65;
+  }
+  .acct-shelf-badge[data-badge-earned="false"] :global(.qb-shelf__face) {
+    fill: var(--c-ground);
+    stroke: var(--c-rule);
+  }
+  .acct-shelf-badge[data-badge-earned="false"] :global(.qb-shelf__check) {
+    opacity: 0;
+  }
+  .acct-shelf-badge[data-badge-earned="false"] :global(.qb-shelf__dot) {
+    fill: var(--c-border);
+    opacity: 0.55;
+  }
+  .acct-shelf-badge[data-badge-earned="true"] {
+    border-color: var(--c-accent-ledge);
+    background: var(--c-molten);
+    box-shadow: 0 2px 0 var(--c-accent-ledge);
+  }
+  .acct-shelf-badge[data-badge-earned="true"] :global(.qb-shelf__dot) {
+    opacity: 0;
+  }
+  .acct-shelf-badge--optional[data-badge-earned="false"] {
+    border-style: dashed;
+    border-color: var(--c-link);
+  }
+
+  .acct-quests-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .acct-quests-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .acct-quest-filter,
+  .acct-quests-motion-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    transition: border-color 160ms ease, background-color 160ms ease;
+  }
+  .acct-quest-filter:hover,
+  .acct-quests-motion-btn:hover {
+    border-color: var(--c-text);
+  }
+  .acct-quest-filter[aria-pressed="true"] {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    border: var(--line-edge) solid var(--c-text);
+    font-weight: 800;
+  }
+  .acct-quests-motion-btn[aria-pressed="true"] {
+    background: var(--c-surface-2);
+    border-color: var(--c-link);
+  }
+  .acct-quest-filter:focus-visible,
+  .acct-quests-motion-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .acct-quests-motion-btn {
+      display: none;
+    }
+  }
+
+  .acct-quest-section[hidden] {
+    display: none;
+  }
+
+  .acct-quest-card {
+    border-top: var(--size-ledge) solid var(--c-accent);
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .acct-quest-card[hidden] {
+    display: none;
+  }
+  .acct-quest-card[data-quest-state="completed"],
+  .acct-guild-card[data-quest-state="completed"] {
+    border-top-color: var(--c-pine);
+    background: linear-gradient(
+      180deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-pine-wash) 72%, var(--c-ground)) 100%
+    );
+  }
+  .acct-quest-card[data-quest-highlight="true"],
+  .acct-guild-card[data-quest-highlight="true"] {
+    outline: var(--line-bold) solid var(--c-accent);
+    outline-offset: 2px;
+    box-shadow: var(--sh-edge), 0 0 0 4px var(--c-molten), var(--sh-glow);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .acct-quest-card[data-quest-highlight="true"],
+    .acct-guild-card[data-quest-highlight="true"] {
+      animation: acct-quest-pulse 1.3s ease-out;
+    }
+  }
+  @keyframes acct-quest-pulse {
+    0% {
+      transform: scale(1);
+    }
+    25% {
+      transform: scale(1.015);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  #panel-quests .acct-quest-top {
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .acct-quest-top-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+  }
+  #panel-quests .acct-quest-top .hall-badge {
+    padding-inline: var(--s-2);
+    font-size: 0.8125rem;
+    flex: none;
+  }
+  .acct-quest-keeper {
+    font-size: 0.8125rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .acct-quest-visual {
+    display: grid;
+    place-items: center;
+    block-size: 17.5rem;
+    padding: var(--s-2);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-stone-edge) 65%, var(--c-rule));
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(
+      180deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-molten) 52%, var(--c-surface)) 100%
+    );
+    overflow: hidden;
+  }
+  .acct-quest-card[data-quest-state="completed"] .acct-quest-visual,
+  .acct-guild-card[data-quest-state="completed"] .acct-quest-visual {
+    border-color: color-mix(in oklab, var(--c-pine) 35%, var(--c-accent-ledge));
+    background: linear-gradient(
+      180deg,
+      var(--c-ground) 0%,
+      color-mix(in oklab, var(--c-molten) 68%, var(--c-pine-wash)) 100%
+    );
+  }
+
+  .acct-quest-stage {
+    inline-size: 100%;
+    display: grid;
+    place-items: center;
+  }
+  .acct-quest-stage[hidden] {
+    display: none;
+  }
+  #panel-quests .acct-quest-stage :global(.npc-stage--compact .npc-stage__viewport) {
+    block-size: 12.75rem;
+  }
+  #panel-quests .acct-quest-stage :global(.npc-stage--compact .npc-stage__quest-mark) {
+    margin-bottom: -1rem;
+    transform: scale(0.6);
+    transform-origin: center bottom;
+  }
+  #panel-quests .acct-quest-stage :global(.npc-stage--compact .npc-stage__actor:hover .npc-stage__quest-mark) {
+    transform: translateY(-2px) scale(0.68);
+  }
+  #panel-quests .acct-quest-stage :global(.npc-stage--compact .npc-stage__fallback--medallion) {
+    inline-size: 7.75rem;
+    block-size: 7.75rem;
+    max-inline-size: 7.75rem;
+    max-block-size: 7.75rem;
+  }
+  #panel-quests .acct-quest-stage :global(.npc-stage--compact .npc-stage__plate) {
+    margin-top: -0.35rem;
+    font-size: 0.8125rem;
+  }
+  #panel-quests .acct-quest-actions {
+    margin-top: auto;
+    padding-top: var(--s-2);
+  }
+
+  .acct-quest-earned {
+    display: grid;
+    justify-items: center;
+    gap: var(--s-2);
+    padding: var(--s-2) var(--s-1);
+    text-align: center;
+  }
+  .acct-quest-earned[hidden] {
+    display: none;
+  }
+  .acct-quest-earned__crest {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 8.5rem;
+    block-size: 8.5rem;
+    filter: drop-shadow(0 6px 14px rgb(0 25 112 / 0.16));
+  }
+  .acct-quest-earned__avatar {
+    position: absolute;
+    right: -0.25rem;
+    bottom: -0.125rem;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border-radius: 50%;
+    object-fit: cover;
+    border: var(--line-edge) solid var(--c-accent);
+    box-shadow: 0 0 0 var(--line-hair) var(--c-text), 0 3px 8px rgb(0 25 112 / 0.22);
+    background: var(--c-ground);
+  }
+  .acct-quest-earned__title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--t-step--1);
+    font-weight: 800;
+    color: var(--c-text);
+    line-height: 1.2;
+  }
+  .acct-quest-earned__keeper {
+    margin: 0;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--c-pine);
+  }
+
+  .acct-quests-empty {
+    margin: 0;
+    padding: var(--s-5);
+    text-align: center;
+    border: var(--line-hair) dashed var(--c-border);
+    border-radius: var(--r-card);
+    background: var(--c-surface);
+  }
+  .acct-quests-empty[hidden] {
+    display: none;
+  }
+
+  .acct-guild-card__layout {
+    display: grid;
+    gap: var(--s-4);
+    align-items: center;
+  }
+  @media (min-width: 38rem) {
+    .acct-guild-card__layout {
+      grid-template-columns: minmax(14rem, 16rem) minmax(0, 1fr);
+    }
+  }
+  .acct-guild-card__copy {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .acct-guild-card__copy h3,
+  .acct-guild-card__copy p {
+    margin: 0;
+  }
+</style>
