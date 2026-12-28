@@ -52,5 +52,11 @@ describe("/event-calendar/ top visual month calendar", () => {
     expect(board.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
     expect(board.querySelectorAll('img, figure, canvas, video, [role="img"]')).toHaveLength(0);
     expect(board.querySelectorAll("[data-add-ics]")).toHaveLength(0);
+    for (const btn of board.querySelectorAll("button[data-cal-day]")) {
+      expect(btn.hasAttribute("aria-label")).toBe(false);
+    }
+    for (const more of board.querySelectorAll("button[data-cal-more-day]")) {
+      expect(more.getAttribute("aria-label")?.startsWith(more.textContent!.trim())).toBe(true);
+    }
   });
 });

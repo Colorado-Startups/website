@@ -5,6 +5,8 @@ import {
   availableMonths,
   buildMonthGrid,
   compactTimeLabel,
+  eventDays,
+  formatDayHeading,
   initCalendarHeaderVisual,
   monthKey,
   monthLabel,
@@ -81,6 +83,27 @@ describe("calendar-header-visual pure helpers", () => {
     expect(safeIcsPath("/events/2026-12-29-1234567890ab.ics")).toBe("/events/2026-12-29-1234567890ab.ics");
     expect(safeIcsPath("//evil.example/a.ics")).toBeNull();
     expect(safeIcsPath("/events/../secret.ics")).toBeNull();
+    expect(safeIcsPath(null)).toBeNull();
+  });
+
+  it("spans multi-day events across active days without spilling past exclusive midnight ends", () => {
+    const symposium = makeEvent({
+      id: "ev-symp",
+      title: "Rocky Mountain Cyberspace Symposium",
+      day: "2027-02-08",
+      startMs: Date.parse("2027-02-08T07:00:00Z"),
+      endMs: Date.parse("2027-02-12T07:00:00Z"), // midnight MT Feb 12 exclusive
+      dayLabel: "Mon, Feb 8",
+      time: "All day, through Thu, Feb 11",
+      shortTime: "All day",
+    });
+    expect(eventDays(symposium)).toEqual(["2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11"]);
+    expect(formatDayHeading("2027-02-10")).toBe("Wed, Feb 10");
+    const grid = buildMonthGrid("2027-02", [symposium], "2027-02-01");
+    for (const day of ["2027-02-08", "2027-02-09", "2027-02-10", "2027-02-11"]) {
+      expect(grid.find((c) => c.day === day)?.events.map((e) => e.id)).toEqual(["ev-symp"]);
+    }
+    expect(grid.find((c) => c.day === "2027-02-12")?.events).toEqual([]);
   });
 
   it("builds a Monday-start month grid with overflow events attached", () => {
@@ -193,6 +216,7 @@ describe("initCalendarHeaderVisual interactions", () => {
     expect(reset.hidden).toBe(false);
 
     const more = root.querySelector<HTMLButtonElement>('button[data-cal-more-day="2026-12-30"]')!;
+    expect(more.getAttribute("aria-label")).toMatch(/^1 more,/);
     more.click();
     expect(document.activeElement?.getAttribute("data-cal-more-day")).toBe("2026-12-30");
     expect(detail.querySelectorAll(".cal-detail-card")).toHaveLength(4);

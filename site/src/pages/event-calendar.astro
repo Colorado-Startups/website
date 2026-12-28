@@ -68,7 +68,11 @@ const out = (where: string, href: string | null) =>
           </p>
         </div>
       </div>
-      <CalendarHeaderVisual events={allSnapshotEvents} upcomingCount={events.length} />
+      <CalendarHeaderVisual
+        events={allSnapshotEvents}
+        upcomingCount={events.length}
+        upcomingIds={events.map((e) => e.id)}
+      />
       <ColympusQuestBanner hub="event-calendar" />
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>

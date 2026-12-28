@@ -25,7 +25,7 @@ export interface VisualEvent {
   regionLabel: string;
   formatTag: string | null;
   url: string | null;
-  icsPath: string;
+  icsPath: string | null;
 }
 
 export interface MonthCell {
@@ -153,6 +153,38 @@ export function nextUpcomingEvent(events: readonly VisualEvent[], nowMs: number)
   return events.find((e) => e.endMs > nowMs) ?? null;
 }
 
+const DAY_HEAD_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
+/** Formats a YYYY-MM-DD day key as e.g. "Tue, Dec 29". */
+export function formatDayHeading(day: string): string {
+  return DAY_HEAD_FORMAT.format(new Date(`${day}T12:00:00Z`));
+}
+
+/**
+ * Returns every Mountain Time YYYY-MM-DD day an event spans. Uses `endMs - 1`
+ * so exclusive midnight ends (including all-day events) do not spill onto the
+ * next day.
+ */
+export function eventDays(event: Pick<VisualEvent, "day" | "startMs" | "endMs">): string[] {
+  const days = [event.day];
+  if (event.endMs <= event.startMs) return days;
+  const lastDay = denverDay(event.endMs - 1);
+  if (lastDay <= event.day) return days;
+  let cursor = Date.parse(`${event.day}T12:00:00Z`) + DAY_MS;
+  for (let i = 0; i < 60; i++) {
+    const next = new Date(cursor).toISOString().slice(0, 10);
+    if (next > lastDay) break;
+    days.push(next);
+    cursor += DAY_MS;
+  }
+  return days;
+}
+
 /** Builds a Monday-to-Sunday month grid (35 or 42 cells) populated with sorted day events. */
 export function buildMonthGrid(ym: string, events: readonly VisualEvent[], todayDay: string): MonthCell[] {
   const [yearText, monthText] = ym.split("-");
@@ -166,12 +198,14 @@ export function buildMonthGrid(ym: string, events: readonly VisualEvent[], today
 
   const byDay = new Map<string, VisualEvent[]>();
   for (const event of events) {
-    let bucket = byDay.get(event.day);
-    if (!bucket) {
-      bucket = [];
-      byDay.set(event.day, bucket);
+    for (const activeDay of eventDays(event)) {
+      let bucket = byDay.get(activeDay);
+      if (!bucket) {
+        bucket = [];
+        byDay.set(activeDay, bucket);
+      }
+      bucket.push(event);
     }
-    bucket.push(event);
   }
   for (const bucket of byDay.values()) {
     bucket.sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
@@ -211,7 +245,7 @@ export function safeHttpUrl(url: string | null): string | null {
   }
 }
 
-export function safeIcsPath(path: string): string | null {
+export function safeIcsPath(path: string | null): string | null {
   if (typeof path !== "string") return null;
   return /^\/events\/\d{4}-\d{2}-\d{2}-[a-f0-9]{12}\.ics$/.test(path) ? path : null;
 }
@@ -266,15 +300,16 @@ function buildDayCell(
     headBtn.className = "cal-cell__head cal-cell__head--btn";
     headBtn.dataset.calDay = cell.day;
     headBtn.setAttribute("aria-pressed", selectedDay === cell.day ? "true" : "false");
-    headBtn.setAttribute(
-      "aria-label",
-      `${cell.day}, ${cell.events.length} ${cell.events.length === 1 ? "event" : "events"}`,
-    );
 
     const numSpan = document.createElement("span");
     numSpan.className = cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num";
     numSpan.textContent = numText;
     headBtn.appendChild(numSpan);
+
+    const srSuffix = document.createElement("span");
+    srSuffix.className = "visually-hidden";
+    srSuffix.textContent = `, ${cell.day}, ${cell.events.length} ${cell.events.length === 1 ? "event" : "events"}`;
+    headBtn.appendChild(srSuffix);
 
     const mobileDots = document.createElement("span");
     mobileDots.className = "cal-cell__dots";
@@ -346,7 +381,7 @@ function buildDayCell(
       more.type = "button";
       more.className = "cal-more";
       more.dataset.calMoreDay = cell.day;
-      more.setAttribute("aria-label", `Show all ${cell.events.length} events on ${cell.day}`);
+      more.setAttribute("aria-label", `${overflow} more, show all ${cell.events.length} events on ${cell.day}`);
       more.textContent = `${overflow} more`;
       list.appendChild(more);
     }
@@ -597,10 +632,9 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     if (detailReset) detailReset.hidden = isDefaultSelection;
 
     if (selectedDay) {
-      const dayEvents = events.filter((e) => e.day === selectedDay);
+      const dayEvents = events.filter((e) => eventDays(e).includes(selectedDay!));
       if (detailHeading) {
-        const label = dayEvents[0]?.dayLabel ?? selectedDay;
-        detailHeading.textContent = `${label} · ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}`;
+        detailHeading.textContent = `${formatDayHeading(selectedDay)} · ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}`;
       }
       if (dayEvents.length === 0) {
         const empty = document.createElement("li");

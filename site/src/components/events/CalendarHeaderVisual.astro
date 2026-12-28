@@ -39,9 +39,11 @@ import { denverDay } from "./list-filter";
 interface Props {
   events: CalendarEvent[];
   upcomingCount: number;
+  upcomingIds?: readonly string[];
 }
 
-const { events, upcomingCount } = Astro.props;
+const { events, upcomingCount, upcomingIds } = Astro.props;
+const builtIcsIds = new Set(upcomingIds ?? []);
 
 function regionFor(e: CalendarEvent): { id: string; label: string } {
   if (!e.inPerson) return { id: "", label: "" };
@@ -76,7 +78,7 @@ const visualEvents: VisualEvent[] = [...events]
       regionLabel: region.label,
       formatTag: formatLabel(formatOf(e)),
       url: e.url,
-      icsPath: icsPath(e),
+      icsPath: builtIcsIds.has(e.id) ? icsPath(e) : null,
     };
   });
 
@@ -268,9 +270,9 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
                     class="cal-cell__head cal-cell__head--btn"
                     data-cal-day={cell.day}
                     aria-pressed="false"
-                    aria-label={`${cell.day}, ${cell.events.length} ${cell.events.length === 1 ? "event" : "events"}`}
                   >
                     <span class={cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num"}>{numText}</span>
+                    <span class="visually-hidden">, {cell.day}, {cell.events.length} {cell.events.length === 1 ? "event" : "events"}</span>
                     <span class="cal-cell__dots" aria-hidden="true">
                       {uniqueRegions.map((r) => <span class={dotClass(r)}></span>)}
                       {cell.events.length > 1 && <span class="cal-cell__mobile-count">{cell.events.length}</span>}
@@ -301,7 +303,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
                         type="button"
                         class="cal-more"
                         data-cal-more-day={cell.day}
-                        aria-label={`Show all ${cell.events.length} events on ${cell.day}`}
+                        aria-label={`${overflow} more, show all ${cell.events.length} events on ${cell.day}`}
                       >
                         {overflow} more
                       </button>
@@ -340,7 +342,9 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
                   )}
                 </div>
                 <div class="cal-agenda-row__actions">
-                  <a class="cal-detail-btn" href={ev.icsPath} download data-cal-event-ics>Add (.ics)</a>
+                  {ev.icsPath && (
+                    <a class="cal-detail-btn" href={ev.icsPath} download data-cal-event-ics>Add (.ics)</a>
+                  )}
                 </div>
               </li>
             ))
@@ -384,9 +388,11 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
                     Event details &amp; RSVP
                   </a>
                 )}
-                <a class="cal-detail-btn" href={initialDetail.icsPath} download data-cal-event-ics>
-                  Add event (.ics)
-                </a>
+                {initialDetail.icsPath && (
+                  <a class="cal-detail-btn" href={initialDetail.icsPath} download data-cal-event-ics>
+                    Add event (.ics)
+                  </a>
+                )}
               </div>
             </li>
           ) : (
