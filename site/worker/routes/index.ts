@@ -40,7 +40,8 @@ import * as downloadPage from "./download-page"; // website#181 delivery, the pa
 import * as e from "./e"; // M1a anonymous events
 import * as econDevNominate from "./econ-dev-nominate"; // rolling econ-dev / SBDC capital intake
 import * as econDevRatings from "./econ-dev-ratings"; // live D1 econ-dev / SBDC karma ratings
-import * as eventSubmit from "./event-submit"; // P2.2 public event intake
+import * as liveEvents from "./events"; // live merged calendar API, ICS, and open JSON feeds
+import * as eventSubmit from "./event-submit"; // P2.2 public auto-published event intake
 import * as fanRate from "./fan-rate"; // P2.2 verified fan ratings
 import * as health from "./health"; // L4 Worker
 import * as investorNominate from "./investor-nominate"; // P2.2 investor leaderboard intake
@@ -70,7 +71,10 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/ask": { methods: ["POST"], handle: ask.handle },
   "/api/subscribe": { methods: ["POST"], handle: subscribe.handle },
   "/api/nominate": { methods: ["POST"], handle: nominate.handle },
+  "/api/events": { methods: ["GET", "HEAD"], handle: liveEvents.handleApiEvents },
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
+  "/calendar.ics": { methods: ["GET", "HEAD"], handle: liveEvents.handleCalendarIcs },
+  "/data/events.json": { methods: ["GET", "HEAD"], handle: liveEvents.handleOpenEventsJson },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },
   "/api/investor-ratings": { methods: ["GET"], handle: investorRatings.handle },
   "/api/angel-nominate": { methods: ["POST"], handle: angelNominate.handle },
@@ -168,12 +172,22 @@ export const ROUTES: Readonly<Record<string, Route>> = {
 
 const OAUTH_ROUTE_RE = /^\/api\/auth\/oauth\/([a-z0-9-]+)\/(start|callback)$/;
 const PRM_SUBPATH_RE = /^\/\.well-known\/oauth-protected-resource\/(.+)$/;
+const EVENT_ICS_ROUTE_RE = /^\/api\/events\/(\d{4}-\d{2}-\d{2}-[0-9a-f]{12})\.ics$/;
 
-// Exact match (with or without a trailing slash), plus parameterized OAuth and RFC 9728 PRM routes.
+// Exact match (with or without a trailing slash), plus parameterized OAuth, RFC 9728 PRM, and live event ICS routes.
 export function findRoute(pathname: string): Route | undefined {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   const direct = ROUTES[path];
   if (direct) return direct;
+
+  const eventIcsMatch = EVENT_ICS_ROUTE_RE.exec(path);
+  if (eventIcsMatch && eventIcsMatch[1]) {
+    const slug = eventIcsMatch[1];
+    return {
+      methods: ["GET", "HEAD"],
+      handle: (request, env) => liveEvents.handleEventIcs(slug, request, env),
+    };
+  }
 
   const prmMatch = PRM_SUBPATH_RE.exec(path);
   if (prmMatch && prmMatch[1]) {

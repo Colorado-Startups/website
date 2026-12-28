@@ -1,6 +1,8 @@
-// POST /api/event-submit: public event submissions into D1. The notice names
-// the event and row only; the submitter's email stays out of email.
+// POST /api/event-submit: public event submissions validated automatically and
+// published directly into D1 (status = 'published'). The notice names the event
+// and row only; the submitter's email stays out of email and all public feeds.
 
+import { formatDenverIso, validateAutoPublishEvent } from "../../src/lib/events/auto-publish";
 import {
   EVENT_SUBMIT_PATH,
   EVENT_SUBMIT_RETURN_PATHS,
@@ -40,22 +42,41 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     console.log(`event-submit: invalid fields ${parsed.fields.join(",")}`);
     return redirect(url, returnTo, "invalid");
   }
+  const event = parsed.data;
+  const safety = validateAutoPublishEvent(event);
+  if (!safety.ok) {
+    console.log(`event-submit: rejected ${safety.reasons.join(",")}`);
+    return redirect(url, returnTo, "invalid");
+  }
   const botCheck = await turnstileError(form, request, env);
   if (botCheck) return redirect(url, returnTo, botCheck);
 
-  const event = parsed.data;
+  const startIso = formatDenverIso(Date.parse(event.start_iso));
+  const endIso = event.end_iso ? formatDenverIso(Date.parse(event.end_iso)) : null;
+
   let id: number | undefined;
   try {
+    const existing = await env.DB.prepare(
+      `SELECT id FROM event_submissions
+       WHERE status = 'published' AND lower(trim(title)) = lower(trim(?)) AND start_iso = ?
+       LIMIT 1`,
+    )
+      .bind(event.title, startIso)
+      .first<{ id: number }>();
+    if (existing) {
+      return redirect(url, EVENT_SUBMIT_THANKS_PATH);
+    }
+
     const row = await env.DB.prepare(
       `INSERT INTO event_submissions
        (created_at, status, title, start_iso, end_iso, location, url, organizer, region, notes, submitter_email)
-       VALUES (?, 'new', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+       VALUES (?, 'published', ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
     )
       .bind(
         new Date().toISOString(),
         event.title,
-        event.start_iso,
-        event.end_iso,
+        startIso,
+        endIso,
         event.location,
         event.url,
         event.organizer,
@@ -73,13 +94,14 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   ctx.waitUntil(
     notify(
       env.FORM_EMAIL,
-      `Event submission: ${event.title}`,
+      `Event published: ${event.title}`,
       [
-        "A new event submission is waiting in D1.",
+        "A new event was automatically published to the Colorado Startups calendar.",
         "",
         `Title: ${event.title}`,
-        `Start: ${event.start_iso}`,
+        `Start: ${startIso}`,
         `Organizer: ${event.organizer}`,
+        `Region: ${event.region}`,
         `Row: event_submissions.id = ${id ?? "unknown"}`,
       ].join("\n"),
     ),
