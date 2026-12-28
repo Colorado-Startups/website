@@ -158,8 +158,18 @@ const NEEDS: Need[] = [
   },
   {
     route: "/event-calendar/",
-    selector: `.hero-actions a[href^="https://luma.com/"]`,
-    want: { event: "event_out", where: "event-calendar-top", source: "luma" },
+    selector: "[data-cal-primary-cta]",
+    want: { event: "event_out", where: "event-calendar-widget", source: "google-calendar" },
+  },
+  {
+    route: "/event-calendar/",
+    selector: `[aria-labelledby="more-ways"] a[href^="https://luma.com/coloradostartups"]`,
+    want: { event: "event_out", where: "event-calendar-more", source: "luma" },
+  },
+  {
+    route: "/event-calendar/",
+    selector: `#meetup-groups a[href^="https://www.meetup.com/"]`,
+    want: { event: "event_out", where: "event-calendar-more", source: "meetup" },
   },
   { route: "/contact/", selector: `.doors a[href="${WAYS_IN.slack}"]`, want: { event: "join_click", where: "contact" } },
   { route: "/community/", selector: `[data-channel="slack"] a.btn`, want: { event: "join_click", where: "community" } },
@@ -236,15 +246,15 @@ describe("the required controls", () => {
     }
   });
 
-  it("marks every way out to Luma or Google Calendar on /event-calendar/", () => {
+  it("marks every way out to Luma, Meetup, or calendar apps on /event-calendar/", () => {
     const doc = page("/event-calendar/");
-    const outs = all(doc, `.hero-actions a, [aria-labelledby="more-ways"] .cards a.btn`);
-    expect(outs.length).toBeGreaterThanOrEqual(5);
+    const outs = all(doc, `[data-cal-primary-cta], [aria-labelledby="more-ways"] .cards a`);
+    expect(outs.length).toBeGreaterThanOrEqual(10);
     for (const a of outs) {
       const m = mark(a);
       expect(m?.event, describe1(a)).toBe("event_out");
-      expect(["event-calendar-top", "event-calendar-more"]).toContain(m?.where);
-      expect(["luma", "google-calendar"]).toContain(m?.source);
+      expect(["event-calendar-widget", "event-calendar-more"]).toContain(m?.where);
+      expect(["luma", "meetup", "google-calendar", "ical", "outlook-365", "outlook-com", "ics"]).toContain(m?.source);
     }
   });
 

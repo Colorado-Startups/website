@@ -12,6 +12,7 @@ import {
   CONTACT_EMAIL,
   LUMA_CS,
   LUMA_SCP,
+  MEETUP_GROUPS,
   POSTAL_ADDRESS,
 } from "../../../src/components/info/links";
 import { DRAFT_NOTICE, isDraftPolicy } from "../../../src/components/info/privacy";
@@ -129,8 +130,14 @@ describe("/event-calendar/", () => {
     expect(text(d.querySelector(".calendar figcaption"))).toMatch(/Google may set cookies/);
   });
 
-  it("links Luma and points Hikes and Ski Days to the Startup Community Project", () => {
+  it("links Luma, the three regional Meetup chapters, and points Hikes and Ski Days to the Startup Community Project", () => {
     expect(hrefs).toContain(LUMA_CS);
+    const meetups = d.getElementById("meetup-groups")!;
+    expect(text(meetups)).toMatch(/None have upcoming events scheduled on Meetup right now/i);
+    for (const group of MEETUP_GROUPS) {
+      const link = meetups.querySelector(`a[href="${group.url}"]`);
+      expect(text(link)).toBe(group.name);
+    }
     const scp = d.getElementById("hikes-and-ski-days")!;
     expect(text(scp)).toMatch(/Startup Hikes/);
     expect(text(scp)).toMatch(/Startup Ski Days/);

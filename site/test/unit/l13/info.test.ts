@@ -13,6 +13,7 @@ import {
   calendarSubscribeUrl,
   CONTACT_EMAIL,
   mailto,
+  MEETUP_GROUPS,
 } from "../../../src/components/info/links";
 import { formatUpdated, isDraftPolicy, stripHtmlComments, wrapScrollableTables } from "../../../src/components/info/privacy";
 import { CSP_DIRECTIVES } from "../../../worker/lib/security-headers";
@@ -38,6 +39,17 @@ describe("calendar links", () => {
     const url = new URL(calendarSubscribeUrl());
     expect(url.origin).toBe("https://calendar.google.com");
     expect(url.searchParams.get("cid")).toBe(CALENDAR_ID);
+  });
+
+  it("lists the three Colorado Startups Meetup chapters with canonical meetup.com URLs", () => {
+    expect(MEETUP_GROUPS.map((g) => g.name)).toEqual([
+      "Boulder Startups",
+      "Louisville Startups",
+      "Denver Startups",
+    ]);
+    for (const group of MEETUP_GROUPS) {
+      expect(group.url).toMatch(/^https:\/\/www\.meetup\.com\/[a-z0-9-]+\/$/);
+    }
   });
 });
 
