@@ -1,12 +1,24 @@
 // Browser-safe logic and client controller for the full-width interactive
 // month calendar right at the top of /event-calendar/ (CalendarHeaderVisual.astro).
 // Zero Node-only imports; all dynamic event text is inserted via textContent.
+import { eventDedupKey } from "../../lib/events/auto-publish";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_OUTLOOK_365_URL,
   CALENDAR_WEBCAL_URL,
 } from "../info/links";
-import { denverDay } from "./list-filter";
+import { formatLabel, formatOf } from "./format";
+import {
+  denverDay,
+  fetchLiveEventRecords,
+  ICS_PATH_RE,
+  isLiveEventRecord,
+  liveEventTimestamps,
+  liveShortPlace,
+  liveWhenText,
+  type HydrateLiveEventsOptions,
+  type LiveEventRecord,
+} from "./list-filter";
 
 export type CalendarProvider = "google" | "apple" | "outlook";
 export type CalendarView = "month" | "agenda";
@@ -78,6 +90,19 @@ export const PROVIDER_META: Record<CalendarProvider, ProviderMeta> = {
 };
 
 export const MAX_CELL_PILLS = 3;
+export const CONTINUATION_PILL_LABEL = "Cont.";
+
+const DEFAULT_REGION_LABELS: ReadonlyMap<string, string> = new Map([
+  ["photon-mountain", "Photon Mountain"],
+  ["fluxon-ridge", "Fluxon Ridge"],
+  ["plasma-prairie", "Plasma Prairie"],
+  ["neuron-basin", "Neuron Basin"],
+  ["graviton-upland", "Graviton Upland"],
+  ["therma-mesa", "Therma Mesa"],
+  ["zeolite-plateau", "Zeolite Plateau"],
+]);
+
+const ALL_DAY_SHORT_RE = /^all day$/i;
 
 const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
@@ -108,6 +133,21 @@ export function compactTimeLabel(timeText: string): string {
   return mins === "00" ? `${hour}${meridiem}` : `${hour}:${mins}${meridiem}`;
 }
 
+/**
+ * Returns the compact label shown inside a month-grid pill on `cellDay`.
+ * Timed multi-day events show `shortTime` on their start day and "Cont." on
+ * continuation days; all-day events keep "All day".
+ */
+export function pillTimeLabel(
+  event: Pick<VisualEvent, "day" | "shortTime">,
+  cellDay: string,
+): string {
+  if (cellDay <= event.day || ALL_DAY_SHORT_RE.test(event.shortTime.trim())) {
+    return event.shortTime;
+  }
+  return CONTINUATION_PILL_LABEL;
+}
+
 /** Extracts YYYY-MM from a YYYY-MM-DD day string. */
 export function monthKey(day: string): string {
   return day.slice(0, 7);
@@ -135,7 +175,9 @@ export function shiftMonth(ym: string, delta: number): string {
 /** Returns sorted unique YYYY-MM values covered by events, always including `todayDay`'s month. */
 export function availableMonths(events: readonly VisualEvent[], todayDay: string): string[] {
   const set = new Set<string>([monthKey(todayDay)]);
-  for (const event of events) set.add(monthKey(event.day));
+  for (const event of events) {
+    for (const day of eventDays(event)) set.add(monthKey(day));
+  }
   return [...set].sort();
 }
 
@@ -247,7 +289,78 @@ export function safeHttpUrl(url: string | null): string | null {
 
 export function safeIcsPath(path: string | null): string | null {
   if (typeof path !== "string") return null;
-  return /^\/events\/\d{4}-\d{2}-\d{2}-[a-f0-9]{12}\.ics$/.test(path) ? path : null;
+  return ICS_PATH_RE.test(path) ? path : null;
+}
+
+function visualEventDedupKey(ev: Pick<VisualEvent, "day" | "startMs" | "shortTime" | "title">): string {
+  const startInput = ALL_DAY_SHORT_RE.test(ev.shortTime.trim())
+    ? ev.day
+    : new Date(ev.startMs).toISOString();
+  return eventDedupKey(startInput, ev.title);
+}
+
+function readRegionLabels(root: HTMLElement): ReadonlyMap<string, string> {
+  const raw = root.dataset.calRegionLabels;
+  if (!raw) return DEFAULT_REGION_LABELS;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return DEFAULT_REGION_LABELS;
+    const map = new Map(DEFAULT_REGION_LABELS);
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof value === "string" && value.trim()) map.set(key, value.trim());
+    }
+    return map;
+  } catch {
+    return DEFAULT_REGION_LABELS;
+  }
+}
+
+/** Converts a live /api/events record into a VisualEvent for CalendarHeaderVisual. */
+export function liveRecordToVisualEvent(
+  raw: LiveEventRecord,
+  regionLabels: ReadonlyMap<string, string> = DEFAULT_REGION_LABELS,
+): VisualEvent | null {
+  const { startMs, endMs, startDay, allDay } = liveEventTimestamps(raw);
+  if (!Number.isFinite(startMs) || !Number.isFinite(endMs)) return null;
+
+  const when = liveWhenText(raw.start, raw.end, allDay);
+  const location = typeof raw.location === "string" && raw.location.trim() ? raw.location.trim() : null;
+  const inPerson = Boolean(raw.inPerson);
+  const formatTag = formatLabel(formatOf({ location, inPerson }));
+  const rawPlace = location ? liveShortPlace(location) : null;
+  const place = rawPlace && (!formatTag || rawPlace.toLowerCase() !== formatTag.toLowerCase()) ? rawPlace : null;
+
+  let region = "";
+  let regionLabel = "";
+  if (inPerson && raw.region && raw.placement !== "statewide") {
+    if (raw.region === "elsewhere") {
+      region = "elsewhere";
+      regionLabel = "Elsewhere in Colorado";
+    } else if (regionLabels.has(raw.region)) {
+      region = raw.region;
+      regionLabel = regionLabels.get(raw.region)!;
+    } else {
+      region = "elsewhere";
+      regionLabel = "Elsewhere in Colorado";
+    }
+  }
+
+  return {
+    id: raw.id,
+    title: raw.title,
+    day: startDay,
+    startMs,
+    endMs,
+    dayLabel: when.day,
+    time: when.time,
+    shortTime: compactTimeLabel(when.time),
+    place,
+    region,
+    regionLabel,
+    formatTag,
+    url: safeHttpUrl(typeof raw.url === "string" ? raw.url : null),
+    icsPath: safeIcsPath(typeof raw.ics_path === "string" ? raw.ics_path : null),
+  };
 }
 
 function parseEvents(root: HTMLElement): VisualEvent[] {
@@ -364,7 +477,7 @@ function buildDayCell(
 
       const timeSpan = document.createElement("span");
       timeSpan.className = "cal-pill__time";
-      timeSpan.textContent = ev.shortTime;
+      timeSpan.textContent = pillTimeLabel(ev, cell.day);
       pill.appendChild(timeSpan);
 
       const titleSpan = document.createElement("span");
@@ -520,24 +633,51 @@ function buildAgendaRow(event: VisualEvent, isPast: boolean): HTMLLIElement {
   return li;
 }
 
-/** Wires provider switching, month/agenda navigation, and event/day selection for CalendarHeaderVisual. */
-export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = Date.now): void {
-  const currentNow = now();
-  const todayDay = denverDay(currentNow);
-  const events = parseEvents(root).sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
-  const byId = new Map(events.map((e) => [e.id, e]));
-  const upcomingCount = events.filter((e) => e.endMs > currentNow).length;
-  const defaultEvent = nextUpcomingEvent(events, currentNow) ?? events[0] ?? null;
+export interface CalendarHeaderVisualHandle {
+  hydrateLiveEvents: (opts?: HydrateLiveEventsOptions) => Promise<number>;
+  mergeLiveEvents: (records: readonly LiveEventRecord[]) => number;
+}
 
-  const months = availableMonths(events, todayDay);
-  const minMonth = months[0] ?? monthKey(todayDay);
-  const maxMonth = months.at(-1) ?? monthKey(todayDay);
+/** Wires provider switching, month/agenda navigation, event/day selection, and live event hydration for CalendarHeaderVisual. */
+export function initCalendarHeaderVisual(
+  root: HTMLElement,
+  now: () => number = Date.now,
+): CalendarHeaderVisualHandle {
+  let currentNow = now();
+  const todayDay = denverDay(currentNow);
+  const regionLabels = readRegionLabels(root);
+
+  let events = parseEvents(root).sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
+  let byId = new Map(events.map((e) => [e.id, e]));
+  let upcomingCount = events.filter((e) => e.endMs > currentNow).length;
+  let defaultEvent: VisualEvent | null = nextUpcomingEvent(events, currentNow) ?? events[0] ?? null;
+  let months = availableMonths(events, todayDay);
+  let minMonth = months[0] ?? monthKey(todayDay);
+  let maxMonth = months.at(-1) ?? monthKey(todayDay);
+
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  for (const ev of events) {
+    seenIds.add(ev.id);
+    seenKeys.add(visualEventDedupKey(ev));
+  }
+
+  const recomputeDerived = (nowMs: number) => {
+    currentNow = nowMs;
+    byId = new Map(events.map((e) => [e.id, e]));
+    upcomingCount = events.filter((e) => e.endMs > nowMs).length;
+    defaultEvent = nextUpcomingEvent(events, nowMs) ?? events[0] ?? null;
+    months = availableMonths(events, todayDay);
+    minMonth = months[0] ?? monthKey(todayDay);
+    maxMonth = months.at(-1) ?? monthKey(todayDay);
+  };
 
   let activeProvider: CalendarProvider = isProvider(root.dataset.provider) ? root.dataset.provider : "google";
   let activeView: CalendarView = "month";
   let currentMonth = pickInitialMonth(events, todayDay);
   let selectedEventId: string | null = defaultEvent?.id ?? null;
   let selectedDay: string | null = null;
+  let hasNavigatedMonth = false;
 
   const providerButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-provider]")];
   const primaryCta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]");
@@ -551,7 +691,7 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
   const prevBtn = root.querySelector<HTMLButtonElement>("[data-cal-prev]");
   const nextBtn = root.querySelector<HTMLButtonElement>("[data-cal-next]");
   const monthEl = root.querySelector<HTMLElement>("[data-cal-month-label]");
-  const monthJumpButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-jump-month]")];
+  const jumpsContainer = root.querySelector<HTMLElement>("[data-cal-jumps], .cal-board__jumps");
   const viewButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-view]")];
 
   const monthPanel = root.querySelector<HTMLElement>("[data-cal-month-panel]");
@@ -582,11 +722,33 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     }
   };
 
+  const renderMonthJumps = () => {
+    if (!jumpsContainer) return;
+    const existing = [...jumpsContainer.querySelectorAll<HTMLButtonElement>("[data-cal-jump-month]")];
+    const existingMonths = existing.map((b) => b.dataset.calJumpMonth);
+    const same =
+      existingMonths.length === months.length &&
+      existingMonths.every((ym, idx) => ym === months[idx]);
+    if (same) return;
+    const fragment = document.createDocumentFragment();
+    for (const ym of months) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-jump-pill";
+      btn.dataset.calJumpMonth = ym;
+      btn.setAttribute("aria-pressed", ym === currentMonth ? "true" : "false");
+      btn.textContent = shortMonthLabel(ym);
+      fragment.appendChild(btn);
+    }
+    jumpsContainer.replaceChildren(fragment);
+  };
+
   const renderToolbar = () => {
     if (monthEl) monthEl.textContent = monthLabel(currentMonth);
     if (prevBtn) prevBtn.disabled = currentMonth <= minMonth;
     if (nextBtn) nextBtn.disabled = currentMonth >= maxMonth;
-    for (const btn of monthJumpButtons) {
+    renderMonthJumps();
+    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-cal-jump-month]")) {
       btn.setAttribute("aria-pressed", btn.dataset.calJumpMonth === currentMonth ? "true" : "false");
     }
     for (const btn of viewButtons) {
@@ -675,6 +837,7 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
   }
 
   todayBtn?.addEventListener("click", () => {
+    hasNavigatedMonth = true;
     currentMonth = monthKey(todayDay);
     activeView = "month";
     selectedDay = null;
@@ -687,6 +850,7 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
 
   prevBtn?.addEventListener("click", () => {
     if (currentMonth <= minMonth) return;
+    hasNavigatedMonth = true;
     currentMonth = shiftMonth(currentMonth, -1);
     renderToolbar();
     renderGrid();
@@ -695,21 +859,32 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
 
   nextBtn?.addEventListener("click", () => {
     if (currentMonth >= maxMonth) return;
+    hasNavigatedMonth = true;
     currentMonth = shiftMonth(currentMonth, 1);
     renderToolbar();
     renderGrid();
     renderAgenda();
   });
 
-  for (const btn of monthJumpButtons) {
-    btn.addEventListener("click", () => {
-      const target = btn.dataset.calJumpMonth;
-      if (!target) return;
-      currentMonth = target;
-      renderToolbar();
-      renderGrid();
-      renderAgenda();
+  const handleJumpMonth = (target: string | undefined) => {
+    if (!target) return;
+    hasNavigatedMonth = true;
+    currentMonth = target;
+    renderToolbar();
+    renderGrid();
+    renderAgenda();
+  };
+
+  if (jumpsContainer) {
+    jumpsContainer.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const btn = event.target.closest<HTMLButtonElement>("button[data-cal-jump-month]");
+      handleJumpMonth(btn?.dataset.calJumpMonth);
     });
+  } else {
+    for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-cal-jump-month]")) {
+      btn.addEventListener("click", () => handleJumpMonth(btn.dataset.calJumpMonth));
+    }
   }
 
   for (const btn of viewButtons) {
@@ -729,16 +904,28 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     return null;
   };
 
+  const findCellPill = (cellDay: string | undefined, eventId: string) => {
+    if (!gridEl || !cellDay) return null;
+    for (const cell of gridEl.querySelectorAll<HTMLElement>("[data-cal-cell-day]")) {
+      if (cell.dataset.calCellDay !== cellDay) continue;
+      for (const candidate of cell.querySelectorAll<HTMLButtonElement>("button[data-cal-event-id]")) {
+        if (candidate.dataset.calEventId === eventId) return candidate;
+      }
+    }
+    return null;
+  };
+
   gridEl?.addEventListener("click", (event) => {
     if (!(event.target instanceof Element)) return;
     const pill = event.target.closest<HTMLButtonElement>("button[data-cal-event-id]");
     if (pill?.dataset.calEventId) {
       const id = pill.dataset.calEventId;
+      const clickedCellDay = pill.closest<HTMLElement>("[data-cal-cell-day]")?.dataset.calCellDay;
       selectedDay = null;
       selectedEventId = id;
       renderGrid();
       renderDetail();
-      findGridBtn("data-cal-event-id", "calEventId", id)?.focus();
+      (findCellPill(clickedCellDay, id) ?? findGridBtn("data-cal-event-id", "calEventId", id))?.focus();
       return;
     }
     const more = event.target.closest<HTMLButtonElement>("button[data-cal-more-day]");
@@ -775,9 +962,58 @@ export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = 
     target?.focus();
   });
 
+  const mergeLiveEvents = (records: readonly LiveEventRecord[]): number => {
+    const mergeNow = now();
+    const hadEventsInCurrentMonth = events.some((e) =>
+      eventDays(e).some((d) => monthKey(d) === currentMonth),
+    );
+    const prevDefaultId = defaultEvent?.id ?? null;
+
+    let added = 0;
+    for (const raw of records) {
+      if (!isLiveEventRecord(raw)) continue;
+      const ev = liveRecordToVisualEvent(raw, regionLabels);
+      if (!ev || ev.endMs <= mergeNow) continue;
+      const key = eventDedupKey(raw.start, raw.title);
+      if (seenIds.has(ev.id) || seenKeys.has(key)) continue;
+      seenIds.add(ev.id);
+      seenKeys.add(key);
+      events.push(ev);
+      added++;
+    }
+
+    if (added > 0) {
+      events.sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
+      recomputeDerived(mergeNow);
+      if (!hasNavigatedMonth && !hadEventsInCurrentMonth) {
+        currentMonth = pickInitialMonth(events, todayDay);
+      }
+      if (!selectedDay && selectedEventId === prevDefaultId) {
+        selectedEventId = defaultEvent?.id ?? null;
+      }
+      renderToolbar();
+      renderGrid();
+      renderAgenda();
+      renderDetail();
+    }
+    return added;
+  };
+
+  const hydrateLiveEvents = async (opts: HydrateLiveEventsOptions = {}): Promise<number> => {
+    const records = await fetchLiveEventRecords({
+      endpoint: opts.endpoint,
+      fetchImpl: opts.fetchImpl,
+    });
+    const added = mergeLiveEvents(records);
+    if (added > 0) opts.onUpdate?.();
+    return added;
+  };
+
   renderProvider();
   renderToolbar();
   renderGrid();
   renderAgenda();
   renderDetail();
+
+  return { hydrateLiveEvents, mergeLiveEvents };
 }
