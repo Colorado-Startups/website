@@ -160,7 +160,7 @@ export function initEventList(root: HTMLElement, now: () => number = Date.now): 
 }
 
 const HTTPS_URL_RE = /^https:\/\/[^\s\u0000-\u001f\u007f]+$/;
-const ICS_PATH_RE = /^\/(?:api\/)?events\/\d{4}-\d{2}-\d{2}-[0-9a-f]{12}\.ics$/;
+export const ICS_PATH_RE = /^\/(?:api\/)?events\/\d{4}-\d{2}-\d{2}-[0-9a-f]{12}\.ics$/;
 const STATE_ZIP_RE = /^[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?$/;
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 const nextDayIso = (day: string) =>
@@ -191,7 +191,7 @@ function liveDateParts(start: string): { month: string; day: string; weekday: st
   return { month: part("month"), day: part("day"), weekday: part("weekday") };
 }
 
-function liveWhenText(start: string, end: string, allDay: boolean): { day: string; time: string } {
+export function liveWhenText(start: string, end: string, allDay: boolean): { day: string; time: string } {
   const sDate = liveAsDate(start);
   const eDate = liveAsDate(end);
   const day = plainSpaces(liveDayFormat.format(sDate));
@@ -204,7 +204,7 @@ function liveWhenText(start: string, end: string, allDay: boolean): { day: strin
   return { day, time: `${sTime} to ${endDay}, ${eTime}` };
 }
 
-function liveShortPlace(location: string): string {
+export function liveShortPlace(location: string): string {
   const parts = location
     .replace(/,\s*(?:USA|United States)$/i, "")
     .split(",")
@@ -238,7 +238,20 @@ export interface HydrateLiveEventsOptions {
   fetchImpl?: typeof fetch;
 }
 
-function isLiveEventRecord(value: unknown): value is LiveEventRecord {
+export function liveEventTimestamps(raw: Pick<LiveEventRecord, "start" | "end" | "allDay">): {
+  startMs: number;
+  endMs: number;
+  startDay: string;
+  allDay: boolean;
+} {
+  const allDay = Boolean(raw.allDay);
+  const startMs = DATE_ONLY_RE.test(raw.start) ? Date.parse(denverMidnight(raw.start)) : Date.parse(raw.start);
+  const endMs = DATE_ONLY_RE.test(raw.end) ? Date.parse(denverMidnight(nextDayIso(raw.end))) : Date.parse(raw.end);
+  const startDay = DATE_ONLY_RE.test(raw.start) ? raw.start : denverDay(startMs);
+  return { startMs, endMs, startDay, allDay };
+}
+
+export function isLiveEventRecord(value: unknown): value is LiveEventRecord {
   if (!value || typeof value !== "object") return false;
   const r = value as Record<string, unknown>;
   return (
@@ -312,6 +325,54 @@ function createEl<K extends keyof HTMLElementTagNameMap>(
   return el;
 }
 
+const inFlightLiveEvents = new Map<string, Promise<LiveEventRecord[]>>();
+
+/**
+ * Fetches live auto-published event records from /api/events. Concurrent calls
+ * without a custom fetchImpl share one in-flight request per endpoint so
+ * CalendarHeaderVisual and EventList avoid duplicate network fetches.
+ */
+export async function fetchLiveEventRecords(
+  opts: Pick<HydrateLiveEventsOptions, "endpoint" | "fetchImpl"> = {},
+): Promise<LiveEventRecord[]> {
+  const fetchFn = opts.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchFn !== "function") return [];
+
+  const endpoint = opts.endpoint ?? "/api/events";
+  const useSharedCache = opts.fetchImpl === undefined;
+  if (useSharedCache) {
+    const pending = inFlightLiveEvents.get(endpoint);
+    if (pending) return pending;
+  }
+
+  const request = (async (): Promise<LiveEventRecord[]> => {
+    try {
+      const res = await fetchFn(endpoint, {
+        headers: { Accept: "application/json" },
+      });
+      if (!res.ok) return [];
+      const payload: unknown = await res.json();
+      const eventsRaw =
+        payload && typeof payload === "object" && Array.isArray((payload as { events?: unknown }).events)
+          ? (payload as { events: unknown[] }).events
+          : null;
+      return eventsRaw ? eventsRaw.filter(isLiveEventRecord) : [];
+    } catch {
+      return [];
+    }
+  })();
+
+  if (useSharedCache) {
+    inFlightLiveEvents.set(endpoint, request);
+    void request.finally(() => {
+      if (inFlightLiveEvents.get(endpoint) === request) {
+        inFlightLiveEvents.delete(endpoint);
+      }
+    });
+  }
+  return request;
+}
+
 /**
  * Fetches live auto-published events from /api/events and merges any rows not
  * already rendered in the static HTML. Uses strict textContent DOM construction
@@ -321,25 +382,8 @@ export async function hydrateLiveEvents(
   root: HTMLElement,
   opts: HydrateLiveEventsOptions = {},
 ): Promise<number> {
-  const fetchFn = opts.fetchImpl ?? globalThis.fetch;
-  if (typeof fetchFn !== "function") return 0;
-
-  let payload: unknown;
-  try {
-    const res = await fetchFn(opts.endpoint ?? "/api/events", {
-      headers: { Accept: "application/json" },
-    });
-    if (!res.ok) return 0;
-    payload = await res.json();
-  } catch {
-    return 0;
-  }
-
-  const eventsRaw =
-    payload && typeof payload === "object" && Array.isArray((payload as { events?: unknown }).events)
-      ? (payload as { events: unknown[] }).events
-      : null;
-  if (!eventsRaw) return 0;
+  const eventsRaw = await fetchLiveEventRecords({ endpoint: opts.endpoint, fetchImpl: opts.fetchImpl });
+  if (eventsRaw.length === 0) return 0;
 
   const cidAttr =
     [...root.attributes].find((a) => a.name.startsWith("data-astro-cid-"))?.name ?? null;
@@ -359,13 +403,9 @@ export async function hydrateLiveEvents(
   let daysList = root.querySelector<HTMLOListElement>("ol.evlist__days");
 
   for (const raw of eventsRaw) {
-    if (!isLiveEventRecord(raw)) continue;
-    const allDay = Boolean(raw.allDay);
-    const startMs = DATE_ONLY_RE.test(raw.start) ? Date.parse(denverMidnight(raw.start)) : Date.parse(raw.start);
-    const endMs = DATE_ONLY_RE.test(raw.end) ? Date.parse(denverMidnight(nextDayIso(raw.end))) : Date.parse(raw.end);
+    const { startMs, endMs, startDay, allDay } = liveEventTimestamps(raw);
     if (endMs <= nowMs) continue;
 
-    const startDay = DATE_ONLY_RE.test(raw.start) ? raw.start : denverDay(startMs);
     const key = eventDedupKey(raw.start, raw.title);
     if (seenIds.has(raw.id) || seenKeys.has(key)) continue;
     seenIds.add(raw.id);

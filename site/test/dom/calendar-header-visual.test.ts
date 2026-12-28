@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { pillTimeLabel, type VisualEvent } from "../../src/components/events/calendar-header-visual";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_ICS_PATH,
@@ -46,6 +47,29 @@ describe("/event-calendar/ top visual month calendar", () => {
     expect(board.querySelectorAll(".cal-cell").length).toBeGreaterThanOrEqual(35);
     expect(board.querySelectorAll("button[data-cal-event-id]").length).toBeGreaterThan(0);
     expect(board.querySelectorAll("[data-cal-detail-list] .cal-detail-card").length).toBeGreaterThan(0);
+  });
+
+  it("exposes live hydration hooks and renders continuation labels for multi-day timed SSR pills", () => {
+    expect(board.querySelector("[data-cal-jumps]")).not.toBeNull();
+    const rawRegions = board.dataset.calRegionLabels;
+    expect(rawRegions).toBeTruthy();
+    const parsedRegions = JSON.parse(rawRegions!) as Record<string, string>;
+    expect(Object.keys(parsedRegions).length).toBeGreaterThanOrEqual(7);
+
+    const jsonNode = board.querySelector<HTMLScriptElement>(
+      'script[type="application/json"][data-cal-visual-events]',
+    );
+    const events = JSON.parse(jsonNode?.textContent ?? "[]") as VisualEvent[];
+    const byId = new Map(events.map((ev) => [ev.id, ev]));
+
+    for (const cell of board.querySelectorAll<HTMLElement>("[data-cal-cell-day]")) {
+      const cellDay = cell.dataset.calCellDay!;
+      for (const pill of cell.querySelectorAll<HTMLButtonElement>("button[data-cal-event-id]")) {
+        const ev = byId.get(pill.dataset.calEventId!);
+        expect(ev).toBeDefined();
+        expect(pill.querySelector(".cal-pill__time")?.textContent?.trim()).toBe(pillTimeLabel(ev!, cellDay));
+      }
+    }
   });
 
   it("respects page outline, first-picture, and track-attrs invariants", () => {

@@ -1,23 +1,27 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import {
   availableMonths,
   buildMonthGrid,
   compactTimeLabel,
+  CONTINUATION_PILL_LABEL,
   eventDays,
   formatDayHeading,
   initCalendarHeaderVisual,
+  liveRecordToVisualEvent,
   monthKey,
   monthLabel,
   nextUpcomingEvent,
   pickInitialMonth,
+  pillTimeLabel,
   safeHttpUrl,
   safeIcsPath,
   shiftMonth,
   shortMonthLabel,
   type VisualEvent,
 } from "../../../src/components/events/calendar-header-visual";
+import { fetchLiveEventRecords } from "../../../src/components/events/list-filter";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_OUTLOOK_365_URL,
@@ -75,15 +79,106 @@ describe("calendar-header-visual pure helpers", () => {
     expect(nextUpcomingEvent(SAMPLE_EVENTS, Date.parse("2026-12-28T15:00:00Z"))?.id).toBe("ev-1");
   });
 
+  it("returns shortTime on start day and continuation label on later days of timed multi-day events", () => {
+    const timed = { day: "2027-02-08", shortTime: "8am" };
+    expect(pillTimeLabel(timed, "2027-02-08")).toBe("8am");
+    expect(pillTimeLabel(timed, "2027-02-09")).toBe(CONTINUATION_PILL_LABEL);
+    expect(pillTimeLabel(timed, "2027-02-11")).toBe("Cont.");
+
+    const allDay = { day: "2027-02-08", shortTime: "All day" };
+    expect(pillTimeLabel(allDay, "2027-02-08")).toBe("All day");
+    expect(pillTimeLabel(allDay, "2027-02-09")).toBe("All day");
+  });
+
   it("validates external RSVP URLs and local .ics paths strictly", () => {
     expect(safeHttpUrl("https://luma.com/example")).toBe("https://luma.com/example");
     expect(safeHttpUrl("javascript:alert(1)")).toBeNull();
     expect(safeHttpUrl("data:text/html,<script>alert(1)</script>")).toBeNull();
     expect(safeHttpUrl("//evil.example/x")).toBeNull();
     expect(safeIcsPath("/events/2026-12-29-1234567890ab.ics")).toBe("/events/2026-12-29-1234567890ab.ics");
+    expect(safeIcsPath("/api/events/2026-12-29-1234567890ab.ics")).toBe("/api/events/2026-12-29-1234567890ab.ics");
+    expect(safeIcsPath("/api/events/../secret.ics")).toBeNull();
     expect(safeIcsPath("//evil.example/a.ics")).toBeNull();
     expect(safeIcsPath("/events/../secret.ics")).toBeNull();
     expect(safeIcsPath(null)).toBeNull();
+  });
+
+  it("includes continuation months when a multi-day event crosses a month boundary", () => {
+    const crossMonth = makeEvent({
+      id: "ev-cross",
+      title: "Month Boundary Summit",
+      day: "2027-01-30",
+      startMs: Date.parse("2027-01-30T15:00:00Z"),
+      endMs: Date.parse("2027-02-02T23:00:00Z"),
+      dayLabel: "Sat, Jan 30",
+      time: "8:00 AM to Tue, Feb 2, 4:00 PM",
+      shortTime: "8am",
+    });
+    expect(availableMonths([crossMonth], "2027-01-15")).toEqual(["2027-01", "2027-02"]);
+    expect(pickInitialMonth([crossMonth], "2027-02-01")).toBe("2027-02");
+  });
+
+  it("enforces HTTPS without credentials and statewide region guard on live records", () => {
+    const httpEv = liveRecordToVisualEvent({
+      id: "community:http",
+      title: "HTTP Event",
+      start: "2027-01-10T10:00:00-07:00",
+      end: "2027-01-10T12:00:00-07:00",
+      url: "http://example.com/event",
+      inPerson: true,
+      region: "statewide",
+    });
+    expect(httpEv?.url).toBeNull();
+    expect(httpEv?.region).toBe("");
+    expect(httpEv?.regionLabel).toBe("");
+
+    const credUrl = `https://${["u", "p"].join(":")}@example.com/event`;
+    const credEv = liveRecordToVisualEvent({
+      id: "community:cred",
+      title: "Cred Event",
+      start: "2027-01-10T10:00:00-07:00",
+      end: "2027-01-10T12:00:00-07:00",
+      url: credUrl,
+      inPerson: true,
+      region: "fluxon-ridge",
+    });
+    expect(credEv?.url).toBeNull();
+    expect(credEv?.region).toBe("fluxon-ridge");
+    expect(credEv?.regionLabel).toBe("Fluxon Ridge");
+  });
+
+  it("deduplicates concurrent default fetchLiveEventRecords calls and clears cache on settlement", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            {
+              id: "community:shared",
+              title: "Shared Fetch Event",
+              start: "2027-01-20T10:00:00-07:00",
+              end: "2027-01-20T12:00:00-07:00",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      const [first, second] = await Promise.all([
+        fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" }),
+        fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" }),
+      ]);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(first).toHaveLength(1);
+      expect(second).toHaveLength(1);
+
+      // After settlement, cache is cleared so a subsequent call re-fetches.
+      await fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("spans multi-day events across active days without spilling past exclusive midnight ends", () => {
@@ -122,9 +217,14 @@ describe("calendar-header-visual pure helpers", () => {
 });
 
 describe("initCalendarHeaderVisual interactions", () => {
-  const buildRoot = () => {
+  const buildRoot = (initialEvents: VisualEvent[] = SAMPLE_EVENTS) => {
     const root = document.createElement("div");
     root.dataset.provider = "google";
+    root.dataset.calRegionLabels = JSON.stringify({
+      "photon-mountain": "Photon Mountain",
+      "fluxon-ridge": "Fluxon Ridge",
+      "neuron-basin": "Neuron Basin",
+    });
     root.innerHTML = `
       <button type="button" data-cal-provider="google" aria-pressed="true">Google Calendar</button>
       <button type="button" data-cal-provider="apple" aria-pressed="false">Apple / iCal</button>
@@ -141,8 +241,10 @@ describe("initCalendarHeaderVisual interactions", () => {
       <button type="button" data-cal-prev>Prev</button>
       <button type="button" data-cal-next>Next</button>
       <p data-cal-month-label></p>
-      <button type="button" data-cal-jump-month="2026-12">Dec</button>
-      <button type="button" data-cal-jump-month="2027-01">Jan</button>
+      <div class="cal-board__jumps" data-cal-jumps>
+        <button type="button" data-cal-jump-month="2026-12">Dec</button>
+        <button type="button" data-cal-jump-month="2027-01">Jan</button>
+      </div>
       <button type="button" data-cal-view="month" aria-pressed="true">Month</button>
       <button type="button" data-cal-view="agenda" aria-pressed="false">Agenda</button>
       <div data-cal-month-panel><div data-cal-grid></div></div>
@@ -150,7 +252,7 @@ describe("initCalendarHeaderVisual interactions", () => {
       <p data-cal-detail-heading></p>
       <button type="button" data-cal-detail-reset hidden>Reset</button>
       <ul data-cal-detail-list></ul>
-      <script type="application/json" data-cal-visual-events>${JSON.stringify(SAMPLE_EVENTS)}</script>
+      <script type="application/json" data-cal-visual-events>${JSON.stringify(initialEvents)}</script>
     `;
     document.body.replaceChildren(root);
     return root;
@@ -227,5 +329,270 @@ describe("initCalendarHeaderVisual interactions", () => {
     expect(detail.querySelectorAll(".cal-detail-card")).toHaveLength(1);
     expect(detail.textContent).toContain("Boulder Open Coffee Club");
     expect(reset.hidden).toBe(true);
+  });
+
+  it("renders Cont. on Day 2+ pills for timed multi-day events and preserves focus on the clicked cell", () => {
+    const symposium = makeEvent({
+      id: "ev-symp",
+      title: "Rocky Mountain Cyberspace Symposium 2027",
+      day: "2027-02-08",
+      startMs: Date.parse("2027-02-08T15:00:00Z"),
+      endMs: Date.parse("2027-02-12T00:00:00Z"),
+      dayLabel: "Mon, Feb 8",
+      time: "8:00 AM to Thu, Feb 11, 5:00 PM",
+      shortTime: "8am",
+      region: "fluxon-ridge",
+      regionLabel: "Fluxon Ridge",
+    });
+    const root = buildRoot([symposium]);
+    initCalendarHeaderVisual(root, () => Date.parse("2027-02-01T15:00:00Z"));
+
+    const pillTime = (day: string) =>
+      root.querySelector(`[data-cal-cell-day="${day}"] button[data-cal-event-id="ev-symp"] .cal-pill__time`)?.textContent;
+    expect(pillTime("2027-02-08")).toBe("8am");
+    expect(pillTime("2027-02-09")).toBe("Cont.");
+    expect(pillTime("2027-02-10")).toBe("Cont.");
+    expect(pillTime("2027-02-11")).toBe("Cont.");
+
+    const day2Pill = root.querySelector<HTMLButtonElement>(
+      '[data-cal-cell-day="2027-02-09"] button[data-cal-event-id="ev-symp"]',
+    )!;
+    day2Pill.click();
+    expect(document.activeElement?.closest("[data-cal-cell-day]")?.getAttribute("data-cal-cell-day")).toBe(
+      "2027-02-09",
+    );
+    expect(root.querySelector("[data-cal-detail-list]")?.textContent).toContain(
+      "Mon, Feb 8 · 8:00 AM to Thu, Feb 11, 5:00 PM",
+    );
+  });
+
+  it("hydrates live /api/events into grid, jumps, agenda, status count, and detail tray safely", async () => {
+    const allDayExisting = makeEvent({
+      id: "ev-all-day",
+      title: "Colorado Startup Day",
+      day: "2026-12-31",
+      startMs: Date.parse("2026-12-31T07:00:00Z"),
+      endMs: Date.parse("2027-01-01T07:00:00Z"),
+      dayLabel: "Thu, Dec 31",
+      time: "All day",
+      shortTime: "All day",
+    });
+    const root = buildRoot([...SAMPLE_EVENTS, allDayExisting]);
+    const cal = initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
+    expect(root.querySelector("[data-cal-status-count]")?.textContent).toBe("7 upcoming");
+
+    // User selects a specific event before hydration completes; selection must stick.
+    root.querySelector<HTMLButtonElement>('button[data-cal-event-id="ev-2"]')!.click();
+
+    const xssTitle = '<img src=x onerror="alert(1)"> Live Pitch';
+    const fetchImpl = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            // Ended event: ignored
+            {
+              id: "community:past",
+              title: "Old Meetup",
+              start: "2026-12-20T10:00:00-07:00",
+              end: "2026-12-20T11:00:00-07:00",
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+            // Duplicate timed event by dedup key: ignored
+            {
+              id: "community:dup-timed",
+              title: "boulder open coffee club!",
+              start: "2026-12-29T08:00:00-07:00",
+              end: "2026-12-29T09:00:00-07:00",
+              location: "Boulder, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+    // Duplicate all-day event by ISO timestamp dedup key: ignored
+            {
+              id: "community:dup-all-day-iso",
+              title: "Colorado Startup Day",
+              start: "2026-12-31T07:00:00Z",
+              end: "2027-01-01T07:00:00Z",
+              allDay: true,
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+            // Duplicate all-day event by date-only dedup key: ignored
+            {
+              id: "community:dup-all-day",
+              title: "Colorado Startup Day",
+              start: "2026-12-31",
+              end: "2026-12-31",
+              allDay: true,
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+            // New same-month hostile live event with unsafe URL and unsafe ics_path
+            {
+              id: "community:live-dec",
+              title: xssTitle,
+              start: "2026-12-30T10:00:00-07:00",
+              end: "2026-12-30T12:00:00-07:00",
+              location: "Online",
+              url: "javascript:alert(1)",
+              inPerson: false,
+              region: "elsewhere",
+              placement: "statewide",
+              ics_path: "/api/events/../evil.ics",
+            },
+            // New multi-day timed live event in a new month (2027-02) with valid /api/events/*.ics
+            {
+              id: "community:live-feb",
+              title: "Live Space Week",
+              start: "2027-02-08T08:00:00-07:00",
+              end: "2027-02-10T17:00:00-07:00",
+              location: "Basecamp, 100 Main St, Colorado Springs, CO 80903, USA",
+              url: "https://example.com/space-week",
+              inPerson: true,
+              region: "fluxon-ridge",
+              placement: "inside",
+              ics_path: "/api/events/2027-02-08-abcdef123456.ics",
+            },
+          ],
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    ) as unknown as typeof fetch;
+
+    const added = await cal.hydrateLiveEvents({ fetchImpl });
+    expect(added).toBe(2);
+    expect(root.querySelector("[data-cal-status-count]")?.textContent).toBe("9 upcoming");
+
+    // Existing manual selection is preserved.
+    expect(root.querySelector("[data-cal-detail-list]")?.textContent).toContain("1 Million Cups Denver");
+
+    // Hostile event rendered safely with textContent and no unsafe links.
+    const decPill = root.querySelector<HTMLButtonElement>(
+      '[data-cal-cell-day="2026-12-30"] button[data-cal-event-id="community:live-dec"]',
+    )!;
+    expect(decPill).not.toBeNull();
+    expect(decPill.querySelector("img")).toBeNull();
+    expect(decPill.querySelector(".cal-pill__title")?.textContent).toBe(xssTitle);
+    decPill.click();
+    expect(root.querySelector("[data-cal-detail-list] a")).toBeNull();
+
+    // New month jump button added dynamically and Next button enabled.
+    const febJump = root.querySelector<HTMLButtonElement>('button[data-cal-jump-month="2027-02"]')!;
+    expect(febJump).not.toBeNull();
+    expect(febJump.textContent).toBe("Feb");
+    febJump.click();
+    expect(root.querySelector("[data-cal-month-label]")?.textContent).toBe("February 2027");
+    expect(
+      root.querySelector('[data-cal-cell-day="2027-02-08"] button[data-cal-event-id="community:live-feb"] .cal-pill__time')
+        ?.textContent,
+    ).toBe("8am");
+    expect(
+      root.querySelector('[data-cal-cell-day="2027-02-09"] button[data-cal-event-id="community:live-feb"] .cal-pill__time')
+        ?.textContent,
+    ).toBe("Cont.");
+    expect(root.querySelector("[data-cal-agenda-list]")?.textContent).toContain("Live Space Week");
+    expect(root.querySelector('[data-cal-agenda-list] a[data-cal-event-ics]')?.getAttribute("href")).toBe(
+      "/api/events/2027-02-08-abcdef123456.ics",
+    );
+
+    // Clicking the live event shows Fluxon Ridge badge and valid /api/events .ics link.
+    root.querySelector<HTMLButtonElement>('[data-cal-cell-day="2027-02-09"] button[data-cal-event-id="community:live-feb"]')!.click();
+    expect(root.querySelector("[data-cal-detail-list]")?.textContent).toContain("Fluxon Ridge");
+    expect(root.querySelector("[data-cal-detail-list]")?.textContent).toContain("Basecamp, Colorado Springs");
+    expect(root.querySelector('[data-cal-detail-list] a[data-cal-event-ics]')?.getAttribute("href")).toBe(
+      "/api/events/2027-02-08-abcdef123456.ics",
+    );
+  });
+
+  it("updates a selected day's detail tray when a live event lands on that day and fails silently on HTTP 500", async () => {
+    const root = buildRoot();
+    const cal = initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
+
+    const dayBtn = root.querySelector<HTMLButtonElement>('button[data-cal-day="2026-12-29"]')!;
+    dayBtn.click();
+    expect(root.querySelector("[data-cal-detail-heading]")?.textContent).toBe("Tue, Dec 29 · 1 event");
+
+    const okFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            {
+              id: "community:dec29",
+              title: "Evening Founders Social",
+              start: "2026-12-29T18:00:00-07:00",
+              end: "2026-12-29T20:00:00-07:00",
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    ) as unknown as typeof fetch;
+
+    expect(await cal.hydrateLiveEvents({ fetchImpl: okFetch })).toBe(1);
+    expect(root.querySelector("[data-cal-detail-heading]")?.textContent).toBe("Tue, Dec 29 · 2 events");
+    expect(root.querySelector("[data-cal-detail-list]")?.textContent).toContain("Evening Founders Social");
+
+    const errFetch = vi.fn(async () => new Response("err", { status: 500 })) as unknown as typeof fetch;
+    expect(await cal.hydrateLiveEvents({ fetchImpl: errFetch })).toBe(0);
+    expect(root.querySelector("[data-cal-detail-heading]")?.textContent).toBe("Tue, Dec 29 · 2 events");
+  });
+
+  it("shows cross-month multi-day events in continuation month Agenda view and preserves focus on hydration", async () => {
+    const crossMonth = makeEvent({
+      id: "ev-cross",
+      title: "Month Boundary Summit",
+      day: "2027-01-30",
+      startMs: Date.parse("2027-01-30T15:00:00Z"),
+      endMs: Date.parse("2027-02-02T23:00:00Z"),
+      dayLabel: "Sat, Jan 30",
+      time: "8:00 AM to Tue, Feb 2, 4:00 PM",
+      shortTime: "8am",
+    });
+    const root = buildRoot([crossMonth]);
+    const cal = initCalendarHeaderVisual(root, () => Date.parse("2027-01-15T15:00:00Z"));
+
+    const febJump = root.querySelector<HTMLButtonElement>('button[data-cal-jump-month="2027-02"]')!;
+    febJump.click();
+    root.querySelector<HTMLButtonElement>('[data-cal-view="agenda"]')!.click();
+    expect(root.querySelector("[data-cal-agenda-list]")?.textContent).toContain("Month Boundary Summit");
+
+    root.querySelector<HTMLButtonElement>('[data-cal-view="month"]')!.click();
+    const feb2Pill = root.querySelector<HTMLButtonElement>(
+      '[data-cal-cell-day="2027-02-02"] button[data-cal-event-id="ev-cross"]',
+    )!;
+    feb2Pill.focus();
+    expect(document.activeElement).toBe(feb2Pill);
+
+    const marFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            {
+              id: "community:mar",
+              title: "March Founder Forum",
+              start: "2027-03-10T10:00:00-07:00",
+              end: "2027-03-10T12:00:00-07:00",
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    ) as unknown as typeof fetch;
+
+    expect(await cal.hydrateLiveEvents({ fetchImpl: marFetch })).toBe(1);
+    expect(document.activeElement?.closest("[data-cal-cell-day]")?.getAttribute("data-cal-cell-day")).toBe(
+      "2027-02-02",
+    );
+    expect(document.activeElement?.getAttribute("data-cal-event-id")).toBe("ev-cross");
   });
 });
