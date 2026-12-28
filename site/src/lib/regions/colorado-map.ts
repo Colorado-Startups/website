@@ -365,9 +365,9 @@ export function stateCallouts(frame: Frame, narrow = false): StateCallout[] {
         { id: "plasma-prairie", anchorSide: "west", labelSide: "west", labelY: 34, swatchEdgeX: 165 },
         { id: "photon-mountain", anchorSide: "west", targetY: 66, labelSide: "west", labelY: 66, swatchEdgeX: 162 },
         { id: "neuron-basin", anchorSide: "south", labelSide: "west", elbow: true, labelY: 89, swatchEdgeX: 162 },
-        { id: "graviton-upland", anchorSide: "south", labelSide: "west", elbow: true, labelY: 112, swatchEdgeX: 162 },
-        { id: "fluxon-ridge", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 135, swatchEdgeX: 165 },
-        { id: "zeolite-plateau", anchorSide: "south", labelSide: "east", elbow: true, labelY: 168, swatchEdgeX: 48 },
+        { id: "graviton-upland", anchorSide: "south", labelSide: "west", elbow: true, labelY: 126, swatchEdgeX: 162 },
+        { id: "fluxon-ridge", anchorSide: "west", targetY: 130, labelSide: "west", labelY: 149, swatchEdgeX: 165 },
+        { id: "zeolite-plateau", anchorSide: "south", labelSide: "east", elbow: true, labelY: 174, swatchEdgeX: 48 },
         { id: "therma-mesa", anchorSide: "east", labelSide: "east", labelY: 210, swatchEdgeX: 78 },
       ]
     : [
