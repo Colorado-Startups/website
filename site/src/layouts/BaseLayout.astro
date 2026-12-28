@@ -3,6 +3,7 @@
 // for changes. A page that has structured data passes it as `jsonLd`.
 import { Font } from "astro:assets";
 
+import PageQuestHeader from "../components/colympus/PageQuestHeader.astro";
 import HallTextures from "../components/ui/HallTextures.astro";
 import SiteFooter from "../components/ui/SiteFooter.astro";
 import SiteHeader from "../components/ui/SiteHeader.astro";
@@ -17,10 +18,11 @@ interface Props {
   /** Path under /og/ without extension, e.g. "home". L7 names files by route. */
   ogImage?: string;
   noindex?: boolean;
+  customQuestHeader?: boolean;
   jsonLd?: Record<string, unknown>;
 }
 
-const { title, description, ogImage = "default", noindex = false, jsonLd } = Astro.props;
+const { title, description, ogImage = "default", noindex = false, customQuestHeader = false, jsonLd } = Astro.props;
 const site = Astro.site!;
 const canonical = new URL(Astro.url.pathname, site).toString();
 const ogUrl = new URL(`/og/${ogImage}.jpg`, site).toString();
@@ -93,6 +95,7 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
     <SiteHeader />
+    {!customQuestHeader && <PageQuestHeader pathname={Astro.url.pathname} />}
     <main id="main" tabindex="-1">
       <slot />
     </main>

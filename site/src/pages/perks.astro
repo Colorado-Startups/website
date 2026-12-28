@@ -2,7 +2,6 @@
 import perks from "../../../data/perks/open-perks.json";
 
 import ResourcesSwitcher from "../components/canvas/ResourcesSwitcher.astro";
-import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import PerkCard from "../components/perks/PerkCard.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { PERKS_REPO_URL } from "../lib/guides/credits";
@@ -51,7 +50,6 @@ const jsonLd = {
 
   <section class="section section--lit">
     <div class="wrap stack">
-      <ColympusQuestBanner hub="perks" />
       <div class="filters" id="perks-catalog" aria-label="Perk filters" data-credit-ids={JSON.stringify(creditItems.map((p) => p.id))}>
         <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
         <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>

@@ -7,7 +7,6 @@
 import { getCollection } from "astro:content";
 
 import sponsorsRaw from "../../../data/sponsors/sponsors.yaml?raw";
-import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Button from "../components/ui/Button.astro";
 import { organizationRef, websiteId } from "../components/hall/org";
@@ -76,7 +75,6 @@ const labelFor = (slug: string) =>
         <a class="btn btn--stone" href="/sponsor-leaderboard/">Full Methodology &amp; Rubric</a>
         <a class="btn btn--quiet" href="/data/sponsor-leaderboard.json">Open data JSON</a>
       </div>
-      <ColympusQuestBanner hub="sponsors" />
     </div>
   </section>
 
