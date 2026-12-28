@@ -75,7 +75,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(full).toContain("/directory/");
     expect(full).toContain("https://coloradostartups.org/.well-known/ard.json");
     expect(full).toContain("https://coloradostartups.org/.well-known/agent-card.json");
-    for (const keeper of ["Leaderbeard", "Resourzeus", "Perkules", "Calendriel"]) {
+    for (const keeper of ["Leaderbeard", "Knowdin", "Perkules", "Calendriel"]) {
       expect(full).toContain(`${keeper} is a Hero Agent powered by AI and run by Colorado Startups`);
     }
     expect(full).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);
@@ -176,7 +176,7 @@ describe("P4 GEO and programmatic SEO", () => {
       ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
       ["perks/aws-activate/index.html", "/startup-credits/#p-aws-activate", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
       ["perks/notion-startups/index.html", "/perks/#p-notion-startups", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
-      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourzeus", "Resourzeus is a Colorado Startups Hero Agent"],
+      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourzeus", "Knowdin is a Colorado Startups Hero Agent"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {
       const page = doc(file);

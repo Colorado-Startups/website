@@ -133,7 +133,7 @@ const TEAM_BIO_SEEDS: Readonly<Record<string, TeamBioSeed>> = {
     modelUrl: "/art/quests/resourzeus.glb",
     catchphrase: "A messy folder slows down ten builders. One clean playbook speeds up the whole mountain.",
     intro:
-      "I am Resourzeus, architect of systems and keeper of canonical playbooks. I organize startup guides, grant packets, and verified resource directories so founders find working programs and honest answers fast instead of digging through stale tabs.",
+      "I am Knowdin, keeper of startup guides, playbooks, and verified resource hubs. I turn scattered docs and directories into AI-searchable guides, grant packets, and verified listings so founders get honest answers fast instead of digging through stale tabs.",
     askMeAbout: [
       "Structuring canonical team docs and repeatable launch playbooks",
       "Assembling grant packets and verified community resource listings",

@@ -50,8 +50,8 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
   resourzeus: {
     $schema: SERVER_CARD_SCHEMA,
     name: `${ORG_NAMESPACE}/resourzeus`,
-    title: "Resourzeus by Colorado Startups",
-    description: "Resourzeus is an AI-powered Hero Agent run by Colorado Startups.",
+    title: "Knowdin by Colorado Startups",
+    description: "Knowdin is an AI-powered Hero Agent run by Colorado Startups.",
     version: "1.0.0",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/resourzeus` }],
   },

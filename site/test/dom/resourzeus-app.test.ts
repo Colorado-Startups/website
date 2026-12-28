@@ -30,7 +30,7 @@ const buy = buyState(CHECKOUT);
 
 describe("/resourzeus-app/ DOM", () => {
   it("renders flagship template, approval mockup, OG card, 140 to 155 char description, open-source Linux section, privacy link, disclosure, and axe", async () => {
-    expect(text(main.querySelector("h1"))).toBe("Resourzeus App");
+    expect(text(main.querySelector("h1"))).toBe("Knowdin App");
     expect(text(main)).toContain("Nothing runs or deploys until you click Approve.");
 
     expectCharacterNpcStage(page, main, {

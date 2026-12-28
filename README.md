@@ -33,7 +33,7 @@ flowchart LR
   V["Visitor or AI"] --> P["Astro static site<br/>Workers static assets"]
   V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
-  W --> K["Hero Agent MCPs<br/>Leaderbeard · Resourzeus<br/>Perkules · Calendriel"]
+  W --> K["Hero Agent MCPs<br/>Leaderbeard · Knowdin<br/>Perkules · Calendriel"]
   S["Slack"] --> C["Guildalf (id: communitas)<br/>its own Worker"]
   C --> R["ResourcusRPC<br/>Service binding"]
   R --> W

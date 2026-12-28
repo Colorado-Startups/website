@@ -20,7 +20,7 @@
     {
       "name": "resourzeus",
       "source": "./plugins/resourzeus",
-      "description": "Resourzeus is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the seven regions."
+      "description": "Knowdin is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, guides, founder paths and the seven regions."
     },
     {
       "name": "perkules",

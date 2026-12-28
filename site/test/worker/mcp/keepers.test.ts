@@ -29,7 +29,7 @@ const KEEPERS = {
     id: "ev-pitch",
   },
   resourzeus: {
-    title: "Resourzeus",
+    title: "Knowdin",
     tools: ["by_category", "by_region", "founder_path", "resource_details", "search_resources"],
     sample: ["resource_details", { id: "fx-headframe-accelerator" }],
     id: "fx-headframe-accelerator",

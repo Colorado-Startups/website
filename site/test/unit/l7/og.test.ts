@@ -159,7 +159,7 @@ describe("avatar art disclosure", () => {
       ["guildalf", "Guildalf App"],
       ["assistwen", "Assistwen App"],
       ["perkules", "Perkules App"],
-      ["resourzeus", "Resourzeus App"],
+      ["resourzeus", "Knowdin App"],
       ["legallas", "Legallas App"],
       ["calendriel", "Calendriel App"],
       ["leaderbeard", "Leaderbeard App"],

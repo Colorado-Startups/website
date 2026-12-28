@@ -41,7 +41,7 @@ const TEAMMATE_MAP: Readonly<Record<string, QuestTeammate>> = {
   leaderbeard: { slug: "leaderbeard", name: "Leaderbeard", title: "Chronicler of Reach", artKey: "leaderbeard" },
   linken: { slug: "linken", name: "Linken", title: "Herald of Signal", artKey: "link" },
   assistwen: { slug: "assistwen", name: "Assistwen", title: "Chief of Staff", artKey: "assistwen" },
-  resourzeus: { slug: "resourzeus", name: "Resourzeus", title: "Architect of Systems", artKey: "resourzeus" },
+  resourzeus: { slug: "resourzeus", name: "Knowdin", title: "Keeper of Guides & Resources", artKey: "resourzeus" },
   calendriel: { slug: "calendriel", name: "Calendriel", title: "Keeper of Time", artKey: "calendriel" },
   webseidon: { slug: "webseidon", name: "Webseidon", title: "Sovereign of Edge", artKey: "webseidon" },
   guildalf: { slug: "guildalf", name: "Guildalf", title: "Community Wizard", artKey: "guildalf" },
@@ -127,10 +127,10 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
   resources: {
     teammateSlug: "resourzeus",
     badge: "Resources Quest",
-    questTitle: () => "Resourzeus's Startup Resources Quest",
+    questTitle: () => "Knowdin's Startup Resources Quest",
     questLine: (siteName) =>
       `Filter active ${siteName} and statewide programs, spaces, and grants, or suggest a missing resource.`,
-    ctaLabel: "Meet Resourzeus in Colympus",
+    ctaLabel: "Meet Knowdin in Colympus",
     ctaPath: "/resourzeus-app/",
   },
   events: {

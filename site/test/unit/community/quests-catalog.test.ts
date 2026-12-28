@@ -169,7 +169,7 @@ describe("data/quests.json single declarative catalog (site-quests/v2)", () => {
     expect(keepers).toEqual([
       "Gameia",
       "Webseidon",
-      "Resourzeus",
+      "Knowdin",
       "Perkules",
       "Calendriel",
       "Linken",
