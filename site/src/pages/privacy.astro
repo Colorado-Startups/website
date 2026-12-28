@@ -7,7 +7,13 @@ import { getEntry } from "astro:content";
 
 import InfoHeader from "../components/info/InfoHeader.astro";
 import Callout from "../components/ui/Callout.astro";
-import { DRAFT_NOTICE, formatUpdated, isDraftPolicy, stripHtmlComments } from "../components/info/privacy";
+import {
+  DRAFT_NOTICE,
+  formatUpdated,
+  isDraftPolicy,
+  stripHtmlComments,
+  wrapScrollableTables,
+} from "../components/info/privacy";
 import BaseLayout from "../layouts/BaseLayout.astro";
 
 const entry = await getEntry("legal", "privacy");
@@ -23,7 +29,7 @@ const updated = entry.data.updated;
 // every heading an id from its words and lists them in metadata.headings, so
 // each link and its heading come from the same list. The policy splits at the
 // second H2; if it has fewer than two, the page renders whole, with no list.
-const body = stripHtmlComments(html);
+const body = wrapScrollableTables(stripHtmlComments(html));
 const listed = entry.rendered?.metadata?.headings;
 const sections = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
 const split = sections[1] ? body.indexOf(`<h2 id="${sections[1].slug}"`) : -1;
@@ -91,7 +97,14 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
   }
   .prose :global(h2) {
     margin-top: var(--s-7);
+    padding-bottom: var(--s-2);
+    border-bottom: var(--line-edge) solid var(--c-accent);
     font-size: var(--t-step-2);
+  }
+  .prose :global(h3) {
+    margin-top: var(--s-6);
+    font-size: var(--t-step-1);
+    color: var(--c-text);
   }
   .prose :global(li) {
     margin-bottom: var(--s-2);
@@ -114,20 +127,82 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
       corner-shape: bevel;
     }
   }
-  .prose :global(table) {
+  .prose :global(.table-scroll) {
+    overflow-x: auto;
+    max-width: 100%;
+    margin: var(--s-4) 0 var(--s-5);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .prose :global(.table-scroll:focus-visible) {
+    outline: 3px solid var(--c-focus);
+    outline-offset: 2px;
+  }
+  .prose :global(.table-scroll table) {
     width: 100%;
-    max-width: var(--t-measure);
     border-collapse: collapse;
-    margin-bottom: var(--s-5);
+    margin: 0;
+    border: 0;
+    background: transparent;
   }
   .prose :global(th),
   .prose :global(td) {
     text-align: left;
     vertical-align: top;
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-3) var(--s-4);
     border-bottom: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
   }
   .prose :global(th) {
+    background: var(--c-surface);
+    color: var(--c-text);
     border-bottom: var(--line-edge) solid var(--c-accent);
+    font-weight: 700;
+  }
+  .prose :global(tbody tr:last-child td) {
+    border-bottom: 0;
+  }
+  .prose :global(details) {
+    margin: var(--s-4) 0;
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+  }
+  .prose :global(summary) {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    font-weight: 700;
+    color: var(--c-text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .prose :global(summary::-webkit-details-marker) {
+    display: none;
+  }
+  .prose :global(summary::before) {
+    content: "+";
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 800;
+    flex: none;
+  }
+  .prose :global(details[open] summary::before) {
+    content: "-";
+  }
+  .prose :global(details > :not(summary)) {
+    margin-inline: var(--s-4);
+  }
+  .prose :global(details > :last-child) {
+    margin-bottom: var(--s-4);
   }
 </style>

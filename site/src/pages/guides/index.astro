@@ -17,6 +17,7 @@ import { GUIDE_ART_IMAGE, GUIDES_SCENE as art } from "../../components/guides/gu
 import GuideText from "../../components/guides/GuideText.astro";
 import { guideInput } from "../../components/guides/guide-data";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { COMMUNITY_GUIDES } from "../../lib/guides/community-guides";
 import { CREDITS_GUIDE } from "../../lib/guides/credits";
 import { buildGuide, GUIDE_GROUPS, guideItems, GUIDES_INDEX, guidesIndexJsonLd, type Part } from "../../lib/guides/guides";
 import { summarizePerkViews } from "../../lib/perks/perk-views";
@@ -41,7 +42,7 @@ const answer: Part[] = [
 <BaseLayout
   title={GUIDES_INDEX.title}
   description={GUIDES_INDEX.description}
-  jsonLd={guidesIndexJsonLd([...groups.flatMap((g) => g.guides), CREDITS_GUIDE], site)}
+  jsonLd={guidesIndexJsonLd([...groups.flatMap((g) => g.guides), CREDITS_GUIDE, ...COMMUNITY_GUIDES], site)}
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
   <span data-pagefind-filter="type:Guides"></span>
@@ -83,6 +84,20 @@ const answer: Part[] = [
             </h3>
             <p class="meta">programs from cloud and AI companies, not Startup Resources</p>
           </li>
+        </ul>
+      </div>
+      <div class="guide-group">
+        <h2 id="community-guides-group-title">Community, building and leadership</h2>
+        <ul class="guides" data-guide-list>
+          {COMMUNITY_GUIDES.map((g) => (
+            <li class="guide-tile panel" data-guide-item>
+              <p class="guide-tile__n">{g.tileCount}</p>
+              <h3>
+                <a href={g.path}>{g.title}</a>
+              </h3>
+              <p class="meta">{g.tileMeta}</p>
+            </li>
+          ))}
         </ul>
       </div>
     </div>

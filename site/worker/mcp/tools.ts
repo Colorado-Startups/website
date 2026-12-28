@@ -6,6 +6,7 @@
 // the request came to.
 import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type RegionId, type ResourceCard, type Stage } from "@cs/shared";
 
+import { ACTIVE_PUBLIC_REPO_COUNT, ALL_PUBLIC_REPOS, ALL_PUBLIC_REPOS_GROUPS } from "../../src/lib/open-source/repos";
 import type { OpenData } from "./data";
 import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
@@ -596,7 +597,7 @@ export function regionsRanking(data: OpenData, origin: string) {
 export const CONTRIBUTION_AREAS = ["all", "community", "github", "leaderboards", "resources", "events", "colympus"] as const;
 export type ContributionArea = (typeof CONTRIBUTION_AREAS)[number];
 
-const COMMUNITY_AND_ECOSYSTEM_REPOS = [
+const LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS = [
   "guild",
   "guildalf",
   "resources",
@@ -614,6 +615,19 @@ const COMMUNITY_AND_ECOSYSTEM_REPOS = [
   "calendriel",
   "perkules",
 ] as const;
+
+const REGIONAL_MCP_NOTE =
+  "Each of the 7 Colorado regions runs its own standalone .co website and keyless read-only /mcp server listed below.";
+
+const COMMUNITY_GUIDE_LINKS = [
+  { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", path: "/guides/how-to-get-involved/" },
+  { slug: "how-to-help-build", title: "How to help build Colorado Startups", path: "/guides/how-to-help-build/" },
+  { slug: "volunteer-leadership-playbook", title: "Volunteer leadership playbook", path: "/guides/volunteer-leadership-playbook/" },
+] as const;
+
+const COMMUNITY_AND_ECOSYSTEM_REPOS = LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS.filter((name) =>
+  ALL_PUBLIC_REPOS.some((r) => r.name === name),
+);
 
 /**
  * Full map of available Colorado Startups information and how to contribute
@@ -779,6 +793,8 @@ export function siteDirectory(data: OpenData, origin: string) {
         abs("/angel-investors/index.md"),
       ],
     },
+    guides: COMMUNITY_GUIDE_LINKS.map((g) => ({ slug: g.slug, title: g.title, url: abs(g.path) })),
+    regional_mcp_note: REGIONAL_MCP_NOTE,
     regions: Object.entries(REGION_META).map(([id, meta]) => ({
       id,
       page_url: abs(`/regions/${id}/`),
@@ -793,7 +809,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
 
   const available_information = {
     summary:
-      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
+      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
     umbrella_mcp: {
       url: abs("/mcp"),
       tools: [
@@ -832,6 +848,8 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
       { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
       { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],
+    guides: COMMUNITY_GUIDE_LINKS.map((g) => ({ slug: g.slug, title: g.title, url: abs(g.path) })),
+    regional_mcp_note: REGIONAL_MCP_NOTE,
     regions: Object.entries(REGION_META).map(([id, meta]) => ({
       id,
       page_url: abs(`/regions/${id}/`),
@@ -849,40 +867,74 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
     community: {
       label: "Join the Colorado Startups community",
       summary:
-        "Join founders and builders across Colorado via Slack, LinkedIn, the Startupers newsletter, an optional Community Account, or open community seats.",
+        "Join founders and builders across Colorado via Slack, LinkedIn, the Startupers newsletter, an optional Community Account, GitHub Sponsors, or 33 open unpaid volunteer leadership seats.",
+      open_seats_summary:
+        "33 open unpaid volunteer seats (3 Community Captains, 7 Regional Connectors, 17 City Hosts, and 6 Public Repo Maintainers). Every seat requires 4 free zero-coding courses and has its own role guide page at /get-involved/<seat>/.",
       links: {
         community_hub: abs("/community/"),
         slack: abs(WAYS_IN.slack),
         linkedin_group: WAYS_IN["linkedin-group"],
         linkedin_page: WAYS_IN["linkedin-page"],
         newsletter: abs(WAYS_IN.newsletter),
+        founders_guild: abs("/founders/"),
         login: abs("/login/"),
         account: abs("/account/"),
+        directory: abs("/directory/"),
         get_involved: abs("/get-involved/"),
+        sponsors_page: abs("/sponsors/"),
+        github_sponsors: "https://github.com/sponsors/Colorado-Startups",
+        community_guide: abs("/guides/how-to-get-involved/"),
+        leadership_playbook: abs("/guides/volunteer-leadership-playbook/"),
       },
     },
     github: {
       label: "Contribute to GitHub repos",
       summary:
-        "Pick an issue or open a pull request across Colorado Startups open-source repositories (website, all 7 regional websites, leaderboards, resources, events, perks, and community tools). Merged PRs earn +25 Sparks karma via Guildalf, a Hero Agent, and appear on the Contributor Leaderboard.",
+        `Contribute with or without coding across all ${ACTIVE_PUBLIC_REPO_COUNT} active public Colorado Startups repositories (website, all 7 regional .co websites, 7 moonshot projects, leaderboards, resources, events, perks, legal templates, Colympus, and Hero Agents). Merged PRs earn +25 Sparks karma via Guildalf, a Hero Agent, and appear on the Contributor Leaderboard.`,
+      total_active_public_repos: ACTIVE_PUBLIC_REPO_COUNT,
+      non_coder_and_ai_workflows: [
+        `Web forms: suggest a resource (${abs("/ecosystem-canvas/suggest/")}), submit an event (${abs("/event-calendar/submit/")}), or nominate and rate entries on all 7 leaderboards (${abs("/leaderboards/")}).`,
+        "Browser editing: share ideas in Discussions, pick good first issues, or edit YAML/Markdown files directly in GitHub's web editor.",
+        `AI-assisted PRs: connect any MCP-compatible AI app via ${abs("/connect/")} to search open data and draft pull requests.`,
+      ],
+      region_games_opt_in: {
+        file_url: "https://github.com/Colorado-Startups/website/blob/main/data/contributor-leaderboard/regions.yaml",
+        regions: Object.keys(REGION_META),
+        note: "Contributors are never scraped or inferred from private addresses. Open a PR adding your normalized id, optional GitHub login, and one of the 7 official region slugs to credit |additions| + |deletions| in Region Games.",
+      },
       links: {
         contribute_guide: abs("/contribute/"),
+        build_guide: abs("/guides/how-to-help-build/"),
         contributor_leaderboard: abs("/contributors/"),
         github_org: "https://github.com/Colorado-Startups",
         website_repo: "https://github.com/Colorado-Startups/website",
         good_first_issues: "https://github.com/Colorado-Startups/website/labels/good%20first%20issue",
         ideas_discussions: "https://github.com/Colorado-Startups/website/discussions/categories/ideas",
         contributing_md: "https://github.com/Colorado-Startups/website/blob/main/CONTRIBUTING.md",
+        regions_opt_in_yaml: "https://github.com/Colorado-Startups/website/blob/main/data/contributor-leaderboard/regions.yaml",
+        sponsors_page: abs("/sponsors/"),
+        github_sponsors: "https://github.com/sponsors/Colorado-Startups",
       },
       region_repos: Object.entries(REGION_META).map(([id, meta]) => ({
         id,
         site_url: meta.siteUrl,
+        mcp_url: `${meta.siteUrl}/mcp`,
         repo_url: `https://github.com/${meta.repo}`,
         board_url: `https://github.com/orgs/Colorado-Startups/projects/${meta.boardNumber}`,
       })),
       community_and_ecosystem_repos: COMMUNITY_AND_ECOSYSTEM_REPOS.map((name) => ({
         name,
         repo_url: `https://github.com/Colorado-Startups/${name}`,
+      })),
+      all_public_repos: ALL_PUBLIC_REPOS_GROUPS.map((section) => ({
+        group: section.group,
+        count: section.repos.length,
+        repos: section.repos.map((r) => ({
+          name: r.name,
+          role: r.role,
+          repo_url: r.repoUrl,
+          ...(r.boardUrl ? { board_url: r.boardUrl } : {}),
+        })),
       })),
     },
     leaderboards: {

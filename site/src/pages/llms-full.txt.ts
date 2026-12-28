@@ -8,6 +8,7 @@ import { REGION_META } from "@cs/shared";
 import perks from "../../../data/perks/open-perks.json";
 import { SNAPSHOT, upcomingEvents } from "../components/events/events";
 import { HERO_AGENT_CARDS } from "../lib/agents/agents-view";
+import { COMMUNITY_GUIDES } from "../lib/guides/community-guides";
 import { GUIDE_GROUPS, GUIDES, guidePath } from "../lib/guides/core";
 import { CONTRIBUTORS_SNAPSHOT } from "../lib/leaderboard/contributors";
 import { partitionPerks } from "../lib/perks/perk-views";
@@ -122,6 +123,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "",
     "## Founder guides",
     ...guideSlugs.map((slug) => clean(`${slug} | ${GUIDES[slug].title} | ${GUIDES[slug].description} | https://coloradostartups.org${guidePath(slug)}`)),
+    ...COMMUNITY_GUIDES.map((g) => clean(`${g.slug} | ${g.title} | ${g.description} | https://coloradostartups.org${g.path}`)),
     "",
     "## Open-source contributors (top 25 by lines changed)",
     ...topContributors.map((c) => {

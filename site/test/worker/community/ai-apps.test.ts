@@ -95,6 +95,7 @@ async function signupMember(
           email,
           password,
           display_name: "AI Builder",
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
         },

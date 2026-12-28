@@ -19,6 +19,7 @@ import { parse } from "yaml";
 import { CONTACT_EMAIL } from "../components/info/links";
 import { HERO_AGENT_CARDS, type HeroAgentCard } from "../lib/agents/agents-view";
 import { CARD_FIELDS, DATA_FILES, DATA_PAGE_PATH, LICENSE } from "../lib/data/license";
+import { COMMUNITY_GUIDES } from "../lib/guides/community-guides";
 import { GUIDE_GROUPS, GUIDES, GUIDES_INDEX, guidePath } from "../lib/guides/core";
 import { ACTIVITY_FORMULA } from "../lib/regions/activity";
 import { REGIONS } from "../lib/regions/match";
@@ -127,6 +128,7 @@ export function buildLlmsTxt(
     "",
     `- [${GUIDES_INDEX.title}](${link(GUIDES_INDEX.path)}): ${GUIDES_INDEX.description}`,
     ...guideSlugs.map((slug) => `- [${GUIDES[slug].title}](${link(guidePath(slug))}): ${GUIDES[slug].description}`),
+    ...COMMUNITY_GUIDES.map((g) => `- [${g.title}](${link(g.path)}): ${g.description}`),
     `- [Startup credits for founders](${link("/startup-credits/")}): Cloud, GPU and AI credit programs a founder can claim, grouped by what each one asks. Amounts come from each provider's own page, and computed totals are labeled. Colorado Startups is not affiliated with these programs.`,
     "",
     "## Hero Agents",

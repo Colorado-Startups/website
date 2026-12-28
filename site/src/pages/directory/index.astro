@@ -3,7 +3,7 @@
 // Default static guest view shows 0 personal data and triggers 0 Worker calls
 // unless cs_logged_in=1. Verified signed-in members browse opted-in profiles
 // with zero raw emails ever exposed.
-import { DESCRIBES_CHOICES } from "../../components/join/fields";
+import { DESCRIBES_CHOICES, DESCRIBES_LABEL_MAP } from "../../components/join/fields";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
 
@@ -11,7 +11,7 @@ const regionLabelsJson = JSON.stringify({
   ...Object.fromEntries(REGIONS.map((r) => [r.id, r.name])),
   "elsewhere-co": "Elsewhere in Colorado",
 });
-const roleLabelsJson = JSON.stringify(Object.fromEntries(DESCRIBES_CHOICES));
+const roleLabelsJson = JSON.stringify(DESCRIBES_LABEL_MAP);
 ---
 
 <BaseLayout

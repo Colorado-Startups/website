@@ -71,9 +71,6 @@ import {
     data-submit-event="join_submit"
     hidden
   >
-    <p class="cj__verified-banner" role="status" aria-live="polite" data-join-verified-banner>
-      Signed in as a verified Colorado Startups member. Pick your region, Startuper role, and community channels below.
-    </p>
     <input type="hidden" name="source_channel" value="hero_quest" />
     <div class="hp" aria-hidden="true">
       <label for="cj-website-hp">Leave this empty</label>
@@ -147,7 +144,6 @@ import {
 
         <div class="cj-field">
           <label for="cj-website">Company website</label>
-          <span class="cj-hint" id="cj-website-hint">Optional. Stored as text only.</span>
           <input
             id="cj-website"
             name="website_url"
@@ -159,7 +155,6 @@ import {
             autocapitalize="none"
             spellcheck="false"
             placeholder="https://example.com"
-            aria-describedby="cj-website-hint"
             data-error="cj-website-err"
           />
           <p id="cj-website-err" class="cj-err" hidden></p>
@@ -168,7 +163,7 @@ import {
     </fieldset>
 
     <fieldset class="cj__group">
-      <legend>Your region &amp; Startuper role</legend>
+      <legend>Your place &amp; Startuper role</legend>
       <div class="cj-row">
         <div class="cj-field">
           <label for="cj-place-type">Place <span class="cj-req" aria-hidden="true">*</span></label>
@@ -180,7 +175,7 @@ import {
         </div>
 
         <div class="cj-field" data-place-wrap="colorado" hidden>
-          <label for="cj-colorado-region">Colorado region <span class="cj-req" aria-hidden="true">*</span></label>
+          <label for="cj-colorado-region">Region <span class="cj-req" aria-hidden="true">*</span></label>
           <select
             id="cj-colorado-region"
             name="colorado_region"
@@ -195,7 +190,7 @@ import {
         </div>
 
         <div class="cj-field" data-place-wrap="us_state" hidden>
-          <label for="cj-us-state">US state <span class="cj-req" aria-hidden="true">*</span></label>
+          <label for="cj-us-state">State <span class="cj-req" aria-hidden="true">*</span></label>
           <select id="cj-us-state" name="us_state" disabled data-place-us data-error="cj-us-state-err">
             <option value="">Choose a state</option>
             {US_STATE_CHOICES.map(([code, label]) => <option value={code}>{label}</option>)}
@@ -204,7 +199,7 @@ import {
         </div>
 
         <div class="cj-field" data-place-wrap="international" hidden>
-          <label for="cj-country">Country or city <span class="cj-req" aria-hidden="true">*</span></label>
+          <label for="cj-country">Country <span class="cj-req" aria-hidden="true">*</span></label>
           <input
             id="cj-country"
             name="country"
@@ -442,18 +437,6 @@ import {
     flex-wrap: wrap;
     gap: var(--s-2);
     align-items: center;
-  }
-
-  .cj__verified-banner {
-    margin: 0;
-    padding: var(--s-2) var(--s-3);
-    border: var(--line-hair) solid var(--c-border);
-    border-left: var(--size-ledge) solid var(--c-accent);
-    border-radius: var(--r-chisel);
-    background: var(--c-surface-2);
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    color: var(--c-text);
   }
 
   .cj__noscript {

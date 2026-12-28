@@ -127,6 +127,11 @@ describe("/mcp/<keeper>", () => {
     const compared = JSON.parse(compare.result.content[0].text);
     expect(compared).toHaveLength(1);
     expect(compared[0].requirements).toEqual(["Incorporated startup", "New customer"]);
+    expect(compared[0].url).toBe("/startup-credits/#p-cloud-credits");
+    const detail = await rpcBody(await callTool("/mcp/perkules", "perk_details", { id: "cloud-credits" }));
+    expect(JSON.parse(detail.result.content[0].text).url).toBe("/startup-credits/#p-cloud-credits");
+    const searched = await rpcBody(await callTool("/mcp/perkules", "search_perks", { words: "cloud" }));
+    expect(JSON.parse(searched.result.content[0].text)[0].url).toBe("/startup-credits/#p-cloud-credits");
     const traps = await rpcBody(await callTool("/mcp/perkules", "check_traps", { ids: ["cloud-credits", "missing-perk"] }));
     const body = JSON.parse(traps.result.content[0].text);
     expect(body.traps.map((t: { id: string }) => t.id)).toEqual(["cloud-credits"]);
@@ -227,6 +232,7 @@ describe("/mcp/<keeper>", () => {
     );
     const perks = JSON.parse(perksRes.result.content[0].text);
     expect(perks.every((p: { status: string }) => p.status === "no")).toBe(true);
+    expect(perks.find((p: { id: string }) => p.id === "cloud-credits")?.url).toBe("/startup-credits/#p-cloud-credits");
   });
 
   it("serves unified /mcp/leaderbeard across all 7 leaderboards including Angel Investors", async () => {

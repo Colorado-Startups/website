@@ -37,23 +37,27 @@ import "../../components/seats/seats.css";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
 import { HOW_TO_APPLY, SEAT_LAYOUTS, SECTION_KICKERS, SECTION_ORDER, hasLayout, layoutRefs } from "../../lib/seats/layouts";
-import { loadCommon, loadFacts, loadGeo, loadSeats, seatCourses } from "../../lib/seats/load";
+import { loadCommon, loadFacts, loadGeo, seatCourses } from "../../lib/seats/load";
+import { loadAllSeats, peerSeatsFor } from "../../lib/seats/role-guides";
 import { seatPageDescription, seatPageTitle, type SeatContext } from "../../lib/seats/page";
 import { numberSources } from "../../lib/seats/sources";
 
 export const getStaticPaths = (async () => {
   const regions = [...REGIONS];
   const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions(regions));
-  const kit = new Map(loadSeats().map((s) => [s.id, s]));
-  for (const id of kit.keys()) {
-    if (!hasLayout(id)) throw new Error(`data/positions/${id}.yaml has no layout in lib/seats/layouts.ts`);
-    if (!positions.some((p) => p.id === id)) throw new Error(`data/positions/${id}.yaml names no seat in data/team/positions.yaml`);
+  const allSeats = loadAllSeats(positions);
+  const seatMap = new Map(allSeats.map((s) => [s.id, s]));
+  for (const id of seatMap.keys()) {
+    if (!hasLayout(id)) throw new Error(`seat "${id}" has no layout in lib/seats/layouts.ts`);
+    if (!positions.some((p) => p.id === id)) throw new Error(`seat "${id}" names no seat in data/team/positions.yaml`);
   }
-  // Only seats that take applications get a page, in /get-involved/'s order.
-  const seats = positions.filter((p) => takesApplications(p) && kit.has(p.id)).map((p) => ({ position: p, seat: kit.get(p.id)! }));
+  // Only seats that take applications get a role guide page, in /get-involved/'s order.
+  const activePositions = positions.filter((p) => takesApplications(p) && seatMap.has(p.id));
+  const seats = activePositions.map((p) => ({ position: p, seat: seatMap.get(p.id)! }));
+  const activeSeats = seats.map((s) => s.seat);
   return seats.map(({ position, seat }) => ({
     params: { seat: seat.id },
-    props: { position, seat, others: seats.filter((s) => s.seat.id !== seat.id).map((s) => s.seat) },
+    props: { position, seat, others: peerSeatsFor(seat, activeSeats, activePositions) },
   }));
 }) satisfies GetStaticPaths;
 

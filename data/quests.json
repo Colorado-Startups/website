@@ -26,7 +26,7 @@
     {
       "id": "complete_profile",
       "title": "Complete Your Onboarding",
-      "description": "Pick your Colorado region, Startuper role, Startupers newsletter, and Slack invite with Gameia.",
+      "description": "Pick your place, Startuper role, Startupers newsletter, and Slack invite with Gameia.",
       "category": "general",
       "track": "main",
       "order": 2,
@@ -42,7 +42,7 @@
         "plateHint": "Next Quest: Complete Onboarding",
         "ctaLabel": "Complete Onboarding",
         "dialogTitle": "Complete Your Onboarding",
-        "dialogDialogue": "Your Membership Badge is unlocked! Pick your Colorado region, Startuper role, Startupers newsletter, and Slack invite to finish onboarding.",
+        "dialogDialogue": "Your Membership Badge is unlocked! Pick your place, Startuper role, Startupers newsletter, and Slack invite to finish onboarding.",
         "opensOnboardingDialog": true
       }
     },

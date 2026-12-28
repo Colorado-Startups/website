@@ -22,6 +22,8 @@ const seats = (await getCollection("positions"))
   .map((e) => e.data)
   .filter((p) => p.status === "open" && p.apply?.open)
   .sort(comparePositions(REGIONS));
+const areaCount = (area: string) => seats.filter((s) => s.area === area).length;
+const applyDescription = `Apply for a seat at Colorado Startups: ${areaCount("community")} Community Captains, ${areaCount("region")} Regional Connectors, ${areaCount("city")} City Hosts, and ${areaCount("project")} Public Repo Maintainers.`;
 
 // Courses in the order the seats list them, each with the seats that need it.
 const courseIds = [...new Set(seats.flatMap((s) => s.apply?.courses ?? []))];
@@ -39,7 +41,7 @@ const courses = courseIds.map((id) => {
 
 <BaseLayout
   title="Apply for a seat"
-  description="Apply for a seat at Colorado Startups: 3 Community Captains, 6 Regional Connectors, 15 City Hosts, and 6 Public Repo Maintainers."
+  description={applyDescription}
   ogImage="get-involved"
 >
   <section class="section section--lit" aria-labelledby="apply-title">

@@ -193,10 +193,15 @@ export function initStartupersDirectory(): void {
     gridEl.replaceChildren(frag);
   };
 
+  const normalizeRoleSlug = (role: string | null | undefined): string => {
+    const lowered = (role ?? "").trim().toLowerCase();
+    return lowered === "investor-interested" || lowered === "investor" ? "investor-active" : lowered;
+  };
+
   const applyFilters = () => {
     const q = (qInput?.value ?? "").trim().toLowerCase();
     const region = regionSelect?.value ?? "all";
-    const role = (roleSelect?.value ?? "all").toLowerCase();
+    const role = roleSelect?.value === "all" || !roleSelect?.value ? "all" : normalizeRoleSlug(roleSelect.value);
     const badge = badgeSelect?.value ?? "all";
 
     const activeDropdowns =
@@ -210,7 +215,7 @@ export function initStartupersDirectory(): void {
 
     const filtered = allMembers.filter((m) => {
       if (region !== "all" && m.region !== region) return false;
-      if (role !== "all" && (m.role ?? "").toLowerCase() !== role) return false;
+      if (role !== "all" && normalizeRoleSlug(m.role) !== role) return false;
       if (badge !== "all" && !m.badges.some((b) => b.directory_type === badge)) return false;
       if (q) {
         const hay = [

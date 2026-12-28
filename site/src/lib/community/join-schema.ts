@@ -32,7 +32,7 @@ export const COMMUNITY_JOIN_LIMITS = {
 
 export const PLACE_TYPE_CHOICES = [
   ["colorado", "Colorado"],
-  ["us_state", "Other US State"],
+  ["us_state", "National"],
   ["international", "International"],
 ] as const;
 
@@ -267,13 +267,13 @@ function refineCommunityJoin(
     ctx.addIssue({
       code: "custom",
       path: ["colorado_region"],
-      message: "Choose a Colorado region.",
+      message: "Choose a region.",
     });
   } else if (data.place_type === "us_state" && !data.us_state) {
     ctx.addIssue({
       code: "custom",
       path: ["us_state"],
-      message: "Choose a US state.",
+      message: "Choose a state.",
     });
   } else if (data.place_type === "international") {
     const country = data.country ? singleLine(data.country) : "";
@@ -281,7 +281,7 @@ function refineCommunityJoin(
       ctx.addIssue({
         code: "custom",
         path: ["country"],
-        message: "Enter your country or city.",
+        message: "Enter your country.",
       });
     }
   }

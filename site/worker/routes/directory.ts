@@ -66,8 +66,12 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     binds.push(regionFilter);
   }
   if (roleFilter && roleFilter !== "all") {
-    conditions.push("LOWER(COALESCE(cm.role, '')) = ?");
-    binds.push(roleFilter);
+    if (roleFilter === "investor-active" || roleFilter === "investor-interested" || roleFilter === "investor") {
+      conditions.push("LOWER(COALESCE(cm.role, '')) IN ('investor-active', 'investor-interested', 'investor')");
+    } else {
+      conditions.push("LOWER(COALESCE(cm.role, '')) = ?");
+      binds.push(roleFilter);
+    }
   }
 
   const sql = `
