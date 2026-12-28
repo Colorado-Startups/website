@@ -289,7 +289,7 @@ const jsonLd = {
                 </div>
               </dl>
               <div class="btn-row">
-                <a class="btn btn--gold" href={board.href}>Open {board.name}</a>
+                <a class="btn btn--gold" href={`/api/quests/go/explore_leaderboards?target=${board.id}`}>Open {board.name}</a>
                 <a class="btn btn--stone" href={board.rateHref}>Rate Karma</a>
               </div>
               <p class="meta board-card__links">

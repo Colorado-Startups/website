@@ -68,6 +68,17 @@ const OFF_SITE_SHORT_LINKS = new Set(
     .filter((line) => line.endsWith(" 302"))
     .map((line) => line.split(" ")[0]),
 );
+// Worker-served allowlisted quest verification redirect routes.
+const WORKER_QUEST_GO_ROUTES = new Set([
+  "/api/quests/go/join_linkedin_group",
+  "/api/quests/go/explore_events",
+  "/api/quests/go/explore_regions",
+  "/api/quests/go/explore_map",
+  "/api/quests/go/explore_leaderboards",
+  "/api/quests/go/explore_resources",
+  "/api/quests/go/explore_perks",
+  "/api/quests/go/explore_credit_programs",
+]);
 
 describe("home page", () => {
   const home = doc("home");
@@ -339,7 +350,13 @@ describe.each(Object.keys(PAGES) as PageKey[])("%s page, every page rule", (key)
       }
       const file = path.join(DIST_DIR, url.pathname, url.pathname.endsWith("/") ? "index.html" : "");
       const built = existsSync(file) && statSync(file).isFile();
-      expect(built || OTHER_LANE_ROUTES.has(url.pathname) || OFF_SITE_SHORT_LINKS.has(url.pathname), href).toBe(true);
+      expect(
+        built ||
+          OTHER_LANE_ROUTES.has(url.pathname) ||
+          OFF_SITE_SHORT_LINKS.has(url.pathname) ||
+          WORKER_QUEST_GO_ROUTES.has(url.pathname),
+        href,
+      ).toBe(true);
     }
   });
 

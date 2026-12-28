@@ -86,8 +86,10 @@ describe("resolvePageQuestHeader", () => {
   it("maps every route category to valid quest catalog IDs and clean Colorado copy", () => {
     for (const route of ALL_ROUTES) {
       const spec = resolvePageQuestHeader(route);
+      expect(spec.verification, route).not.toBe("self_report");
       if (spec.questId) {
         expect(CATALOG_IDS.has(spec.questId), `${route} -> ${spec.questId}`).toBe(true);
+        expect(spec.verification, `${route} -> ${spec.questId}`).toBe("server_action");
       }
       const copy = [
         spec.badge,

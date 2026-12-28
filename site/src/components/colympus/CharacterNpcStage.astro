@@ -221,6 +221,15 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
         <circle cx="26" cy="66" r="3.5" fill="currentColor" />
       </svg>
 
+      <button
+        type="button"
+        class="npc-parchment__close"
+        data-npc-close
+        aria-label={resolvedCloseLabel}
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+
       <div class="npc-parchment__head">
         <div class="npc-parchment__seal" aria-hidden="true">!</div>
         <div class="npc-parchment__avatar">
@@ -275,14 +284,11 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       </div>
 
       <div class="npc-parchment__foot">
-        <div class="npc-parchment__buttons">
-          {!hideDefaultActions && (
+        {!hideDefaultActions && (
+          <div class="npc-parchment__buttons">
             <a class="btn btn--gold npc-parchment__accept" href={ctaHref} {...ctaAttrs}>{ctaLabel}</a>
-          )}
-          <button type="button" class="btn btn--quiet npc-parchment__decline" data-npc-close>
-            {resolvedCloseLabel}
-          </button>
-        </div>
+          </div>
+        )}
         {disclosure && (
           <p class="npc-parchment__disclosure" data-disclosure={disclosureAttr ? "" : undefined}>{disclosure}</p>
         )}
@@ -601,6 +607,38 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     right: 0.375rem;
   }
 
+  .npc-parchment__close {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-tap);
+    block-size: var(--size-tap);
+    padding: 0;
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--c-ground) 90%, transparent);
+    color: var(--c-text);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+
+  .npc-parchment__close:hover {
+    border-color: var(--c-text);
+    background: var(--c-surface);
+  }
+
+  .npc-parchment__close:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+
   .npc-parchment__head {
     position: relative;
     display: grid;
@@ -608,6 +646,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     align-items: center;
     gap: var(--s-3);
     padding-bottom: var(--s-3);
+    padding-inline-end: 3rem;
     border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, transparent);
   }
 

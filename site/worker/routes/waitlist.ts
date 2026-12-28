@@ -23,6 +23,7 @@ import {
   waitlistPathWithInvalidFields,
 } from "../../src/components/founders/waitlist-fields";
 import { formIntake, redirect, turnstileError } from "../lib/forms";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/waitlist";
 
@@ -88,5 +89,6 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
     return redirect(url, returnTo, "delivery");
   }
 
+  await recordVerifiedQuestFromSession(request, env.DB, "founders_guild_apply");
   return redirect(url, WAITLIST_THANKS_PATH);
 }

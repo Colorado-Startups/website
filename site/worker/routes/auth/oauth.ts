@@ -27,6 +27,7 @@ import {
   type ClaimEntityKind,
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
+import { recordVerifiedQuest } from "../quests";
 import { resolveAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -67,6 +68,14 @@ import {
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildVerifyEmail, sendResendEmail } from "../../lib/resend";
 import { singleLine } from "../../lib/validate";
+
+async function recordLinkedInQuestSafe(db: D1Database, memberId: string, nowIso: string): Promise<void> {
+  try {
+    await recordVerifiedQuest(db, memberId, "join_linkedin_group", nowIso);
+  } catch (err) {
+    console.error("oauth linkedin quest backfill failed:", errText(err));
+  }
+}
 
 export const OAUTH_STATE_COOKIE = "cs_oauth_state";
 export const OAUTH_PENDING_COOKIE = "cs_oauth_pending";
@@ -414,6 +423,9 @@ export async function handleCallback(
       )
         .bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, aiClient, nowIso, nowIso, existingLink.id)
         .run();
+      if (provider === "linkedin") {
+        await recordLinkedInQuestSafe(env.DB, existingLink.member_id, nowIso);
+      }
       return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
     }
 
@@ -427,6 +439,9 @@ export async function handleCallback(
         existingLink.member_id,
       ),
     ]);
+    if (provider === "linkedin") {
+      await recordLinkedInQuestSafe(env.DB, existingLink.member_id, nowIso);
+    }
     const session = await createMemberSession(env.DB, existingLink.member_id, now);
     const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
     return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
@@ -475,6 +490,9 @@ export async function handleCallback(
       }
       console.error(`oauth link failed (${provider}):`, msg);
       return oauthErrorRedirect(provider, "exchange_failed", "link", [clearState]);
+    }
+    if (provider === "linkedin") {
+      await recordLinkedInQuestSafe(env.DB, targetMember.id, nowIso);
     }
     return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
   }
@@ -609,6 +627,9 @@ export async function handleCallback(
         }
       }
 
+      if (provider === "linkedin") {
+        await recordLinkedInQuestSafe(env.DB, existingMember.id, nowIso);
+      }
       const session = await createMemberSession(env.DB, existingMember.id, now);
       const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
       return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
@@ -660,6 +681,9 @@ export async function handleCallback(
       return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
     }
 
+    if (provider === "linkedin") {
+      await recordLinkedInQuestSafe(env.DB, memberId, nowIso);
+    }
     const session = await createMemberSession(env.DB, memberId, now);
     const dest = buildOAuthAccountRedirect(statePayload, {
       welcome: "oauth",

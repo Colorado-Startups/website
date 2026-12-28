@@ -276,6 +276,9 @@ export async function handle(request: Request, env: Env, _ctx: ExecutionContext)
       env.DB.prepare(
         "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
       ).bind(sessionMember.id, questId, nowIso),
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'explore_leaderboards', ?)",
+      ).bind(sessionMember.id, nowIso),
     );
 
     await env.DB.batch(statements);

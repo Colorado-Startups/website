@@ -11,6 +11,7 @@ const { perk } = Astro.props;
 const isCredit = perkViewForCategory(perk.category) === "programs";
 const backHref = `${catalogPathForCategory(perk.category)}#p-${perk.id}`;
 const backLabel = isCredit ? "Back to startup credits" : "Back to startup perks";
+const applyHref = `/api/quests/go/${isCredit ? "explore_credit_programs" : "explore_perks"}?target=${encodeURIComponent(perk.id)}`;
 const money = perk.credit_max === null ? "Varies" : `$${perk.credit_max.toLocaleString("en-US")}`;
 const jsonLd = { "@context": "https://schema.org", "@type": "Offer", name: perk.program, description: perk.amount_note, url: perk.link };
 const trapText = (value: unknown) =>
@@ -34,7 +35,7 @@ const trapText = (value: unknown) =>
     <h2>Traps</h2><div class="table-wrap"><table><tbody>{Object.entries(perk.traps).map(([key, value]) => <tr><th scope="row">{key.replaceAll("_", " ")}</th><td>{trapText(value)}</td></tr>)}</tbody></table></div>
     <h2>Requirements</h2><ul>{perk.requirements.map((item: string) => <li>{item}</li>)}</ul>
     <h2>Apply steps</h2><ol>{perk.apply_steps.map((item: string) => <li>{item}</li>)}</ol>
-    <p class="btn-row"><a class="btn btn--gold" href={perk.link}>Apply</a><a class="btn btn--quiet" href={perk.source}>First-party source</a><a class="btn btn--stone" href="/connect/#perkules">Connect Perkules MCP</a></p>
+    <p class="btn-row"><a class="btn btn--gold" href={applyHref}>Apply</a><a class="btn btn--quiet" href={perk.source}>First-party source</a><a class="btn btn--stone" href="/connect/#perkules">Connect Perkules MCP</a></p>
     <p class="meta">Perkules is a Colorado Startups Hero Agent.</p>
     <p><a href={backHref}>{backLabel}</a></p>
   </div></section>

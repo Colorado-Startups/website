@@ -5,6 +5,8 @@
 import { calendarIcsWithSlugs, eventIcsWithSlug } from "../../src/lib/events/ics-core";
 import { errText } from "../lib/errors";
 import { eventSlugAsync, loadMergedOpenEvents } from "../lib/live-events";
+import { isVerifiableSameOriginNavigation } from "./quest-go";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const CC0_LINK = '<https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"';
 
@@ -49,6 +51,9 @@ export async function handleEventIcs(slug: string, request: Request, env: Env): 
   const merged = await loadMergedOpenEvents(env, now);
   for (const event of merged) {
     if ((await eventSlugAsync(event)) === slug) {
+      if (request.method === "GET" && isVerifiableSameOriginNavigation(request)) {
+        await recordVerifiedQuestFromSession(request, env.DB, "explore_events");
+      }
       return respond(eventIcsWithSlug(event, slug, { stamp: now.toISOString() }), request, {
         "Content-Type": "text/calendar; charset=utf-8",
         "Content-Disposition": `attachment; filename="${slug}.ics"`,
@@ -72,6 +77,9 @@ export async function handleCalendarIcs(request: Request, env: Env): Promise<Res
     const items = await Promise.all(
       merged.map(async (event) => ({ event, slug: await eventSlugAsync(event) })),
     );
+    if (request.method === "GET" && isVerifiableSameOriginNavigation(request)) {
+      await recordVerifiedQuestFromSession(request, env.DB, "explore_events");
+    }
     return respond(calendarIcsWithSlugs(items, { stamp: now.toISOString() }), request, {
       "Content-Type": "text/calendar; charset=utf-8",
       "Cache-Control": "public, max-age=60",

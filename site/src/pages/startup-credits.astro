@@ -72,7 +72,7 @@ const jsonLd = {
       </div>
       <p class="meta" data-perk-count>{creditItems.length} Credit Programs shown</p>
       <div class="perk-grid">
-        {creditItems.map((p) => <PerkCard perk={p} />)}
+        {creditItems.map((p) => <PerkCard perk={p} applyHref={`/api/quests/go/explore_credit_programs?target=${p.id}`} />)}
       </div>
     </div>
   </section>

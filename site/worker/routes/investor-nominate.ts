@@ -9,6 +9,7 @@ import {
 } from "../../src/lib/leaderboard/investor-nomination";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
 import { notify } from "../lib/notify";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/investor-nominate";
 const safeReturnTo = makeSafeReturnTo(INVESTOR_NOMINATE_RETURN_PATHS, INVESTOR_NOMINATE_PATH);
@@ -73,5 +74,6 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       ].join("\n"),
     ),
   );
+  await recordVerifiedQuestFromSession(request, env.DB, "explore_leaderboards");
   return redirect(url, INVESTOR_NOMINATE_THANKS_PATH);
 }

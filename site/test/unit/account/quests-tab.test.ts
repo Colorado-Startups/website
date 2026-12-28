@@ -31,7 +31,6 @@ function renderCards(items: typeof ACCOUNT_MAIN_QUESTS, track: "main" | "side"):
           </div>
           <div data-quest-earned="${item.quest.id}" hidden></div>
           <p data-quest-date="${item.quest.id}" hidden></p>
-          ${item.quest.verification === "self_report" ? `<button type="button" data-complete-quest="${item.quest.id}">Mark complete</button>` : ""}
         </li>`,
     )
     .join("");
@@ -46,9 +45,7 @@ function buildQuestsFixture(panelHidden = false): HTMLElement {
   const guild = ACCOUNT_FOUNDERS_GUILD_QUEST;
 
   root.innerHTML = `
-    <div id="panel-preferences">
-      <button type="button" data-complete-quest="connect_mcp">Mark MCP complete</button>
-    </div>
+    <div id="panel-preferences"></div>
     <section id="panel-quests"${panelHidden ? " hidden" : ""}>
       <strong data-quests-summary>0 of 20 general community quests completed</strong>
       <span data-main-quests-summary>Main Storyline: 0 of 10</span>
@@ -78,7 +75,6 @@ function buildQuestsFixture(panelHidden = false): HTMLElement {
         </div>
         <div data-quest-earned="${guild.quest.id}" hidden></div>
         <p data-quest-date="${guild.quest.id}" hidden></p>
-        <button type="button" data-complete-quest="${guild.quest.id}">Mark badge complete</button>
       </div>
     </section>
   `;
@@ -153,13 +149,8 @@ describe("initQuestsTab", () => {
       expect(pausedEvents).toContain(`acct-quest-${qid}`);
     }
 
-    // Both Preferences tab and Quests tab complete buttons update for connect_mcp.
-    const mcpBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-complete-quest="connect_mcp"]')];
-    expect(mcpBtns).toHaveLength(2);
-    for (const btn of mcpBtns) {
-      expect(btn.disabled).toBe(true);
-      expect(btn.textContent).toBe("Badge earned");
-    }
+    // Zero manual complete buttons anywhere in Account Quests or Preferences.
+    expect(root.querySelectorAll("[data-complete-quest]")).toHaveLength(0);
 
     // Incomplete quests remain available with visible stages.
     expect(root.querySelector<HTMLElement>('[data-quest-stage="explore_regions"]')?.hidden).toBe(false);

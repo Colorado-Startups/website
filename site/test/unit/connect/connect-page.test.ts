@@ -245,8 +245,8 @@ describe("initConnectQuest", () => {
   const makeQuestDom = () => {
     document.body.innerHTML = `
       <div data-connect-quest>
-        <div data-quest-guest></div>
-        <div data-quest-member hidden><button type="button" data-quest-claim>Claim Connect your AI Quest</button></div>
+        <div data-quest-guest><a href="/login/?next=%2Fconnect%2F">Sign in to track quest</a></div>
+        <div data-quest-member hidden><a href="/account/#ai-apps">Pair an AI app to complete</a></div>
         <div data-quest-complete hidden></div>
         <p data-quest-status></p>
       </div>
@@ -273,47 +273,20 @@ describe("initConnectQuest", () => {
     expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(true);
   });
 
-  it("lets signed-in members claim connect_mcp and shows completed state", async () => {
+  it("shows server-verified member action link without any manual claim button", async () => {
     const root = makeQuestDom();
     const fetchMock = vi
       .fn()
       .mockResolvedValueOnce(
         new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
-      )
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), { status: 200 }));
+      );
 
     await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
-    root.querySelector<HTMLButtonElement>("[data-quest-claim]")!.click();
-    await vi.waitFor(() => {
-      expect(root.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(false);
-    });
-  });
-
-  it("handles 429 rate-limit and server errors on claim without losing the button", async () => {
-    const root = makeQuestDom();
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        new Response(JSON.stringify({ quests: [{ quest_id: "connect_mcp", completed: false }] }), { status: 200 }),
-      )
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "rate_limited" }), { status: 429 }))
-      .mockResolvedValueOnce(new Response(JSON.stringify({ error: "server_error" }), { status: 500 }));
-
-    await initConnectQuest(root, { cookie: () => "cs_logged_in=1", fetchImpl: fetchMock as unknown as typeof fetch });
-    const btn = root.querySelector<HTMLButtonElement>("[data-quest-claim]")!;
-    const status = root.querySelector<HTMLElement>("[data-quest-status]")!;
-
-    btn.click();
-    await vi.waitFor(() => {
-      expect(status.textContent).toBe("Too many attempts. Try again in a minute.");
-    });
-    expect(btn.disabled).toBe(false);
-
-    btn.click();
-    await vi.waitFor(() => {
-      expect(status.textContent).toBe("Could not record quest right now. Try again shortly.");
-    });
-    expect(btn.disabled).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-member]")?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>("[data-quest-guest]")?.hidden).toBe(true);
+    expect(root.querySelector<HTMLElement>("[data-quest-complete]")?.hidden).toBe(true);
+    expect(root.querySelector("[data-quest-claim]")).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalledWith("/api/quests/complete", expect.anything());
   });
 
   it("falls back to guest view on 503 and 401, and shows completed when already done", async () => {

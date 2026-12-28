@@ -56,7 +56,7 @@ const jsonLd = {
       </div>
       <p class="meta" data-perk-count>{perkItems.length} Startup Perks shown</p>
       <div class="perk-grid">
-        {perkItems.map((p) => <PerkCard perk={p} />)}
+        {perkItems.map((p) => <PerkCard perk={p} applyHref={`/api/quests/go/explore_perks?target=${p.id}`} />)}
       </div>
       <aside class="hall-callout hall-callout--parchment" aria-labelledby="credits-callout-title">
         <p class="hall-callout__title" id="credits-callout-title">Looking for cloud, GPU, or AI inference credits?</p>

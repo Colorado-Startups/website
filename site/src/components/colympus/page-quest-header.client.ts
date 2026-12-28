@@ -3,14 +3,8 @@
 // JS stays tiny and /account/, /login/, and /oauth/authorize/ remain Zod-free.
 import {
   fetchSessionQuests,
-  markSessionQuestsCompleted,
   QUESTS_UPDATED_EVENT,
 } from "../../lib/auth/session-client";
-import {
-  persistGuestQuest,
-  readGuestQuests,
-  removeGuestQuests,
-} from "../../lib/community/guest-quests";
 import {
   acquireWebglSlot,
   enqueueWebglMount,
@@ -19,7 +13,6 @@ import {
 } from "../../lib/three/webgl-pool";
 import {
   AUTH_STATE_EVENT,
-  clearLoggedInCookie,
   hasLoggedInCookie,
 } from "../ui/header/account-slot";
 import type { QuestStage3DController } from "./quest-stage-3d";
@@ -27,7 +20,6 @@ import type { QuestStage3DController } from "./quest-stage-3d";
 export interface PageQuestHeaderDeps {
   cookie?: string;
   fetchImpl?: typeof fetch;
-  storage?: Storage | null;
   matchMedia: (query: string) => { matches: boolean };
   hasWebGL: () => boolean;
   createObserver: (
@@ -47,7 +39,7 @@ export interface PageQuestHeaderDeps {
   }>;
 }
 
-type QuestHeaderState = "pending" | "saved-local" | "completed";
+type QuestHeaderState = "pending" | "completed";
 
 const OBSERVER_OPTIONS: IntersectionObserverInit = {
   rootMargin: "160px 0px",
@@ -108,10 +100,6 @@ function applyHeaderState(
       badge.hidden = false;
       badge.textContent = "Completed";
       badge.className = "hall-badge hall-badge--pine";
-    } else if (state === "saved-local") {
-      badge.hidden = false;
-      badge.textContent = "Saved on device";
-      badge.className = "hall-badge hall-badge--gold";
     } else {
       badge.hidden = true;
       badge.textContent = "";
@@ -119,30 +107,17 @@ function applyHeaderState(
     }
   }
 
-  const completeBtn = header.querySelector<HTMLButtonElement>("[data-pqh-complete]");
-  if (completeBtn) {
-    if (state === "completed") {
-      completeBtn.disabled = true;
-      completeBtn.textContent = "Quest Completed";
-    } else if (state === "saved-local") {
-      completeBtn.disabled = true;
-      completeBtn.textContent = "Saved on Device";
-    } else {
-      completeBtn.disabled = false;
-      completeBtn.textContent = "Mark Quest Complete";
-    }
-  }
-
   const dialogStatus = header.querySelector<HTMLElement>("[data-pqh-dialog-status]");
   if (dialogStatus) {
     if (statusText !== undefined) {
       dialogStatus.textContent = statusText;
+      dialogStatus.hidden = statusText.length === 0;
     } else if (state === "completed") {
-      dialogStatus.textContent = "Quest synced to your account.";
-    } else if (state === "saved-local") {
-      dialogStatus.textContent = "Saved on this device. Sign in to sync to your account.";
+      dialogStatus.textContent = "Quest completed and verified on your account.";
+      dialogStatus.hidden = false;
     } else {
       dialogStatus.textContent = "";
+      dialogStatus.hidden = true;
     }
   }
 }
@@ -161,18 +136,13 @@ export function initPageQuestHeader(
   const openButtons = [...header.querySelectorAll<HTMLButtonElement>("[data-quest-open]")];
   const closeButtons = [...header.querySelectorAll<HTMLButtonElement>("[data-quest-close]")];
   const ctaLink = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]");
-  const allLink = header.querySelector<HTMLAnchorElement>("[data-pqh-all]");
-  const completeBtn = header.querySelector<HTMLButtonElement>("[data-pqh-complete]");
 
   const questId = header.dataset.questId ?? "";
-  const verification = header.dataset.questVerification ?? "";
-  const canSelfComplete = Boolean(questId && verification === "self_report");
 
   const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
   const reduceMotion = mm("(prefers-reduced-motion: reduce)").matches;
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
   const loadStage3D = deps.loadStage3D ?? defaultLoadStage3D;
-  const fetchFn = deps.fetchImpl ?? (typeof fetch === "function" ? fetch : undefined);
   const createObserver =
     deps.createObserver ??
     (typeof IntersectionObserver === "function"
@@ -185,7 +155,6 @@ export function initPageQuestHeader(
   let ctrl: QuestStage3DController | null = null;
   let loading3d = false;
   let stageVisible = false;
-  let inFlightComplete = false;
   const poolId = Symbol("page-quest-header-webgl");
 
   const ensureCanvas = (): HTMLCanvasElement | null => {
@@ -344,13 +313,10 @@ export function initPageQuestHeader(
 
   const hydrateState = async () => {
     if (!questId || disposed) return;
-    if (readGuestQuests(deps.storage).includes(questId)) {
-      applyHeaderState(header, "saved-local");
-    } else if (header.dataset.questState === "saved-local") {
+    if (!hasLoggedInCookie(deps.cookie)) {
       applyHeaderState(header, "pending");
+      return;
     }
-
-    if (!hasLoggedInCookie(deps.cookie)) return;
 
     const sessionOpts =
       deps.cookie !== undefined || deps.fetchImpl !== undefined
@@ -359,73 +325,7 @@ export function initPageQuestHeader(
     const result = await fetchSessionQuests(sessionOpts);
     if (disposed || !result.ok) return;
     const match = result.quests.find((q) => q.quest_id === questId);
-    if (match?.completed) {
-      applyHeaderState(header, "completed");
-    } else if (header.dataset.questState === "saved-local" && completeBtn) {
-      completeBtn.disabled = false;
-      completeBtn.textContent = "Sync to Account";
-    }
-  };
-
-  const recordCompletion = async () => {
-    if (!canSelfComplete || inFlightComplete) return;
-    if (header.dataset.questState === "completed") return;
-
-    if (!hasLoggedInCookie(deps.cookie) || !fetchFn) {
-      const saved = persistGuestQuest(questId, deps.storage);
-      if (saved.persisted) {
-        applyHeaderState(header, "saved-local");
-      } else {
-        applyHeaderState(header, "pending", "Could not save locally on this browser.");
-      }
-      return;
-    }
-
-    inFlightComplete = true;
-    try {
-      const res = await fetchFn("/api/quests/complete", {
-        method: "POST",
-        credentials: "same-origin",
-        keepalive: true,
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ quest_id: questId }),
-      });
-      if (disposed) return;
-      if (res.ok) {
-        removeGuestQuests([questId], deps.storage);
-        applyHeaderState(header, "completed");
-        markSessionQuestsCompleted([questId]);
-      } else if (res.status === 401) {
-        if (deps.cookie === undefined) clearLoggedInCookie();
-        const saved = persistGuestQuest(questId, deps.storage);
-        applyHeaderState(
-          header,
-          saved.persisted ? "saved-local" : "pending",
-          saved.persisted
-            ? "Session expired. Saved on this device until you sign in again."
-            : "Sign in to save this quest to your account.",
-        );
-      } else {
-        applyHeaderState(header, "pending", "Could not sync right now. Try again shortly.");
-      }
-    } catch {
-      if (!disposed) {
-        const saved = persistGuestQuest(questId, deps.storage);
-        applyHeaderState(
-          header,
-          saved.persisted ? "saved-local" : "pending",
-          saved.persisted
-            ? "Offline right now. Saved on this device."
-            : "Offline right now. Could not save locally.",
-        );
-      }
-    } finally {
-      inFlightComplete = false;
-    }
-  };
-
-  const handleCompleteClick = () => {
-    void recordCompletion();
+    applyHeaderState(header, match?.completed ? "completed" : "pending");
   };
 
   const handleInPageLinkClick = (event: Event) => {
@@ -462,8 +362,7 @@ export function initPageQuestHeader(
   const handleAuthState = (event: Event) => {
     const detail = (event as CustomEvent<{ loggedIn?: boolean }>).detail;
     if (detail?.loggedIn === false) {
-      const saved = questId ? readGuestQuests(deps.storage).includes(questId) : false;
-      applyHeaderState(header, saved ? "saved-local" : "pending");
+      applyHeaderState(header, "pending");
     } else if (detail?.loggedIn === true) {
       void hydrateState();
     }
@@ -476,9 +375,7 @@ export function initPageQuestHeader(
     dialog.addEventListener("cancel", handleDialogCancel);
     dialog.addEventListener("keydown", handleDialogKeydown);
   }
-  if (completeBtn) completeBtn.addEventListener("click", handleCompleteClick);
   if (ctaLink) ctaLink.addEventListener("click", handleInPageLinkClick);
-  if (allLink) allLink.addEventListener("click", handleInPageLinkClick);
   header.addEventListener("pointermove", handlePointerMove);
   header.addEventListener("pointerleave", handlePointerLeave);
   if (typeof window !== "undefined") {
@@ -500,9 +397,7 @@ export function initPageQuestHeader(
       dialog.removeEventListener("cancel", handleDialogCancel);
       dialog.removeEventListener("keydown", handleDialogKeydown);
     }
-    if (completeBtn) completeBtn.removeEventListener("click", handleCompleteClick);
     if (ctaLink) ctaLink.removeEventListener("click", handleInPageLinkClick);
-    if (allLink) allLink.removeEventListener("click", handleInPageLinkClick);
     header.removeEventListener("pointermove", handlePointerMove);
     header.removeEventListener("pointerleave", handlePointerLeave);
     if (typeof window !== "undefined") {

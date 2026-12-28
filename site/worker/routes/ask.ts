@@ -19,6 +19,7 @@ import { isRateLimited, webKey } from "../lib/ratelimit";
 import { verifyTurnstile } from "../lib/turnstile";
 import { answerQuestion } from "../resourcus/answer";
 import { isSessionVerified, isUsableSessionId, markSessionVerified, sha256Hex } from "../resourcus/session";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const PATH = "/api/ask";
 
@@ -74,5 +75,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     caller: "web",
     callerKey: usableSession ? sessionId : undefined,
   });
+  await recordVerifiedQuestFromSession(request, env.DB, "explore_resources");
   return json(answer);
 }

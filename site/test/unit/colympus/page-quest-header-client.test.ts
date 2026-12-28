@@ -3,42 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { initPageQuestHeader } from "../../../src/components/colympus/page-quest-header.client";
 import { resetSessionClientCache } from "../../../src/lib/auth/session-client";
-import { GUEST_QUESTS_STORAGE_KEY } from "../../../src/lib/community/guest-quests";
 import { activeWebglSlotCount } from "../../../src/lib/three/webgl-pool";
 
-function makeMemoryStorage(): Storage {
-  const data = new Map<string, string>();
-  return {
-    get length() {
-      return data.size;
-    },
-    clear() {
-      data.clear();
-    },
-    getItem(key: string) {
-      return data.get(key) ?? null;
-    },
-    key(index: number) {
-      return [...data.keys()][index] ?? null;
-    },
-    removeItem(key: string) {
-      data.delete(key);
-    },
-    setItem(key: string, value: string) {
-      data.set(key, value);
-    },
-  };
-}
-
-function makeHeaderDom(opts: { questId?: string; verification?: string } = {}) {
+function makeHeaderDom(opts: { questId?: string; ctaHref?: string; ctaLabel?: string } = {}) {
   const questAttrs = opts.questId
-    ? `data-quest-id="${opts.questId}" data-quest-verification="${opts.verification ?? "self_report"}"`
+    ? `data-quest-id="${opts.questId}" data-quest-verification="server_action"`
     : "";
-  const completeBtn =
-    opts.questId && (opts.verification ?? "self_report") === "self_report"
-      ? `<button type="button" data-pqh-complete>Mark Quest Complete</button>
-         <p role="status" data-pqh-dialog-status></p>`
-      : "";
   document.body.innerHTML = `
     <aside
       data-page-quest-header
@@ -54,10 +24,13 @@ function makeHeaderDom(opts: { questId?: string; verification?: string } = {}) {
       <span class="hall-badge" data-pqh-status hidden></span>
       <button type="button" class="pqh__open" data-quest-open>View Quest</button>
       <dialog id="pqh-dialog" data-quest-dialog hidden>
-        <a href="/startups/" data-pqh-cta>Explore Startups</a>
-        ${completeBtn}
-        <a href="/account/#quests" data-pqh-all>All Quests</a>
-        <button type="button" data-quest-close>Close</button>
+        <button type="button" class="pqh-parchment__close" data-quest-close aria-label="Close quest dialog">
+          <span aria-hidden="true">&times;</span>
+        </button>
+        <div class="pqh-parchment__buttons">
+          <a href="${opts.ctaHref ?? "/api/quests/go/explore_leaderboards?target=startups"}" data-pqh-cta>${opts.ctaLabel ?? "Explore Startups"}</a>
+        </div>
+        <p role="status" data-pqh-dialog-status hidden></p>
       </dialog>
     </aside>
   `;
@@ -65,9 +38,8 @@ function makeHeaderDom(opts: { questId?: string; verification?: string } = {}) {
   const stage = document.querySelector<HTMLElement>(".pqh-stage")!;
   const openBtn = document.querySelector<HTMLButtonElement>(".pqh__open")!;
   const closeBtn = document.querySelector<HTMLButtonElement>("[data-quest-close]")!;
-  const completeButton = document.querySelector<HTMLButtonElement>("[data-pqh-complete]");
   const dialog = document.querySelector<HTMLDialogElement>("[data-quest-dialog]")!;
-  return { header, stage, openBtn, closeBtn, completeButton, dialog };
+  return { header, stage, openBtn, closeBtn, dialog };
 }
 
 describe("initPageQuestHeader", () => {
@@ -81,10 +53,9 @@ describe("initPageQuestHeader", () => {
     vi.restoreAllMocks();
   });
 
-  it("opens and closes the parchment dialog, handles Escape, and creates/evicts the 3D canvas lazily", async () => {
+  it("opens and closes the parchment dialog with the top-right close button or Escape, and lazily mounts/evicts 3D canvas", async () => {
     const { header, stage, openBtn, closeBtn, dialog } = makeHeaderDom({
       questId: "explore_leaderboards",
-      verification: "self_report",
     });
 
     const ctrl = {
@@ -107,16 +78,16 @@ describe("initPageQuestHeader", () => {
 
     const cleanup = initPageQuestHeader(document, {
       cookie: "",
-      storage: makeMemoryStorage(),
       matchMedia: () => ({ matches: false }),
       hasWebGL: () => true,
       createObserver,
       loadStage3D,
     });
 
-    // No <canvas> in SSR HTML and no 3D boot before intersection.
     expect(stage.querySelector("canvas")).toBeNull();
     expect(loadStage3D).not.toHaveBeenCalled();
+    expect(header.querySelector("[data-pqh-complete]")).toBeNull();
+    expect(header.querySelector("[data-pqh-all]")).toBeNull();
 
     observerCb!([{ target: stage, isIntersecting: true }]);
     await vi.waitFor(() => {
@@ -146,58 +117,40 @@ describe("initPageQuestHeader", () => {
     expect(header.dataset.pqhInit).toBeUndefined();
   });
 
-  it("persists self_report completion locally for guests with zero Worker fetch calls", async () => {
-    const { header, completeButton } = makeHeaderDom({
-      questId: "explore_leaderboards",
-      verification: "self_report",
-    });
-    const storage = makeMemoryStorage();
+  it("makes zero API calls for guests and never posts /api/quests/complete", async () => {
+    const { header } = makeHeaderDom({ questId: "explore_leaderboards" });
     const fetchImpl = vi.fn();
 
     const cleanup = initPageQuestHeader(document, {
       cookie: "",
-      storage,
       fetchImpl: fetchImpl as unknown as typeof fetch,
       matchMedia: () => ({ matches: true }),
       hasWebGL: () => false,
     });
 
     expect(fetchImpl).not.toHaveBeenCalled();
-    completeButton!.click();
-    await vi.waitFor(() => {
-      expect(header.dataset.questState).toBe("saved-local");
-    });
+    const cta = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]")!;
+    cta.addEventListener("click", (e) => e.preventDefault());
+    cta.click();
+
+    expect(header.dataset.questState).toBe("pending");
     expect(fetchImpl).not.toHaveBeenCalled();
-    expect(JSON.parse(storage.getItem(GUEST_QUESTS_STORAGE_KEY) ?? "{}")).toEqual({
-      unbound: ["explore_leaderboards"],
-      bound: {},
-    });
-    expect(header.querySelector("[data-pqh-beacon]")?.textContent).toBe("\u2713");
-    expect(header.querySelector("[data-pqh-status]")?.textContent).toBe("Saved on device");
     cleanup();
   });
 
-  it("hydrates completed quests and posts /api/quests/complete when signed in", async () => {
-    const { header, completeButton } = makeHeaderDom({
-      questId: "explore_leaderboards",
-      verification: "self_report",
-    });
-    const storage = makeMemoryStorage();
+  it("hydrates server-verified completion status when signed in without exposing manual completion", async () => {
+    const { header } = makeHeaderDom({ questId: "explore_leaderboards" });
     const fetchImpl = vi.fn().mockImplementation((url: string) => {
       if (url === "/api/quests/list") {
         return Promise.resolve(
-          new Response(JSON.stringify({ quests: [], completed_count: 0, total_count: 21 }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
-        );
-      }
-      if (url === "/api/quests/complete") {
-        return Promise.resolve(
-          new Response(JSON.stringify({ ok: true }), {
-            status: 200,
-            headers: { "Content-Type": "application/json" },
-          }),
+          new Response(
+            JSON.stringify({
+              quests: [{ quest_id: "explore_leaderboards", completed: true, completed_at: "2026-12-28T00:00:00Z" }],
+              completed_count: 1,
+              total_count: 21,
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          ),
         );
       }
       return Promise.reject(new Error(`Unexpected URL: ${url}`));
@@ -205,35 +158,24 @@ describe("initPageQuestHeader", () => {
 
     const cleanup = initPageQuestHeader(document, {
       cookie: "cs_logged_in=1",
-      storage,
       fetchImpl: fetchImpl as unknown as typeof fetch,
       matchMedia: () => ({ matches: true }),
       hasWebGL: () => false,
     });
 
     await vi.waitFor(() => {
-      expect(fetchImpl).toHaveBeenCalledWith("/api/quests/list", expect.anything());
-    });
-
-    completeButton!.click();
-    await vi.waitFor(() => {
       expect(header.dataset.questState).toBe("completed");
     });
-    expect(fetchImpl).toHaveBeenCalledWith(
-      "/api/quests/complete",
-      expect.objectContaining({
-        method: "POST",
-        keepalive: true,
-        body: JSON.stringify({ quest_id: "explore_leaderboards" }),
-      }),
-    );
+    expect(fetchImpl).toHaveBeenCalledWith("/api/quests/list", expect.anything());
+    expect(fetchImpl).not.toHaveBeenCalledWith("/api/quests/complete", expect.anything());
     expect(header.querySelector("[data-pqh-beacon]")?.textContent).toBe("\u2713");
     expect(header.querySelector("[data-pqh-status]")?.textContent).toBe("Completed");
+    expect(header.querySelector<HTMLElement>("[data-pqh-dialog-status]")?.hidden).toBe(false);
     cleanup();
   });
 
   it("clears data-quest3d-ready when scrolled offscreen mid-GLB-load", async () => {
-    const { stage } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
+    const { stage } = makeHeaderDom({ questId: "explore_leaderboards" });
     const ctrl = {
       setPointer: vi.fn(),
       greet: vi.fn(),
@@ -244,7 +186,6 @@ describe("initPageQuestHeader", () => {
     const mountQuestStage3D = vi.fn().mockImplementation(
       (container: HTMLElement) =>
         new Promise<typeof ctrl>((resolve) => {
-          // Mirror createStageLifecycle setting quest3dReady synchronously inside mount.
           container.dataset.quest3dReady = "true";
           resolveMount = resolve;
         }),
@@ -254,7 +195,6 @@ describe("initPageQuestHeader", () => {
 
     const cleanup = initPageQuestHeader(document, {
       cookie: "",
-      storage: makeMemoryStorage(),
       matchMedia: () => ({ matches: false }),
       hasWebGL: () => true,
       createObserver: (cb) => {
@@ -270,7 +210,6 @@ describe("initPageQuestHeader", () => {
     });
     expect(stage.dataset.quest3dReady).toBe("true");
 
-    // Scroll offscreen before mount resolves.
     observerCb!([{ target: stage, isIntersecting: false }]);
     resolveMount!(ctrl);
     await vi.waitFor(() => {
@@ -282,10 +221,9 @@ describe("initPageQuestHeader", () => {
   });
 
   it("suppresses greet transform when prefers-reduced-motion: reduce is active", () => {
-    const { stage, openBtn } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
+    const { stage, openBtn } = makeHeaderDom({ questId: "explore_leaderboards" });
     const cleanup = initPageQuestHeader(document, {
       cookie: "",
-      storage: makeMemoryStorage(),
       matchMedia: () => ({ matches: true }),
       hasWebGL: () => false,
     });
@@ -295,43 +233,15 @@ describe("initPageQuestHeader", () => {
     cleanup();
   });
 
-  it("keeps navigation CTA separate from self-report completion", async () => {
-    const { header } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
-    const storage = makeMemoryStorage();
-    const fetchImpl = vi.fn().mockResolvedValue(
-      new Response(JSON.stringify({ quests: [], completed_count: 0, total_count: 21 }), {
-        status: 200,
-        headers: { "Content-Type": "application/json" },
-      }),
-    );
-    const cleanup = initPageQuestHeader(document, {
-      cookie: "cs_logged_in=1",
-      storage,
-      fetchImpl: fetchImpl as unknown as typeof fetch,
-      matchMedia: () => ({ matches: true }),
-      hasWebGL: () => false,
+  it("closes the modal when clicking an in-page hash CTA on /account/", () => {
+    const { header, openBtn, dialog } = makeHeaderDom({
+      questId: "claim_profile",
+      ctaHref: "#quests",
+      ctaLabel: "Open Quests Tab",
     });
-    await vi.waitFor(() => {
-      expect(fetchImpl).toHaveBeenCalledWith("/api/quests/list", expect.anything());
-    });
-    fetchImpl.mockClear();
-
-    const cta = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]")!;
-    cta.addEventListener("click", (e) => e.preventDefault());
-    cta.click();
-
-    expect(header.dataset.questState).toBe("pending");
-    expect(storage.getItem(GUEST_QUESTS_STORAGE_KEY)).toBeNull();
-    expect(fetchImpl).not.toHaveBeenCalledWith("/api/quests/complete", expect.anything());
-    cleanup();
-  });
-
-  it("closes the modal when clicking All Quests on /account/", () => {
-    const { header, openBtn, dialog } = makeHeaderDom({ questId: "claim_profile", verification: "server_action" });
     window.history.replaceState({}, "", "/account/");
     const cleanup = initPageQuestHeader(document, {
       cookie: "",
-      storage: makeMemoryStorage(),
       matchMedia: () => ({ matches: true }),
       hasWebGL: () => false,
     });
@@ -339,9 +249,9 @@ describe("initPageQuestHeader", () => {
     openBtn.click();
     expect(dialog.hidden).toBe(false);
 
-    const allLink = header.querySelector<HTMLAnchorElement>("[data-pqh-all]")!;
-    allLink.addEventListener("click", (e) => e.preventDefault());
-    allLink.click();
+    const cta = header.querySelector<HTMLAnchorElement>("[data-pqh-cta]")!;
+    cta.addEventListener("click", (e) => e.preventDefault());
+    cta.click();
 
     expect(dialog.hidden).toBe(true);
     expect(dialog.hasAttribute("open")).toBe(false);

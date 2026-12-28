@@ -11,12 +11,15 @@ import {
   isValidQuestId,
   readJsonCapped,
   readSessionMember,
+  SESSION_COOKIE_NAME,
   VALID_QUEST_IDS,
 } from "../lib/auth";
+import { errText } from "../lib/errors";
 import { json } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 
 const COMPLETE_PATH = "/api/quests/complete";
+const SESSION_COOKIE_RE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=[^;\\s]`);
 
 const CompleteQuestSchema = z.object({
   quest_id: z.string().min(1).max(64),
@@ -51,18 +54,56 @@ export type CompleteQuestResult =
     }
   | { ok: false; error: "invalid_quest" | "server_action_required" };
 
+/** Idempotently records completion of a server-verified quest. */
+export async function recordVerifiedQuest(
+  db: D1Database,
+  memberId: string,
+  questId: string,
+  completedAt: string = new Date().toISOString(),
+): Promise<void> {
+  if (!isValidQuestId(questId)) return;
+  await db
+    .prepare(
+      "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
+    )
+    .bind(memberId, questId, completedAt)
+    .run();
+}
+
+/**
+ * Records a server-verified quest for the request's signed-in member.
+ * Performs 0 D1 reads when the session cookie is absent so anonymous traffic
+ * stays zero-cost. Errors are logged and swallowed so public actions never fail.
+ */
+export async function recordVerifiedQuestFromSession(
+  request: Request,
+  db: D1Database,
+  questId: string,
+  completedAt: string = new Date().toISOString(),
+): Promise<boolean> {
+  if (!isValidQuestId(questId)) return false;
+  const cookieHeader = request.headers.get("Cookie");
+  if (!cookieHeader || !SESSION_COOKIE_RE.test(cookieHeader)) {
+    return false;
+  }
+  try {
+    const member = await readSessionMember(db, request);
+    if (!member) return false;
+    await recordVerifiedQuest(db, member.id, questId, completedAt);
+    return true;
+  } catch (err) {
+    console.error(`quest verification failed (${questId}):`, errText(err));
+    return false;
+  }
+}
+
 /** Idempotently records completion of the connect_mcp quest. */
 export async function recordConnectMcpQuest(
   db: D1Database,
   memberId: string,
   completedAt: string = new Date().toISOString(),
 ): Promise<void> {
-  await db
-    .prepare(
-      "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'connect_mcp', ?)",
-    )
-    .bind(memberId, completedAt)
-    .run();
+  await recordVerifiedQuest(db, memberId, "connect_mcp", completedAt);
 }
 
 /**
@@ -71,6 +112,7 @@ export async function recordConnectMcpQuest(
  *   - `join_community` for verified members
  *   - `complete_profile` for verified members with display_name, region, and role
  *   - `connect_mcp` for members with an active (non-revoked, non-expired) `ai_client_grants` row
+ *   - `join_linkedin_group` for members with a linked LinkedIn OAuth identity
  */
 export async function listMemberQuests(
   db: D1Database,
@@ -160,6 +202,30 @@ export async function listMemberQuests(
     }
   }
 
+  if (!completedMap.has("join_linkedin_group")) {
+    const linkedinIdentity = await db
+      .prepare(
+        `SELECT created_at FROM member_oauth_identities
+         WHERE member_id = ? AND provider = 'linkedin'
+         ORDER BY created_at ASC
+         LIMIT 1`,
+      )
+      .bind(memberId)
+      .first<{ created_at: string }>();
+
+    if (linkedinIdentity) {
+      const linkedAt = linkedinIdentity.created_at || nowIso;
+      completedMap.set("join_linkedin_group", linkedAt);
+      backfills.push(
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'join_linkedin_group', ?)",
+          )
+          .bind(memberId, linkedAt),
+      );
+    }
+  }
+
   if (backfills.length > 0) {
     await db.batch(backfills);
   }
@@ -177,7 +243,7 @@ export async function listMemberQuests(
   };
 }
 
-/** Validates and idempotently records completion of a self-report quest. */
+/** Rejects manual quest completion; all quests require verified server actions. */
 export async function completeMemberQuest(
   db: D1Database,
   memberId: string,

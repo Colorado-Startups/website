@@ -290,6 +290,7 @@ describe("/mcp", () => {
 
     const readAuth = { ...HEADERS, Authorization: `Bearer ${readTokens.accessToken}` };
 
+    // Read-only grant: exposes 13 tools (11 public + my_quests + my_account_summary), never complete_quest.
     const readList = await rpcBody(
       await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: readAuth, body: rpc("tools/list") }),
     );
@@ -327,30 +328,7 @@ describe("/mcp", () => {
     expect(summaryPayload.display_name).toBe("Peak Founder");
     expect(summaryPayload.connected_ai_apps.count).toBe(1);
 
-    // Step-up 403 when read-only token tries to call complete_quest.
-    const writeDenied = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: readAuth,
-      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
-    });
-    expect(writeDenied.status).toBe(403);
-    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
-    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
-    expect(writeDenied.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
-
-    // Batched JSON-RPC containing a write tool also triggers step-up 403 for read-only token.
-    const batchDenied = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: readAuth,
-      body: JSON.stringify([
-        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "my_quests", arguments: {} } },
-        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "complete_quest", arguments: { quest_id: "explore_regions" } } },
-      ]),
-    });
-    expect(batchDenied.status).toBe(403);
-    expect(batchDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
-
-    // Full grant (mcp:read, mcp:write, profile:read).
+    // Full grant (mcp:read, mcp:write, profile:read): manual complete_quest stays disabled (still 13 tools).
     const writePair = await createPairingCode(env.DB, {
       memberId,
       aiClientId: "goose",
@@ -368,7 +346,9 @@ describe("/mcp", () => {
     const writeList = await rpcBody(
       await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: writeAuth, body: rpc("tools/list") }),
     );
-    expect(writeList.result.tools).toHaveLength(14);
+    const writeNames = writeList.result.tools.map((t: { name: string }) => t.name).sort();
+    expect(writeNames).toHaveLength(13);
+    expect(writeNames).not.toContain("complete_quest");
 
     // profile:read reveals email in my_account_summary.
     const fullSummary = JSON.parse(
@@ -384,62 +364,17 @@ describe("/mcp", () => {
     );
     expect(fullSummary.email).toBe(email);
 
-    // complete_quest idempotently records valid quest and rejects unknown quest.
-    const complete1 = (
-      await rpcBody(
-        await SELF.fetch(`${BASE}/mcp`, {
-          method: "POST",
-          headers: writeAuth,
-          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
-        }),
-      )
-    ).result;
-    expect(JSON.parse(complete1.content[0].text)).toMatchObject({
-      ok: true,
-      quest_id: "explore_regions",
-      already_completed: false,
-    });
+    // Calling removed complete_quest returns an MCP/JSON-RPC error even with mcp:write.
+    const removedToolBody = await rpcBody(
+      await SELF.fetch(`${BASE}/mcp`, {
+        method: "POST",
+        headers: writeAuth,
+        body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+      }),
+    );
+    expect(Boolean(removedToolBody.error || removedToolBody.result?.isError)).toBe(true);
 
-    const complete2 = (
-      await rpcBody(
-        await SELF.fetch(`${BASE}/mcp`, {
-          method: "POST",
-          headers: writeAuth,
-          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
-        }),
-      )
-    ).result;
-    expect(JSON.parse(complete2.content[0].text)).toMatchObject({
-      ok: true,
-      quest_id: "explore_regions",
-      already_completed: true,
-    });
-
-    const invalidQuest = (
-      await rpcBody(
-        await SELF.fetch(`${BASE}/mcp`, {
-          method: "POST",
-          headers: writeAuth,
-          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "fake_quest" } }),
-        }),
-      )
-    ).result;
-    expect(invalidQuest.isError).toBe(true);
-
-    // server_action quests cannot be self-completed via complete_quest.
-    const serverActionDenied = (
-      await rpcBody(
-        await SELF.fetch(`${BASE}/mcp`, {
-          method: "POST",
-          headers: writeAuth,
-          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "complete_profile" } }),
-        }),
-      )
-    ).result;
-    expect(serverActionDenied.isError).toBe(true);
-    expect(JSON.parse(serverActionDenied.content[0].text)).toEqual({ error: "server_action_required" });
-
-    // Downscoped refresh enforces narrowed scope (403 on complete_quest), then restores write scope.
+    // Downscoped refresh hides email when profile:read is removed, then restores it.
     const downscoped = await refreshAiClientGrant(env.DB, {
       refreshToken: writeTokens.refreshToken,
       scopes: ["mcp:read"],
@@ -447,55 +382,38 @@ describe("/mcp", () => {
     expect(downscoped.ok).toBe(true);
     if (!downscoped.ok) return;
 
-    const narrowedDenied = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: `Bearer ${downscoped.accessToken}` },
-      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_map" } }),
-    });
-    expect(narrowedDenied.status).toBe(403);
+    const narrowedSummary = JSON.parse(
+      (
+        await rpcBody(
+          await SELF.fetch(`${BASE}/mcp`, {
+            method: "POST",
+            headers: { ...HEADERS, Authorization: `Bearer ${downscoped.accessToken}` },
+            body: rpc("tools/call", { name: "my_account_summary", arguments: {} }),
+          }),
+        )
+      ).result.content[0].text,
+    );
+    expect(narrowedSummary.email).toBeUndefined();
 
     const restored = await refreshAiClientGrant(env.DB, {
       refreshToken: downscoped.refreshToken,
-      scopes: ["mcp:read", "mcp:write"],
+      scopes: ["mcp:read", "profile:read"],
     });
     expect(restored.ok).toBe(true);
     if (!restored.ok) return;
 
-    const restoredOk = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: `Bearer ${restored.accessToken}` },
-      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_map" } }),
-    });
-    expect(restoredOk.status).toBe(200);
-    expect(JSON.parse((await rpcBody(restoredOk)).result.content[0].text)).toMatchObject({
-      ok: true,
-      quest_id: "explore_map",
-      already_completed: false,
-    });
-
-    // Requesting the exact advertised scope string ("mcp:read mcp:write") succeeds.
-    const advertisedScope = writeDenied.headers
-      .get("WWW-Authenticate")
-      ?.match(/scope="([^"]+)"/)?.[1]
-      ?.split(/\s+/);
-    expect(advertisedScope).toEqual(["mcp:read", "mcp:write"]);
-    const stepUpPair = await createPairingCode(env.DB, {
-      memberId,
-      aiClientId: "hermes",
-      scopes: advertisedScope,
-      resource: `${BASE}/mcp`,
-    });
-    expect(stepUpPair.ok).toBe(true);
-    if (!stepUpPair.ok) return;
-    const stepUpTokens = await redeemPairingCode(env.DB, { pairingCode: stepUpPair.pairingCode });
-    expect(stepUpTokens.ok).toBe(true);
-    if (!stepUpTokens.ok) return;
-    const stepUpOk = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: `Bearer ${stepUpTokens.accessToken}` },
-      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
-    });
-    expect(stepUpOk.status).toBe(200);
+    const restoredSummary = JSON.parse(
+      (
+        await rpcBody(
+          await SELF.fetch(`${BASE}/mcp`, {
+            method: "POST",
+            headers: { ...HEADERS, Authorization: `Bearer ${restored.accessToken}` },
+            body: rpc("tools/call", { name: "my_account_summary", arguments: {} }),
+          }),
+        )
+      ).result.content[0].text,
+    );
+    expect(restoredSummary.email).toBe(email);
 
     // Cleanup.
     await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();

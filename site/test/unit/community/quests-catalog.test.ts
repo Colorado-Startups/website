@@ -83,13 +83,16 @@ describe("data/quests.json single declarative catalog (site-quests/v2)", () => {
   it("maintains strict parity across data/quests.json, QUEST_CATALOG, guest sync, worker auth, karma, and home bands", () => {
     const jsonIds = questsCatalogJson.quests.map((q) => q.id);
     expect([...CATALOG_VALID_QUEST_IDS]).toEqual(jsonIds);
-    expect([...GUEST_SYNCABLE_QUEST_IDS]).toEqual(jsonIds);
+    expect([...GUEST_SYNCABLE_QUEST_IDS]).toEqual([]);
     expect([...VALID_QUEST_IDS]).toEqual(jsonIds);
+
+    expect(questsCatalogJson.quests.every((q) => q.verification === "server_action")).toBe(true);
+    expect(questsCatalogJson.quests.every((q) => q.guestSyncable === false)).toBe(true);
 
     expect(isValidQuestId("complete_profile")).toBe(true);
     expect(isValidQuestId("karma_angel_investors")).toBe(true);
     expect(isValidQuestId("not_a_real_quest")).toBe(false);
-    expect(isSyncableQuestId("founders_guild_apply")).toBe(true);
+    expect(isSyncableQuestId("founders_guild_apply")).toBe(false);
     expect(getQuestById("connect_mcp")?.keeperSlug).toBe("webseidon");
     expect(getQuestById("complete_profile")?.keeperSlug).toBe("gameia");
 
@@ -158,7 +161,7 @@ describe("data/quests.json single declarative catalog (site-quests/v2)", () => {
     expect(byId.get("connect_mcp")?.href).toBe("/connect/");
     expect(byId.get("explore_resources")?.href).toBe("/ecosystem-canvas/");
     expect(byId.get("explore_events")?.href).toBe("/event-calendar/");
-    expect(byId.get("join_linkedin_group")?.href).toBe(WAYS_IN["linkedin-group"]);
+    expect(byId.get("join_linkedin_group")?.href).toBe("/api/quests/go/join_linkedin_group");
   });
 
   it("lists only assigned Hero Agent keepers and excludes Assistwen (#545)", () => {

@@ -15,6 +15,7 @@ import { FIELD_LIMITS } from "../lib/config";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError, type FormError } from "../lib/forms";
 import { notify } from "../lib/notify";
 import { isPlausibleEmail, singleLine } from "../lib/validate";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const SUGGEST_PATH = "/api/suggest-resource";
 const SUGGEST_FORM_PATH = "/ecosystem-canvas/suggest/";
@@ -146,6 +147,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     return back("delivery");
   }
 
+  await recordVerifiedQuestFromSession(request, env.DB, "explore_resources");
   // The visitor does not wait on the email.
   ctx.waitUntil(notify(env.FORM_EMAIL, `Resource suggestion: ${suggestion.name}`, noteBody(suggestion, rowId)));
   return redirect(url, SUGGEST_THANKS_PATH);

@@ -1,7 +1,6 @@
 ---
 // Colympus character quest banner for regional hub pages, mirroring
 // site/src/components/colympus/ColympusQuestBanner.astro (#358, #360).
-import { COLYMPUS_URL } from "../nav.ts";
 import { regionQuestEntry, type RegionQuestHubId } from "../quests.ts";
 import type { SiteFile } from "../site.ts";
 
@@ -13,7 +12,6 @@ interface Props {
 
 const { hub, site, compact = false } = Astro.props;
 const entry = regionQuestEntry(hub, site.name);
-const showAllLink = !compact && entry.ctaHref !== COLYMPUS_URL;
 ---
 
 <aside
@@ -47,7 +45,6 @@ const showAllLink = !compact && entry.ctaHref !== COLYMPUS_URL;
   </div>
   <div class="quest-banner__actions">
     <a class="quest-banner__cta" href={entry.ctaHref} rel="noopener">{entry.ctaLabel}</a>
-    {showAllLink && <a class="quest-banner__all" href={COLYMPUS_URL} rel="noopener">Explore Colympus</a>}
   </div>
 </aside>
 
@@ -151,26 +148,9 @@ const showAllLink = !compact && entry.ctaHref !== COLYMPUS_URL;
   .quest-banner__cta:hover {
     background: var(--c-accent-deep);
   }
-  .quest-banner__cta:focus-visible,
-  .quest-banner__all:focus-visible {
+  .quest-banner__cta:focus-visible {
     outline: var(--line-bold) solid var(--c-focus);
     outline-offset: var(--size-ring-offset);
-  }
-  .quest-banner__all {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: var(--size-tap);
-    padding-inline: var(--s-2);
-    color: var(--c-link);
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .quest-banner__all:hover {
-    text-decoration: underline;
-    text-decoration-thickness: var(--line-edge);
   }
   @media (max-width: 44rem) {
     .quest-banner {

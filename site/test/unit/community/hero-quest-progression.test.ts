@@ -175,7 +175,7 @@ describe("Hero quest progression hydration", () => {
     expect(document.querySelector<HTMLElement>("[data-join-guest-gate]")?.hidden).toBe(false);
   });
 
-  it("sends keepalive POST /api/quests/complete when clicking a self_report Hero CTA", async () => {
+  it("never posts /api/quests/complete when clicking a Hero quest CTA", async () => {
     document.cookie = "cs_logged_in=1; Path=/";
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -198,12 +198,6 @@ describe("Hero quest progression hydration", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (url === "/api/quests/complete") {
-        return new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
       throw new Error(`unexpected: ${url}`);
     });
 
@@ -215,19 +209,15 @@ describe("Hero quest progression hydration", () => {
     expect(cta.textContent?.trim()).toBe("Connect Your AI");
     expect(cta.dataset.heroQuestMode).toBe("navigate");
 
-    cta.addEventListener("click", (e) => e.preventDefault()); // avoid jsdom nav warning after Hero handler runs
-    const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
-    cta.dispatchEvent(ev);
+    cta.addEventListener("click", (e) => e.preventDefault());
+    cta.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 }));
     await flush();
 
-    const postCall = fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete");
-    expect(postCall).toBeTruthy();
-    expect((postCall?.[1] as RequestInit | undefined)?.keepalive).toBe(true);
-    expect(String((postCall?.[1] as RequestInit | undefined)?.body)).toContain("connect_mcp");
-    expect(cta.textContent?.trim()).toBe("Explore 7 Regions");
+    expect(fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete")).toBeUndefined();
+    expect(cta.textContent?.trim()).toBe("Connect Your AI");
   });
 
-  it("also records self_report Hero CTA on Ctrl/Meta/Shift modified clicks without preventing default", async () => {
+  it("never posts /api/quests/complete on Ctrl/Meta/Shift modified clicks", async () => {
     document.cookie = "cs_logged_in=1; Path=/";
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
       const url = typeof input === "string" ? input : input.toString();
@@ -250,12 +240,6 @@ describe("Hero quest progression hydration", () => {
           { status: 200, headers: { "Content-Type": "application/json" } },
         );
       }
-      if (url === "/api/quests/complete") {
-        return new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), {
-          status: 200,
-          headers: { "Content-Type": "application/json" },
-        });
-      }
       throw new Error(`unexpected: ${url}`);
     });
 
@@ -269,8 +253,6 @@ describe("Hero quest progression hydration", () => {
     await flush();
 
     expect(ev.defaultPrevented).toBe(false);
-    const postCall = fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete");
-    expect(postCall).toBeTruthy();
-    expect(String((postCall?.[1] as RequestInit | undefined)?.body)).toContain("connect_mcp");
+    expect(fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete")).toBeUndefined();
   });
 });

@@ -820,7 +820,9 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
     const quests = await env.DB.prepare("SELECT quest_id FROM member_quests WHERE member_id = ? ORDER BY quest_id")
       .bind(member.id)
       .all<{ quest_id: string }>();
-    expect(quests.results.map((q) => q.quest_id)).toEqual(Object.values(KARMA_QUEST_BY_TARGET).sort());
+    expect(quests.results.map((q) => q.quest_id)).toEqual(
+      ["explore_leaderboards", ...Object.values(KARMA_QUEST_BY_TARGET)].sort(),
+    );
 
     for (let i = 1; i < 9; i++) {
       const m = await seedFanRatingMember(`contrib-${i}@example.com`, true);

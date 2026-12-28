@@ -13,7 +13,6 @@ import {
   COMMUNITY_CONSENT_VERSION,
   checkSameOriginCsrf,
   isEmailSuppressed,
-  isValidQuestId,
   normalizeEmail,
   readJsonCapped,
   readSessionMember,
@@ -196,13 +195,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   try {
     const suppressed = wantNewsletter ? await isEmailSuppressed(env.DB, email) : false;
-    const extraQuestIds = [
-      ...new Set(
-        (data.completed_quests ?? []).filter(
-          (q) => q !== "join_community" && q !== "complete_profile" && isValidQuestId(q),
-        ),
-      ),
-    ];
 
     const memberSets: string[] = [
       "display_name = ?",
@@ -265,12 +257,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
          VALUES (?, 'complete_profile', ?)`,
       ).bind(memberId, nowIso),
-      ...extraQuestIds.map((questId) =>
-        env.DB.prepare(
-          `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
-           VALUES (?, ?, ?)`,
-        ).bind(memberId, questId, nowIso),
-      ),
     ];
 
     await env.DB.batch(statements);
