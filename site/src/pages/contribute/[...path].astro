@@ -7,12 +7,17 @@ import type { GetStaticPaths } from "astro";
 import {
   CONTRIBUTE_INTRO,
   CONTRIBUTE_LIVE,
+  CONTRIBUTE_REPO_COUNT,
   contributePaths,
   CONTRIBUTING_URL,
   DISCUSSIONS_URL,
   FLOW,
+  GITHUB_SPONSORS_URL,
   GOOD_FIRST_ISSUES_URL,
+  NO_CODE_PATHS,
   OPEN_SOURCE_REPOS,
+  REGION_GAMES_OPT_IN_SNIPPET,
+  REGIONS_OPT_IN_URL,
   REPO_URL,
   REVIEW_ROWS,
   RUN_COMMANDS,
@@ -26,12 +31,12 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
 
 <BaseLayout
   title="Contribute"
-  description="Improve coloradostartups.org: share an idea, pick an issue or open a pull request."
+  description={`Contribute to Colorado Startups across all ${CONTRIBUTE_REPO_COUNT} active public repos: non-coder and AI-assisted workflows, Region Games opt-in, and GitHub Sponsors.`}
   jsonLd={{
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: "Contribute to Colorado Startups",
-    description: "Improve coloradostartups.org: share an idea, pick an issue or open a pull request.",
+    description: `Contribute to Colorado Startups across all ${CONTRIBUTE_REPO_COUNT} active public repos: non-coder and AI-assisted workflows, Region Games opt-in, and GitHub Sponsors.`,
     url: new URL("/contribute/", Astro.site!).toString(),
     isPartOf: { "@id": websiteId(Astro.site!) },
     publisher: organizationRef(Astro.site!),
@@ -44,10 +49,24 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
         <div class="btn-row">
           <a class="btn btn--gold" href="/contributors/">See the Contributor Leaderboard</a>
           <a class="btn btn--stone" href={GOOD_FIRST_ISSUES_URL}>Pick a good first issue</a>
-          <a class="btn btn--stone" href={DISCUSSIONS_URL}>Share an idea</a>
-          <a class="btn btn--quiet" href="https://github.com/Colorado-Startups">GitHub Org</a>
+          <a class="btn btn--stone" href="/guides/how-to-help-build/">Full builder guide</a>
+          <a class="btn btn--quiet" href={GITHUB_SPONSORS_URL}>GitHub Sponsors</a>
         </div>
       </InfoHeader>
+
+      <section class="group" aria-labelledby="no-code">
+        <h2 id="no-code">No coding required (non-coder &amp; AI-assisted)</h2>
+        <p>Start without a local terminal, or pair an AI desktop app with our public MCP servers.</p>
+        <div class="flow-cards">
+          {NO_CODE_PATHS.map((item) => (
+            <article class="panel flow-card">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
+              <p><a class="tap-target" href={item.href}>{item.label}</a></p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       <section class="group" aria-labelledby="flow">
         <h2 id="flow">From idea to live site</h2>
@@ -68,45 +87,62 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
         <ul class="links">
           <li><a class="tap-target" href={DISCUSSIONS_URL}>Share an idea in Discussions</a></li>
           <li><a class="tap-target" href={GOOD_FIRST_ISSUES_URL}>Pick a good first issue</a></li>
+          <li><a class="tap-target" href="/guides/how-to-get-involved/">How to get involved</a></li>
+          <li><a class="tap-target" href="/guides/how-to-help-build/">How to help build</a></li>
           <li><a class="tap-target" href="/contributors/">See the Contributor Leaderboard</a></li>
           <li><a class="tap-target" href={REPO_URL}>Read the code on GitHub</a></li>
         </ul>
       </section>
 
+      <section class="group" aria-labelledby="region-games">
+        <h2 id="region-games">Region Games opt-in</h2>
+        <p>
+          Contributors are never scraped or inferred from private addresses. To credit your public{" "}
+          <code>|additions| + |deletions|</code> activity to one of the seven official Colorado regions
+          (<code>photon-mountain</code>, <code>fluxon-ridge</code>, <code>plasma-prairie</code>,{" "}
+          <code>neuron-basin</code>, <code>graviton-upland</code>, <code>therma-mesa</code>, or{" "}
+          <code>zeolite-plateau</code>), open a pull request adding your entry to{" "}
+          <a href={REGIONS_OPT_IN_URL}><code>data/contributor-leaderboard/regions.yaml</code></a>.
+        </p>
+        <pre><code>{REGION_GAMES_OPT_IN_SNIPPET}</code></pre>
+      </section>
+
       <section class="group" aria-labelledby="repos">
-        <h2 id="repos">Open-source repositories</h2>
+        <h2 id="repos">All {CONTRIBUTE_REPO_COUNT} active public repositories</h2>
         <p>Every public piece of Colorado Startups lives in its own repository on GitHub. Pick an area and open a pull request.</p>
         {OPEN_SOURCE_REPOS.map((section) => (
           <div class="repo-group">
-            <h3>{section.group}</h3>
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Repository</th>
-                  <th scope="col">What it powers</th>
-                  <th scope="col">Links</th>
-                </tr>
-              </thead>
-              <tbody>
-                {section.repos.map((r) => (
+            <h3>{section.group} ({section.repos.length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
                   <tr>
-                    <th scope="row">
-                      <a href={r.repoUrl}>{r.name}</a>
-                    </th>
-                    <td>{r.role}</td>
-                    <td>
-                      <a href={r.repoUrl}>GitHub</a>
-                      {r.boardUrl && (
-                        <>
-                          {" · "}
-                          <a href={r.boardUrl}>Board</a>
-                        </>
-                      )}
-                    </td>
+                    <th scope="col">Repository</th>
+                    <th scope="col">What it powers</th>
+                    <th scope="col">Links</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {section.repos.map((r) => (
+                    <tr>
+                      <th scope="row">
+                        <a href={r.repoUrl}>{r.name}</a>
+                      </th>
+                      <td>{r.role}</td>
+                      <td>
+                        <a href={r.repoUrl}>GitHub</a>
+                        {r.boardUrl && (
+                          <>
+                            {" · "}
+                            <a href={r.boardUrl}>Board</a>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
         ))}
       </section>
@@ -122,22 +158,36 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
 
       <section class="group" aria-labelledby="review">
         <h2 id="review">Who reviews and merges</h2>
-        <table>
-          <thead>
-            <tr><th scope="col">Your change</th><th scope="col">Who merges it</th></tr>
-          </thead>
-          <tbody>
-            {
-              REVIEW_ROWS.map((row) => (
-                <tr>
-                  <td>{row.change}</td>
-                  <td>{row.merges}</td>
-                </tr>
-              ))
-            }
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th scope="col">Your change</th><th scope="col">Who merges it</th></tr>
+            </thead>
+            <tbody>
+              {
+                REVIEW_ROWS.map((row) => (
+                  <tr>
+                    <td>{row.change}</td>
+                    <td>{row.merges}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
         <p>AI agents review and merge, but never approve a pull request. People set every rule they follow.</p>
+      </section>
+
+      <section class="group" aria-labelledby="sponsors">
+        <h2 id="sponsors">Back Colorado Startups via GitHub Sponsors</h2>
+        <p>
+          Sponsor Colorado Startups directly on GitHub to keep our open data, seven regional sites, and community tools free
+          for founders. Every sponsor appears on our <a href="/sponsors/">Sponsors page</a>.
+        </p>
+        <p class="btn-row">
+          <a class="btn btn--gold" href={GITHUB_SPONSORS_URL}>Sponsor on GitHub</a>
+          <a class="btn btn--stone" href="/sponsors/">See Sponsors</a>
+        </p>
       </section>
     </div>
   </section>
@@ -153,6 +203,20 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
   .repo-group h3 {
     font-size: var(--t-step-1);
     margin-bottom: var(--s-2);
+  }
+  .flow-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+  }
+  .flow-card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+  }
+  .flow-card h3,
+  .flow-card p {
+    margin: 0;
   }
   .flow {
     display: grid;
@@ -170,6 +234,9 @@ export const getStaticPaths = (() => contributePaths(CONTRIBUTE_LIVE)) satisfies
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-2) var(--s-5);
+  }
+  .table-wrap {
+    overflow-x: auto;
   }
   pre {
     overflow-x: auto;

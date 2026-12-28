@@ -16,6 +16,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { PositionSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
@@ -34,22 +35,16 @@ interface Fact {
 }
 
 const DATA = path.resolve(SITE_DIR, "..", "data", "positions");
+const positions = (parse(readFileSync(path.resolve(SITE_DIR, "..", "data", "team", "positions.yaml"), "utf8")) as unknown[]).map((p) =>
+  PositionSchema.parse(p),
+);
 const facts = parse(readFileSync(path.join(DATA, "facts.yaml"), "utf8")) as Record<string, Fact>;
 const common = parse(readFileSync(path.join(DATA, "common.yaml"), "utf8")) as {
   courses: Record<string, { title: string; url: string }>;
   steps: { title: string; body: string }[];
 };
-const SEATS = [
-  "slack-community-lead",
-  "photon-mountain-connector",
-  "fluxon-ridge-connector",
-  "plasma-prairie-connector",
-  "neuron-basin-connector",
-  "graviton-upland-connector",
-  "therma-mesa-connector",
-  "zeolite-plateau-connector",
-];
-const titleOf = (id: string) => (parse(readFileSync(path.join(DATA, `${id}.yaml`), "utf8")) as { title: string }).title;
+const SEATS = positions.filter((p) => p.status === "open" && p.apply?.open).map((p) => p.id);
+const titleOf = (id: string) => positions.find((p) => p.id === id)!.title;
 
 const doc = (html: string) => new DOMParser().parseFromString(html, "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
@@ -313,11 +308,15 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
     expect(main.querySelector("[data-question='why'] figure[data-map]")).not.toBeNull();
   });
 
-  it("links the other seven seats", () => {
-    const others = SEATS.filter((s) => s !== id);
+  it("links peer seats and /get-involved/, never itself", () => {
     const hrefs = [...main.querySelectorAll("[data-other-seats] a")].map((a) => a.getAttribute("href"));
-    for (const other of others) expect(hrefs).toContain(`/get-involved/${other}/`);
+    const peerLinks = hrefs.filter((h) => h && h.startsWith("/get-involved/") && h !== "/get-involved/");
+    expect(peerLinks.length).toBeGreaterThanOrEqual(3);
     expect(hrefs).not.toContain(`/get-involved/${id}/`);
+    expect(hrefs).toContain("/get-involved/");
+    for (const href of peerLinks) {
+      expect(SEATS.map((s) => `/get-involved/${s}/`)).toContain(href);
+    }
   });
 
   it("names the seat and says volunteer in its title and description, and carries no JSON-LD", () => {
@@ -343,7 +342,7 @@ describe.each(SEATS)("/get-involved/%s/", (id) => {
   });
 });
 
-describe("the eight pages together", () => {
+describe("the 33 pages together", () => {
   const heads = SEATS.map((id) => doc(readDist(`get-involved/${id}/index.html`)));
 
   it("have unique titles and descriptions", () => {
@@ -357,7 +356,7 @@ describe("the eight pages together", () => {
 describe("/get-involved/ links each seat that takes applications to its page", () => {
   const page = doc(readDist("get-involved/index.html"));
 
-  it("gives all eight seat cards one Read about the role link, to a page that exists", () => {
+  it("gives all 33 seat cards one Read about the role link, to a page that exists", () => {
     const links = [...page.querySelectorAll<HTMLAnchorElement>("[data-position] a[data-seat-page]")];
     expect(links.map((a) => a.closest<HTMLElement>("[data-position]")!.dataset.position).sort()).toEqual([...SEATS].sort());
     for (const a of links) {
@@ -366,5 +365,10 @@ describe("/get-involved/ links each seat that takes applications to its page", (
       expect(text(a)).toBe(`Read about the role: ${titleOf(seat)}`);
       expect(() => readDist(`get-involved/${seat}/index.html`)).not.toThrow();
     }
+  });
+
+  it("reports accurate seat counts (3 Community Captains, 7 Regional Connectors, 17 City Hosts, 6 Public Repo Maintainers)", () => {
+    const desc = page.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+    expect(desc).toContain("3 Community Captains, 7 Regional Connectors, 17 City Hosts, and 6 Public Repo Maintainers");
   });
 });

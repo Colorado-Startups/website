@@ -1,0 +1,230 @@
+---
+import { WAYS_IN } from "@cs/shared";
+
+import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
+import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
+import { SPONSORS_URL } from "../../lib/sponsors";
+
+const guide = COMMUNITY_GUIDE_BY_SLUG["how-to-get-involved"];
+
+const FIVE_MIN_ACTIONS = [
+  { step: "1", action: "Join the Slack workspace", detail: "Create a verified account, pass Turnstile, and agree to the Code of Conduct.", href: WAYS_IN.slack, label: "Join Slack" },
+  { step: "2", action: "Subscribe to Startupers", detail: "Colorado wins, builder lessons, and upcoming events every other Tuesday.", href: WAYS_IN.newsletter, label: "Subscribe" },
+  { step: "3", action: "Follow on LinkedIn", detail: "Meet founders in the LinkedIn Group and catch highlights on the Page.", href: "/community/", label: "Open channels" },
+  { step: "4", action: "Subscribe to the calendar", detail: "Add Colorado startup events straight to Google, Apple, or Outlook Calendar.", href: "/event-calendar/", label: "Event calendar" },
+  { step: "5", action: "Rate or nominate on a leaderboard", detail: "Share 7-criterion World Impact Karma or submit a past-year nomination.", href: "/leaderboards/", label: "All 7 leaderboards" },
+  { step: "6", action: "Back us on GitHub Sponsors", detail: "Keep our open-source infrastructure free and community-owned.", href: SPONSORS_URL, label: "GitHub Sponsors" },
+] as const;
+
+const LEADERBOARDS = [
+  { name: "Startups", href: "/startups/", submit: "/leaderboard/nominate/", rate: "/leaderboard/rate/" },
+  { name: "Investment Firms", href: "/investors/", submit: "/investors/nominate/", rate: "/investors/rate/" },
+  { name: "Angel Investors", href: "/angel-investors/", submit: "/angel-investors/nominate/", rate: "/angel-investors/rate/" },
+  { name: "Sponsors", href: "/sponsors/", submit: "/sponsor-leaderboard/nominate/", rate: "/sponsor-leaderboard/rate/" },
+  { name: "Mentors", href: "/mentors/", submit: "/mentors/nominate/", rate: "/mentors/rate/" },
+  { name: "Economic Dev & SBDC", href: "/economic-development/", submit: "/economic-development/nominate/", rate: "/economic-development/rate/" },
+  { name: "Contributors", href: "/contributors/", submit: "/contribute/", rate: "/contributors/rate/" },
+] as const;
+---
+
+<CommunityGuideShell
+  guide={guide}
+  lede="Pick a five-minute action, join the community channels, explore all seven leaderboards, or step into a volunteer leadership seat."
+>
+  <div slot="hero-actions" class="btn-row">
+    <a class="btn btn--gold" href="/join/slack/">Join the Slack</a>
+    <a class="btn btn--stone" href="/founders/">Founders Guild</a>
+    <a class="btn btn--stone" href="/guides/how-to-help-build/">How to help build</a>
+    <a class="btn btn--quiet" href="/guides/volunteer-leadership-playbook/">33 open seats</a>
+  </div>
+
+  <section class="section section--lit" aria-labelledby="five-min-title">
+    <div class="wrap stack">
+      <h2 id="five-min-title">Five-minute actions</h2>
+      <p>Pick any action below to start participating today.</p>
+      <ol class="cg-grid">
+        {
+          FIVE_MIN_ACTIONS.map((item) => (
+            <li class="panel cg-card">
+              <p class="cg-card__num">{item.step}</p>
+              <h3>{item.action}</h3>
+              <p class="meta">{item.detail}</p>
+              <p>
+                <a class="tap-target" href={item.href}>{item.label}</a>
+              </p>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="channels-title">
+    <div class="wrap stack">
+      <h2 id="channels-title">Community channels and accounts</h2>
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th scope="col">Channel</th>
+              <th scope="col">What happens there</th>
+              <th scope="col">Link</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Colorado Startups Slack</th>
+              <td>Weekly threads (Monday Welcome, Wednesday Asks and Offers, Friday Colorado Wins) where Guildalf, a Hero Agent, greets newcomers.</td>
+              <td><a href="/join/slack/">Join Slack</a></td>
+            </tr>
+            <tr>
+              <th scope="row">LinkedIn Group &amp; Page</th>
+              <td>Statewide founder discussions, shout-outs, and event updates.</td>
+              <td><a href="/community/">See channels</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Startupers newsletter</th>
+              <td>Colorado wins, builder lessons, and upcoming events every other Tuesday.</td>
+              <td><a href="/newsletter/">Subscribe</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Community Account &amp; Directory</th>
+              <td>Optional sign-in and opt-in Startupers Directory (private by default, zero raw emails exposed).</td>
+              <td><a href="/login/">Sign in</a> · <a href="/directory/">Directory</a></td>
+            </tr>
+            <tr>
+              <th scope="row">Code of Conduct</th>
+              <td>House rules: promote in one place, no investment offers, no cold pitches.</td>
+              <td><a href="/code-of-conduct/">Read rules</a></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="guild-events-title">
+    <div class="wrap cg-two-col">
+      <article class="panel stack">
+        <h2 id="guild-events-title">Founders Guild</h2>
+        <p>
+          A private, acceptance-required forum on <code>guild.coloradostartups.org</code> for Colorado founders and cofounders.
+          Level up from L0 Trailhead to L5 14er, trade advice in stage peer rooms, and earn resetting 30-day Sparks karma.
+          Powered by open-source Colorado-Startups/guildalf and Guildalf, a Hero Agent.
+        </p>
+        <p class="btn-row">
+          <a class="btn btn--gold" href="/founders/">Apply to the Guild</a>
+          <a class="btn btn--stone" href="https://guild.coloradostartups.org">Enter Guild</a>
+        </p>
+      </article>
+
+      <article class="panel stack">
+        <h2 id="events-resources-title">Events, Resources &amp; Perks</h2>
+        <p>
+          Find Colorado meetups and Startup Hikes and Ski Days on the calendar, subscribe in Google, Apple, or Outlook Calendar,
+          browse Startup Resources with Resourcus, a Hero Agent, and check verified startup credits.
+        </p>
+        <p class="btn-row">
+          <a class="btn btn--stone" href="/event-calendar/">Event calendar</a>
+          <a class="btn btn--stone" href="/ecosystem-canvas/">Startup Resources</a>
+          <a class="btn btn--stone" href="/perks/">Startup Perks</a>
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="boards-title">
+    <div class="wrap stack">
+      <h2 id="boards-title">All 7 dual-pillar Leaderboards</h2>
+      <p>
+        Every leaderboard pairs verified Proof ($ or #) with 7-criterion Bayesian World Impact Karma (public sorting opens at 5 verified ratings).
+        Explore the unified <a href="/leaderboards/">Leaderboards hub</a> or jump straight to a board below.
+      </p>
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th scope="col">Leaderboard</th>
+              <th scope="col">Browse</th>
+              <th scope="col">Suggest / Nominate</th>
+              <th scope="col">Rate Karma</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              LEADERBOARDS.map((b) => (
+                <tr>
+                  <th scope="row">{b.name}</th>
+                  <td><a href={b.href}>Directory</a></td>
+                  <td><a href={b.submit}>Submit</a></td>
+                  <td><a href={b.rate}>Rate</a></td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="sponsors-title">
+    <div class="wrap stack">
+      <h2 id="sponsors-title">GitHub Sponsors</h2>
+      <p>
+        Individual and company sponsors keep Colorado Startups open data, regional sites, and community tools free for founders.
+        Every tier is listed on our <a href="/sponsors/">Sponsors page</a> and directly on GitHub Sponsors.
+      </p>
+      <p class="btn-row">
+        <a class="btn btn--gold" href={SPONSORS_URL}>Sponsor on GitHub</a>
+        <a class="btn btn--stone" href="/sponsors/">View Sponsors</a>
+      </p>
+    </div>
+  </section>
+</CommunityGuideShell>
+
+<style>
+  .cg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .cg-card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+  }
+  .cg-card h3,
+  .cg-card p {
+    margin: 0;
+  }
+  .cg-card__num {
+    font-family: var(--font-display);
+    font-size: var(--t-step-3);
+    font-weight: 800;
+    line-height: 1;
+    color: var(--c-accent-deep);
+  }
+  .cg-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cg-table-wrap {
+    overflow-x: auto;
+  }
+  .cg-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .cg-table th,
+  .cg-table td {
+    text-align: left;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    vertical-align: top;
+  }
+</style>

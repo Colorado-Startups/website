@@ -1,0 +1,209 @@
+---
+import { comparePositions, COURSE_IDS, COURSE_TITLES, courseUrl } from "@cs/shared";
+import { getCollection } from "astro:content";
+
+import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
+import { COURSE_MINUTES, courseLength, totalLength } from "../../components/positions/courses";
+import { applyHref, groupByArea, UNPAID_VOLUNTEER_LINE } from "../../components/positions/positions";
+import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
+import { REGIONS } from "../../lib/regions/match";
+import { loadCommon } from "../../lib/seats/load";
+import { seatPagePath } from "../../lib/seats/page";
+
+const guide = COMMUNITY_GUIDE_BY_SLUG["volunteer-leadership-playbook"];
+const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions([...REGIONS]));
+const groups = groupByArea(positions);
+const common = loadCommon();
+
+const courses = COURSE_IDS.map((id) => ({
+  id,
+  title: COURSE_TITLES[id],
+  href: courseUrl(id),
+  length: courseLength(COURSE_MINUTES[id]),
+}));
+const totalSeats = positions.length;
+const totalCourseTime = totalLength(COURSE_IDS);
+---
+
+<CommunityGuideShell
+  guide={guide}
+  lede={`People run Colorado Startups with help from AI-powered Hero Agents. Explore all ${totalSeats} open unpaid volunteer seats, the four free zero-coding courses, and how applications work.`}
+>
+  <div slot="hero-actions" class="btn-row">
+    <a class="btn btn--gold" href="/get-involved/">Browse open seats</a>
+    <a class="btn btn--stone" href="/get-involved/apply/">Apply online</a>
+  </div>
+
+  <section class="section section--lit" aria-labelledby="seat-counts-title">
+    <div class="wrap stack">
+      <h2 id="seat-counts-title">Open seats at a glance ({totalSeats} total)</h2>
+      <p><strong>{UNPAID_VOLUNTEER_LINE}</strong> Every seat below carries a role guide page and an online application.</p>
+      <ul class="cg-kpis">
+        {
+          groups.map((g) => (
+            <li class="panel cg-kpi">
+              <p class="cg-kpi__n">{g.positions.length}</p>
+              <p class="cg-kpi__label">{g.label}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="courses-title">
+    <div class="wrap stack">
+      <h2 id="courses-title">Four free courses ({totalCourseTime} total)</h2>
+      <p>
+        Every seat asks for the same four free, zero-coding courses on LinkedIn Learning, Hugging Face, and Microsoft Learn.
+        Take them in any order and paste each verification link into the application form.
+      </p>
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th scope="col">Course</th>
+              <th scope="col">Length</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              courses.map((c) => (
+                <tr>
+                  <th scope="row"><a href={c.href}>{c.title}</a></th>
+                  <td>{c.length}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="steps-perks-title">
+    <div class="wrap cg-two-col">
+      <article class="panel stack">
+        <h2 id="steps-perks-title">How to apply</h2>
+        <ol class="cg-list">
+          {
+            common.steps.map((s) => (
+              <li>
+                <strong>{s.title}.</strong> {s.body}
+              </li>
+            ))
+          }
+        </ol>
+        <p class="meta">
+          Read the full privacy details on <a href="/privacy/">/privacy/</a>. Once Paul decides, we delete your contact details and answers.
+        </p>
+      </article>
+
+      <article class="panel stack">
+        <h2 id="perks-rules-title">What a seat gives you</h2>
+        <ul class="cg-list">
+          {common.perks.map((p) => <li>{p}</li>)}
+        </ul>
+        <p class="meta">{common.linkedin_rule}</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="all-seats-title">
+    <div class="wrap stack">
+      <h2 id="all-seats-title">All {totalSeats} open volunteer seats</h2>
+      <p>Guildalf, a Hero Agent, helps greet newcomers and open weekly Slack threads while people lead the community.</p>
+      {
+        groups.map((g) => (
+          <div class="cg-seat-group">
+            <h3>{g.label} ({g.positions.length})</h3>
+            <p class="meta">{g.intro}</p>
+            <div class="cg-table-wrap">
+              <table class="cg-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Seat</th>
+                    <th scope="col">What it gives you</th>
+                    <th scope="col">Role guide</th>
+                    <th scope="col">Apply</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {g.positions.map((pos) => (
+                    <tr>
+                      <th scope="row">{pos.title}</th>
+                      <td>{pos.summary}</td>
+                      <td><a href={seatPagePath(pos.id)}>Read role</a></td>
+                      <td><a href={applyHref(pos)}>Apply</a></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</CommunityGuideShell>
+
+<style>
+  .cg-kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .cg-kpi {
+    display: grid;
+    gap: var(--s-1);
+    text-align: center;
+  }
+  .cg-kpi p {
+    margin: 0;
+  }
+  .cg-kpi__n {
+    font-family: var(--font-display);
+    font-size: var(--t-step-4);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+  .cg-kpi__label {
+    font-weight: 700;
+  }
+  .cg-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cg-list {
+    margin: 0;
+    padding-left: 1.4em;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .cg-seat-group + .cg-seat-group {
+    margin-top: var(--s-5);
+  }
+  .cg-seat-group h3 {
+    margin-bottom: var(--s-1);
+  }
+  .cg-table-wrap {
+    overflow-x: auto;
+  }
+  .cg-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .cg-table th,
+  .cg-table td {
+    text-align: left;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    vertical-align: top;
+  }
+</style>
