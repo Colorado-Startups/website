@@ -248,7 +248,7 @@ describe("/guides/ index", () => {
     const hrefs = [...main.querySelectorAll("[data-guide-item] h3 a")].map((a) => a.getAttribute("href"));
     expect(hrefs).toEqual([
       ...GUIDE_GROUPS.flatMap((g) => g.slugs).map((s) => `/guides/${s}/`),
-      "/perks/",
+      "/startup-credits/",
       ...COMMUNITY_GUIDES.map((g) => g.path),
     ]);
     const headings = [...main.querySelectorAll("h2")].map((h) => text(h));

@@ -18,7 +18,8 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Leaderboards](https://coloradostartups.org/leaderboards/) | Unified hub comparing all 5 dual-pillar boards (`Startups`, `Investors`, `Sponsors`, `Mentors`, `Contributors`), live World Impact Karma sorting (`N >= 5`), and opt-in `data/contributor-leaderboard/regions.yaml` for 7-metric Region Games | `site/src/pages/leaderboards/` |
 | [Leaderboard](https://coloradostartups.org/leaderboard/) | Colorado companies we recognize | `data/leaderboard/` |
 | [Investors](https://coloradostartups.org/investors/) | Colorado investors and backers | `data/investors/` |
-| [Startup Credits](https://coloradostartups.org/perks/) | Cloud credits, perks and starter tiers | `data/perks/` |
+| [Startup Perks](https://coloradostartups.org/perks/) | Verified dev-tool, design, and finance perks | `data/perks/` |
+| [Startup Credits](https://coloradostartups.org/startup-credits/) | Cloud, GPU, and AI inference credit programs and calculator | `data/credits/`, `data/perks/` |
 | [Event Calendar](https://coloradostartups.org/event-calendar/) | Interactive Month and Agenda calendar with Google Calendar, Apple / iCal, and Outlook switching and subscribe links | `site/src/pages/event-calendar.astro` |
 | [Regions](https://coloradostartups.org/regions/) | Photon Mountain, Fluxon Ridge, Plasma Prairie, Neuron Basin, Graviton Upland, Therma Mesa and Zeolite Plateau | `data/regions/` |
 | [Colympus](https://coloradostartups.org/colympus/) | Colympus app to join the Colorado Startups Founders Guild and build with other founders in the state, plus paid AI teammate unlocks | `site/src/pages/colympus.astro` |

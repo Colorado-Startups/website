@@ -167,7 +167,7 @@ describe("regionsRanking", () => {
     expect(peak.siteUrl).toBe("https://spacepeak.co");
     expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
     expect(peak.url).toBe(`${ORIGIN}/regions/fluxon-ridge/`);
-    expect(out.formula).toBe("Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
+    expect(out.formula).toBe("Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
   it("scores a region whose row predates the counts as 0 rather than failing", () => {
@@ -403,6 +403,7 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
       type: "perk",
       id: "cloud-perk",
       url: `${ORIGIN}/perks/cloud-perk/`,
+      website: "/startup-credits/#p-cloud-perk",
     });
     expect(search(RICH, { words: "perkules", type: "agent" }, ORIGIN)[0]).toMatchObject({
       type: "agent",

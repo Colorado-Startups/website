@@ -8,6 +8,7 @@ import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type 
 
 import { ACTIVE_PUBLIC_REPO_COUNT, ALL_PUBLIC_REPOS, ALL_PUBLIC_REPOS_GROUPS } from "../../src/lib/open-source/repos";
 import type { OpenData } from "./data";
+import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
 export const MAX_RESULTS = 25;
 export const SEARCH_TYPES = [
@@ -176,7 +177,7 @@ export function search(data: OpenData, input: SearchInput, origin: string): Hit[
             name: p.program,
             description: p.amount_note,
             url: abs(`/perks/${p.id}/`),
-            website: p.url,
+            website: perkCatalogUrl(p),
             kind: p.category,
           },
         });
@@ -586,7 +587,7 @@ export function regionsRanking(data: OpenData, origin: string) {
   }));
   rows.sort((a, b) => (a.rank ?? 99) - (b.rank ?? 99) || b.score - a.score);
   return {
-    formula: "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources",
+    formula: "Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources",
     totalRegions: rows.length,
     note: "Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.",
     regions: rows,
@@ -748,6 +749,7 @@ export function siteDirectory(data: OpenData, origin: string) {
       search: abs("/search/"),
       ecosystem_canvas: abs("/ecosystem-canvas/"),
       perks: abs("/perks/"),
+      startup_credits: abs("/startup-credits/"),
       event_calendar: abs("/event-calendar/"),
       guides: abs("/guides/"),
       regions: abs("/regions/"),
@@ -807,7 +809,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
 
   const available_information = {
     summary:
-      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
+      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
     umbrella_mcp: {
       url: abs("/mcp"),
       tools: [
@@ -824,7 +826,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         "site_directory",
       ],
       queryable_here: [
-        "Startup Resources, Perks, Guides, Companies, Investors, Angels, Sponsors, Mentors, Econ Dev, Contributors, and Hero Agents (search)",
+        "Startup Resources, Perks, Guides, Companies, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, and Hero Agents (search)",
         "All 10 Hero Agents and Colympus details (hero_agents)",
         "Full site directory, discovery files, and open-data URLs (site_directory)",
         "Startup Leaderboard honoree companies (company)",
@@ -839,7 +841,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
     hero_agent_mcp_servers: [
       {
         name: "Leaderbeard",
-        role: "Hero Agent covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors)",
+        role: "Hero Agent covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, Contributors)",
         url: abs("/mcp/leaderbeard"),
       },
       { name: "Resourzeus", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
@@ -949,13 +951,13 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
           review_url: abs("/leaderboard/rate/"),
         },
         {
-          name: "Investment Firms",
+          name: "Investors",
           url: abs("/investors/"),
           suggest_url: abs("/investors/nominate/"),
           review_url: abs("/investors/rate/"),
         },
         {
-          name: "Angel Investors",
+          name: "Angels",
           url: abs("/angel-investors/"),
           suggest_url: abs("/angel-investors/nominate/"),
           review_url: abs("/angel-investors/rate/"),
@@ -973,7 +975,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
           review_url: abs("/mentors/rate/"),
         },
         {
-          name: "Economic Dev & SBDC",
+          name: "Agencies",
           url: abs("/economic-development/"),
           suggest_url: abs("/economic-development/nominate/"),
           review_url: abs("/economic-development/rate/"),
@@ -996,6 +998,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         edit_or_update_repo: "https://github.com/Colorado-Startups/resources",
         edit_via_contact: abs("/contact/"),
         perks_directory: abs("/perks/"),
+        credits_directory: abs("/startup-credits/"),
         perks_repo: "https://github.com/Colorado-Startups/perks",
         mcp_url: abs("/mcp/resourzeus"),
         perks_mcp_url: abs("/mcp/perkules"),

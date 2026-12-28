@@ -127,7 +127,7 @@ describe("/angel-investors/ directory and workflows", () => {
     const json = JSON.parse(readDist("data/angel-investors.json")) as { id: string }[];
     expect(json).toHaveLength(ANGEL_SLUGS.length);
     const md = readDist("angel-investors/index.md");
-    expect(md).toContain("# Colorado Angel Investors");
+    expect(md).toContain("# Colorado Angels");
     expect(md).toContain("/investors/");
     expect(md).toContain("LinkedIn");
     expect(md).not.toMatch(/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/);

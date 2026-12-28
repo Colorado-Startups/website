@@ -66,7 +66,7 @@ export interface RegionActivity extends RegionCounts {
 }
 
 export const ACTIVITY_FORMULA =
-  "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources";
+  "Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources";
 
 function resolveContributorRegionMap(
   input?: ReadonlyMap<string, RegionId> | readonly ContributorRegionOptIn[],

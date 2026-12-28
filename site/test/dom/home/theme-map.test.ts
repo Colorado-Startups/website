@@ -109,8 +109,8 @@ describe("Region Games scoreboard on home", () => {
       "Region",
       "Score",
       "Startups",
-      "Investment Firms",
-      "Angel Investors",
+      "Investors",
+      "Angels",
       "Sponsors",
       "Mentors",
       "Contributors",
@@ -127,7 +127,7 @@ describe("Region Games scoreboard on home", () => {
     const day = new Intl.DateTimeFormat("en-CA", { timeZone: CALENDAR_TIMEZONE }).format(asOf);
     expect(note.querySelector("time")?.getAttribute("datetime")).toBe(day);
     expect(text(note)).toContain(
-      "Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources.",
+      "Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources.",
     );
     expect(text(note)).toContain("Built jointly by Colorado Startups and Colorado Compute.");
     expect(text(note)).toMatch(/As of \w{3} \d{1,2}, \d{4}, Denver time\.$/);

@@ -25,6 +25,7 @@ const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "mentors", file: "mentors/index.html" },
   { hub: "ecosystem-canvas", file: "ecosystem-canvas/index.html" },
   { hub: "perks", file: "perks/index.html" },
+  { hub: "startup-credits", file: "startup-credits/index.html" },
   { hub: "event-calendar", file: "event-calendar/index.html" },
   { hub: "contributors", file: "contributors/index.html" },
 ];
@@ -163,16 +164,17 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
   });
 
   it("passes axe-core checks on representative updated hub pages", { timeout: 60_000 }, async () => {
-    for (const file of ["startups/index.html", "sponsors/index.html", "mentors/index.html", "ecosystem-canvas/index.html", "perks/index.html"]) {
+    for (const file of ["startups/index.html", "sponsors/index.html", "mentors/index.html", "ecosystem-canvas/index.html", "perks/index.html", "startup-credits/index.html"]) {
       expect(await axeViolations(readDist(file)), file).toEqual([]);
     }
   });
 });
 
-describe("Resources / Perks / Guides top switcher and $2.4M+ highlight", () => {
+describe("Resources / Perks / Credits / Guides top switcher and $2.4M+ highlight", () => {
   it.each([
     { file: "ecosystem-canvas/index.html", currentHref: "/ecosystem-canvas/" },
     { file: "perks/index.html", currentHref: "/perks/" },
+    { file: "startup-credits/index.html", currentHref: "/startup-credits/" },
     { file: "guides/index.html", currentHref: "/guides/" },
   ])("$file renders the shared switcher with aria-current on $currentHref", ({ file, currentHref }) => {
     const page = doc(file);
@@ -182,6 +184,7 @@ describe("Resources / Perks / Guides top switcher and $2.4M+ highlight", () => {
     expect(links.map((a) => [text(a), a.getAttribute("href")])).toEqual([
       ["Resources", "/ecosystem-canvas/"],
       ["Perks", "/perks/"],
+      ["Credits", "/startup-credits/"],
       ["Guides", "/guides/"],
     ]);
     const current = links.filter((a) => a.getAttribute("aria-current") === "page");
@@ -197,6 +200,7 @@ describe("Resources / Perks / Guides top switcher and $2.4M+ highlight", () => {
     expect(content).toContain("$2.4M+");
     expect(content).toContain(`${openPerks.length} verified`);
     expect(highlight!.querySelector('a[href="/perks/"]')).not.toBeNull();
+    expect(highlight!.querySelector('a[href="/startup-credits/"]')).not.toBeNull();
     expect(content).not.toMatch(/Canvas/i);
   });
 });

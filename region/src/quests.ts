@@ -90,8 +90,8 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
   },
   investors: {
     teammateSlug: "leaderbeard",
-    badge: "Investment Firms Quest",
-    questTitle: () => "Leaderbeard's Investment Firms Quest",
+    badge: "Investors Quest",
+    questTitle: () => "Leaderbeard's Investors Quest",
     questLine: (siteName) =>
       `Explore verified investment firms active in ${siteName}, score World Impact Karma, or nominate a firm.`,
     ctaLabel: "Meet Leaderbeard in Colympus",
@@ -99,8 +99,8 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
   },
   "angel-investors": {
     teammateSlug: "leaderbeard",
-    badge: "Angel Investors Quest",
-    questTitle: () => "Leaderbeard's Angel Investors Quest",
+    badge: "Angels Quest",
+    questTitle: () => "Leaderbeard's Angels Quest",
     questLine: (siteName) =>
       `Explore publicly self-disclosed individual angel investors active in ${siteName}, rate World Impact Karma, or nominate an angel.`,
     ctaLabel: "Meet Leaderbeard in Colympus",

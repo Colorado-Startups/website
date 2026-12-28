@@ -20,8 +20,8 @@ flowchart LR
 | # | Nav label | Path on every site | Kind |
 | --- | --- | --- | --- |
 | 1 | Startups | `/startups/` | tab |
-| 2 | Investment Firms | `/investors/` | tab |
-| 3 | Angel Investors | `/angel-investors/` | tab |
+| 2 | Investors | `/investors/` | tab |
+| 3 | Angels | `/angel-investors/` | tab |
 | 4 | Sponsors | `/sponsors/` | tab |
 | 5 | Mentors | `/mentors/` | tab |
 | 6 | Resources | `/resources/` | tab |
@@ -39,7 +39,7 @@ In addition to the eleven surfaces, `contract.json` defines `requiredNavLinks` t
 
 | ID | Label | Main site href | Regional site href |
 | --- | --- | --- | --- |
-| `economic-development` | Economic Dev & SBDC | `/economic-development/` | `https://coloradostartups.org/economic-development/` |
+| `economic-development` | Agencies | `/economic-development/` | `https://coloradostartups.org/economic-development/` |
 | `contributors` | Contributors | `/contributors/` | `https://coloradostartups.org/contributors/` |
 | `leaderboards` | All Leaderboards | `/leaderboards/` | `https://coloradostartups.org/leaderboards/` |
 

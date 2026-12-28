@@ -40,7 +40,7 @@ export const OPEN_SOURCE_REPOS: RepoGroup[] = ALL_PUBLIC_REPOS_GROUPS.map((secti
     if (r.name === "perks") {
       return {
         ...r,
-        role: `${openPerks.length} open perks on /perks/ (from 52 total programs in Colorado-Startups/perks)`,
+        role: `${openPerks.length} open perks on /perks/ & /startup-credits/ (from 52 total programs in Colorado-Startups/perks)`,
       };
     }
     return { ...r };
