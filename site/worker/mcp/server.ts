@@ -200,7 +200,7 @@ export function buildServer(
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
-    async () => result(regionsRanking(await liveEventsData(), origin)),
+    async () => result(regionsRanking(data, origin)),
   );
 
   server.registerTool(
