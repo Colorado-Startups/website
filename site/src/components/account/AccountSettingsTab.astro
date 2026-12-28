@@ -7,11 +7,10 @@ import {
   OPEN_CORE_PROVIDER_IDS,
   STANDARD_IDENTITY_PROVIDER_IDS,
 } from "../../lib/auth/oauth-catalog";
+import { PROVIDER_LOGO_URLS } from "./oauth-icons";
 
-const LINK_GROUPS = [
-  { label: "Open Core sign-in (Primary)", ids: OPEN_CORE_PROVIDER_IDS },
-  { label: "More sign-in providers", ids: STANDARD_IDENTITY_PROVIDER_IDS },
-] as const;
+const openCoreProviders = OPEN_CORE_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
+const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVIDERS[id]);
 ---
 
 <section
@@ -152,25 +151,65 @@ const LINK_GROUPS = [
       <div data-oauth-linked-list>
         <p class="meta">Loading connected providers...</p>
       </div>
-      {
-        LINK_GROUPS.map((group) => (
-          <div class="acct-oauth-group">
-            <p class="acct-oauth-group__label">{group.label}</p>
-            <ul class="acct-oauth-link-grid" role="list">
-              {group.ids.map((id) => (
-                <li>
-                  <a
-                    class="btn btn--stone acct-oauth-link-btn"
-                    href={`/api/auth/oauth/${id}/start?intent=link`}
-                  >
-                    Link {OAUTH_PROVIDERS[id].label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
+      <div class="acct-oauth-group" data-oauth-link-group="primary">
+        <p class="acct-oauth-group__label">Open Core sign-in (Primary)</p>
+        <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
+          <p>
+            <strong>Colorado is the Open State.</strong> Sign-in providers are ranked by impact on{" "}
+            <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+          </p>
+        </aside>
+        <ul class="acct-oauth-primary-grid" role="list">
+          {
+            openCoreProviders.map((provider) => (
+              <li>
+                <a
+                  class="acct-oauth-link-btn acct-oauth-primary-btn"
+                  href={`/api/auth/oauth/${provider.id}/start?intent=link`}
+                  data-oauth-provider={provider.id}
+                  data-oauth-connected="false"
+                  aria-label={`Link ${provider.label}`}
+                >
+                  <span class="acct-oauth-logo-tile acct-oauth-logo-tile--lg" aria-hidden="true">
+                    <img src={PROVIDER_LOGO_URLS[provider.id]} alt="" width="24" height="24" decoding="async" />
+                  </span>
+                  <span class="acct-oauth-primary-btn__text">
+                    <strong>{provider.label}</strong>
+                    <span class="acct-oauth-primary-btn__note">{provider.shortNote}</span>
+                  </span>
+                  <span class="hall-badge acct-oauth-state-badge" data-oauth-state-badge>Link</span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+      <div class="acct-oauth-group" data-oauth-link-group="standard">
+        <p class="acct-oauth-group__label">More sign-in providers</p>
+        <ul class="acct-oauth-pill-grid" role="list">
+          {
+            standardProviders.map((provider) => (
+              <li>
+                <a
+                  class="acct-oauth-link-btn acct-oauth-pill"
+                  href={`/api/auth/oauth/${provider.id}/start?intent=link`}
+                  data-oauth-provider={provider.id}
+                  data-oauth-connected="false"
+                  aria-label={`Link ${provider.label}`}
+                >
+                  <span class="acct-oauth-logo-tile" aria-hidden="true">
+                    <img src={PROVIDER_LOGO_URLS[provider.id]} alt="" width="18" height="18" decoding="async" />
+                  </span>
+                  <span>{provider.label}</span>
+                  <span class="hall-badge hall-badge--pine acct-oauth-pill-badge" data-oauth-state-badge hidden>
+                    Connected
+                  </span>
+                </a>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -178,11 +217,12 @@ const LINK_GROUPS = [
 <style>
   .acct-oauth-card {
     display: grid;
-    gap: var(--s-3);
+    gap: var(--s-4);
   }
   .acct-oauth-group {
     display: grid;
     gap: var(--s-2);
+    min-width: 0;
   }
   .acct-oauth-group__label {
     margin: 0;
@@ -192,18 +232,134 @@ const LINK_GROUPS = [
     text-transform: uppercase;
     color: var(--c-text-dim);
   }
-  .acct-oauth-link-grid {
+  .acct-oauth-primary-grid,
+  .acct-oauth-pill-grid {
     margin: 0;
     padding: 0;
     list-style: none;
+    min-width: 0;
+    max-width: 100%;
+  }
+  .acct-oauth-primary-grid {
+    display: grid;
+    gap: var(--s-2);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .acct-oauth-primary-grid > li,
+  .acct-oauth-pill-grid > li {
+    min-width: 0;
+  }
+  @media (min-width: 36rem) {
+    .acct-oauth-primary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .acct-oauth-primary-grid > li:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .acct-oauth-primary-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    width: 100%;
+    height: 100%;
+    min-height: 60px;
+    padding: var(--s-3);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: 10px;
+    background: var(--c-ground);
+    box-shadow: inset 0 2px 0 color-mix(in oklab, var(--c-accent) 70%, transparent);
+    color: var(--c-text);
+    text-decoration: none;
+    box-sizing: border-box;
+    text-align: left;
+  }
+  .acct-oauth-primary-btn[data-oauth-connected="true"] {
+    border-color: var(--c-pine);
+    background: color-mix(in oklab, var(--c-pine-wash) 40%, var(--c-ground));
+    box-shadow: none;
+  }
+  .acct-oauth-primary-btn__text {
+    display: grid;
+    flex: 1 1 auto;
+    min-width: 0;
+    gap: 2px;
+  }
+  .acct-oauth-primary-btn__text strong {
+    font-size: var(--t-step-0);
+    line-height: 1.2;
+  }
+  .acct-oauth-primary-btn__note {
+    font-size: 0.78rem;
+    line-height: 1.25;
+    color: var(--c-text-dim);
+  }
+  .acct-oauth-state-badge {
+    flex: none;
+  }
+  .acct-oauth-pill-grid {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-2);
   }
-  .acct-oauth-link-btn {
+  .acct-oauth-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
     min-height: 44px;
-    padding-inline: var(--s-3);
-    font-size: var(--t-step--1);
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-radius: 999px;
+    background: var(--c-ground);
+    color: var(--c-text);
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  .acct-oauth-pill[data-oauth-connected="true"] {
+    border-color: var(--c-pine);
+    background: color-mix(in oklab, var(--c-pine-wash) 45%, var(--c-ground));
+  }
+  .acct-oauth-pill-badge[hidden] {
+    display: none;
+  }
+  .acct-oauth-primary-btn:hover,
+  .acct-oauth-pill:hover {
+    background: var(--c-surface);
+    border-color: var(--c-text);
+  }
+  .acct-oauth-primary-btn:focus-visible,
+  .acct-oauth-pill:focus-visible {
+    outline: 3px solid var(--c-accent-deep);
+    outline-offset: 2px;
+  }
+  :global(.acct-oauth-logo-tile) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    inline-size: 26px;
+    block-size: 26px;
+    padding: 3px;
+    border-radius: 6px;
+    background-color: #ffffff;
+    border: var(--line-hair) solid var(--c-rule);
+    overflow: hidden;
+    pointer-events: none;
+  }
+  :global(.acct-oauth-logo-tile--lg) {
+    inline-size: 34px;
+    block-size: 34px;
+    padding: 5px;
+    border-radius: 8px;
+  }
+  :global(.acct-oauth-logo-tile img) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: contain;
   }
   :global(.acct-oauth-linked-ul) {
     margin: 0;
@@ -217,10 +373,28 @@ const LINK_GROUPS = [
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s-2);
-    padding: var(--s-2) var(--s-3);
+    gap: var(--s-3);
+    padding: var(--s-3) var(--s-4);
     border: var(--line-hair) solid var(--c-border);
     border-radius: var(--r-chisel);
     background: var(--c-ground);
+  }
+  :global(.acct-oauth-linked-main) {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    min-width: 0;
+    flex: 1 1 16rem;
+  }
+  :global(.acct-oauth-linked-info) {
+    display: grid;
+    gap: 0.2rem;
+    min-width: 0;
+  }
+  :global(.acct-oauth-linked-title) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
   }
 </style>
