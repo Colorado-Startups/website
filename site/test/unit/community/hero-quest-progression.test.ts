@@ -18,7 +18,6 @@ const HERO_FIXTURE = `
         <div data-join-guest-gate></div>
         <div data-join-unverified-gate hidden></div>
         <form data-community-join-form action="/api/community/join" hidden>
-          <p data-join-verified-banner></p>
           <input name="email" type="email" />
           <input name="first_name" type="text" />
           <input name="last_name" type="text" />
@@ -110,7 +109,9 @@ describe("Hero quest progression hydration", () => {
     expect(document.querySelector(".npc-stage__hint")?.textContent?.trim()).toBe("Next Quest: Complete Onboarding");
     expect(document.querySelector<HTMLElement>("[data-community-join-form]")?.hidden).toBe(false);
     expect(document.querySelector<HTMLElement>("[data-join-guest-gate]")?.hidden).toBe(true);
-    expect(document.querySelector("[data-join-verified-banner]")?.textContent).toContain("Membership Badge unlocked!");
+    expect(document.querySelector(".npc-parchment__dialogue")?.textContent).toContain("Membership Badge is unlocked!");
+    expect(document.querySelector(".npc-parchment__dialogue")?.textContent).toContain("Pick your place");
+    expect(document.querySelector("[data-join-verified-banner]")).toBeNull();
 
     // Live transition when complete_profile finishes.
     markSessionQuestsCompleted(["complete_profile"]);

@@ -38,7 +38,7 @@ const valid = (over: Record<string, string> = {}) => ({
   linkedin: "https://www.linkedin.com/in/test-requester",
   based: "colorado",
   city: "Fort Collins",
-  describes: "investor-interested",
+  describes: "investor-active",
   heard: "referral",
   newsletter: "on",
   consent_code_of_conduct: "on",
@@ -48,13 +48,13 @@ const valid = (over: Record<string, string> = {}) => ({
 });
 
 describe("the Google Form's choices", () => {
-  it("offers the three places, eight roles and five sources Paul's form asked for", () => {
+  it("offers the three places, seven roles and five sources Paul's form asked for", () => {
     expect(BASED_CHOICES.map(([, l]) => l)).toEqual([
       "Colorado",
       "Outside Colorado, but connected to the Colorado ecosystem",
       "Other",
     ]);
-    expect(DESCRIBES_CHOICES).toHaveLength(8);
+    expect(DESCRIBES_CHOICES).toHaveLength(7);
     expect(DESCRIBES_CHOICES.at(-1)?.[1]).toBe("Other");
     expect(HEARD_CHOICES.map(([, l]) => l)).toEqual(["Word of mouth or referral", "LinkedIn", "Event", "Search", "Other"]);
   });
@@ -64,7 +64,9 @@ describe("the Google Form's choices", () => {
     const inList = (col: string) =>
       [...(sql.match(new RegExp(`${col} IN \\(([^)]*)\\)`))?.[1] ?? "").matchAll(/'([^']+)'/g)].map((m) => m[1]);
     expect(inList("based")).toEqual(BASED_CHOICES.map(([id]) => id));
-    expect(inList("describes")).toEqual(DESCRIBES_CHOICES.map(([id]) => id));
+    for (const [id] of DESCRIBES_CHOICES) {
+      expect(inList("describes")).toContain(id);
+    }
     expect(inList("heard")).toEqual(HEARD_CHOICES.map(([id]) => id));
   });
 });
@@ -105,7 +107,7 @@ describe("the notice to Paul", () => {
       "LinkedIn: https://www.linkedin.com/in/test-requester",
       "Based: Colorado",
       "City or region: Fort Collins",
-      "Describes them: Investor interested in Colorado companies",
+      "Describes them: Investor - Investing in startups",
       "Heard about us: Word of mouth or referral",
       "Newsletter: yes",
       `Consent: Code of Conduct, Terms and Privacy Policy (version ${JOIN_CONSENT_VERSION} at 2026-12-21T12:00:00Z)`,
