@@ -70,7 +70,7 @@ const sampleProviders: LinkedProviderItem[] = [
   {
     id: "id-gh",
     provider: "github",
-    username: "paul-co-startups",
+    username: "sample-member",
     email: "member@example.org",
     email_verified: true,
     ai_client_id: "zed",
@@ -80,7 +80,7 @@ const sampleProviders: LinkedProviderItem[] = [
   {
     id: "id-hf",
     provider: "huggingface",
-    username: "paul-co-startups",
+    username: "sample-member",
     email: "member@example.org",
     email_verified: true,
     ai_client_id: null,
@@ -162,7 +162,7 @@ describe("renderLinkedProvidersUi", () => {
     expect(items[0]?.textContent).toContain("Connected");
     expect(items[0]?.textContent).toContain("MCP: zed");
     const ghMeta = items[0]?.querySelector(".meta")?.textContent ?? "";
-    expect(ghMeta).toBe("@paul-co-startups · member@example.org · Added 2026-12-26");
+    expect(ghMeta).toBe("@sample-member · member@example.org · Added 2026-12-26");
     expect(ghMeta.startsWith(" · ")).toBe(false);
 
     const disconnectBtn = items[0]?.querySelector<HTMLButtonElement>("button");
