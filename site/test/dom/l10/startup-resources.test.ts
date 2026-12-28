@@ -130,7 +130,7 @@ describe("one name, Startup Resources, for the directory (#141)", () => {
 
   it("shows Resourcus on /agents/ with its exact on-site Hero Agent disclosure and Startup Resources links", () => {
     const resourzeus = agentsPage.querySelector("#resourzeus");
-    expect(resourzeus?.querySelector("h3")?.textContent?.trim()).toBe("Resourzeus");
+    expect(resourzeus?.querySelector("h3")?.textContent?.trim()).toBe("Knowstor");
     expect(resourzeus?.querySelector("[data-site-links]")?.textContent).toContain("Startup Resources");
     expect(resourzeus?.querySelector("[data-site-links]")?.textContent).toContain("Ask Resourcus AI");
     expect(resourzeus?.querySelector("[data-site-disclosure]")?.textContent).toMatch(/^Resourcus is a Hero Agent run by Colorado Startups/);

@@ -26,7 +26,7 @@ const EXPECTED_BANDS = [
     flip: false,
     primaryHref: "/ecosystem-canvas/",
     external: false,
-    disclosureName: "Resourzeus",
+    disclosureName: "Knowstor",
   },
   {
     questId: "explore_perks",

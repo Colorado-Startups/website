@@ -260,8 +260,9 @@ async function resolveKarmaFavorites(
   return fanFavorites(data, targetType, origin);
 }
 
-function serverFor(id: string, instructions: string): McpServer {
-  const title = `${id[0]!.toUpperCase()}${id.slice(1)} by Colorado Startups`;
+function serverFor(id: string, instructions: string, displayName?: string): McpServer {
+  const label = displayName ?? `${id[0]!.toUpperCase()}${id.slice(1)}`;
+  const title = `${label} by Colorado Startups`;
   return new McpServer({ name: id, title, version: "1.0.0" }, { instructions });
 }
 
@@ -372,7 +373,7 @@ function buildCalendriel(
 }
 
 function buildResourzeus(data: OpenData, origin: string, now: () => Date): McpServer {
-  const server = serverFor("resourzeus", disclosure("Resourzeus", "Startup Resources and Colorado Startups regions"));
+  const server = serverFor("resourzeus", disclosure("Knowstor", "Startup Resources and Colorado Startups regions"), "Knowstor");
 
   server.registerTool(
     "search_resources",

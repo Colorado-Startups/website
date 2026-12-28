@@ -19,7 +19,7 @@ async function rpcBody(res: Response): Promise<any> {
 const EXPECTED = [
   { id: "coloradostartups", endpoint: "/mcp", cardPath: "/mcp/server-card", title: "Colorado Startups", version: "1.0.2" },
   { id: "leaderbeard", endpoint: "/mcp/leaderbeard", cardPath: "/mcp/leaderbeard/server-card", title: "Leaderbeard by Colorado Startups", version: "1.0.1" },
-  { id: "resourzeus", endpoint: "/mcp/resourzeus", cardPath: "/mcp/resourzeus/server-card", title: "Resourzeus by Colorado Startups", version: "1.0.0" },
+  { id: "resourzeus", endpoint: "/mcp/resourzeus", cardPath: "/mcp/resourzeus/server-card", title: "Knowstor by Colorado Startups", version: "1.0.0" },
   { id: "perkules", endpoint: "/mcp/perkules", cardPath: "/mcp/perkules/server-card", title: "Perkules by Colorado Startups", version: "1.0.0" },
   { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
 ] as const;

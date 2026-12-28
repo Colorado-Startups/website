@@ -188,7 +188,7 @@ describe("/agents/", () => {
 
   it("keeps project links and install apps scoped to repo, internal pages, and ai_recommend.yaml apps", () => {
     for (const card of cards) {
-      const character = SHOWN_CHARACTERS.find((c) => c.name.toLowerCase() === card.dataset.agent)!;
+      const character = SHOWN_CHARACTERS.find((c) => c.repo.split("/")[1] === card.dataset.agent)!;
       const repo = `https://github.com/${character.repo}`;
       expect(card.querySelector("a[data-repo]")?.getAttribute("href"), card.dataset.agent).toBe(repo);
       for (const a of card.querySelectorAll("a[href]")) {

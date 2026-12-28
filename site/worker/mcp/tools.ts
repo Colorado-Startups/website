@@ -695,7 +695,7 @@ export function siteDirectory(data: OpenData, origin: string) {
   const mcpServers = [
     { id: "coloradostartups", name: "Colorado Startups", url: abs("/mcp"), server_card: abs("/mcp/server-card") },
     { id: "leaderbeard", name: "Leaderbeard", url: abs("/mcp/leaderbeard"), server_card: abs("/mcp/leaderbeard/server-card") },
-    { id: "resourzeus", name: "Resourzeus", url: abs("/mcp/resourzeus"), server_card: abs("/mcp/resourzeus/server-card") },
+    { id: "resourzeus", name: "Knowstor", url: abs("/mcp/resourzeus"), server_card: abs("/mcp/resourzeus/server-card") },
     { id: "perkules", name: "Perkules", url: abs("/mcp/perkules"), server_card: abs("/mcp/perkules/server-card") },
     { id: "calendriel", name: "Calendriel", url: abs("/mcp/calendriel"), server_card: abs("/mcp/calendriel/server-card") },
   ];
@@ -844,7 +844,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         role: "Hero Agent covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, Contributors)",
         url: abs("/mcp/leaderbeard"),
       },
-      { name: "Resourzeus", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
+      { name: "Knowstor", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
       { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
       { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],
