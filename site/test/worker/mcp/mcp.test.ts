@@ -338,6 +338,18 @@ describe("/mcp", () => {
     expect(writeDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:write"');
     expect(writeDenied.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
+    // Batched JSON-RPC containing a write tool also triggers step-up 403 for read-only token.
+    const batchDenied = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: readAuth,
+      body: JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "my_quests", arguments: {} } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "complete_quest", arguments: { quest_id: "explore_regions" } } },
+      ]),
+    });
+    expect(batchDenied.status).toBe(403);
+    expect(batchDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:write"');
+
     // Full grant (mcp:read, mcp:write, profile:read).
     const writePair = await createPairingCode(env.DB, {
       memberId,
@@ -413,6 +425,19 @@ describe("/mcp", () => {
       )
     ).result;
     expect(invalidQuest.isError).toBe(true);
+
+    // server_action quests cannot be self-completed via complete_quest.
+    const serverActionDenied = (
+      await rpcBody(
+        await SELF.fetch(`${BASE}/mcp`, {
+          method: "POST",
+          headers: writeAuth,
+          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "complete_profile" } }),
+        }),
+      )
+    ).result;
+    expect(serverActionDenied.isError).toBe(true);
+    expect(JSON.parse(serverActionDenied.content[0].text)).toEqual({ error: "server_action_required" });
 
     // Downscoped refresh enforces narrowed scope (403 on complete_quest), then restores write scope.
     const downscoped = await refreshAiClientGrant(env.DB, {

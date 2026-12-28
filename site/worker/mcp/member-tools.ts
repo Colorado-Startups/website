@@ -35,12 +35,8 @@ interface SafeMemberSummaryRow {
   company: string | null;
   role: string | null;
   region: string | null;
-  bio: string | null;
-  website_url: string | null;
-  linkedin_url: string | null;
   email_verified_at: string | null;
   created_at: string;
-  last_login_at: string | null;
 }
 
 function result(data: unknown) {
@@ -116,8 +112,7 @@ export function registerMemberTools(server: McpServer, auth: McpAuthContext, ori
         const [memberRow, questData, grants, claimsRow] = await Promise.all([
           auth.db
             .prepare(
-              `SELECT id, email, display_name, company, role, region, bio, website_url, linkedin_url,
-                      email_verified_at, created_at, last_login_at
+              `SELECT id, email, display_name, company, role, region, email_verified_at, created_at
                FROM community_members
                WHERE id = ?`,
             )
@@ -191,7 +186,11 @@ export function registerMemberTools(server: McpServer, auth: McpAuthContext, ori
         }
         const outcome = await completeMemberQuest(auth.db, auth.memberId, quest_id);
         if (!outcome.ok) {
-          return errorResult({ error: outcome.error, valid_quest_ids: VALID_QUEST_IDS });
+          return errorResult(
+            outcome.error === "invalid_quest"
+              ? { error: outcome.error, valid_quest_ids: VALID_QUEST_IDS }
+              : { error: outcome.error },
+          );
         }
         return result(outcome);
       },

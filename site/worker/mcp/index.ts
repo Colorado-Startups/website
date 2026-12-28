@@ -20,6 +20,7 @@ import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
 
 const MAX_RPC_BODY_BYTES = 64 * 1024;
+const utf8Encoder = new TextEncoder();
 
 function bearerErrorResponse(
   status: 401 | 403,
@@ -49,7 +50,7 @@ function bearerErrorResponse(
 async function detectRequiredWriteScope(request: Request): Promise<string | null> {
   try {
     const raw = await request.clone().text();
-    if (!raw || raw.length > MAX_RPC_BODY_BYTES) return null;
+    if (!raw || utf8Encoder.encode(raw).byteLength > MAX_RPC_BODY_BYTES) return null;
     const parsed: unknown = JSON.parse(raw);
     const messages = Array.isArray(parsed) ? parsed : [parsed];
     for (const msg of messages) {

@@ -1,11 +1,11 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
 import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
-import { DIST_DIR, readDist, sitemapPaths } from "../pages";
+import { DIST_DIR, readDist, SITE_DIR, sitemapPaths } from "../pages";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");
 
@@ -55,9 +55,69 @@ describe("/login/ and /account/ built pages", () => {
     // Discloses Hero Agents in the Quests tab matching QUEST_CATALOG (#545).
     const keepers = [...new Set(QUEST_CATALOG.map((q) => q.keeper))];
     const expectedKeepersText = `${keepers.slice(0, -1).join(", ")}, and ${keepers[keepers.length - 1]}`;
-    const questsNote = doc.querySelector("#panel-quests .ai-note")?.textContent?.replace(/\s+/g, " ").trim();
+    const questsPanel = doc.getElementById("panel-quests")!;
+    const questsNote = questsPanel.querySelector(".ai-note")?.textContent?.replace(/\s+/g, " ").trim();
     expect(questsNote).toBe(`Quest keepers (${expectedKeepersText}) are Hero Agents.`);
     expect(questsNote).not.toContain("Assistwen");
+
+    // Verifies 10 Main Storyline + 10 Side + 1 optional quest cards with dancing Hero Agents and custom badges.
+    expect(questsPanel.querySelector("#quests-main-heading")?.textContent?.trim()).toBe("Main Storyline");
+    expect(questsPanel.querySelector("#quests-side-heading")?.textContent?.trim()).toBe("Side Quests");
+    expect(questsPanel.querySelector("[data-main-quests-summary]")?.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "Main Storyline: 0 of 10",
+    );
+    expect(questsPanel.querySelectorAll('[data-quest-section="main"] [data-quest-card]')).toHaveLength(10);
+    expect(questsPanel.querySelectorAll('[data-quest-section="side"] [data-quest-card]')).toHaveLength(10);
+    expect(questsPanel.querySelectorAll(".acct-quest-grid [data-quest-card]")).toHaveLength(20);
+    expect(questsPanel.querySelectorAll("[data-quest-card]")).toHaveLength(21);
+    expect(questsPanel.querySelectorAll("[data-shelf-badge]")).toHaveLength(21);
+    expect(questsPanel.querySelectorAll("[data-quest-earned] svg.qb-svg--card")).toHaveLength(21);
+    expect(questsPanel.querySelectorAll("[data-quest-filter]")).toHaveLength(3);
+    expect(questsPanel.querySelector("[data-quests-motion-toggle]")).not.toBeNull();
+
+    const npcStages = [...questsPanel.querySelectorAll<HTMLElement>("[data-character-npc]")];
+    expect(npcStages).toHaveLength(21);
+    const instanceIds = npcStages.map((el) => el.dataset.npcInstance);
+    expect(new Set(instanceIds).size).toBe(21);
+    for (const npc of npcStages) {
+      const actor = npc.querySelector<HTMLAnchorElement>("[data-npc-open]");
+      const modelUrl = actor?.dataset.npcModel ?? "";
+      expect(existsSync(path.join(DIST_DIR, modelUrl.replace(/^\//, ""))), modelUrl).toBe(true);
+      const poster = npc.querySelector<HTMLImageElement>("img.npc-stage__fallback--medallion");
+      const posterSrc = poster?.getAttribute("src") ?? "";
+      expect(existsSync(path.join(DIST_DIR, posterSrc.replace(/^\//, ""))), posterSrc).toBe(true);
+    }
+    for (const avatar of questsPanel.querySelectorAll<HTMLImageElement>("img.acct-quest-earned__avatar")) {
+      const src = avatar.getAttribute("src") ?? "";
+      expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
+    }
+
+    // Claims quest dialogs use #claims so npc-stage.client.ts closes the modal on navigation.
+    for (const claimsId of ["claim_certification", "claim_profile"] as const) {
+      const dlg = questsPanel.querySelector(`#quest-card-${claimsId} dialog[data-npc-dialog]`);
+      expect(dlg?.querySelector('a.npc-parchment__accept')?.getAttribute("href"), claimsId).toBe("#claims");
+    }
+    const linkedinActor = questsPanel.querySelector('#quest-card-join_linkedin_group a.npc-stage__actor');
+    expect(linkedinActor?.getAttribute("data-track")).toBe("join_click");
+
+    // Zero duplicate DOM/SVG IDs across the entire /account/ page.
+    const allIds = [...doc.querySelectorAll("[id]")].map((el) => el.id);
+    expect(allIds.filter((id, i) => allIds.indexOf(id) !== i)).toEqual([]);
+
+    // Keep quest components strictly light-only with zero inline handlers or is:inline scripts.
+    for (const rel of [
+      "src/components/account/AccountQuestsTab.astro",
+      "src/components/account/QuestBadgeSvg.astro",
+      "src/components/account/account-quests-data.ts",
+      "src/components/account/quests-tab.client.ts",
+    ]) {
+      const src = readFileSync(path.join(SITE_DIR, rel), "utf8");
+      expect(src, rel).not.toContain("prefers-color-scheme: dark");
+      expect(src, rel).not.toContain('[data-theme="dark"]');
+      expect(src.toUpperCase(), rel).not.toContain("#000A33");
+      expect(src, rel).not.toContain("is:inline");
+    }
+    expect(questsPanel.outerHTML).not.toMatch(/\son[a-z]+=/i);
 
     // Native modal confirmation dialogs have no redundant role/aria-modal.
     for (const dialogId of [

@@ -449,6 +449,24 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     height: 100%;
     background: var(--c-accent);
   }
+  .acct-quest-progress-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .acct-quest-section {
+    display: grid;
+    gap: var(--s-3);
+  }
+  .acct-quest-section-head {
+    display: grid;
+    gap: 0.25rem;
+  }
+  .acct-quest-section-head h3,
+  .acct-quest-section-head p {
+    margin: 0;
+  }
   .acct-quest-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
@@ -457,6 +475,11 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
     margin: 0;
     padding: 0;
     max-width: none;
+  }
+  .acct-quest-card[data-quest-next="true"] {
+    border-color: var(--c-accent-ledge);
+    box-shadow: 0 0 0 var(--line-edge) var(--c-accent), var(--sh-edge);
+    background: linear-gradient(180deg, color-mix(in oklab, var(--c-molten) 22%, var(--c-ground)) 0%, var(--c-ground) 100%);
   }
   .acct-quest-top {
     display: flex;

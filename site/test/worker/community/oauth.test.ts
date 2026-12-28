@@ -1513,4 +1513,72 @@ describe("OAuth 2.0 / OIDC routes", () => {
     );
     expect(cb3.headers.get("Location")).toBe(rateNext);
   });
+
+  it("auto-completes join_community on verified OAuth signup and does not complete on unverified OAuth completion (#619)", async () => {
+    const e = testEnv();
+    server.use(
+      http.post("https://github.com/login/oauth/access_token", () =>
+        HttpResponse.json({ access_token: "gh-q-tok" }),
+      ),
+      http.get("https://api.github.com/user", () =>
+        HttpResponse.json({ id: 999111, login: "q_builder", name: "Quest Builder" }),
+      ),
+      http.get("https://api.github.com/user/emails", () =>
+        HttpResponse.json([{ email: "oauth-quest@example.org", primary: true, verified: true }]),
+      ),
+    );
+    const s = await startOAuth("github", e, "?intent=login");
+    const st = s.authUrl?.searchParams.get("state") ?? "";
+    const cb = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c-q&state=${st}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: s.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(cb.status).toBe(303);
+    const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind("oauth-quest@example.org")
+      .first<{ id: string }>();
+    expect(row?.id).toBeTruthy();
+    const qRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'join_community'",
+    )
+      .bind(row!.id)
+      .first<{ quest_id: string }>();
+    expect(qRow?.quest_id).toBe("join_community");
+
+    // Unverified email OAuth flow creates pending cookie and does not insert join_community.
+    server.use(
+      http.post("https://github.com/login/oauth/access_token", () =>
+        HttpResponse.json({ access_token: "gh-uv-tok" }),
+      ),
+      http.get("https://api.github.com/user", () =>
+        HttpResponse.json({ id: 999222, login: "uv_builder", name: "UV Builder" }),
+      ),
+      http.get("https://api.github.com/user/emails", () =>
+        HttpResponse.json([{ email: "uv-oauth@example.org", primary: true, verified: false }]),
+      ),
+    );
+    const sUv = await startOAuth("github", e, "?intent=login");
+    const stUv = sUv.authUrl?.searchParams.get("state") ?? "";
+    const cbUv = await runWithCtx((ctx) =>
+      handleCallback(
+        "github",
+        new Request(`${ORIGIN}/api/auth/oauth/github/callback?code=c-uv&state=${stUv}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: sUv.stateCookie ?? "" },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(cbUv.headers.get("Location")).toContain("mode=oauth-complete");
+    const uvMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+      .bind("uv-oauth@example.org")
+      .first<{ id: string }>();
+    expect(uvMember).toBeNull();
+  });
 });

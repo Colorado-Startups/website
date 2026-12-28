@@ -15,7 +15,19 @@ import {
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+declare const __GLB_ASSET_HASHES__: Readonly<Record<string, string>> | undefined;
+
 export const MAX_PIXEL_RATIO = 2;
+
+export function versionGlbUrl(
+  url: string,
+  hashes: Readonly<Record<string, string>> | undefined =
+    typeof __GLB_ASSET_HASHES__ !== "undefined" ? __GLB_ASSET_HASHES__ : undefined,
+): string {
+  if (!hashes || url.includes("?")) return url;
+  const hash = hashes[url];
+  return hash ? `${url}?v=${hash}` : url;
+}
 
 export function measureStageSize(
   canvas: HTMLCanvasElement,

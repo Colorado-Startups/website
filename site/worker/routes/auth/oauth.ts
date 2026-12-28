@@ -561,6 +561,11 @@ export async function handleCallback(
                SELECT ?, ?, ?, ?
                WHERE EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
             ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso, identityId),
+            env.DB.prepare(
+              `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+               SELECT ?, 'join_community', ?
+               WHERE EXISTS (SELECT 1 FROM member_oauth_identities WHERE id = ?)`,
+            ).bind(existingMember.id, nowIso, identityId),
           ]);
         } catch (err) {
           console.error(`oauth claim failed (${provider}):`, errText(err));
@@ -594,6 +599,9 @@ export async function handleCallback(
             env.DB.prepare(
               "INSERT OR IGNORE INTO member_sources (member_id, source_channel, source_detail, recorded_at) VALUES (?, ?, ?, ?)",
             ).bind(existingMember.id, `oauth_${provider}`, aiClient, nowIso),
+            env.DB.prepare(
+              "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'join_community', ?)",
+            ).bind(existingMember.id, nowIso),
           ]);
         } catch (err) {
           console.error(`oauth auto-link failed (${provider}):`, errText(err));
@@ -643,6 +651,9 @@ export async function handleCallback(
              (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, ai_client_id, created_at, updated_at, last_used_at)
            VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?, ?, ?)`,
         ).bind(identityId, memberId, provider, profile.subject, profile.username, email, aiClient, nowIso, nowIso, nowIso),
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'join_community', ?)",
+        ).bind(memberId, nowIso),
       ]);
     } catch (err) {
       console.error(`oauth signup failed (${provider}):`, errText(err));

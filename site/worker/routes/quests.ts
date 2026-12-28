@@ -5,6 +5,7 @@
 
 import * as z from "zod";
 
+import { getQuestById } from "../../src/lib/community/quests-catalog";
 import {
   checkSameOriginCsrf,
   isValidQuestId,
@@ -33,6 +34,14 @@ export interface MemberQuestsList {
   total_count: number;
 }
 
+export interface QuestMemberHint {
+  email_verified_at: string | null;
+  display_name: string | null;
+  region: string | null;
+  role: string | null;
+  updated_at: string | null;
+}
+
 export type CompleteQuestResult =
   | {
       ok: true;
@@ -40,7 +49,7 @@ export type CompleteQuestResult =
       already_completed: boolean;
       completed_at: string;
     }
-  | { ok: false; error: "invalid_quest" };
+  | { ok: false; error: "invalid_quest" | "server_action_required" };
 
 /** Idempotently records completion of the connect_mcp quest. */
 export async function recordConnectMcpQuest(
@@ -57,14 +66,17 @@ export async function recordConnectMcpQuest(
 }
 
 /**
- * Lists all valid quests and completion timestamps for a member. If
- * `connect_mcp` is not yet recorded, backfills it idempotently when the member
- * holds at least one active (non-revoked, non-expired) `ai_client_grants` row.
+ * Lists all valid quests and completion timestamps for a member.
+ * Idempotently backfills:
+ *   - `join_community` for verified members
+ *   - `complete_profile` for verified members with display_name, region, and role
+ *   - `connect_mcp` for members with an active (non-revoked, non-expired) `ai_client_grants` row
  */
 export async function listMemberQuests(
   db: D1Database,
   memberId: string,
   now: Date = new Date(),
+  memberHint?: QuestMemberHint,
 ): Promise<MemberQuestsList> {
   const rows = await db
     .prepare("SELECT quest_id, completed_at FROM member_quests WHERE member_id = ?")
@@ -76,8 +88,53 @@ export async function listMemberQuests(
     completedMap.set(row.quest_id, row.completed_at);
   }
 
+  const nowIso = now.toISOString();
+  const backfills: D1PreparedStatement[] = [];
+
+  if (!completedMap.has("join_community") || !completedMap.has("complete_profile")) {
+    const member =
+      memberHint ??
+      (await db
+        .prepare(
+          "SELECT email_verified_at, display_name, region, role, updated_at FROM community_members WHERE id = ?",
+        )
+        .bind(memberId)
+        .first<QuestMemberHint>());
+
+    if (member) {
+      if (member.email_verified_at !== null && !completedMap.has("join_community")) {
+        const joinedAt = member.email_verified_at;
+        completedMap.set("join_community", joinedAt);
+        backfills.push(
+          db
+            .prepare(
+              "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'join_community', ?)",
+            )
+            .bind(memberId, joinedAt),
+        );
+      }
+
+      const hasOnboardingProfile = Boolean(
+        member.email_verified_at !== null &&
+          member.display_name?.trim() &&
+          member.region?.trim() &&
+          member.role?.trim(),
+      );
+      if (hasOnboardingProfile && !completedMap.has("complete_profile")) {
+        const onboardedAt = member.updated_at || nowIso;
+        completedMap.set("complete_profile", onboardedAt);
+        backfills.push(
+          db
+            .prepare(
+              "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'complete_profile', ?)",
+            )
+            .bind(memberId, onboardedAt),
+        );
+      }
+    }
+  }
+
   if (!completedMap.has("connect_mcp")) {
-    const nowIso = now.toISOString();
     const activeGrant = await db
       .prepare(
         `SELECT created_at FROM ai_client_grants
@@ -92,9 +149,19 @@ export async function listMemberQuests(
 
     if (activeGrant) {
       const backfillAt = activeGrant.created_at || nowIso;
-      await recordConnectMcpQuest(db, memberId, backfillAt);
       completedMap.set("connect_mcp", backfillAt);
+      backfills.push(
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'connect_mcp', ?)",
+          )
+          .bind(memberId, backfillAt),
+      );
     }
+  }
+
+  if (backfills.length > 0) {
+    await db.batch(backfills);
   }
 
   const quests = VALID_QUEST_IDS.map((questId) => ({
@@ -110,7 +177,7 @@ export async function listMemberQuests(
   };
 }
 
-/** Validates and idempotently records completion of a single quest. */
+/** Validates and idempotently records completion of a self-report quest. */
 export async function completeMemberQuest(
   db: D1Database,
   memberId: string,
@@ -119,6 +186,9 @@ export async function completeMemberQuest(
 ): Promise<CompleteQuestResult> {
   if (!isValidQuestId(questId)) {
     return { ok: false, error: "invalid_quest" };
+  }
+  if (getQuestById(questId)?.verification === "server_action") {
+    return { ok: false, error: "server_action_required" };
   }
 
   const res = await db
@@ -150,7 +220,13 @@ export async function handleList(request: Request, env: Env): Promise<Response> 
     return json({ error: "unauthorized" }, 401);
   }
 
-  const result = await listMemberQuests(env.DB, member.id);
+  const result = await listMemberQuests(env.DB, member.id, new Date(), {
+    email_verified_at: member.email_verified_at,
+    display_name: member.display_name,
+    region: member.region,
+    role: member.role,
+    updated_at: member.updated_at,
+  });
   return json(result, 200);
 }
 
@@ -177,7 +253,7 @@ export async function handleComplete(request: Request, env: Env): Promise<Respon
 
   const result = await completeMemberQuest(env.DB, member.id, parsed.data.quest_id);
   if (!result.ok) {
-    return json({ error: result.error }, 400);
+    return json({ error: result.error }, result.error === "server_action_required" ? 403 : 400);
   }
 
   return json(result, 200);
