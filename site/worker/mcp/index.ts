@@ -13,7 +13,6 @@ import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
-import { withLiveEvents } from "../lib/live-events";
 import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
@@ -182,10 +181,9 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     };
   }
 
-  const baseData = await loadOpenData(env.ASSETS);
-  const data = isRoot || keeper === "calendriel" ? await withLiveEvents(baseData, env.DB) : baseData;
+  const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
-    ? mcpHandler(data, url.origin, undefined, authContext)
+    ? mcpHandler(data, url.origin, undefined, authContext, env.DB)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
   if (!hasAuthHeader) return res;

@@ -103,18 +103,18 @@ export async function loadPublishedSubmissionEvents(
 ): Promise<OpenEvent[]> {
   if (!db) return [];
   try {
-    // Filter out ended rows in SQL before LIMIT 200 so 90 days of past rows never starve upcoming events.
-    const cutoff = formatDenverIso(now.getTime() - 24 * 60 * 60 * 1000);
+    // Filter on effective end instant in SQL before LIMIT 200 so ended rows never starve upcoming events.
+    const defaultDurationModifier = `+${Math.round(DEFAULT_EVENT_DURATION_MS / 1000)} seconds`;
     const res = await db
       .prepare(
         `SELECT id, created_at, title, start_iso, end_iso, location, url, organizer, region
          FROM event_submissions
          WHERE status = 'published'
-           AND datetime(COALESCE(end_iso, start_iso)) >= datetime(?)
+           AND COALESCE(datetime(end_iso), datetime(start_iso, ?)) >= datetime(?)
          ORDER BY datetime(start_iso) ASC, id ASC
          LIMIT 200`,
       )
-      .bind(cutoff)
+      .bind(defaultDurationModifier, now.toISOString())
       .all<PublishedSubmissionRow>();
     const nowMs = now.getTime();
     const out: OpenEvent[] = [];

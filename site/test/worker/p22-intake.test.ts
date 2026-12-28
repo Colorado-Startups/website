@@ -1073,8 +1073,10 @@ describe("event submission purge", () => {
         .bind(createdAt, status, title, startIso, endIso, region)
         .run();
 
+    const ongoingStart = new Date(Date.now() - 30 * 60 * 1000).toISOString();
     await insert("new", "old-new", oldCreated, futureStart, futureEnd);
     await insert("published", "old-ended", oldCreated, pastStart, pastEnd);
+    await insert("published", "old-ongoing-no-end", oldCreated, ongoingStart, null);
     await insert("published", "old-future", oldCreated, futureStart, futureEnd);
     await insert("published", "recent-future", recentCreated, futureStart, futureEnd);
 
@@ -1084,6 +1086,7 @@ describe("event submission purge", () => {
     ).all<{ title: string; notes: string | null; submitter_email: string | null }>();
     expect(rows.results).toEqual([
       { title: "old-future", notes: null, submitter_email: null },
+      { title: "old-ongoing-no-end", notes: null, submitter_email: null },
       { title: "recent-future", notes: "Private note", submitter_email: "private@example.com" },
     ]);
   });

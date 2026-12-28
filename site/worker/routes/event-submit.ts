@@ -3,6 +3,7 @@
 // and row only; the submitter's email stays out of email and all public feeds.
 
 import {
+  DEFAULT_EVENT_DURATION_MS,
   formatDenverIso,
   normalizeEventTitleKey,
   validateAutoPublishEvent,
@@ -38,13 +39,14 @@ export async function purgeEventSubmissions(db: D1Database): Promise<number> {
     )
     .bind(cutoff)
     .run();
+  const defaultDurationModifier = `+${Math.round(DEFAULT_EVENT_DURATION_MS / 1000)} seconds`;
   const result = await db
     .prepare(
       `DELETE FROM event_submissions
        WHERE created_at < ?
-         AND (status != 'published' OR datetime(COALESCE(end_iso, start_iso)) < datetime('now'))`,
+         AND (status != 'published' OR COALESCE(datetime(end_iso), datetime(start_iso, ?)) < datetime('now'))`,
     )
-    .bind(cutoff)
+    .bind(cutoff, defaultDurationModifier)
     .run();
   return result.meta.changes ?? 0;
 }
