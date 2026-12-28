@@ -4,7 +4,7 @@ import { APPLY_HEADING, WEAK_TIES, type SeatLayout } from "../layout-types";
 
 export const GENOME_BASIN_CONNECTOR: SeatLayout = {
   hero: {
-    art: "brand/genome-basin",
+    art: "brand/neuron-basin",
     alt: REGION_ART_ALT["neuron-basin"],
     kicker: "Neuron Basin",
     pills: ["Aurora", "Glendale", "Cherry Hills Village"],

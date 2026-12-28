@@ -7,21 +7,20 @@ import { describe, expect, it } from "vitest";
 import { REGION_BRAND_STEM, REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
 import { DIST_DIR, readDist } from "../pages";
 
-// Brand v5.9.0 (Decision 146) bridged via REGION_BRAND_STEM until Decision 150
-// brand assets release: all 7 regions have a sunlit BT.709 hero video loop
-// over their dist/regions/<stem>.jpg painting and a crest on their chip.
+// Brand v6.0.0 (Decisions 152 and 153): all 7 regions have a sunlit BT.709 hero
+// video loop over their dist/regions/<stem>.jpg painting and a crest on their chip.
 const doc = (rel: string) => new DOMParser().parseFromString(readDist(rel), "text/html");
 const WANT_CLIP: Record<RegionArtId, string> = {
   "photon-mountain": "region-photon-mountain",
-  "fluxon-ridge": "region-space-peak",
-  "plasma-prairie": "region-fusion-canyon",
-  "neuron-basin": "region-genome-basin",
-  "graviton-upland": "region-aero-plateau",
-  "therma-mesa": "region-therma-caldera",
-  "zeolite-plateau": "region-helios-mesa",
+  "fluxon-ridge": "region-fluxon-ridge",
+  "plasma-prairie": "region-plasma-prairie",
+  "neuron-basin": "region-neuron-basin",
+  "graviton-upland": "region-graviton-upland",
+  "therma-mesa": "region-therma-mesa",
+  "zeolite-plateau": "region-zeolite-plateau",
 };
 
-describe("brand v5.9.0 region hero clips", () => {
+describe("brand v6.0.0 region hero clips", () => {
   it("gives all 7 regions a clip, each paired with its own region painting", () => {
     expect(REGION_CLIP).toEqual(WANT_CLIP);
   });

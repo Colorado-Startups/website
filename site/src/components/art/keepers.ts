@@ -53,44 +53,44 @@ export const HALL_ART_ALT = PLACE_ART_ALT.golden;
 /** Each region's picture (data/regions/<id>.yaml art, brand dist/regions/<stem>.jpg). RegionArt reads these. */
 export const REGION_ART_ALT = {
   "photon-mountain": "The Flatirons above Boulder, a white dragon of light, angels with a prism and mirrors.",
-  "fluxon-ridge": "Fluxon Ridge: Colorado Springs and Mesa Ridge foothills with griffins and dwarves building flying machines.",
-  "plasma-prairie": "Plasma Prairie: Front Range shortgrass prairie with a plasma phoenix, gnomes and halflings at a brass fusion workshop.",
-  "neuron-basin": "Neuron Basin: the plains east of Denver at dawn, a dawn unicorn, elf healers in glowing glass gardens.",
-  "graviton-upland": "Graviton Upland: Cherry Creek Uplands aviation landscape with horizontal-launch hangars, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
-  "therma-mesa": "Therma Mesa: Durango, Florida Mesa, and Southwest Colorado with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
-  "zeolite-plateau": "Zeolite Plateau: Grand Mesa, Colorado National Monument, and the sunlit Grand Valley along the Colorado River with solar arrays, thermal geo-exchange pavilions, golden solar falcons, and sunward builders.",
+  "fluxon-ridge": "Mesa Ridge and Austin Bluffs in Southern Colorado with electromagnetic fluxon launch rings, golden griffins, dwarves in brass gyrocopters and a ridge telescope.",
+  "plasma-prairie": "Front Range shortgrass prairie near Fort Collins with a brass laser-fusion plasma pavilion, a rising plasma phoenix, gnomes tuning fusion coils and halflings tending sunlit prairie gardens.",
+  "neuron-basin": "The Denver Basin prairie at dawn with glowing glass bio-neural conservatories and synaptic domes, grazing bison, a dawn unicorn and elf healers tending glowing herb beds.",
+  "graviton-upland": "The Cherry Creek Uplands southeast of Denver with horizontal-launch aerospace hangars, graviton lift rings, red sandstone outcrops, pegasi launching and Valkyries signaling with gold horns.",
+  "therma-mesa": "Durango and Florida Mesa with geothermal steam pools, solar arrays, sky brachiosaurs and gentle giants.",
+  "zeolite-plateau": "The Colorado Plateau and sunlit Grand Valley below Grand Mesa with crystalline zeolite atmospheric water-harvesting towers, desert solar arrays, golden solar falcons and sunward builders.",
 } as const;
 
 export type RegionArtId = keyof typeof REGION_ART_ALT;
 
-/** Maps current locked region IDs to Brand v5.12.0 pulled asset stems until Decision 150 releases. */
+/** Identity map from locked region IDs to Brand v6.0.0 asset stems (Decision 152). */
 export const REGION_BRAND_STEM: Readonly<Record<RegionArtId, string>> = {
   "photon-mountain": "photon-mountain",
-  "fluxon-ridge": "space-peak",
-  "plasma-prairie": "fusion-canyon",
-  "neuron-basin": "genome-basin",
-  "graviton-upland": "aero-plateau",
-  "therma-mesa": "therma-caldera",
-  "zeolite-plateau": "helios-mesa",
+  "fluxon-ridge": "fluxon-ridge",
+  "plasma-prairie": "plasma-prairie",
+  "neuron-basin": "neuron-basin",
+  "graviton-upland": "graviton-upland",
+  "therma-mesa": "therma-mesa",
+  "zeolite-plateau": "zeolite-plateau",
 };
 
 /**
  * Each region's brand hero video loop (brand/<clip>.webm and .mp4, brand
- * v5.9.0, Decision 146). It plays over the region's matching
+ * v6.0.0, Decisions 152 and 153). It plays over the region's matching
  * dist/regions/<stem>.jpg painting on its page (RegionArt).
  */
 export const REGION_CLIP: Record<RegionArtId, AmbientClipId> = {
   "photon-mountain": "region-photon-mountain",
-  "fluxon-ridge": "region-space-peak",
-  "plasma-prairie": "region-fusion-canyon",
-  "neuron-basin": "region-genome-basin",
-  "graviton-upland": "region-aero-plateau",
-  "therma-mesa": "region-therma-caldera",
-  "zeolite-plateau": "region-helios-mesa",
+  "fluxon-ridge": "region-fluxon-ridge",
+  "plasma-prairie": "region-plasma-prairie",
+  "neuron-basin": "region-neuron-basin",
+  "graviton-upland": "region-graviton-upland",
+  "therma-mesa": "region-therma-mesa",
+  "zeolite-plateau": "region-zeolite-plateau",
 };
 
 /**
- * Alt text for each region's crest (brand dist/crests/<stem>-512.png, v5.7.0 Prism
+ * Alt text for each region's crest (brand dist/crests/<stem>-512.png, v6.0.0 Prism
  * crests). The brand says to show a crest at 32 px and up; RegionChip does.
  */
 export const REGION_CREST_ALT: Record<RegionArtId, string> = {
@@ -103,7 +103,7 @@ export const REGION_CREST_ALT: Record<RegionArtId, string> = {
   "zeolite-plateau": "Zeolite Plateau's crest: a golden solar falcon on a Bluebird shield.",
 };
 
-/** Art key for a region's crest (art-assets.ts brandArt), bridged via REGION_BRAND_STEM until Brand Decision 150 releases. */
+/** Art key for a region's crest (art-assets.ts brandArt), pinned to Brand v6.0.0 stems (Decision 152). */
 export const regionCrestKey = (id: RegionArtId) => `brand/${REGION_BRAND_STEM[id]}-512`;
 
 /** A region scene's alt. Throws for a region with no entry, so no scene ships an undisclosed alt. */

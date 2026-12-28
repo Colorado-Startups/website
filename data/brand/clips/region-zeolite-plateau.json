@@ -1,0 +1,206 @@
+{
+ "clip": "region-zeolite-plateau",
+ "still": "dist/regions/zeolite-plateau.jpg",
+ "still_sha256": "1ee4a7942ede9a4ce8f3e54a4786f6ed072022c84a1177f2da020ada6404a08e",
+ "place": "Zeolite Plateau (Colorado Plateau, Grand Mesa, and Grand Valley)",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, no push in, fixed framing, the whole painting is a frozen still image, the red sandstone plateau cliffs, snow-dusted flat-topped Grand Mesa, the soaring golden solar falcon, the crystalline hexagonal zeolite water-harvesting towers, the solar arrays, the three sunward builders and the stone overlook remain completely still, only warm sunlight softly glints and shimmers across the crystalline zeolite facets and valley solar arrays, the water basins and Colorado River ripple gently, and thin high wisps of sunlit cloud drift slowly above Grand Mesa, everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "pins": "the still pinned again at latent frames 8,-1 (LTX2ConditionPipeline keyframes)",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "1280x640, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 3.05,
+  "ordinary_median": 0.12,
+  "ordinary_max": 0.55
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.996,
+  "trust": 0.9,
+  "crest_box_moved_px": null,
+  "boxes_at_640": null,
+  "largest_luma_step": 0.2,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+ "raw_sha256": "19121a9316ef723e22137e7df41a82524cec47fbe1e5de0838759b9ff3bc4a2b",
+ "approved": "Paul, 2026-12-28 session request (Board #5 PVTI_lADOE8y6T84BrhKKzhVrQsI, decision 153): re-render renamed region art and motion loops on $0 free lanes",
+ "spend": "HF PRO ZeroGPU (paul-co-startups, huggingface.co/settings/billing): 0/40 -> 15.2/40 (FIBO) -> 20.6/40 min (LTX, +20.6 min total), credits $2.00 -> $2.00, recharge off, period/Dec usage $0.00; FIBO 2026-12: 94 -> 117/1950; Bria 0 mills; Comfy signed out (0 credits); Meshy Pro 528 -> 378 (-150 included credits, $0 extra billed)",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/52341419870",
+  "from_sha256": {
+   "region-zeolite-plateau.mp4": "433006e8b76dff0605dd6fd055d91f954ec80d0bc261929d5591ef18a65e629e",
+   "region-zeolite-plateau.webm": "ad8b487824931bbdfbfba7d518c72717c6217496f4d2443bf63422d0726ced13"
+  },
+  "headroom": {
+   "region-zeolite-plateau.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "region-zeolite-plateau.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "region-zeolite-plateau.mp4": 2,
+   "region-zeolite-plateau.webm": 2
+  },
+  "worst_frame": {
+   "region-zeolite-plateau.mp4": {
+    "under": "0.0240%",
+    "patch_px": 5,
+    "under_bt601": "0.0719%",
+    "patch_px_bt601": 8
+   },
+   "region-zeolite-plateau.webm": {
+    "under": "0.0166%",
+    "patch_px": 4,
+    "under_bt601": "0.0483%",
+    "patch_px_bt601": 16
+   }
+  }
+ },
+ "files": {
+  "region-zeolite-plateau.webm": {
+   "bytes": 226212,
+   "sha256": "9de0a794e50cd84216817320206741edfd5f776524b6dcbfd1d3f6b91c7d3438",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "region-zeolite-plateau.mp4": {
+   "bytes": 332612,
+   "sha256": "3f39f313487127aa01f8f9221f68c87b163a7bff32b61184c604254cb6058efe",
+   "seconds": 4.04,
+   "size": "1280x640",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 painting (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

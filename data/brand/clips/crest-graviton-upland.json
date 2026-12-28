@@ -1,0 +1,305 @@
+{
+ "clip": "crest-graviton-upland",
+ "crest": "Graviton Upland's crest, the pegasus (decision 153)",
+ "still": "dist/crests/graviton-upland-1024.png",
+ "still_sha256": "8b90130cc793b21481aa6576c4a449ed0b579c17db70c1b7a5bc9a54d078ddc4",
+ "ground": "#FFFFFF",
+ "poster": "dist/clips/crest-graviton-upland-poster.jpg",
+ "references": "named in the prompt sent to the model and kept in art/render/ltx_clips.py CRESTS (decision 70); the prompt here leaves them out, as dist/ carries no franchise name",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, the whole picture is a frozen still image of a winged gold crest: a white winged horse leaping inside a thin curving gold graviton lift arc on a coral field, centered on a plain white background. The shield, its thick gold rim and the two great gold wings stay completely still. The horse holds its leap and its wings stay still. Only the thin gold arc shimmers softly, its golden mane and tail stir gently in a light breeze, and a soft, slow gleam of light slides along the gold rim, never flashing. Everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "768x768, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 1.16,
+  "ordinary_median": 0.12,
+  "ordinary_max": 0.22
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.968,
+  "trust": 0.9,
+  "crest_box_moved_px": 1.2,
+  "boxes_at_640": [
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    535
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ],
+   [
+    25,
+    89,
+    614,
+    536
+   ]
+  ],
+  "largest_luma_step": 0.1,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+ "raw_sha256": "e9c4add88c3483dc4fb672e4a4025c54cd6c11953d18c94458cdaaa4aa3168c8",
+ "approved": "Paul, 2026-12-28 session request (Board #5 PVTI_lADOE8y6T84BrhKKzhVrQsI, decision 153): re-render renamed region art and motion loops on $0 free lanes",
+ "spend": "HF PRO ZeroGPU (paul-co-startups, huggingface.co/settings/billing): 0/40 -> 15.2/40 (FIBO) -> 20.6/40 min (LTX, +20.6 min total), credits $2.00 -> $2.00, recharge off, period/Dec usage $0.00; FIBO 2026-12: 94 -> 117/1950; Bria 0 mills; Comfy signed out (0 credits); Meshy Pro 528 -> 378 (-150 included credits, $0 extra billed)",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/52341419870",
+  "from_sha256": {
+   "crest-graviton-upland.mp4": "c215826dd214f3b9d04720162321ab4c74888659e6de8850ebf06bea65cd1c2e",
+   "crest-graviton-upland.webm": "a0b5f01f3feec7141f1aa72ec1d13975796d49d4120bc45154d9c216836df3f7"
+  },
+  "headroom": {
+   "crest-graviton-upland.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "crest-graviton-upland.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "crest-graviton-upland.mp4": 2,
+   "crest-graviton-upland.webm": 2
+  },
+  "worst_frame": {
+   "crest-graviton-upland.mp4": {
+    "under": "0.0186%",
+    "patch_px": 7,
+    "under_bt601": "0.0317%",
+    "patch_px_bt601": 9
+   },
+   "crest-graviton-upland.webm": {
+    "under": "0.0449%",
+    "patch_px": 12,
+    "under_bt601": "0.0994%",
+    "patch_px_bt601": 15
+   }
+  }
+ },
+ "files": {
+  "crest-graviton-upland.webm": {
+   "bytes": 79436,
+   "sha256": "f8b830de96588d1b75bb7e09d211c095e0f1de91d824aa2531a91b3a6a01429b",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "crest-graviton-upland.mp4": {
+   "bytes": 90302,
+   "sha256": "78129dfe504ae1cdcb2d8da9944ee0621e9b57e2ef1ddbdce47128d4ef3788ab",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

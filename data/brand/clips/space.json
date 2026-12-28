@@ -2,7 +2,7 @@
  "clip": "space",
  "still": "dist/places/springs.jpg",
  "still_sha256": "35333e34d06aaeb9deba9fdfaee3397c9ebc329b2183d01e061e91323791c46a",
- "place": "Colorado Springs (Space Peak)",
+ "place": "Colorado Springs (Fluxon Ridge)",
  "source_photo": "Photo by Thomson200, CC0 1.0 (commons.wikimedia.org/wiki/File:Cheyenne_Mountain_viewed_from_Colorado_Springs,_July_2016.jpg), edited",
  "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
  "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",

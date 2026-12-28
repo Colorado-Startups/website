@@ -9,9 +9,9 @@ summary: >-
   Florida Mesa and in Pagosa Springs with solar, space, AI and regional founders.
 cities: [Durango, Bayfield, Ignacio]
 nearby: [Pagosa Springs, Cortez, Mancos, Dolores, Telluride, Mountain Village, Silverton, Ouray, Ridgway, Rico]
-art: brand/therma-caldera
-# Hotspots on brand/therma-caldera (Durango and Florida Mesa geothermal painting
-# in brand v5.12.0). x and y are percent of the painting from its top left. No
+art: brand/therma-mesa
+# Hotspots on brand/therma-mesa (Durango and Florida Mesa geothermal painting
+# in brand v6.0.0). x and y are percent of the painting from its top left. No
 # place hotspot until a source shows the landmark is not a place that matters
 # to the Ute or other tribes.
 hotspots:

@@ -4,7 +4,7 @@ import { APPLY_HEADING, type SeatLayout } from "../layout-types";
 
 export const HELIOS_MESA_CONNECTOR: SeatLayout = {
   hero: {
-    art: "brand/helios-mesa",
+    art: "brand/zeolite-plateau",
     alt: REGION_ART_ALT["zeolite-plateau"],
     kicker: "Zeolite Plateau",
     pills: ["Grand Junction", "Fruita", "Palisade"],

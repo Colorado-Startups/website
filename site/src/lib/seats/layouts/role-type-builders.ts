@@ -14,10 +14,10 @@ const REGION_ART: Readonly<Record<Exclude<MapRegion, "all">, { art: string; alt:
   "photon-mountain": { art: "brand/boulder", alt: PLACE_ART_ALT.boulder },
   "fluxon-ridge": { art: "brand/springs", alt: PLACE_ART_ALT.springs },
   "plasma-prairie": { art: "brand/fortcollins", alt: PLACE_ART_ALT.fortcollins },
-  "neuron-basin": { art: "brand/genome-basin", alt: REGION_ART_ALT["neuron-basin"] },
-  "graviton-upland": { art: "brand/aero-plateau", alt: REGION_ART_ALT["graviton-upland"] },
-  "therma-mesa": { art: "brand/therma-caldera", alt: REGION_ART_ALT["therma-mesa"] },
-  "zeolite-plateau": { art: "brand/helios-mesa", alt: REGION_ART_ALT["zeolite-plateau"] },
+  "neuron-basin": { art: "brand/neuron-basin", alt: REGION_ART_ALT["neuron-basin"] },
+  "graviton-upland": { art: "brand/graviton-upland", alt: REGION_ART_ALT["graviton-upland"] },
+  "therma-mesa": { art: "brand/therma-mesa", alt: REGION_ART_ALT["therma-mesa"] },
+  "zeolite-plateau": { art: "brand/zeolite-plateau", alt: REGION_ART_ALT["zeolite-plateau"] },
 };
 
 const CITY_HOST_ART_OVERRIDE: Readonly<Record<string, { art: string; alt: string }>> = {
