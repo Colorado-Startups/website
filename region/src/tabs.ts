@@ -100,8 +100,8 @@ const tab = (
 
 export const TABS: readonly Tab[] = [
   tab("startups", "Startups", "startups", "The Colorado Startup Leaderboard", "/startups/", "Submit or nominate a startup", "/leaderboard/nominate/", "/leaderboard/rate/"),
-  tab("investors", "Investment Firms", "investment firms", "The Colorado investment firms directory", "/investors/", "Submit or nominate a firm", "/investors/nominate/", "/investors/rate/"),
-  tab("angel-investors", "Angel Investors", "angel investors", "The Colorado angel investors directory", "/angel-investors/", "Submit or nominate an angel investor", "/angel-investors/nominate/", "/angel-investors/rate/"),
+  tab("investors", "Investors", "investment firms and funds", "The Colorado investors directory", "/investors/", "Submit or nominate a firm", "/investors/nominate/", "/investors/rate/"),
+  tab("angel-investors", "Angels", "angel investors", "The Colorado angels directory", "/angel-investors/", "Submit or nominate an angel", "/angel-investors/nominate/", "/angel-investors/rate/"),
   tab("sponsors", "Sponsors", "community sponsors", "The Colorado sponsor directory", "/sponsor-leaderboard/", "Submit sponsor $", "/sponsor-leaderboard/nominate/", "/sponsor-leaderboard/rate/"),
   tab("mentors", "Mentors", "community mentors", "The Colorado mentor directory", "/mentors/", "Submit mentoring hours", "/mentors/nominate/", "/mentors/rate/"),
   tab("resources", "Resources", "startup resources", "The Colorado Ecosystem Canvas", "/ecosystem-canvas/", "Suggest a resource", "/ecosystem-canvas/suggest/"),

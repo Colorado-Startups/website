@@ -31,12 +31,13 @@ describe("/leaderboards/ unified hub", () => {
       expect(main.querySelector(`a[href="${href}"]`), href).not.toBeNull();
     }
     const text = mainText("leaderboards/index.html");
-    expect(text).toContain("Investment Firms");
-    expect(text).toContain("Angel Investors");
+    expect(text).toContain("Investors");
+    expect(text).toContain("Angels");
+    expect(text).toContain("Agencies");
     expect(text).toContain("World Impact Karma");
     expect(text).toContain("April");
     expect(text).toContain("|additions| + |deletions|");
-    expect(text).toContain("Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
+    expect(text).toContain("Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
   it("keeps canonical URL, light-only mode, sitemap indexing, and JSON-LD CollectionPage", () => {

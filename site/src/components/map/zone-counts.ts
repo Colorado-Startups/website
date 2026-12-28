@@ -47,8 +47,8 @@ export interface ZoneCounts {
 /** Each count's label, in the order the map's cards and WhatsHere show them. */
 export const COUNT_LABELS = [
   ["companies", "Startups"],
-  ["investors", "Investment Firms"],
-  ["angelInvestors", "Angel Investors"],
+  ["investors", "Investors"],
+  ["angelInvestors", "Angels"],
   ["sponsors", "Sponsors"],
   ["mentors", "Mentors"],
   ["contributors", "Contributors"],
