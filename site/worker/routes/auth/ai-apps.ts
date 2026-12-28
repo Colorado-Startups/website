@@ -36,6 +36,7 @@ import {
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import * as z from "zod";
 
+import { isOAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../lib/auth";
 import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
@@ -137,7 +138,15 @@ async function readFormOrJson(request: Request): Promise<Record<string, unknown>
 
 /** GET /api/auth/ai-apps/catalog */
 export async function handleCatalog(): Promise<Response> {
-  return new Response(JSON.stringify({ apps: listAiClients() }), {
+  const apps = listAiClients().map((app) => ({
+    ...app,
+    recommendedOAuthProvider:
+      app.recommendedOAuthProvider && isOAuthProviderId(app.recommendedOAuthProvider)
+        ? app.recommendedOAuthProvider
+        : null,
+    fallbackOAuthProviders: app.fallbackOAuthProviders.filter(isOAuthProviderId),
+  }));
+  return new Response(JSON.stringify({ apps }), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",

@@ -116,8 +116,11 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("github-copilot-desktop")).toBe("github-copilot");
     expect(resolveAiClientId("bogus-client")).toBeNull();
 
-    // Removed pay-per-use X OAuth must not remain as grok's recommended provider.
-    expect(AI_CLIENTS.grok.recommendedOAuthProvider).toBeNull();
+    // Upstream generic registry may carry optional X OAuth metadata for external adopters,
+    // but coloradostartups.org excludes pay-per-use X OAuth from its supported providers.
+    if (AI_CLIENTS.grok.recommendedOAuthProvider !== null) {
+      expect(isOAuthProviderId(AI_CLIENTS.grok.recommendedOAuthProvider)).toBe(false);
+    }
   });
 
   it("maps every canonical AI client, companion surface, and OAuth provider to a valid local logo (.svg/.png/.webp)", () => {
