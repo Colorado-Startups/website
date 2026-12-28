@@ -144,7 +144,7 @@ export function buildLlmsTxt(
     "## Stay in touch",
     "",
     `- [Startupers newsletter](${link("/newsletter/")}): Colorado wins, a builder lesson and upcoming events, every other Tuesday from Nov 17, 2026.`,
-    `- [Event calendar](${link("/event-calendar/")}): Startup events across Colorado in one Google Calendar, plus Colorado Startups events on Luma.`,
+    `- [Event calendar](${link("/event-calendar/")}): Startup events across Colorado in one calendar, plus Colorado Startups events on Luma and our Meetup chapters (Boulder Startups, Louisville Startups, and Denver Startups).`,
     `- [Calendar ICS](${link("/calendar.ics")}): The same public event calendar in iCalendar format.`,
     `- [Connect your AI](${link("/connect/")}): Setup for ChatGPT, Claude, Gemini, Antigravity, OpenCode, Devin, Zed, Goose, Copilot, Grok Build, or any MCP app.`,
     `- [Contribute](${link("/contribute/")}): How to contribute to the website, all 7 regional sites, leaderboards, resources, events, and community open-source repos.`,

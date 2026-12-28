@@ -17,9 +17,16 @@ describe("/event-calendar/ header and art", () => {
   const header = d.querySelector("main .info-header")!;
   const art = d.querySelectorAll<HTMLElement>("main [data-art]");
 
-  it("keeps the header to the title and its two actions, with no picture", () => {
+  it("keeps the header to the title, one Add Your Event action, and no picture, with one adaptive subscribe CTA", () => {
+    const topBar = d.querySelector("main .cal-top-bar")!;
     expect(header.querySelectorAll("img, [data-art]")).toHaveLength(0);
-    expect(header.querySelectorAll(".btn-row a.btn")).toHaveLength(2);
+    expect(header.querySelectorAll(".btn-row a.btn")).toHaveLength(0);
+    const topButtons = topBar.querySelectorAll("a.btn");
+    expect(topButtons).toHaveLength(1);
+    expect(topButtons[0]?.getAttribute("href")).toBe("/event-calendar/submit/");
+    expect(topButtons[0]?.textContent?.trim()).toBe("Add Your Event");
+    const primaryCta = d.querySelector("[data-cal-visual] [data-cal-primary-cta]");
+    expect(primaryCta?.textContent?.trim()).toBe("Add to Google Calendar");
   });
 
   it("shows one described painting, after the next events and the add-your-event list", () => {

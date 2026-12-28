@@ -3,7 +3,8 @@
 // /event-calendar/. Shows a Google Calendar / Apple iCal / Outlook switchable
 // month grid (Monday–Sunday) with inline event pills, Agenda view toggle,
 // month quick-jumps, and an interactive event/day detail tray, all rendered
-// locally from data/events/upcoming.json with zero third-party cookies on load.
+// locally from data/events/upcoming.json (and hydrated live from /api/events)
+// with zero third-party cookies on load.
 // Invariants: zero h1-h4 tags, zero <img>/<figure>/<canvas>/role="img", zero
 // HTML comments, zero data-add-ics attributes, and zero inline executable JS.
 import { placementForRecord } from "../../lib/data/open-data";
@@ -11,20 +12,19 @@ import { REGIONS } from "../../lib/regions/match";
 import { trackAttrs } from "../../lib/track-attrs";
 import {
   CALENDAR_GOOGLE_ICS_URL,
-  CALENDAR_ICS_PATH,
-  CALENDAR_OUTLOOK_365_URL,
   CALENDAR_OUTLOOK_COM_URL,
-  CALENDAR_WEBCAL_URL,
 } from "../info/links";
 import {
   availableMonths,
   buildMonthGrid,
   compactTimeLabel,
+  eventDays,
   MAX_CELL_PILLS,
   monthKey,
   monthLabel,
   nextUpcomingEvent,
   pickInitialMonth,
+  pillTimeLabel,
   PROVIDER_META,
   PROVIDER_ORDER,
   safeHttpUrl,
@@ -89,11 +89,12 @@ const minMonth = months[0] ?? monthKey(todayDay);
 const maxMonth = months.at(-1) ?? monthKey(todayDay);
 const initialMonth = pickInitialMonth(visualEvents, todayDay);
 const initialCells = buildMonthGrid(initialMonth, visualEvents, todayDay);
-const initialAgenda = visualEvents.filter((e) => monthKey(e.day) === initialMonth);
+const initialAgenda = visualEvents.filter((e) => eventDays(e).some((d) => monthKey(d) === initialMonth));
 const initialDetail = nextUpcomingEvent(visualEvents, nowMs) ?? visualEvents[0] ?? null;
 
 const googleMeta = PROVIDER_META.google;
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
+const regionLabelsJson = JSON.stringify(Object.fromEntries(REGIONS.map((r) => [r.id, r.name])));
 const safeJson = JSON.stringify(visualEvents).replace(/</g, "\\u003c");
 const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}` : "cal-pill__dot");
 ---
@@ -102,6 +103,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   class="cal-board"
   data-cal-visual
   data-provider="google"
+  data-cal-region-labels={regionLabelsJson}
   role="region"
   aria-label="Interactive startup event calendar preview and one-click subscribe"
 >
@@ -168,27 +170,6 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
         </a>
       </div>
     </div>
-
-    <div class="cal-board__sub-bar">
-      <p class="cal-board__note" data-cal-provider-note>{googleMeta.note}</p>
-      <nav class="cal-board__sub-links" aria-label="Subscribe to the Colorado Startups event calendar">
-        <a class="cal-sub-link" data-cal-link="google" data-active="true" href={CALENDAR_GOOGLE_ICS_URL}>
-          Google Calendar (ICS)
-        </a>
-        <a class="cal-sub-link" data-cal-link="apple" data-active="false" href={CALENDAR_WEBCAL_URL}>
-          Apple / iCal
-        </a>
-        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_365_URL}>
-          Outlook 365
-        </a>
-        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_COM_URL}>
-          Outlook.com
-        </a>
-        <a class="cal-sub-link" data-cal-link="ics" data-active="false" href={CALENDAR_ICS_PATH}>
-          Download .ics
-        </a>
-      </nav>
-    </div>
   </div>
 
   <div class="cal-board__frame">
@@ -219,7 +200,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
       </div>
 
       <div class="cal-board__nav-right">
-        <div class="cal-board__jumps" role="group" aria-label="Jump to month">
+        <div class="cal-board__jumps" data-cal-jumps role="group" aria-label="Jump to month">
           {
             months.map((ym) => (
               <button
@@ -294,7 +275,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
                         aria-pressed={initialDetail?.id === ev.id ? "true" : "false"}
                       >
                         <span class={dotClass(ev.region)} aria-hidden="true"></span>
-                        <span class="cal-pill__time">{ev.shortTime}</span>
+                        <span class="cal-pill__time">{pillTimeLabel(ev, cell.day)}</span>
                         <span class="cal-pill__title">{ev.title}</span>
                       </button>
                     ))}
@@ -424,7 +405,8 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   import { initCalendarHeaderVisual } from "./calendar-header-visual";
 
   for (const root of document.querySelectorAll<HTMLElement>("[data-cal-visual]")) {
-    initCalendarHeaderVisual(root);
+    const cal = initCalendarHeaderVisual(root);
+    void cal.hydrateLiveEvents();
   }
 </script>
 
@@ -576,54 +558,6 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   .cal-board__secondary-cta[hidden] {
     display: none;
   }
-  .cal-board__sub-bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-2) var(--s-4);
-    padding-top: var(--s-2);
-    border-top: var(--line-hair) solid var(--c-rule);
-  }
-  .cal-board__note {
-    font-size: 0.875rem;
-    color: var(--c-text-dim);
-  }
-  .cal-board__sub-links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s-2);
-  }
-  .cal-sub-link {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2.25rem;
-    padding: 0.125rem var(--s-2);
-    border: var(--line-hair) solid var(--c-border);
-    border-radius: var(--r-chisel);
-    background: var(--c-ground);
-    color: var(--c-text);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    text-decoration: none;
-    white-space: nowrap;
-  }
-  .cal-sub-link:hover {
-    background: var(--c-molten);
-    border-color: var(--c-text);
-    color: var(--c-text);
-  }
-  .cal-sub-link[data-active="true"] {
-    background: var(--c-molten);
-    border-color: var(--c-accent-ledge);
-    color: var(--c-on-accent);
-  }
-  @media (max-width: 40rem) {
-    .cal-sub-link {
-      min-height: var(--size-tap);
-      padding-inline: var(--s-3);
-    }
-  }
 
   /* Calendar window frame */
   .cal-board__frame {
@@ -658,7 +592,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   }
   .cal-ctrl-btn,
   .cal-arrow-btn,
-  .cal-jump-pill,
+  .cal-board__jumps :global(.cal-jump-pill),
   .cal-view-btn {
     display: inline-flex;
     align-items: center;
@@ -676,7 +610,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   }
   .cal-ctrl-btn:hover,
   .cal-arrow-btn:hover:not(:disabled),
-  .cal-jump-pill:hover,
+  .cal-board__jumps :global(.cal-jump-pill:hover),
   .cal-view-btn:hover {
     background: var(--c-molten);
   }
@@ -709,11 +643,15 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
     display: inline-flex;
     gap: 4px;
   }
-  .cal-jump-pill {
+  .cal-board__jumps {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .cal-board__jumps :global(.cal-jump-pill) {
     padding-inline: var(--s-2);
     min-height: 2.25rem;
   }
-  .cal-jump-pill[aria-pressed="true"],
+  .cal-board__jumps :global(.cal-jump-pill[aria-pressed="true"]),
   .cal-view-btn[aria-pressed="true"] {
     background: var(--c-text);
     border-color: var(--c-text);
@@ -721,7 +659,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   }
   .cal-ctrl-btn:focus-visible,
   .cal-arrow-btn:focus-visible,
-  .cal-jump-pill:focus-visible,
+  .cal-board__jumps :global(.cal-jump-pill:focus-visible),
   .cal-view-btn:focus-visible {
     outline: var(--line-bold) solid var(--c-focus);
     outline-offset: 2px;
