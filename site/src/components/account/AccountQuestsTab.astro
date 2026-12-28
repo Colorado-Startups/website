@@ -1,13 +1,17 @@
 ---
-// Tab 3: Quests: displays dancing 3D Hero Agents with golden `!` beacons for
-// available quests, swaps completed cards to bespoke forged SVG quest badges
-// with Hero Agent stamps, and adds a clickable top badge shelf + status filters.
+// Tab 5: Quests: Main Storyline (1 to 10 sequential progression with Next Quest
+// highlight), Side Quests (10), and optional Founders Guild badge. Available
+// cards display dancing 3D Hero Agents with golden `!` beacons; completed cards
+// swap to bespoke forged SVG quest crests with Hero Agent avatar stamps.
 import { QUEST_CATALOG } from "../../lib/community/quests-catalog";
 import { joinAttrs } from "../../lib/track-attrs";
 import CharacterNpcStage from "../colympus/CharacterNpcStage.astro";
 import {
   ACCOUNT_FOUNDERS_GUILD_QUEST,
   ACCOUNT_GENERAL_QUESTS,
+  ACCOUNT_MAIN_QUESTS,
+  ACCOUNT_SIDE_QUESTS,
+  type AccountQuestViewItem,
 } from "./account-quests-data";
 import QuestBadgeSvg from "./QuestBadgeSvg.astro";
 
@@ -16,6 +20,29 @@ const questKeepersText =
   QUEST_KEEPERS.length > 1
     ? `${QUEST_KEEPERS.slice(0, -1).join(", ")}, and ${QUEST_KEEPERS[QUEST_KEEPERS.length - 1]}`
     : (QUEST_KEEPERS[0] ?? "");
+
+const QUEST_SECTIONS: ReadonlyArray<{
+  track: "main" | "side";
+  headingId: string;
+  heading: string;
+  description: string;
+  items: readonly AccountQuestViewItem[];
+}> = [
+  {
+    track: "main",
+    headingId: "quests-main-heading",
+    heading: "Main Storyline",
+    description: "10 sequential quests powering your homepage Hero companion.",
+    items: ACCOUNT_MAIN_QUESTS,
+  },
+  {
+    track: "side",
+    headingId: "quests-side-heading",
+    heading: "Side Quests",
+    description: "Explore maps, credits, leaderboards, and Karma ratings in any order.",
+    items: ACCOUNT_SIDE_QUESTS,
+  },
+];
 ---
 
 <section
@@ -28,7 +55,7 @@ const questKeepersText =
   <div class="acct-panel-body">
     <div class="acct-panel-head">
       <h2>Quests</h2>
-      <p class="meta">Track character-issued quests you have completed across Colorado Startups.</p>
+      <p class="meta">Follow the Main Storyline in order, or complete Side Quests anytime across Colorado Startups.</p>
       <p class="ai-note">
         Quest keepers ({questKeepersText}) are Hero Agents.
       </p>
@@ -37,7 +64,12 @@ const questKeepersText =
     <div class="acct-progress-card">
       <div class="acct-progress-head">
         <strong data-quests-summary>0 of {ACCOUNT_GENERAL_QUESTS.length} general community quests completed</strong>
-        <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
+        <div class="acct-quest-progress-pills">
+          <span class="hall-badge hall-badge--sky" data-main-quests-summary>
+            Main Storyline: 0 of {ACCOUNT_MAIN_QUESTS.length}
+          </span>
+          <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
+        </div>
       </div>
       <div
         class="acct-progress-track"
@@ -57,9 +89,34 @@ const questKeepersText =
           <span class="meta" data-badges-earned-count>0 of {ACCOUNT_GENERAL_QUESTS.length} badges earned</span>
         </div>
         <div class="acct-badge-shelf__row">
-          <ul class="acct-badge-shelf__list" role="list" aria-label="General quest badges">
+          <ul class="acct-badge-shelf__list" role="list" aria-label="Main Storyline quest badges">
             {
-              ACCOUNT_GENERAL_QUESTS.map((item) => (
+              ACCOUNT_MAIN_QUESTS.map((item) => (
+                <li>
+                  <button
+                    type="button"
+                    class="acct-shelf-badge"
+                    data-shelf-badge={item.quest.id}
+                    data-badge-earned="false"
+                    data-badge-title={item.badge.badgeTitle}
+                    aria-label={`${item.badge.badgeTitle}: ${item.quest.title} (Available)`}
+                    title={`Main Quest ${item.quest.order}: ${item.badge.badgeTitle} (${item.keeper.name})`}
+                  >
+                    <QuestBadgeSvg
+                      questId={item.quest.id}
+                      icon={item.badge.icon}
+                      tone={item.badge.tone}
+                      size="shelf"
+                    />
+                  </button>
+                </li>
+              ))
+            }
+          </ul>
+          <span class="acct-badge-shelf__divider" aria-hidden="true"></span>
+          <ul class="acct-badge-shelf__list" role="list" aria-label="Side quest badges">
+            {
+              ACCOUNT_SIDE_QUESTS.map((item) => (
                 <li>
                   <button
                     type="button"
@@ -142,111 +199,130 @@ const questKeepersText =
       </button>
     </div>
 
-    <ul class="acct-quest-grid" role="list">
-      {
-        ACCOUNT_GENERAL_QUESTS.map((item, index) => {
-          const isExternal = item.quest.href.startsWith("https://");
-          const isLinkedIn = item.quest.id === "join_linkedin_group";
-          const linkAttrs = isLinkedIn ? joinAttrs("account-quests", "linkedin-group") : undefined;
-          const externalAttrs = isExternal
-            ? { target: "_blank", rel: "noopener noreferrer" }
-            : undefined;
-          const ctaAttrs =
-            linkAttrs || externalAttrs ? { ...linkAttrs, ...externalAttrs } : undefined;
-          const dialogCtaHref = item.quest.href.startsWith("/account/#")
-            ? item.quest.href.slice("/account/".length)
-            : item.quest.href;
-          return (
-            <li
-              id={`quest-card-${item.quest.id}`}
-              class="hall-card acct-quest-card"
-              data-quest-card={item.quest.id}
-              data-quest-state="available"
-            >
-              <div class="hall-card__body">
-                <div class="acct-quest-top">
-                  <span class="hall-badge" data-quest-badge={item.quest.id}>Available</span>
-                  <span class="meta acct-quest-keeper">{item.keeper.name} · Hero Agent</span>
-                </div>
-
-                <div class="acct-quest-visual">
-                  <div class="acct-quest-stage" data-quest-stage={item.quest.id}>
-                    <CharacterNpcStage
-                      slug={item.keeper.slug}
-                      instanceId={`acct-quest-${item.quest.id}`}
-                      name={item.keeper.name}
-                      title={item.keeper.title}
-                      prop={item.keeper.prop}
-                      modelUrl={item.keeper.modelUrl}
-                      posterSrc={item.keeper.posterSrc}
-                      posterStyle="medallion"
-                      baseYaw={item.keeper.baseYaw}
-                      dialogAvatarSrc={item.keeper.posterSrc}
-                      dialogAvatarAlt={`${item.keeper.name}, a Hero Agent guiding ${item.quest.title}.`}
-                      giverLabel={`${item.keeper.name} · Hero Agent`}
-                      questBadge={item.badge.badgeTitle}
-                      questTitle={item.quest.title}
-                      questDialogue={item.badge.dialogue}
-                      questTask={item.quest.description}
-                      questWhy="Track your Colorado Startups milestones and unlock this custom badge on your account."
-                      questReward={`${item.badge.badgeTitle} Badge`}
-                      ctaHref={dialogCtaHref}
-                      ctaLabel="Go to quest"
-                      ctaAttrs={ctaAttrs}
-                      actorAttrs={linkAttrs}
-                      plateHint={item.badge.plateHint}
-                      compact
-                      hidePauseButton
-                      defer3D={index >= 3}
-                      closeLabel="Close"
-                    />
-                  </div>
-
-                  <div class="acct-quest-earned" data-quest-earned={item.quest.id} hidden>
-                    <div class="acct-quest-earned__crest">
-                      <QuestBadgeSvg
-                        questId={item.quest.id}
-                        icon={item.badge.icon}
-                        tone={item.badge.tone}
-                        size="card"
-                      />
-                      <img
-                        class="acct-quest-earned__avatar"
-                        src={item.keeper.avatarSmallSrc}
-                        alt={`${item.keeper.name}, Hero Agent`}
-                        width="36"
-                        height="36"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    </div>
-                    <p class="acct-quest-earned__title">{item.badge.badgeTitle}</p>
-                    <p class="acct-quest-earned__keeper">Awarded by {item.keeper.name} · Hero Agent</p>
-                  </div>
-                </div>
-
-                <h3 class="acct-quest-title">{item.quest.title}</h3>
-                <p class="meta">{item.quest.description}</p>
-                <p class="meta acct-quest-date" data-quest-date={item.quest.id} hidden></p>
-                <div class="acct-quest-actions">
-                  <a
-                    class="btn btn--stone"
-                    href={item.quest.href}
-                    {...externalAttrs}
-                    {...linkAttrs}
+    {
+      QUEST_SECTIONS.map((section) => (
+        <div class="acct-quest-section" data-quest-section={section.track} aria-labelledby={section.headingId}>
+          <div class="acct-quest-section-head">
+            <h3 id={section.headingId}>{section.heading}</h3>
+            <p class="meta">{section.description}</p>
+          </div>
+          <ul class="acct-quest-grid" role="list">
+            {
+              section.items.map((item, index) => {
+                const isExternal = item.quest.href.startsWith("https://");
+                const isLinkedIn = item.quest.id === "join_linkedin_group";
+                const linkAttrs = isLinkedIn ? joinAttrs("account-quests", "linkedin-group") : undefined;
+                const externalAttrs = isExternal
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : undefined;
+                const ctaAttrs =
+                  linkAttrs || externalAttrs ? { ...linkAttrs, ...externalAttrs } : undefined;
+                const dialogCtaHref = item.quest.href.startsWith("/account/#")
+                  ? item.quest.href.slice("/account/".length)
+                  : item.quest.href;
+                const defer3D = section.track !== "main" || index >= 3;
+                return (
+                  <li
+                    id={`quest-card-${item.quest.id}`}
+                    class="hall-card acct-quest-card"
+                    data-quest-card={item.quest.id}
+                    data-quest-track={section.track}
+                    data-quest-state="available"
                   >
-                    Go to quest
-                  </a>
-                  <button type="button" class="btn btn--quiet" data-complete-quest={item.quest.id}>
-                    Mark complete
-                  </button>
-                </div>
-              </div>
-            </li>
-          );
-        })
-      }
-    </ul>
+                    <div class="hall-card__body">
+                      <div class="acct-quest-top">
+                        <div class="acct-quest-top-badges">
+                          {section.track === "main" && item.quest.order !== undefined && (
+                            <span class="hall-badge hall-badge--sky">Main Quest {item.quest.order}</span>
+                          )}
+                          <span class="hall-badge" data-quest-badge={item.quest.id}>Available</span>
+                        </div>
+                        <span class="meta acct-quest-keeper">{item.keeper.name} · Hero Agent</span>
+                      </div>
+
+                      <div class="acct-quest-visual">
+                        <div class="acct-quest-stage" data-quest-stage={item.quest.id}>
+                          <CharacterNpcStage
+                            slug={item.keeper.slug}
+                            instanceId={`acct-quest-${item.quest.id}`}
+                            name={item.keeper.name}
+                            title={item.keeper.title}
+                            prop={item.keeper.prop}
+                            modelUrl={item.keeper.modelUrl}
+                            posterSrc={item.keeper.posterSrc}
+                            posterStyle="medallion"
+                            baseYaw={item.keeper.baseYaw}
+                            dialogAvatarSrc={item.keeper.posterSrc}
+                            dialogAvatarAlt={`${item.keeper.name}, a Hero Agent guiding ${item.quest.title}.`}
+                            giverLabel={`${item.keeper.name} · Hero Agent`}
+                            questBadge={item.badge.badgeTitle}
+                            questTitle={item.quest.title}
+                            questDialogue={item.badge.dialogue}
+                            questTask={item.quest.description}
+                            questWhy="Track your Colorado Startups milestones and unlock this custom badge on your account."
+                            questReward={`${item.badge.badgeTitle} Badge`}
+                            ctaHref={dialogCtaHref}
+                            ctaLabel="Go to quest"
+                            ctaAttrs={ctaAttrs}
+                            actorAttrs={linkAttrs}
+                            plateHint={item.badge.plateHint}
+                            compact
+                            hidePauseButton
+                            defer3D={defer3D}
+                            closeLabel="Close"
+                          />
+                        </div>
+
+                        <div class="acct-quest-earned" data-quest-earned={item.quest.id} hidden>
+                          <div class="acct-quest-earned__crest">
+                            <QuestBadgeSvg
+                              questId={item.quest.id}
+                              icon={item.badge.icon}
+                              tone={item.badge.tone}
+                              size="card"
+                            />
+                            <img
+                              class="acct-quest-earned__avatar"
+                              src={item.keeper.avatarSmallSrc}
+                              alt={`${item.keeper.name}, Hero Agent`}
+                              width="36"
+                              height="36"
+                              loading="lazy"
+                              decoding="async"
+                            />
+                          </div>
+                          <p class="acct-quest-earned__title">{item.badge.badgeTitle}</p>
+                          <p class="acct-quest-earned__keeper">Awarded by {item.keeper.name} · Hero Agent</p>
+                        </div>
+                      </div>
+
+                      <h4 class="acct-quest-title">{item.quest.title}</h4>
+                      <p class="meta">{item.quest.description}</p>
+                      <p class="meta acct-quest-date" data-quest-date={item.quest.id} hidden></p>
+                      <div class="acct-quest-actions">
+                        <a
+                          class="btn btn--stone"
+                          href={item.quest.href}
+                          {...externalAttrs}
+                          {...linkAttrs}
+                        >
+                          Go to quest
+                        </a>
+                        {item.quest.verification === "self_report" && (
+                          <button type="button" class="btn btn--quiet" data-complete-quest={item.quest.id}>
+                            Mark complete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })
+            }
+          </ul>
+        </div>
+      ))
+    }
 
     <p class="meta acct-quests-empty" data-quests-empty role="status" aria-live="polite" hidden></p>
 
@@ -488,6 +564,10 @@ const questKeepersText =
     }
   }
 
+  .acct-quest-section[hidden] {
+    display: none;
+  }
+
   .acct-quest-card {
     border-top: var(--size-ledge) solid var(--c-accent);
     transition: border-color 180ms ease, box-shadow 180ms ease;
@@ -529,8 +609,14 @@ const questKeepersText =
   }
 
   #panel-quests .acct-quest-top {
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: var(--s-2);
+  }
+  .acct-quest-top-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
   }
   #panel-quests .acct-quest-top .hall-badge {
     padding-inline: var(--s-2);

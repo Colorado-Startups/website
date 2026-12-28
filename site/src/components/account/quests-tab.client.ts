@@ -1,9 +1,15 @@
 // Client controller for /account/#quests:
-// - Syncs progress bar, percentage, top badge shelf, filter pills, and card state.
+// - Syncs Main Storyline (1 to 10) Next Quest highlight, progress bar, percentage,
+//   top badge shelf, filter pills, and section visibility across Main & Side grids.
 // - Swaps completed cards from dancing Hero Agent (!) stage to custom earned badge
-//   and pauses completed NPC stages so the <= 3 WebGL LRU pool serves active quests.
+//   and pauses completed/hidden NPC stages so the <= 3 WebGL LRU pool serves active quests.
 // - Zero Zod and zero Three.js imports so /account/ stays lean and Zod-free.
-import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS, isValidQuestId } from "../../lib/community/quests-catalog";
+import {
+  FOUNDERS_GUILD_QUEST,
+  GENERAL_QUESTS,
+  isValidQuestId,
+  MAIN_QUESTS,
+} from "../../lib/community/quests-catalog";
 
 export interface QuestEntry {
   quest_id: string;
@@ -31,6 +37,7 @@ export interface QuestsTabController {
 }
 
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
+const MAIN_QUEST_TOTAL = MAIN_QUESTS.length;
 const MAX_PROMOTED_STAGES = 3;
 const HIGHLIGHT_MS = 1400;
 const STATUS_SUFFIX_RE = /\s*\((?:Available|Earned)\)$/;
@@ -65,13 +72,14 @@ export function initQuestsTab(
 ): QuestsTabController {
   const formatDate = deps.formatDate ?? defaultFormatDate;
   const panel = asHtml(root.querySelector("#panel-quests"));
-  const grid = asHtml(panel?.querySelector(".acct-quest-grid"));
   const emptyEl = asHtml(panel?.querySelector("[data-quests-empty]"));
   const motionToggle = asButton(panel?.querySelector("[data-quests-motion-toggle]"));
 
+  const sections = [...(panel?.querySelectorAll<HTMLElement>("[data-quest-section]") ?? [])];
   const filterButtons = [...(panel?.querySelectorAll<HTMLButtonElement>("button[data-quest-filter]") ?? [])];
   const shelfButtons = [...(panel?.querySelectorAll<HTMLButtonElement>("button[data-shelf-badge]") ?? [])];
-  const generalCards = [...(grid?.querySelectorAll<HTMLElement>("[data-quest-card]") ?? [])];
+  const generalCards = [...(panel?.querySelectorAll<HTMLElement>(".acct-quest-grid [data-quest-card]") ?? [])];
+  const allCards = [...(panel?.querySelectorAll<HTMLElement>("[data-quest-card]") ?? [])];
 
   // Index quest DOM elements by dataset value to avoid unescaped selector interpolation.
   const cardById = new Map<string, HTMLElement>();
@@ -166,8 +174,9 @@ export function initQuestsTab(
       pauseAllPanelNpcs();
       return;
     }
-    const allCards = [...panel.querySelectorAll<HTMLElement>("[data-quest-card]")];
-    let promoted = 0;
+
+    const candidates: HTMLElement[] = [];
+    let nextCandidate: HTMLElement | null = null;
     for (const card of allCards) {
       const questId = card.dataset.questCard ?? "";
       const npc = asHtml(card.querySelector("[data-character-npc]"));
@@ -179,10 +188,16 @@ export function initQuestsTab(
         continue;
       }
       dispatchNpcEvent(npc, "npc-stage:set-paused", { paused: false });
-      if (promoted < MAX_PROMOTED_STAGES) {
-        dispatchNpcEvent(npc, "npc-stage:promote");
-        promoted += 1;
+      if (card.dataset.questNext === "true" && !nextCandidate) {
+        nextCandidate = npc;
+      } else {
+        candidates.push(npc);
       }
+    }
+
+    const promoteList = nextCandidate ? [nextCandidate, ...candidates] : candidates;
+    for (let i = 0; i < Math.min(MAX_PROMOTED_STAGES, promoteList.length); i += 1) {
+      dispatchNpcEvent(promoteList[i]!, "npc-stage:promote");
     }
   };
 
@@ -205,6 +220,12 @@ export function initQuestsTab(
       if (show) visibleCount += 1;
     }
 
+    for (const section of sections) {
+      const sectionVisible = [...section.querySelectorAll<HTMLElement>(".acct-quest-grid [data-quest-card]")]
+        .some((card) => !card.hidden);
+      section.hidden = !sectionVisible;
+    }
+
     if (emptyEl) {
       if (visibleCount === 0) {
         emptyEl.hidden = false;
@@ -221,17 +242,19 @@ export function initQuestsTab(
     if (shouldSyncNpcs) syncNpcStatesAndPromote();
   };
 
-  const updateCounts = (generalDone: number) => {
+  const updateCounts = (generalDone: number, mainDone: number) => {
     const remaining = Math.max(0, GENERAL_QUEST_TOTAL - generalDone);
     const pct = Math.round((generalDone / GENERAL_QUEST_TOTAL) * 100);
 
     const summary = asHtml(root.querySelector("[data-quests-summary]"));
+    const mainSummary = asHtml(root.querySelector("[data-main-quests-summary]"));
     const pctEl = asHtml(root.querySelector("[data-quests-pct]"));
     const bar = asHtml(root.querySelector("[data-quests-bar]"));
     const fill = asHtml(root.querySelector("[data-quests-fill]"));
     const earnedCount = asHtml(root.querySelector("[data-badges-earned-count]"));
 
     if (summary) summary.textContent = `${generalDone} of ${GENERAL_QUEST_TOTAL} general community quests completed`;
+    if (mainSummary) mainSummary.textContent = `Main Storyline: ${mainDone} of ${MAIN_QUEST_TOTAL}`;
     if (pctEl) pctEl.textContent = `${pct}%`;
     if (bar) bar.setAttribute("aria-valuenow", String(generalDone));
     if (fill) fill.style.width = `${pct}%`;
@@ -247,26 +270,40 @@ export function initQuestsTab(
 
   const applyQuests = (quests: QuestEntry[]) => {
     completedIds.clear();
-    let generalDone = 0;
-
+    const seen = new Map<string, QuestEntry>();
     for (const q of quests) {
       if (!isValidQuestId(q.quest_id)) continue;
-      const done = Boolean(q.completed);
-      if (done) {
-        completedIds.add(q.quest_id);
-        if (q.quest_id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
-      }
+      seen.set(q.quest_id, q);
+      if (q.completed) completedIds.add(q.quest_id);
+    }
 
-      const card = cardById.get(q.quest_id) ?? null;
-      const stageWrap = stageById.get(q.quest_id) ?? null;
-      const earnedWrap = earnedById.get(q.quest_id) ?? null;
-      const badge = badgeById.get(q.quest_id) ?? null;
-      const dateEl = dateById.get(q.quest_id) ?? null;
-      const shelfBtn = shelfById.get(q.quest_id) ?? null;
+    const mainDone = MAIN_QUESTS.filter((q) => completedIds.has(q.id)).length;
+    const nextMainQuestId = MAIN_QUESTS.find((q) => !completedIds.has(q.id))?.id ?? null;
 
-      if (card) {
-        card.dataset.questState = done ? "completed" : "available";
-      }
+    let generalDone = 0;
+    for (const id of completedIds) {
+      if (id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
+    }
+
+    for (const card of allCards) {
+      delete card.dataset.questNext;
+    }
+
+    for (const [questId, card] of cardById.entries()) {
+      const q = seen.get(questId);
+      const done = Boolean(q?.completed);
+      const isNextMain = !done && questId === nextMainQuestId;
+
+      card.dataset.questState = done ? "completed" : "available";
+      if (isNextMain) card.dataset.questNext = "true";
+      else delete card.dataset.questNext;
+
+      const stageWrap = stageById.get(questId) ?? null;
+      const earnedWrap = earnedById.get(questId) ?? null;
+      const badge = badgeById.get(questId) ?? null;
+      const dateEl = dateById.get(questId) ?? null;
+      const shelfBtn = shelfById.get(questId) ?? null;
+
       if (stageWrap) {
         stageWrap.hidden = done;
         if (done) {
@@ -283,13 +320,16 @@ export function initQuestsTab(
         if (done) {
           badge.textContent = "Completed";
           badge.className = "hall-badge hall-badge--pine";
+        } else if (isNextMain) {
+          badge.textContent = "Next Quest";
+          badge.className = "hall-badge hall-badge--gold";
         } else {
-          badge.textContent = q.quest_id === FOUNDERS_GUILD_QUEST.id ? "Not completed" : "Available";
+          badge.textContent = questId === FOUNDERS_GUILD_QUEST.id ? "Not completed" : "Available";
           badge.className = "hall-badge";
         }
       }
       if (dateEl) {
-        if (done && q.completed_at) {
+        if (done && q?.completed_at) {
           dateEl.textContent = `Completed ${formatDate(q.completed_at)}`;
           dateEl.hidden = false;
         } else {
@@ -297,7 +337,7 @@ export function initQuestsTab(
         }
       }
 
-      for (const btn of completeBtnsById.get(q.quest_id) ?? []) {
+      for (const btn of completeBtnsById.get(questId) ?? []) {
         if (done) {
           btn.disabled = true;
           btn.textContent = "Badge earned";
@@ -309,12 +349,12 @@ export function initQuestsTab(
 
       if (shelfBtn) {
         shelfBtn.dataset.badgeEarned = String(done);
-        const baseLabel = baseShelfLabels.get(q.quest_id) ?? q.quest_id;
+        const baseLabel = baseShelfLabels.get(questId) ?? questId;
         shelfBtn.setAttribute("aria-label", `${baseLabel} (${done ? "Earned" : "Available"})`);
       }
     }
 
-    updateCounts(generalDone);
+    updateCounts(generalDone, mainDone);
     applyFilter(activeFilter, true);
   };
 
@@ -381,7 +421,7 @@ export function initQuestsTab(
   motionQuery.addEventListener?.("change", handleMotionChange);
 
   syncMotionToggleUi();
-  updateCounts(0);
+  updateCounts(0, 0);
 
   return {
     applyQuests,

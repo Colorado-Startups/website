@@ -119,6 +119,23 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const updated = await env.DB.prepare("SELECT * FROM community_members WHERE id = ?")
     .bind(member.id)
     .first<MemberRow>();
+  const finalMember = updated ?? member;
 
-  return json({ ok: true, profile: formatProfile(updated ?? member) }, 200);
+  if (
+    finalMember.email_verified_at !== null &&
+    Boolean(finalMember.display_name?.trim() && finalMember.region?.trim() && finalMember.role?.trim())
+  ) {
+    try {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+         VALUES (?, 'complete_profile', ?)`,
+      )
+        .bind(finalMember.id, nowIso)
+        .run();
+    } catch (err) {
+      console.error("profile quest completion failed:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  return json({ ok: true, profile: formatProfile(finalMember) }, 200);
 }

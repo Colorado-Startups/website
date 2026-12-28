@@ -60,18 +60,25 @@ describe("/login/ and /account/ built pages", () => {
     expect(questsNote).toBe(`Quest keepers (${expectedKeepersText}) are Hero Agents.`);
     expect(questsNote).not.toContain("Assistwen");
 
-    // Verifies 19 general + 1 optional quest cards with dancing Hero Agents and custom badges.
-    expect(questsPanel.querySelectorAll(".acct-quest-grid [data-quest-card]")).toHaveLength(19);
-    expect(questsPanel.querySelectorAll("[data-quest-card]")).toHaveLength(20);
-    expect(questsPanel.querySelectorAll("[data-shelf-badge]")).toHaveLength(20);
-    expect(questsPanel.querySelectorAll("[data-quest-earned] svg.qb-svg--card")).toHaveLength(20);
+    // Verifies 10 Main Storyline + 10 Side + 1 optional quest cards with dancing Hero Agents and custom badges.
+    expect(questsPanel.querySelector("#quests-main-heading")?.textContent?.trim()).toBe("Main Storyline");
+    expect(questsPanel.querySelector("#quests-side-heading")?.textContent?.trim()).toBe("Side Quests");
+    expect(questsPanel.querySelector("[data-main-quests-summary]")?.textContent?.replace(/\s+/g, " ").trim()).toBe(
+      "Main Storyline: 0 of 10",
+    );
+    expect(questsPanel.querySelectorAll('[data-quest-section="main"] [data-quest-card]')).toHaveLength(10);
+    expect(questsPanel.querySelectorAll('[data-quest-section="side"] [data-quest-card]')).toHaveLength(10);
+    expect(questsPanel.querySelectorAll(".acct-quest-grid [data-quest-card]")).toHaveLength(20);
+    expect(questsPanel.querySelectorAll("[data-quest-card]")).toHaveLength(21);
+    expect(questsPanel.querySelectorAll("[data-shelf-badge]")).toHaveLength(21);
+    expect(questsPanel.querySelectorAll("[data-quest-earned] svg.qb-svg--card")).toHaveLength(21);
     expect(questsPanel.querySelectorAll("[data-quest-filter]")).toHaveLength(3);
     expect(questsPanel.querySelector("[data-quests-motion-toggle]")).not.toBeNull();
 
     const npcStages = [...questsPanel.querySelectorAll<HTMLElement>("[data-character-npc]")];
-    expect(npcStages).toHaveLength(20);
+    expect(npcStages).toHaveLength(21);
     const instanceIds = npcStages.map((el) => el.dataset.npcInstance);
-    expect(new Set(instanceIds).size).toBe(20);
+    expect(new Set(instanceIds).size).toBe(21);
     for (const npc of npcStages) {
       const actor = npc.querySelector<HTMLAnchorElement>("[data-npc-open]");
       const modelUrl = actor?.dataset.npcModel ?? "";

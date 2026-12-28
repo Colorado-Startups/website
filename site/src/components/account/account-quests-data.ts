@@ -5,6 +5,8 @@
 import {
   FOUNDERS_GUILD_QUEST,
   GENERAL_QUESTS,
+  MAIN_QUESTS,
+  SIDE_QUESTS,
   type QuestCatalogItem,
 } from "../../lib/community/quests-catalog";
 import type { NpcPropId } from "../colympus/npc-props";
@@ -13,6 +15,7 @@ export type QuestBadgeTone = "gold" | "sky" | "copper" | "pine" | "bronze";
 
 export type QuestBadgeIconId =
   | "peak"
+  | "profile-star"
   | "compass"
   | "globe"
   | "crown"
@@ -141,6 +144,13 @@ export const QUEST_BADGE_SPECS: Readonly<Record<string, QuestBadgeSpec>> = {
     tone: "gold",
     dialogue: "Step onto the trailhead and meet builders across all seven Colorado regions.",
     plateHint: "Quest: Join Community",
+  },
+  complete_profile: {
+    badgeTitle: "Colorado Settler",
+    icon: "profile-star",
+    tone: "sky",
+    dialogue: "Pick your Colorado region, Startuper role, newsletter, and Slack invite to finish onboarding.",
+    plateHint: "Quest: Complete Onboarding",
   },
   explore_regions: {
     badgeTitle: "7-Region Explorer",
@@ -289,6 +299,14 @@ function buildAccountQuestItem(quest: QuestCatalogItem): AccountQuestViewItem {
   }
   return Object.freeze({ quest, keeper, badge });
 }
+
+export const ACCOUNT_MAIN_QUESTS: readonly AccountQuestViewItem[] = Object.freeze(
+  MAIN_QUESTS.map(buildAccountQuestItem),
+);
+
+export const ACCOUNT_SIDE_QUESTS: readonly AccountQuestViewItem[] = Object.freeze(
+  SIDE_QUESTS.map(buildAccountQuestItem),
+);
 
 export const ACCOUNT_GENERAL_QUESTS: readonly AccountQuestViewItem[] = Object.freeze(
   GENERAL_QUESTS.map(buildAccountQuestItem),

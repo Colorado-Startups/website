@@ -3,6 +3,7 @@
 
 import * as z from "zod";
 
+import { getQuestById } from "../../src/lib/community/quests-catalog";
 import {
   checkSameOriginCsrf,
   isValidQuestId,
@@ -34,6 +35,36 @@ export async function handleList(request: Request, env: Env): Promise<Response> 
   const completedMap = new Map<string, string>();
   for (const row of rows.results ?? []) {
     completedMap.set(row.quest_id, row.completed_at);
+  }
+
+  // Idempotent read-side backfill for pre-existing verified / onboarded members.
+  const backfills: D1PreparedStatement[] = [];
+  if (member.email_verified_at !== null && !completedMap.has("join_community")) {
+    const joinedAt = member.email_verified_at;
+    completedMap.set("join_community", joinedAt);
+    backfills.push(
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'join_community', ?)",
+      ).bind(member.id, joinedAt),
+    );
+  }
+  const hasOnboardingProfile = Boolean(
+    member.email_verified_at !== null &&
+      member.display_name?.trim() &&
+      member.region?.trim() &&
+      member.role?.trim(),
+  );
+  if (hasOnboardingProfile && !completedMap.has("complete_profile")) {
+    const onboardedAt = member.updated_at || new Date().toISOString();
+    completedMap.set("complete_profile", onboardedAt);
+    backfills.push(
+      env.DB.prepare(
+        "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, 'complete_profile', ?)",
+      ).bind(member.id, onboardedAt),
+    );
+  }
+  if (backfills.length > 0) {
+    await env.DB.batch(backfills);
   }
 
   const quests = VALID_QUEST_IDS.map((questId) => ({
@@ -74,6 +105,9 @@ export async function handleComplete(request: Request, env: Env): Promise<Respon
   }
 
   const questId = parsed.data.quest_id;
+  if (getQuestById(questId)?.verification === "server_action") {
+    return json({ error: "server_action_required" }, 403);
+  }
   const nowIso = new Date().toISOString();
   const res = await env.DB.prepare(
     "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",

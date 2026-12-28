@@ -107,6 +107,7 @@ import {
   disposeObject,
   guardContextLossDuringLoad,
   measureStageSize,
+  versionGlbUrl,
 } from "../../../src/lib/three/stage-shared";
 
 const REPO = path.resolve(__dirname, "../../../..");
@@ -464,6 +465,26 @@ describe("stage-shared helpers", () => {
     expect(rafCallbacks.size).toBe(1);
 
     lifecycle.dispose();
+  });
+
+  it("versions GLB URLs from content-hash maps without touching unknown or queried paths", () => {
+    const hashes = {
+      "/art/quests/leaderbeard.glb": "a1b2c3d4",
+      "/art/characters/linken-ocarina.glb": "deadbeef",
+    };
+    expect(versionGlbUrl("/art/quests/leaderbeard.glb", hashes)).toBe(
+      "/art/quests/leaderbeard.glb?v=a1b2c3d4",
+    );
+    expect(versionGlbUrl("/art/characters/linken-ocarina.glb", hashes)).toBe(
+      "/art/characters/linken-ocarina.glb?v=deadbeef",
+    );
+    expect(versionGlbUrl("/art/quests/unknown.glb", hashes)).toBe("/art/quests/unknown.glb");
+    expect(versionGlbUrl("/art/quests/leaderbeard.glb?v=custom", hashes)).toBe(
+      "/art/quests/leaderbeard.glb?v=custom",
+    );
+    expect(versionGlbUrl("/art/quests/leaderbeard.glb", undefined)).toBe(
+      "/art/quests/leaderbeard.glb",
+    );
   });
 
   it("keeps stage-shared and three strictly out of .client.ts and .astro files", () => {

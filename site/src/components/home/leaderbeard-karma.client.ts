@@ -1,15 +1,10 @@
 // Client hydration for Leaderbeard's 7 Karma Quests on homepage Band 3.
 // Strictly gated on cs_logged_in=1 so anonymous visitors trigger 0 Worker calls.
-// Zero external imports so up-front JS stays minimal.
+// Uses the shared per-page session quest cache so / issues at most 1 /api/quests/list.
 
+import { fetchSessionQuests } from "../../lib/auth/session-client";
 import { hasLoggedInCookie } from "../ui/header/account-slot";
 import { KARMA_QUESTS } from "./leaderbeard-karma";
-
-interface QuestListEntry {
-  quest_id: string;
-  completed: boolean;
-  completed_at: string | null;
-}
 
 export interface LeaderbeardKarmaDeps {
   cookie?: string;
@@ -26,30 +21,14 @@ export async function initLeaderbeardKarma(
   if (!(section instanceof HTMLElement)) return false;
   if (!hasLoggedInCookie(deps.cookie)) return false;
 
-  const fetchFn = deps.fetchImpl ?? (typeof fetch === "function" ? fetch : undefined);
-  if (!fetchFn) return false;
-
-  let res: Response;
-  try {
-    res = await fetchFn("/api/quests/list", {
-      credentials: "same-origin",
-      headers: { Accept: "application/json" },
-    });
-  } catch {
-    return false;
-  }
-  if (!res.ok) return false;
-
-  let payload: { quests?: QuestListEntry[] };
-  try {
-    payload = (await res.json()) as { quests?: QuestListEntry[] };
-  } catch {
-    return false;
-  }
-  if (!Array.isArray(payload.quests)) return false;
+  const questsRes = await fetchSessionQuests({
+    cookie: deps.cookie,
+    fetchImpl: deps.fetchImpl,
+  });
+  if (!questsRes.ok) return false;
 
   const completed = new Set<string>();
-  for (const entry of payload.quests) {
+  for (const entry of questsRes.quests) {
     if (entry && entry.completed === true && KARMA_IDS.has(entry.quest_id)) {
       completed.add(entry.quest_id);
     }
