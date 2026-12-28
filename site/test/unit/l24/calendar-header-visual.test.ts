@@ -9,6 +9,7 @@ import {
   eventDays,
   formatDayHeading,
   initCalendarHeaderVisual,
+  liveRecordToVisualEvent,
   monthKey,
   monthLabel,
   nextUpcomingEvent,
@@ -20,6 +21,7 @@ import {
   shortMonthLabel,
   type VisualEvent,
 } from "../../../src/components/events/calendar-header-visual";
+import { fetchLiveEventRecords } from "../../../src/components/events/list-filter";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_OUTLOOK_365_URL,
@@ -113,6 +115,70 @@ describe("calendar-header-visual pure helpers", () => {
       shortTime: "8am",
     });
     expect(availableMonths([crossMonth], "2027-01-15")).toEqual(["2027-01", "2027-02"]);
+    expect(pickInitialMonth([crossMonth], "2027-02-01")).toBe("2027-02");
+  });
+
+  it("enforces HTTPS without credentials and statewide region guard on live records", () => {
+    const httpEv = liveRecordToVisualEvent({
+      id: "community:http",
+      title: "HTTP Event",
+      start: "2027-01-10T10:00:00-07:00",
+      end: "2027-01-10T12:00:00-07:00",
+      url: "http://example.com/event",
+      inPerson: true,
+      region: "statewide",
+    });
+    expect(httpEv?.url).toBeNull();
+    expect(httpEv?.region).toBe("");
+    expect(httpEv?.regionLabel).toBe("");
+
+    const credUrl = `https://${["u", "p"].join(":")}@example.com/event`;
+    const credEv = liveRecordToVisualEvent({
+      id: "community:cred",
+      title: "Cred Event",
+      start: "2027-01-10T10:00:00-07:00",
+      end: "2027-01-10T12:00:00-07:00",
+      url: credUrl,
+      inPerson: true,
+      region: "fluxon-ridge",
+    });
+    expect(credEv?.url).toBeNull();
+    expect(credEv?.region).toBe("fluxon-ridge");
+    expect(credEv?.regionLabel).toBe("Fluxon Ridge");
+  });
+
+  it("deduplicates concurrent default fetchLiveEventRecords calls and clears cache on settlement", async () => {
+    const mockFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            {
+              id: "community:shared",
+              title: "Shared Fetch Event",
+              start: "2027-01-20T10:00:00-07:00",
+              end: "2027-01-20T12:00:00-07:00",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    );
+    vi.stubGlobal("fetch", mockFetch);
+    try {
+      const [first, second] = await Promise.all([
+        fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" }),
+        fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" }),
+      ]);
+      expect(mockFetch).toHaveBeenCalledTimes(1);
+      expect(first).toHaveLength(1);
+      expect(second).toHaveLength(1);
+
+      // After settlement, cache is cleared so a subsequent call re-fetches.
+      await fetchLiveEventRecords({ endpoint: "/api/events-dedup-test" });
+      expect(mockFetch).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("spans multi-day events across active days without spilling past exclusive midnight ends", () => {
@@ -343,6 +409,17 @@ describe("initCalendarHeaderVisual interactions", () => {
               inPerson: true,
               region: "neuron-basin",
             },
+    // Duplicate all-day event by ISO timestamp dedup key: ignored
+            {
+              id: "community:dup-all-day-iso",
+              title: "Colorado Startup Day",
+              start: "2026-12-31T07:00:00Z",
+              end: "2027-01-01T07:00:00Z",
+              allDay: true,
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
             // Duplicate all-day event by date-only dedup key: ignored
             {
               id: "community:dup-all-day",
@@ -465,5 +542,57 @@ describe("initCalendarHeaderVisual interactions", () => {
     const errFetch = vi.fn(async () => new Response("err", { status: 500 })) as unknown as typeof fetch;
     expect(await cal.hydrateLiveEvents({ fetchImpl: errFetch })).toBe(0);
     expect(root.querySelector("[data-cal-detail-heading]")?.textContent).toBe("Tue, Dec 29 · 2 events");
+  });
+
+  it("shows cross-month multi-day events in continuation month Agenda view and preserves focus on hydration", async () => {
+    const crossMonth = makeEvent({
+      id: "ev-cross",
+      title: "Month Boundary Summit",
+      day: "2027-01-30",
+      startMs: Date.parse("2027-01-30T15:00:00Z"),
+      endMs: Date.parse("2027-02-02T23:00:00Z"),
+      dayLabel: "Sat, Jan 30",
+      time: "8:00 AM to Tue, Feb 2, 4:00 PM",
+      shortTime: "8am",
+    });
+    const root = buildRoot([crossMonth]);
+    const cal = initCalendarHeaderVisual(root, () => Date.parse("2027-01-15T15:00:00Z"));
+
+    const febJump = root.querySelector<HTMLButtonElement>('button[data-cal-jump-month="2027-02"]')!;
+    febJump.click();
+    root.querySelector<HTMLButtonElement>('[data-cal-view="agenda"]')!.click();
+    expect(root.querySelector("[data-cal-agenda-list]")?.textContent).toContain("Month Boundary Summit");
+
+    root.querySelector<HTMLButtonElement>('[data-cal-view="month"]')!.click();
+    const feb2Pill = root.querySelector<HTMLButtonElement>(
+      '[data-cal-cell-day="2027-02-02"] button[data-cal-event-id="ev-cross"]',
+    )!;
+    feb2Pill.focus();
+    expect(document.activeElement).toBe(feb2Pill);
+
+    const marFetch = vi.fn(async () =>
+      new Response(
+        JSON.stringify({
+          events: [
+            {
+              id: "community:mar",
+              title: "March Founder Forum",
+              start: "2027-03-10T10:00:00-07:00",
+              end: "2027-03-10T12:00:00-07:00",
+              location: "Denver, CO",
+              inPerson: true,
+              region: "neuron-basin",
+            },
+          ],
+        }),
+        { status: 200 },
+      ),
+    ) as unknown as typeof fetch;
+
+    expect(await cal.hydrateLiveEvents({ fetchImpl: marFetch })).toBe(1);
+    expect(document.activeElement?.closest("[data-cal-cell-day]")?.getAttribute("data-cal-cell-day")).toBe(
+      "2027-02-02",
+    );
+    expect(document.activeElement?.getAttribute("data-cal-event-id")).toBe("ev-cross");
   });
 });

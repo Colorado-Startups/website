@@ -184,9 +184,9 @@ export function availableMonths(events: readonly VisualEvent[], todayDay: string
 /** Picks `todayDay`'s month if it has events, otherwise the first upcoming event's month, else `todayDay`'s month. */
 export function pickInitialMonth(events: readonly VisualEvent[], todayDay: string): string {
   const todayMonth = monthKey(todayDay);
-  if (events.some((e) => monthKey(e.day) === todayMonth)) return todayMonth;
-  const upcoming = events.find((e) => e.day >= todayDay);
-  if (upcoming) return monthKey(upcoming.day);
+  if (events.some((e) => eventDays(e).some((d) => monthKey(d) === todayMonth))) return todayMonth;
+  const upcoming = events.find((e) => eventDays(e).some((d) => d >= todayDay));
+  if (upcoming) return monthKey(eventDays(upcoming).find((d) => d >= todayDay) ?? upcoming.day);
   return events.length > 0 ? monthKey(events[0]!.day) : todayMonth;
 }
 
@@ -315,6 +315,16 @@ function readRegionLabels(root: HTMLElement): ReadonlyMap<string, string> {
   }
 }
 
+function safeLiveHttpsUrl(url: string | null): string | null {
+  if (typeof url !== "string" || !url.trim()) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Converts a live /api/events record into a VisualEvent for CalendarHeaderVisual. */
 export function liveRecordToVisualEvent(
   raw: LiveEventRecord,
@@ -332,7 +342,7 @@ export function liveRecordToVisualEvent(
 
   let region = "";
   let regionLabel = "";
-  if (inPerson && raw.region && raw.placement !== "statewide") {
+  if (inPerson && raw.region && raw.region !== "statewide" && raw.placement !== "statewide") {
     if (raw.region === "elsewhere") {
       region = "elsewhere";
       regionLabel = "Elsewhere in Colorado";
@@ -358,7 +368,7 @@ export function liveRecordToVisualEvent(
     region,
     regionLabel,
     formatTag,
-    url: safeHttpUrl(typeof raw.url === "string" ? raw.url : null),
+    url: safeLiveHttpsUrl(typeof raw.url === "string" ? raw.url : null),
     icsPath: safeIcsPath(typeof raw.ics_path === "string" ? raw.ics_path : null),
   };
 }
@@ -730,7 +740,13 @@ export function initCalendarHeaderVisual(
       existingMonths.length === months.length &&
       existingMonths.every((ym, idx) => ym === months[idx]);
     if (same) return;
+    const activeEl = document.activeElement;
+    const focusedJump =
+      activeEl instanceof HTMLButtonElement && jumpsContainer.contains(activeEl)
+        ? activeEl.dataset.calJumpMonth
+        : undefined;
     const fragment = document.createDocumentFragment();
+    let restoreFocusBtn: HTMLButtonElement | null = null;
     for (const ym of months) {
       const btn = document.createElement("button");
       btn.type = "button";
@@ -738,9 +754,11 @@ export function initCalendarHeaderVisual(
       btn.dataset.calJumpMonth = ym;
       btn.setAttribute("aria-pressed", ym === currentMonth ? "true" : "false");
       btn.textContent = shortMonthLabel(ym);
+      if (focusedJump && ym === focusedJump) restoreFocusBtn = btn;
       fragment.appendChild(btn);
     }
     jumpsContainer.replaceChildren(fragment);
+    restoreFocusBtn?.focus();
   };
 
   const renderToolbar = () => {
@@ -773,7 +791,7 @@ export function initCalendarHeaderVisual(
 
   const renderAgenda = () => {
     if (!agendaListEl) return;
-    const monthEvents = events.filter((e) => monthKey(e.day) === currentMonth);
+    const monthEvents = events.filter((e) => eventDays(e).some((d) => monthKey(d) === currentMonth));
     if (monthEvents.length === 0) {
       const empty = document.createElement("li");
       empty.className = "cal-agenda-empty";
@@ -974,7 +992,7 @@ export function initCalendarHeaderVisual(
       if (!isLiveEventRecord(raw)) continue;
       const ev = liveRecordToVisualEvent(raw, regionLabels);
       if (!ev || ev.endMs <= mergeNow) continue;
-      const key = eventDedupKey(raw.start, raw.title);
+      const key = visualEventDedupKey(ev);
       if (seenIds.has(ev.id) || seenKeys.has(key)) continue;
       seenIds.add(ev.id);
       seenKeys.add(key);
@@ -983,6 +1001,19 @@ export function initCalendarHeaderVisual(
     }
 
     if (added > 0) {
+      const activeEl = document.activeElement;
+      let focusedCell: { cellDay: string | undefined; kind: "pill" | "more" | "day"; value: string } | null = null;
+      if (activeEl instanceof HTMLButtonElement && gridEl?.contains(activeEl)) {
+        const cellDay = activeEl.closest<HTMLElement>("[data-cal-cell-day]")?.dataset.calCellDay;
+        if (activeEl.dataset.calEventId) {
+          focusedCell = { cellDay, kind: "pill", value: activeEl.dataset.calEventId };
+        } else if (activeEl.dataset.calMoreDay) {
+          focusedCell = { cellDay, kind: "more", value: activeEl.dataset.calMoreDay };
+        } else if (activeEl.dataset.calDay) {
+          focusedCell = { cellDay, kind: "day", value: activeEl.dataset.calDay };
+        }
+      }
+
       events.sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
       recomputeDerived(mergeNow);
       if (!hasNavigatedMonth && !hadEventsInCurrentMonth) {
@@ -995,6 +1026,18 @@ export function initCalendarHeaderVisual(
       renderGrid();
       renderAgenda();
       renderDetail();
+
+      if (focusedCell) {
+        const restored =
+          focusedCell.kind === "pill"
+            ? (findCellPill(focusedCell.cellDay, focusedCell.value) ??
+              findGridBtn("data-cal-event-id", "calEventId", focusedCell.value))
+            : focusedCell.kind === "more"
+              ? (findGridBtn("data-cal-more-day", "calMoreDay", focusedCell.value) ??
+                findGridBtn("data-cal-day", "calDay", focusedCell.value))
+              : findGridBtn("data-cal-day", "calDay", focusedCell.value);
+        restored?.focus();
+      }
     }
     return added;
   };

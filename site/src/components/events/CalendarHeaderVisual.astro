@@ -21,6 +21,7 @@ import {
   availableMonths,
   buildMonthGrid,
   compactTimeLabel,
+  eventDays,
   MAX_CELL_PILLS,
   monthKey,
   monthLabel,
@@ -91,7 +92,7 @@ const minMonth = months[0] ?? monthKey(todayDay);
 const maxMonth = months.at(-1) ?? monthKey(todayDay);
 const initialMonth = pickInitialMonth(visualEvents, todayDay);
 const initialCells = buildMonthGrid(initialMonth, visualEvents, todayDay);
-const initialAgenda = visualEvents.filter((e) => monthKey(e.day) === initialMonth);
+const initialAgenda = visualEvents.filter((e) => eventDays(e).some((d) => monthKey(d) === initialMonth));
 const initialDetail = nextUpcomingEvent(visualEvents, nowMs) ?? visualEvents[0] ?? null;
 
 const googleMeta = PROVIDER_META.google;
@@ -713,6 +714,10 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
   .cal-board__views {
     display: inline-flex;
     gap: 4px;
+  }
+  .cal-board__jumps {
+    flex-wrap: wrap;
+    max-width: 100%;
   }
   .cal-board__jumps :global(.cal-jump-pill) {
     padding-inline: var(--s-2);
