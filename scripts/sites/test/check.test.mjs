@@ -269,7 +269,9 @@ test("--target: exit 1 when the site could not be read", async () => {
 test("--drift: exit 1 on CONFIG DRIFT and DRIFT lines, exit 0 when clean", async (t) => {
   const { contract, sites } = load();
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
-  const file = tempFile(t, "recorded-drift.json", JSON.stringify(data));
+  const drifted = structuredClone(data);
+  drifted.sites["photon-mountain"].home.nav = drifted.sites["photon-mountain"].home.nav.filter((n) => n.label !== "Agencies");
+  const file = tempFile(t, "recorded-drift.json", JSON.stringify(drifted));
   const bad = quiet();
   assert.equal(
     await run(["--from", file, "--drift"], {
