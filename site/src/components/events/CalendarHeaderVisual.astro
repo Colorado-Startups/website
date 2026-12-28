@@ -1,0 +1,1233 @@
+---
+// Full-width interactive visual month calendar right at the top of
+// /event-calendar/. Shows a Google Calendar / Apple iCal / Outlook switchable
+// month grid (Monday–Sunday) with inline event pills, Agenda view toggle,
+// month quick-jumps, and an interactive event/day detail tray, all rendered
+// locally from data/events/upcoming.json with zero third-party cookies on load.
+// Invariants: zero h1-h4 tags, zero <img>/<figure>/<canvas>/role="img", zero
+// HTML comments, zero data-add-ics attributes, and zero inline executable JS.
+import { placementForRecord } from "../../lib/data/open-data";
+import { REGIONS } from "../../lib/regions/match";
+import { trackAttrs } from "../../lib/track-attrs";
+import {
+  CALENDAR_GOOGLE_ICS_URL,
+  CALENDAR_ICS_PATH,
+  CALENDAR_OUTLOOK_365_URL,
+  CALENDAR_OUTLOOK_COM_URL,
+  CALENDAR_WEBCAL_URL,
+} from "../info/links";
+import {
+  availableMonths,
+  buildMonthGrid,
+  compactTimeLabel,
+  MAX_CELL_PILLS,
+  monthKey,
+  monthLabel,
+  nextUpcomingEvent,
+  pickInitialMonth,
+  PROVIDER_META,
+  PROVIDER_ORDER,
+  safeHttpUrl,
+  shortMonthLabel,
+  type VisualEvent,
+} from "./calendar-header-visual";
+import { cardPlace, type CalendarEvent, endsAt, startsAt, whenText } from "./events";
+import { formatLabel, formatOf } from "./format";
+import { icsPath } from "./ics";
+import { denverDay } from "./list-filter";
+
+interface Props {
+  events: CalendarEvent[];
+  upcomingCount: number;
+  upcomingIds?: readonly string[];
+}
+
+const { events, upcomingCount, upcomingIds } = Astro.props;
+const builtIcsIds = new Set(upcomingIds ?? []);
+
+function regionFor(e: CalendarEvent): { id: string; label: string } {
+  if (!e.inPerson) return { id: "", label: "" };
+  let id = "";
+  if (typeof e.lat === "number" && Number.isFinite(e.lat) && typeof e.lon === "number" && Number.isFinite(e.lon)) {
+    id = placementForRecord({ id: e.id, region: e.region, location: e.location, lat: e.lat, lon: e.lon }, REGIONS).region;
+  } else if (e.location) {
+    id = placementForRecord({ id: e.id, region: e.region, location: e.location }, REGIONS).region;
+  }
+  if (!id) return { id: "", label: "" };
+  const label = REGIONS.find((r) => r.id === id)?.name ?? "Elsewhere in Colorado";
+  return { id, label };
+}
+
+const visualEvents: VisualEvent[] = [...events]
+  .sort((a, b) => startsAt(a) - startsAt(b) || a.title.localeCompare(b.title))
+  .map((e) => {
+    const startMs = startsAt(e);
+    const when = whenText(e);
+    const region = regionFor(e);
+    return {
+      id: e.id,
+      title: e.title,
+      day: denverDay(startMs),
+      startMs,
+      endMs: endsAt(e),
+      dayLabel: when.day,
+      time: when.time,
+      shortTime: compactTimeLabel(when.time),
+      place: e.location ? cardPlace(e.location) : null,
+      region: region.id,
+      regionLabel: region.label,
+      formatTag: formatLabel(formatOf(e)),
+      url: e.url,
+      icsPath: builtIcsIds.has(e.id) ? icsPath(e) : null,
+    };
+  });
+
+const nowMs = Date.now();
+const todayDay = denverDay(nowMs);
+const months = availableMonths(visualEvents, todayDay);
+const minMonth = months[0] ?? monthKey(todayDay);
+const maxMonth = months.at(-1) ?? monthKey(todayDay);
+const initialMonth = pickInitialMonth(visualEvents, todayDay);
+const initialCells = buildMonthGrid(initialMonth, visualEvents, todayDay);
+const initialAgenda = visualEvents.filter((e) => monthKey(e.day) === initialMonth);
+const initialDetail = nextUpcomingEvent(visualEvents, nowMs) ?? visualEvents[0] ?? null;
+
+const googleMeta = PROVIDER_META.google;
+const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"] as const;
+const safeJson = JSON.stringify(visualEvents).replace(/</g, "\\u003c");
+const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}` : "cal-pill__dot");
+---
+
+<div
+  class="cal-board"
+  data-cal-visual
+  data-provider="google"
+  role="region"
+  aria-label="Interactive startup event calendar preview and one-click subscribe"
+>
+  <div class="cal-board__top">
+    <div class="cal-board__provider-row">
+      <div class="cal-board__tabs" role="group" aria-label="Choose calendar app preview">
+        {
+          PROVIDER_ORDER.map((provider) => {
+            const meta = PROVIDER_META[provider];
+            const pressed = provider === "google" ? "true" : "false";
+            return (
+              <button type="button" class="cal-tab" data-cal-provider={provider} aria-pressed={pressed}>
+                {provider === "google" && (
+                  <svg class="cal-tab__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2" width="16" height="16" rx="3" fill="var(--c-ground)" stroke="var(--c-link)" stroke-width="2" />
+                    <path d="M2 6V5a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v1H2Z" fill="var(--c-link)" />
+                    <path d="M2 14v1a3 3 0 0 0 3 3h5v-4H2Z" fill="var(--c-accent)" />
+                    <path d="M10 18h5a3 3 0 0 0 3-3v-1h-8v4Z" fill="var(--c-pine)" />
+                    <path d="M14 2h1a3 3 0 0 1 3 3v1h-4V2Z" fill="var(--c-fire)" />
+                    <text x="10" y="13.2" text-anchor="middle" font-size="7.5" font-weight="800" fill="var(--c-text)" font-family="system-ui, sans-serif">31</text>
+                  </svg>
+                )}
+                {provider === "apple" && (
+                  <svg class="cal-tab__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2" width="16" height="16" rx="3.5" fill="var(--c-ground)" stroke="var(--c-border)" stroke-width="1.5" />
+                    <path d="M2 5.5A3.5 3.5 0 0 1 5.5 2h9A3.5 3.5 0 0 1 18 5.5V7H2V5.5Z" fill="var(--c-fire)" />
+                    <circle cx="6.25" cy="4.5" r="1" fill="var(--c-ground)" />
+                    <circle cx="13.75" cy="4.5" r="1" fill="var(--c-ground)" />
+                    <text x="10" y="14.7" text-anchor="middle" font-size="8.2" font-weight="800" fill="var(--c-text)" font-family="system-ui, sans-serif">28</text>
+                  </svg>
+                )}
+                {provider === "outlook" && (
+                  <svg class="cal-tab__icon" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true" focusable="false">
+                    <rect x="2" y="2.5" width="16" height="15" rx="2.5" fill="var(--c-link)" />
+                    <rect x="9.5" y="5.5" width="6.5" height="9.5" rx="1" fill="var(--c-ground)" />
+                    <path d="M11 8.5h3.5M11 11h3.5M11 13.2h2" stroke="var(--c-link)" stroke-width="1.3" stroke-linecap="round" />
+                    <rect x="2" y="5.5" width="8.5" height="9" rx="1.5" fill="var(--c-text)" />
+                    <circle cx="6.25" cy="10" r="2.2" fill="none" stroke="var(--c-ground)" stroke-width="1.5" />
+                  </svg>
+                )}
+                <span>{meta.label}</span>
+              </button>
+            );
+          })
+        }
+      </div>
+
+      <div class="cal-board__cta-group">
+        <a
+          class="btn btn--gold cal-board__primary-cta"
+          data-cal-primary-cta
+          href={CALENDAR_GOOGLE_ICS_URL}
+          {...trackAttrs("event_out", { where: "event-calendar-widget", source: googleMeta.trackSource })}
+        >
+          {googleMeta.ctaLabel}
+        </a>
+        <a
+          class="btn btn--stone cal-board__secondary-cta"
+          data-cal-secondary-cta
+          href={CALENDAR_OUTLOOK_COM_URL}
+          hidden
+        >
+          Outlook.com
+        </a>
+      </div>
+    </div>
+
+    <div class="cal-board__sub-bar">
+      <p class="cal-board__note" data-cal-provider-note>{googleMeta.note}</p>
+      <nav class="cal-board__sub-links" aria-label="Subscribe to the Colorado Startups event calendar">
+        <a class="cal-sub-link" data-cal-link="google" data-active="true" href={CALENDAR_GOOGLE_ICS_URL}>
+          Google Calendar (ICS)
+        </a>
+        <a class="cal-sub-link" data-cal-link="apple" data-active="false" href={CALENDAR_WEBCAL_URL}>
+          Apple / iCal
+        </a>
+        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_365_URL}>
+          Outlook 365
+        </a>
+        <a class="cal-sub-link" data-cal-link="outlook" data-active="false" href={CALENDAR_OUTLOOK_COM_URL}>
+          Outlook.com
+        </a>
+        <a class="cal-sub-link" data-cal-link="ics" data-active="false" href={CALENDAR_ICS_PATH}>
+          Download .ics
+        </a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="cal-board__frame">
+    <div class="cal-board__toolbar">
+      <div class="cal-board__nav-left">
+        <button type="button" class="cal-ctrl-btn" data-cal-today>Today</button>
+        <div class="cal-board__arrows">
+          <button
+            type="button"
+            class="cal-arrow-btn"
+            data-cal-prev
+            aria-label="Previous month"
+            disabled={initialMonth <= minMonth}
+          >
+            ‹
+          </button>
+          <button
+            type="button"
+            class="cal-arrow-btn"
+            data-cal-next
+            aria-label="Next month"
+            disabled={initialMonth >= maxMonth}
+          >
+            ›
+          </button>
+        </div>
+        <p class="cal-board__month-title" data-cal-month-label aria-live="polite">{monthLabel(initialMonth)}</p>
+      </div>
+
+      <div class="cal-board__nav-right">
+        <div class="cal-board__jumps" role="group" aria-label="Jump to month">
+          {
+            months.map((ym) => (
+              <button
+                type="button"
+                class="cal-jump-pill"
+                data-cal-jump-month={ym}
+                aria-pressed={ym === initialMonth ? "true" : "false"}
+              >
+                {shortMonthLabel(ym)}
+              </button>
+            ))
+          }
+        </div>
+
+        <div class="cal-board__views" role="group" aria-label="Calendar layout">
+          <button type="button" class="cal-view-btn" data-cal-view="month" aria-pressed="true">Month</button>
+          <button type="button" class="cal-view-btn" data-cal-view="agenda" aria-pressed="false">Agenda</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cal-board__month-panel" data-cal-month-panel>
+      <div class="cal-weekdays" aria-hidden="true">
+        {WEEKDAYS.map((wd) => <span>{wd}</span>)}
+      </div>
+
+      <div class="cal-grid" data-cal-grid>
+        {
+          initialCells.map((cell) => {
+            const cls = [
+              "cal-cell",
+              !cell.inMonth && "cal-cell--outside",
+              cell.isToday && "cal-cell--today",
+              cell.isPast && "cal-cell--past",
+              cell.events.length > 0 && "cal-cell--has-events",
+            ]
+              .filter(Boolean)
+              .join(" ");
+            const numText = cell.isFirstOfMonth ? `${cell.monthShort} ${cell.dateNum}` : String(cell.dateNum);
+            const visible = cell.events.slice(0, MAX_CELL_PILLS);
+            const overflow = cell.events.length - visible.length;
+            const uniqueRegions = [...new Set(cell.events.map((e) => e.region || ""))].slice(0, 3);
+            return (
+              <div class={cls} data-cal-cell-day={cell.day}>
+                {cell.events.length > 0 ? (
+                  <button
+                    type="button"
+                    class="cal-cell__head cal-cell__head--btn"
+                    data-cal-day={cell.day}
+                    aria-pressed="false"
+                  >
+                    <span class={cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num"}>{numText}</span>
+                    <span class="visually-hidden">, {cell.day}, {cell.events.length} {cell.events.length === 1 ? "event" : "events"}</span>
+                    <span class="cal-cell__dots" aria-hidden="true">
+                      {uniqueRegions.map((r) => <span class={dotClass(r)}></span>)}
+                      {cell.events.length > 1 && <span class="cal-cell__mobile-count">{cell.events.length}</span>}
+                    </span>
+                  </button>
+                ) : (
+                  <div class="cal-cell__head">
+                    <span class={cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num"}>{numText}</span>
+                  </div>
+                )}
+                {cell.events.length > 0 && (
+                  <div class="cal-cell__events">
+                    {visible.map((ev) => (
+                      <button
+                        type="button"
+                        class={ev.endMs <= nowMs ? "cal-pill cal-pill--past" : "cal-pill"}
+                        data-cal-event-id={ev.id}
+                        data-region={ev.region || undefined}
+                        aria-pressed={initialDetail?.id === ev.id ? "true" : "false"}
+                      >
+                        <span class={dotClass(ev.region)} aria-hidden="true"></span>
+                        <span class="cal-pill__time">{ev.shortTime}</span>
+                        <span class="cal-pill__title">{ev.title}</span>
+                      </button>
+                    ))}
+                    {overflow > 0 && (
+                      <button
+                        type="button"
+                        class="cal-more"
+                        data-cal-more-day={cell.day}
+                        aria-label={`${overflow} more, show all ${cell.events.length} events on ${cell.day}`}
+                      >
+                        {overflow} more
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })
+        }
+      </div>
+    </div>
+
+    <div class="cal-board__agenda-panel" data-cal-agenda-panel hidden>
+      <ul class="cal-agenda-list" data-cal-agenda-list role="list">
+        {
+          initialAgenda.length > 0 ? (
+            initialAgenda.map((ev) => (
+              <li class={ev.endMs <= nowMs ? "cal-agenda-row cal-agenda-row--past" : "cal-agenda-row"} data-region={ev.region || undefined}>
+                <div class="cal-agenda-row__when">
+                  <p class="cal-agenda-row__day">{ev.dayLabel}</p>
+                  <p class="cal-agenda-row__time">{ev.time}</p>
+                </div>
+                <div class="cal-agenda-row__body">
+                  <p class="cal-agenda-row__title">
+                    {safeHttpUrl(ev.url) ? (
+                      <a href={safeHttpUrl(ev.url)!} rel="nofollow noopener">{ev.title}</a>
+                    ) : (
+                      ev.title
+                    )}
+                  </p>
+                  {(ev.place || ev.regionLabel || ev.formatTag) && (
+                    <p class="cal-agenda-row__sub">
+                      {[ev.place, ev.regionLabel, ev.formatTag].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </div>
+                <div class="cal-agenda-row__actions">
+                  {ev.icsPath && (
+                    <a class="cal-detail-btn" href={ev.icsPath} download data-cal-event-ics>Add (.ics)</a>
+                  )}
+                </div>
+              </li>
+            ))
+          ) : (
+            <li class="cal-agenda-empty">No events are listed for {monthLabel(initialMonth)}.</li>
+          )
+        }
+      </ul>
+    </div>
+
+    <div class="cal-board__detail" data-cal-detail aria-live="polite">
+      <div class="cal-board__detail-head">
+        <p class="cal-board__detail-label" data-cal-detail-heading>Up next on the calendar</p>
+        <button type="button" class="cal-detail-reset" data-cal-detail-reset hidden>Show next upcoming</button>
+      </div>
+
+      <ul class="cal-board__detail-list" data-cal-detail-list role="list">
+        {
+          initialDetail ? (
+            <li
+              class={initialDetail.endMs <= nowMs ? "cal-detail-card cal-detail-card--past" : "cal-detail-card"}
+              data-region={initialDetail.region || undefined}
+            >
+              <p class="cal-detail-card__when">{initialDetail.dayLabel} · {initialDetail.time}</p>
+              <p class="cal-detail-card__title">{initialDetail.title}</p>
+              {(initialDetail.place || initialDetail.regionLabel || initialDetail.formatTag) && (
+                <p class="cal-detail-card__meta">
+                  {initialDetail.place && <span>{initialDetail.place}</span>}
+                  {initialDetail.regionLabel && (
+                    <span class="cal-detail-badge">
+                      <span class={dotClass(initialDetail.region)} aria-hidden="true"></span>
+                      {initialDetail.regionLabel}
+                    </span>
+                  )}
+                  {initialDetail.formatTag && <span class="cal-detail-badge">{initialDetail.formatTag}</span>}
+                </p>
+              )}
+              <div class="cal-detail-card__actions">
+                {safeHttpUrl(initialDetail.url) && (
+                  <a class="cal-detail-btn cal-detail-btn--primary" href={safeHttpUrl(initialDetail.url)!} rel="nofollow noopener">
+                    Event details &amp; RSVP
+                  </a>
+                )}
+                {initialDetail.icsPath && (
+                  <a class="cal-detail-btn" href={initialDetail.icsPath} download data-cal-event-ics>
+                    Add event (.ics)
+                  </a>
+                )}
+              </div>
+            </li>
+          ) : (
+            <li class="cal-detail-card cal-detail-card--empty">No upcoming events are listed right now.</li>
+          )
+        }
+      </ul>
+    </div>
+
+    <div class="cal-board__status">
+      <p class="cal-board__tz">
+        Events shown in time zone: Mountain Time (America/Denver) ·{" "}
+        <span data-cal-status-count>{upcomingCount} upcoming</span>
+      </p>
+      <div class="cal-board__status-right">
+        <span class="cal-board__provider-badge" data-cal-provider-badge>{googleMeta.statusBadge}</span>
+        <span aria-hidden="true">·</span>{" "}
+        <a href="#all-events">Filterable list</a>{" "}
+        <span aria-hidden="true">·</span>{" "}
+        <a href="#full-calendar">Google embed</a>
+      </div>
+    </div>
+  </div>
+
+  <script type="application/json" data-cal-visual-events set:html={safeJson} />
+</div>
+
+<script>
+  import { initCalendarHeaderVisual } from "./calendar-header-visual";
+
+  for (const root of document.querySelectorAll<HTMLElement>("[data-cal-visual]")) {
+    initCalendarHeaderVisual(root);
+  }
+</script>
+
+<style>
+  /* Theme tokens per selected calendar app (Colorado Light only, #001970 ink floor) */
+  .cal-board {
+    --_accent: var(--c-link);
+    --_top-stripe: var(--c-accent);
+    --_toolbar-bg: var(--c-ground);
+    --_toolbar-ink: var(--c-text);
+    --_toolbar-btn-bg: var(--c-ground);
+    --_toolbar-btn-border: var(--c-border);
+    --_today-bg: var(--c-link);
+    --_today-ink: var(--c-ground);
+    --_weekend-bg: var(--c-ground);
+    --_pill-bg: var(--c-copper-wash);
+    --_pill-hover: var(--c-molten);
+    --_pill-selected-ring: var(--c-link);
+    --_badge-bg: var(--c-copper-wash);
+    --_badge-ink: var(--c-text);
+    display: grid;
+    gap: var(--s-3);
+    margin: var(--s-4) 0 var(--s-5);
+    min-width: 0;
+  }
+  .cal-board[data-provider="apple"] {
+    --_accent: var(--c-fire);
+    --_top-stripe: var(--c-fire);
+    --_toolbar-bg: var(--c-surface);
+    --_toolbar-ink: var(--c-text);
+    --_toolbar-btn-bg: var(--c-ground);
+    --_toolbar-btn-border: var(--c-stone-edge);
+    --_today-bg: var(--c-fire);
+    --_today-ink: var(--c-ground);
+    --_weekend-bg: var(--c-surface);
+    --_pill-bg: var(--c-surface-2);
+    --_pill-hover: var(--c-molten);
+    --_pill-selected-ring: var(--c-fire);
+    --_badge-bg: var(--c-surface-2);
+    --_badge-ink: var(--c-text);
+  }
+  .cal-board[data-provider="outlook"] {
+    --_accent: var(--c-link);
+    --_top-stripe: var(--c-text);
+    --_toolbar-bg: var(--c-link);
+    --_toolbar-ink: var(--c-ground);
+    --_toolbar-btn-bg: var(--c-ground);
+    --_toolbar-btn-border: var(--c-ground);
+    --_today-bg: var(--c-link);
+    --_today-ink: var(--c-ground);
+    --_weekend-bg: var(--c-surface);
+    --_pill-bg: var(--c-night);
+    --_pill-hover: var(--c-molten);
+    --_pill-selected-ring: var(--c-text);
+    --_badge-bg: var(--c-night);
+    --_badge-ink: var(--c-text);
+  }
+
+  /* Reset global.css prose defaults inside the calendar board */
+  .cal-board p,
+  .cal-board ul {
+    margin: 0;
+    max-width: none;
+  }
+
+  /* Top switcher + subscribe strip */
+  .cal-board__top {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-surface);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-edge), 0 var(--size-ledge) 0 var(--c-stone-edge);
+    min-width: 0;
+  }
+  .cal-board__provider-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-3);
+  }
+  .cal-board__tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .cal-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    border: var(--line-edge) solid var(--c-stone-edge);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 var(--line-edge) 0 var(--c-stone-edge);
+    transition: background-color 120ms ease, border-color 120ms ease;
+  }
+  .cal-tab:hover {
+    background: var(--c-molten);
+    border-color: var(--c-border);
+  }
+  .cal-tab[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+    box-shadow: 0 var(--line-edge) 0 var(--c-accent-ledge);
+  }
+  .cal-tab:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--line-edge);
+  }
+  .cal-tab__icon {
+    flex: none;
+    display: block;
+  }
+  @media (max-width: 30rem) {
+    .cal-tab {
+      padding: var(--s-1) var(--s-2);
+      font-size: 0.8125rem;
+      gap: 6px;
+    }
+    .cal-board__cta-group,
+    .cal-board__primary-cta,
+    .cal-board__secondary-cta {
+      width: 100%;
+    }
+  }
+  .cal-board__cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .cal-board__primary-cta,
+  .cal-board__secondary-cta {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-4);
+    font-size: var(--t-step--1);
+    white-space: nowrap;
+  }
+  .cal-board__secondary-cta[hidden] {
+    display: none;
+  }
+  .cal-board__sub-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    padding-top: var(--s-2);
+    border-top: var(--line-hair) solid var(--c-rule);
+  }
+  .cal-board__note {
+    font-size: 0.875rem;
+    color: var(--c-text-dim);
+  }
+  .cal-board__sub-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .cal-sub-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.125rem var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .cal-sub-link:hover {
+    background: var(--c-molten);
+    border-color: var(--c-text);
+    color: var(--c-text);
+  }
+  .cal-sub-link[data-active="true"] {
+    background: var(--c-molten);
+    border-color: var(--c-accent-ledge);
+    color: var(--c-on-accent);
+  }
+  @media (max-width: 40rem) {
+    .cal-sub-link {
+      min-height: var(--size-tap);
+      padding-inline: var(--s-3);
+    }
+  }
+
+  /* Calendar window frame */
+  .cal-board__frame {
+    min-width: 0;
+    background: var(--c-ground);
+    border: var(--line-edge) solid var(--c-border);
+    border-top: var(--size-ledge) solid var(--_top-stripe);
+    border-radius: var(--r-card);
+    box-shadow: var(--sh-edge), 0 var(--size-ledge) 0 var(--c-stone-edge);
+    overflow: hidden;
+  }
+
+  /* Toolbar */
+  .cal-board__toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-3);
+    padding: var(--s-3) var(--s-4);
+    background: var(--_toolbar-bg);
+    color: var(--_toolbar-ink);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .cal-board__nav-left,
+  .cal-board__nav-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    min-width: 0;
+  }
+  .cal-ctrl-btn,
+  .cal-arrow-btn,
+  .cal-jump-pill,
+  .cal-view-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 2.375rem;
+    border: var(--line-hair) solid var(--_toolbar-btn-border);
+    border-radius: var(--r-bevel-sm);
+    background: var(--_toolbar-btn-bg);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 var(--s-3);
+  }
+  .cal-ctrl-btn:hover,
+  .cal-arrow-btn:hover:not(:disabled),
+  .cal-jump-pill:hover,
+  .cal-view-btn:hover {
+    background: var(--c-molten);
+  }
+  .cal-board__arrows {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .cal-arrow-btn {
+    width: 2.375rem;
+    padding: 0;
+    font-size: var(--t-step-1);
+    line-height: 1;
+  }
+  .cal-arrow-btn:disabled {
+    color: var(--c-text-dim);
+    background: var(--c-surface);
+    border-color: var(--c-rule);
+    cursor: not-allowed;
+  }
+  .cal-board__month-title {
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    color: var(--_toolbar-ink);
+    padding-inline: var(--s-1);
+    white-space: nowrap;
+  }
+  .cal-board__jumps,
+  .cal-board__views {
+    display: inline-flex;
+    gap: 4px;
+  }
+  .cal-jump-pill {
+    padding-inline: var(--s-2);
+    min-height: 2.25rem;
+  }
+  .cal-jump-pill[aria-pressed="true"],
+  .cal-view-btn[aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-text);
+    color: var(--c-ground);
+  }
+  .cal-ctrl-btn:focus-visible,
+  .cal-arrow-btn:focus-visible,
+  .cal-jump-pill:focus-visible,
+  .cal-view-btn:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: 2px;
+  }
+
+  /* Month view */
+  .cal-board__month-panel[hidden],
+  .cal-board__agenda-panel[hidden] {
+    display: none;
+  }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: var(--c-surface);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .cal-weekdays span {
+    padding: var(--s-2) var(--s-1);
+    text-align: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: var(--c-text-dim);
+  }
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    background: var(--c-rule);
+    gap: 1px;
+  }
+
+  /* Dynamic day cells created by calendar-header-visual.ts use :global() */
+  .cal-grid :global(.cal-cell) {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 4px;
+    background: var(--c-ground);
+  }
+  @media (min-width: 48rem) {
+    .cal-grid :global(.cal-cell) {
+      min-height: 5.75rem;
+      padding: 6px;
+      gap: 4px;
+    }
+  }
+  .cal-grid :global(.cal-cell:nth-child(7n)),
+  .cal-grid :global(.cal-cell:nth-child(7n - 1)) {
+    background: var(--_weekend-bg);
+  }
+  .cal-grid :global(.cal-cell--outside) {
+    background: var(--c-surface);
+  }
+  .cal-grid :global(.cal-cell--outside .cal-cell__num:not(.cal-cell__num--today)) {
+    color: var(--c-text-dim);
+  }
+  .cal-grid :global(.cal-cell--selected) {
+    box-shadow: inset 0 0 0 2px var(--_pill-selected-ring);
+  }
+  .cal-board[data-provider="outlook"] .cal-grid :global(.cal-cell--today) {
+    box-shadow: inset 0 3px 0 var(--c-link);
+  }
+  .cal-grid :global(.cal-cell__head) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    min-height: 2.25rem;
+  }
+  .cal-grid :global(.cal-cell__head--btn) {
+    padding: 2px;
+    border: 0;
+    border-radius: var(--r-chisel);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+  .cal-grid :global(.cal-cell__head--btn:hover) {
+    background: var(--c-molten);
+  }
+  .cal-grid :global(.cal-cell__head--btn:focus-visible) {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: -2px;
+  }
+  @media (min-width: 48rem) {
+    .cal-grid :global(.cal-cell__head) {
+      flex-direction: row;
+      min-height: 1.75rem;
+      pointer-events: none;
+    }
+    .cal-grid :global(.cal-cell__head--btn) {
+      pointer-events: auto;
+      cursor: pointer;
+      padding: 0;
+    }
+    .cal-grid :global(.cal-cell__head--btn:hover) {
+      background: transparent;
+    }
+    .cal-grid :global(.cal-cell__head--btn:hover .cal-cell__num:not(.cal-cell__num--today)) {
+      background: var(--c-molten);
+    }
+  }
+  .cal-grid :global(.cal-cell__num) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.625rem;
+    height: 1.625rem;
+    padding-inline: 5px;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: var(--c-text);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .cal-grid :global(.cal-cell__num--today) {
+    background: var(--_today-bg);
+    color: var(--_today-ink);
+    font-weight: 800;
+  }
+  .cal-grid :global(.cal-cell__dots) {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    min-height: 0.5rem;
+  }
+  .cal-grid :global(.cal-cell__mobile-count) {
+    font-size: 0.6875rem;
+    font-weight: 800;
+    color: var(--c-text-dim);
+    margin-inline-start: 2px;
+  }
+  @media (min-width: 48rem) {
+    .cal-grid :global(.cal-cell__dots) {
+      display: none;
+    }
+  }
+
+  /* Inline desktop event pills */
+  .cal-grid :global(.cal-cell__events) {
+    display: none;
+  }
+  @media (min-width: 48rem) {
+    .cal-grid :global(.cal-cell__events) {
+      display: grid;
+      gap: 3px;
+      min-width: 0;
+    }
+  }
+  .cal-grid :global(.cal-pill) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    min-width: 0;
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: var(--r-chisel);
+    background: var(--_pill-bg);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.75rem;
+    line-height: 1.25;
+    text-align: left;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 110ms ease, border-color 110ms ease;
+  }
+  .cal-board[data-provider="apple"] .cal-grid :global(.cal-pill),
+  .cal-board[data-provider="outlook"] .cal-grid :global(.cal-pill) {
+    border-inline-start: 3px solid var(--_accent);
+    border-radius: 3px;
+  }
+  .cal-grid :global(.cal-pill--past) {
+    background: var(--c-surface);
+    color: var(--c-text-dim);
+  }
+  .cal-grid :global(.cal-pill:hover) {
+    background: var(--_pill-hover);
+    border-color: var(--c-border);
+  }
+  .cal-grid :global(.cal-pill[aria-pressed="true"]) {
+    background: var(--c-ground);
+    color: var(--c-text);
+    border-color: var(--_pill-selected-ring);
+    box-shadow: 0 0 0 2px var(--_pill-selected-ring);
+    font-weight: 700;
+    position: relative;
+    z-index: 1;
+  }
+  .cal-grid :global(.cal-pill:focus-visible) {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: 1px;
+    position: relative;
+    z-index: 2;
+  }
+  .cal-grid :global(.cal-pill__time) {
+    flex: none;
+    font-weight: 800;
+    color: var(--c-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .cal-grid :global(.cal-pill--past .cal-pill__time) {
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .cal-grid :global(.cal-pill__title) {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .cal-grid :global(.cal-more) {
+    justify-self: start;
+    padding: 2px 6px;
+    border: 0;
+    border-radius: var(--r-chisel);
+    background: transparent;
+    color: var(--c-link);
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .cal-grid :global(.cal-more:hover) {
+    background: var(--c-molten);
+    color: var(--c-text);
+  }
+  .cal-grid :global(.cal-more:focus-visible) {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: 1px;
+  }
+
+  /* Region dots (shared across pills, mobile cells, and detail badges) */
+  .cal-board :global(.cal-pill__dot) {
+    flex: none;
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: 50%;
+    background: var(--_accent);
+    box-shadow: 0 0 0 1px rgb(0 25 112 / 0.25);
+  }
+  .cal-board :global(.cal-dot--photon-mountain) {
+    background: var(--c-region-photon-mountain);
+  }
+  .cal-board :global(.cal-dot--fluxon-ridge) {
+    background: var(--c-region-fluxon-ridge);
+  }
+  .cal-board :global(.cal-dot--plasma-prairie) {
+    background: var(--c-region-plasma-prairie);
+  }
+  .cal-board :global(.cal-dot--therma-mesa) {
+    background: var(--c-region-therma-mesa);
+  }
+  .cal-board :global(.cal-dot--zeolite-plateau) {
+    background: var(--c-region-zeolite-plateau);
+  }
+  .cal-board :global(.cal-dot--graviton-upland) {
+    background: var(--c-region-graviton-upland);
+  }
+  .cal-board :global(.cal-dot--neuron-basin) {
+    background: var(--c-region-neuron-basin);
+  }
+
+  /* Agenda view */
+  .cal-agenda-list {
+    list-style: none;
+    padding: var(--s-3) var(--s-4);
+    display: grid;
+    gap: var(--s-2);
+    max-height: 30rem;
+    overflow-y: auto;
+  }
+  .cal-agenda-list :global(.cal-agenda-row) {
+    display: grid;
+    grid-template-columns: 9.5rem minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-2) var(--s-4);
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-rule);
+    border-inline-start: 4px solid var(--_accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+  }
+  .cal-agenda-list :global(.cal-agenda-row--past) {
+    background: var(--c-surface);
+  }
+  .cal-agenda-list :global(.cal-agenda-row__when p) {
+    margin: 0;
+  }
+  .cal-agenda-list :global(.cal-agenda-row__day) {
+    font-size: 0.875rem;
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .cal-agenda-list :global(.cal-agenda-row__time) {
+    font-size: 0.8125rem;
+    color: var(--c-text-dim);
+  }
+  .cal-agenda-list :global(.cal-agenda-row__body p) {
+    margin: 0;
+  }
+  .cal-agenda-list :global(.cal-agenda-row__title) {
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text);
+    overflow-wrap: anywhere;
+  }
+  .cal-agenda-list :global(.cal-agenda-row__sub) {
+    font-size: 0.8125rem;
+    color: var(--c-text-dim);
+  }
+  .cal-agenda-list :global(.cal-agenda-empty) {
+    padding: var(--s-4);
+    color: var(--c-text-dim);
+    text-align: center;
+  }
+  @media (max-width: 44rem) {
+    .cal-agenda-list :global(.cal-agenda-row) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Interactive Event / Day Detail Tray */
+  .cal-board__detail {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    background: var(--c-surface);
+    border-top: var(--line-edge) solid var(--c-rule);
+  }
+  .cal-board__detail-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .cal-board__detail-label {
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
+  .cal-detail-reset {
+    padding: 0.25rem var(--s-2);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-link);
+    font: inherit;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cal-detail-reset:hover {
+    background: var(--c-molten);
+    color: var(--c-text);
+  }
+  .cal-board__detail-list {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: var(--s-2);
+  }
+  .cal-board__detail-list :global(.cal-detail-card) {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-border);
+    border-inline-start: 4px solid var(--_accent);
+    border-radius: var(--r-chisel);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="photon-mountain"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="photon-mountain"]) {
+    border-inline-start-color: var(--c-region-photon-mountain);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="fluxon-ridge"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="fluxon-ridge"]) {
+    border-inline-start-color: var(--c-region-fluxon-ridge);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="plasma-prairie"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="plasma-prairie"]) {
+    border-inline-start-color: var(--c-region-plasma-prairie);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="therma-mesa"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="therma-mesa"]) {
+    border-inline-start-color: var(--c-region-therma-mesa);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="zeolite-plateau"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="zeolite-plateau"]) {
+    border-inline-start-color: var(--c-region-zeolite-plateau);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="graviton-upland"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="graviton-upland"]) {
+    border-inline-start-color: var(--c-region-graviton-upland);
+  }
+  .cal-board__detail-list :global(.cal-detail-card[data-region="neuron-basin"]),
+  .cal-agenda-list :global(.cal-agenda-row[data-region="neuron-basin"]) {
+    border-inline-start-color: var(--c-region-neuron-basin);
+  }
+  .cal-board__detail-list :global(.cal-detail-card p) {
+    margin: 0;
+  }
+  .cal-board__detail-list :global(.cal-detail-card__when) {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--c-text-dim);
+  }
+  .cal-board__detail-list :global(.cal-detail-card__title) {
+    font-size: var(--t-step-0);
+    font-weight: 800;
+    color: var(--c-text);
+    line-height: 1.25;
+  }
+  .cal-board__detail-list :global(.cal-detail-card__meta) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    font-size: 0.875rem;
+    color: var(--c-text-dim);
+  }
+  .cal-board__detail-list :global(.cal-detail-badge) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 0.125rem var(--s-2);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .cal-board__detail-list :global(.cal-detail-card__actions) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin-top: var(--s-1);
+  }
+  .cal-board :global(.cal-detail-btn) {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.375rem;
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font-size: 0.875rem;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .cal-board :global(.cal-detail-btn:hover) {
+    background: var(--c-molten);
+    color: var(--c-text);
+  }
+  .cal-board :global(.cal-detail-btn--primary) {
+    background: var(--c-accent);
+    border-color: var(--c-accent-ledge);
+    color: var(--c-on-accent);
+  }
+  .cal-board :global(.cal-detail-btn--primary:hover) {
+    background: var(--c-molten);
+    color: var(--c-text);
+  }
+  .cal-board__detail-list :global(.cal-detail-card--empty) {
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+  }
+
+  /* Status bar */
+  .cal-board__status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    padding: var(--s-2) var(--s-4);
+    background: var(--c-ground);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: 0.8125rem;
+    color: var(--c-text-dim);
+  }
+  .cal-board__status-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .cal-board__provider-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--_badge-bg);
+    color: var(--_badge-ink);
+    font-weight: 800;
+  }
+</style>

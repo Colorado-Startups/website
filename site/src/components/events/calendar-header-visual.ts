@@ -1,0 +1,783 @@
+// Browser-safe logic and client controller for the full-width interactive
+// month calendar right at the top of /event-calendar/ (CalendarHeaderVisual.astro).
+// Zero Node-only imports; all dynamic event text is inserted via textContent.
+import {
+  CALENDAR_GOOGLE_ICS_URL,
+  CALENDAR_OUTLOOK_365_URL,
+  CALENDAR_WEBCAL_URL,
+} from "../info/links";
+import { denverDay } from "./list-filter";
+
+export type CalendarProvider = "google" | "apple" | "outlook";
+export type CalendarView = "month" | "agenda";
+
+export interface VisualEvent {
+  id: string;
+  title: string;
+  day: string;
+  startMs: number;
+  endMs: number;
+  dayLabel: string;
+  time: string;
+  shortTime: string;
+  place: string | null;
+  region: string;
+  regionLabel: string;
+  formatTag: string | null;
+  url: string | null;
+  icsPath: string | null;
+}
+
+export interface MonthCell {
+  day: string;
+  dateNum: number;
+  monthShort: string;
+  isFirstOfMonth: boolean;
+  inMonth: boolean;
+  isToday: boolean;
+  isPast: boolean;
+  events: VisualEvent[];
+}
+
+export interface ProviderMeta {
+  label: string;
+  ctaLabel: string;
+  ctaHref: string;
+  trackSource: string;
+  statusBadge: string;
+  note: string;
+}
+
+export const PROVIDER_ORDER: readonly CalendarProvider[] = ["google", "apple", "outlook"];
+
+export const PROVIDER_META: Record<CalendarProvider, ProviderMeta> = {
+  google: {
+    label: "Google Calendar",
+    ctaLabel: "Add to Google Calendar",
+    ctaHref: CALENDAR_GOOGLE_ICS_URL,
+    trackSource: "google-calendar",
+    statusBadge: "Google Calendar",
+    note: "Auto-syncs upcoming Colorado startup events into Google Calendar.",
+  },
+  apple: {
+    label: "Apple / iCal",
+    ctaLabel: "Subscribe in Apple / iCal",
+    ctaHref: CALENDAR_WEBCAL_URL,
+    trackSource: "ical",
+    statusBadge: "Apple / iCal",
+    note: "Subscribes via webcal:// on Mac, iPhone, iPad, or any iCal app.",
+  },
+  outlook: {
+    label: "Outlook",
+    ctaLabel: "Add to Outlook 365",
+    ctaHref: CALENDAR_OUTLOOK_365_URL,
+    trackSource: "outlook-365",
+    statusBadge: "Outlook Calendar",
+    note: "Works with Outlook 365 (work or school) and Outlook.com (personal).",
+  },
+};
+
+export const MAX_CELL_PILLS = 3;
+
+const MONTH_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "long",
+  year: "numeric",
+});
+
+const MONTH_SHORT_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  month: "short",
+});
+
+const DAY_MS = 86_400_000;
+
+/**
+ * Compacts a Mountain Time label for tight calendar pills:
+ * "8:00 AM to 9:00 AM" -> "8am", "8:30 AM to 10:30 AM" -> "8:30am",
+ * "All day, through Fri, May 14" -> "All day".
+ */
+export function compactTimeLabel(timeText: string): string {
+  const trimmed = timeText.trim();
+  if (/^all day/i.test(trimmed)) return "All day";
+  const match = /^(\d{1,2}):(\d{2})\s*(AM|PM)/i.exec(trimmed);
+  if (!match) return trimmed;
+  const hour = match[1]!;
+  const mins = match[2]!;
+  const meridiem = match[3]!.toLowerCase();
+  return mins === "00" ? `${hour}${meridiem}` : `${hour}:${mins}${meridiem}`;
+}
+
+/** Extracts YYYY-MM from a YYYY-MM-DD day string. */
+export function monthKey(day: string): string {
+  return day.slice(0, 7);
+}
+
+/** Formats YYYY-MM as e.g. "December 2026". */
+export function monthLabel(ym: string): string {
+  return MONTH_FORMAT.format(new Date(`${ym}-15T12:00:00Z`));
+}
+
+/** Formats YYYY-MM as e.g. "Dec". */
+export function shortMonthLabel(ym: string): string {
+  return MONTH_SHORT_FORMAT.format(new Date(`${ym}-15T12:00:00Z`));
+}
+
+/** Shifts YYYY-MM by `delta` calendar months, handling year rollover. */
+export function shiftMonth(ym: string, delta: number): string {
+  const [yearText, monthText] = ym.split("-");
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const shifted = new Date(Date.UTC(year, month - 1 + delta, 1));
+  return `${shifted.getUTCFullYear()}-${String(shifted.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Returns sorted unique YYYY-MM values covered by events, always including `todayDay`'s month. */
+export function availableMonths(events: readonly VisualEvent[], todayDay: string): string[] {
+  const set = new Set<string>([monthKey(todayDay)]);
+  for (const event of events) set.add(monthKey(event.day));
+  return [...set].sort();
+}
+
+/** Picks `todayDay`'s month if it has events, otherwise the first upcoming event's month, else `todayDay`'s month. */
+export function pickInitialMonth(events: readonly VisualEvent[], todayDay: string): string {
+  const todayMonth = monthKey(todayDay);
+  if (events.some((e) => monthKey(e.day) === todayMonth)) return todayMonth;
+  const upcoming = events.find((e) => e.day >= todayDay);
+  if (upcoming) return monthKey(upcoming.day);
+  return events.length > 0 ? monthKey(events[0]!.day) : todayMonth;
+}
+
+/** Returns the soonest event that has not ended by `nowMs`, or null. */
+export function nextUpcomingEvent(events: readonly VisualEvent[], nowMs: number): VisualEvent | null {
+  return events.find((e) => e.endMs > nowMs) ?? null;
+}
+
+const DAY_HEAD_FORMAT = new Intl.DateTimeFormat("en-US", {
+  timeZone: "UTC",
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+
+/** Formats a YYYY-MM-DD day key as e.g. "Tue, Dec 29". */
+export function formatDayHeading(day: string): string {
+  return DAY_HEAD_FORMAT.format(new Date(`${day}T12:00:00Z`));
+}
+
+/**
+ * Returns every Mountain Time YYYY-MM-DD day an event spans. Uses `endMs - 1`
+ * so exclusive midnight ends (including all-day events) do not spill onto the
+ * next day.
+ */
+export function eventDays(event: Pick<VisualEvent, "day" | "startMs" | "endMs">): string[] {
+  const days = [event.day];
+  if (event.endMs <= event.startMs) return days;
+  const lastDay = denverDay(event.endMs - 1);
+  if (lastDay <= event.day) return days;
+  let cursor = Date.parse(`${event.day}T12:00:00Z`) + DAY_MS;
+  for (let i = 0; i < 60; i++) {
+    const next = new Date(cursor).toISOString().slice(0, 10);
+    if (next > lastDay) break;
+    days.push(next);
+    cursor += DAY_MS;
+  }
+  return days;
+}
+
+/** Builds a Monday-to-Sunday month grid (35 or 42 cells) populated with sorted day events. */
+export function buildMonthGrid(ym: string, events: readonly VisualEvent[], todayDay: string): MonthCell[] {
+  const [yearText, monthText] = ym.split("-");
+  const year = Number(yearText);
+  const monthIdx = Number(monthText) - 1;
+  const firstOfMonth = Date.UTC(year, monthIdx, 1);
+  const firstDow = new Date(firstOfMonth).getUTCDay(); // 0=Sun..6=Sat
+  const startOffset = (firstDow + 6) % 7; // Monday=0..Sunday=6
+  const daysInMonth = new Date(Date.UTC(year, monthIdx + 1, 0)).getUTCDate();
+  const totalCells = startOffset + daysInMonth > 35 ? 42 : 35;
+
+  const byDay = new Map<string, VisualEvent[]>();
+  for (const event of events) {
+    for (const activeDay of eventDays(event)) {
+      let bucket = byDay.get(activeDay);
+      if (!bucket) {
+        bucket = [];
+        byDay.set(activeDay, bucket);
+      }
+      bucket.push(event);
+    }
+  }
+  for (const bucket of byDay.values()) {
+    bucket.sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
+  }
+
+  const gridStart = firstOfMonth - startOffset * DAY_MS;
+  const cells: MonthCell[] = [];
+  for (let i = 0; i < totalCells; i++) {
+    const dayDate = new Date(gridStart + i * DAY_MS);
+    const day = dayDate.toISOString().slice(0, 10);
+    const dateNum = dayDate.getUTCDate();
+    cells.push({
+      day,
+      dateNum,
+      monthShort: MONTH_SHORT_FORMAT.format(dayDate),
+      isFirstOfMonth: dateNum === 1,
+      inMonth: monthKey(day) === ym,
+      isToday: day === todayDay,
+      isPast: day < todayDay,
+      events: byDay.get(day) ?? [],
+    });
+  }
+  return cells;
+}
+
+function isProvider(value: string | undefined): value is CalendarProvider {
+  return value === "google" || value === "apple" || value === "outlook";
+}
+
+export function safeHttpUrl(url: string | null): string | null {
+  if (typeof url !== "string" || !url.trim()) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "http:" || parsed.protocol === "https:" ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export function safeIcsPath(path: string | null): string | null {
+  if (typeof path !== "string") return null;
+  return /^\/events\/\d{4}-\d{2}-\d{2}-[a-f0-9]{12}\.ics$/.test(path) ? path : null;
+}
+
+function parseEvents(root: HTMLElement): VisualEvent[] {
+  const node = root.querySelector<HTMLScriptElement>('script[type="application/json"][data-cal-visual-events]');
+  if (!node?.textContent) return [];
+  try {
+    const parsed: unknown = JSON.parse(node.textContent);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((item): item is VisualEvent => {
+      return (
+        Boolean(item) &&
+        typeof item === "object" &&
+        typeof (item as VisualEvent).id === "string" &&
+        typeof (item as VisualEvent).day === "string" &&
+        typeof (item as VisualEvent).title === "string" &&
+        typeof (item as VisualEvent).startMs === "number" &&
+        typeof (item as VisualEvent).endMs === "number"
+      );
+    });
+  } catch {
+    return [];
+  }
+}
+
+function regionDotClass(region: string): string {
+  return region ? `cal-pill__dot cal-dot--${region}` : "cal-pill__dot";
+}
+
+function buildDayCell(
+  cell: MonthCell,
+  selectedEventId: string | null,
+  selectedDay: string | null,
+  nowMs: number,
+): HTMLDivElement {
+  const el = document.createElement("div");
+  const cls = ["cal-cell"];
+  if (!cell.inMonth) cls.push("cal-cell--outside");
+  if (cell.isToday) cls.push("cal-cell--today");
+  if (cell.isPast) cls.push("cal-cell--past");
+  if (cell.events.length > 0) cls.push("cal-cell--has-events");
+  if (selectedDay && cell.day === selectedDay) cls.push("cal-cell--selected");
+  el.className = cls.join(" ");
+  el.dataset.calCellDay = cell.day;
+
+  const numText = cell.isFirstOfMonth ? `${cell.monthShort} ${cell.dateNum}` : String(cell.dateNum);
+
+  if (cell.events.length > 0) {
+    const headBtn = document.createElement("button");
+    headBtn.type = "button";
+    headBtn.className = "cal-cell__head cal-cell__head--btn";
+    headBtn.dataset.calDay = cell.day;
+    headBtn.setAttribute("aria-pressed", selectedDay === cell.day ? "true" : "false");
+
+    const numSpan = document.createElement("span");
+    numSpan.className = cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num";
+    numSpan.textContent = numText;
+    headBtn.appendChild(numSpan);
+
+    const srSuffix = document.createElement("span");
+    srSuffix.className = "visually-hidden";
+    srSuffix.textContent = `, ${cell.day}, ${cell.events.length} ${cell.events.length === 1 ? "event" : "events"}`;
+    headBtn.appendChild(srSuffix);
+
+    const mobileDots = document.createElement("span");
+    mobileDots.className = "cal-cell__dots";
+    mobileDots.setAttribute("aria-hidden", "true");
+    const uniqueRegions: string[] = [];
+    for (const ev of cell.events) {
+      if (uniqueRegions.length >= 3) break;
+      const key = ev.region || "";
+      if (!uniqueRegions.includes(key)) uniqueRegions.push(key);
+    }
+    for (const region of uniqueRegions) {
+      const dot = document.createElement("span");
+      dot.className = regionDotClass(region);
+      mobileDots.appendChild(dot);
+    }
+    if (cell.events.length > 1) {
+      const count = document.createElement("span");
+      count.className = "cal-cell__mobile-count";
+      count.textContent = String(cell.events.length);
+      mobileDots.appendChild(count);
+    }
+    headBtn.appendChild(mobileDots);
+    el.appendChild(headBtn);
+  } else {
+    const head = document.createElement("div");
+    head.className = "cal-cell__head";
+    const numSpan = document.createElement("span");
+    numSpan.className = cell.isToday ? "cal-cell__num cal-cell__num--today" : "cal-cell__num";
+    numSpan.textContent = numText;
+    head.appendChild(numSpan);
+    el.appendChild(head);
+  }
+
+  if (cell.events.length > 0) {
+    const list = document.createElement("div");
+    list.className = "cal-cell__events";
+
+    const visible = cell.events.slice(0, MAX_CELL_PILLS);
+    for (const ev of visible) {
+      const pill = document.createElement("button");
+      pill.type = "button";
+      const isPastEv = ev.endMs <= nowMs;
+      pill.className = isPastEv ? "cal-pill cal-pill--past" : "cal-pill";
+      pill.dataset.calEventId = ev.id;
+      if (ev.region) pill.dataset.region = ev.region;
+      pill.setAttribute("aria-pressed", ev.id === selectedEventId ? "true" : "false");
+
+      const dot = document.createElement("span");
+      dot.className = regionDotClass(ev.region);
+      dot.setAttribute("aria-hidden", "true");
+      pill.appendChild(dot);
+
+      const timeSpan = document.createElement("span");
+      timeSpan.className = "cal-pill__time";
+      timeSpan.textContent = ev.shortTime;
+      pill.appendChild(timeSpan);
+
+      const titleSpan = document.createElement("span");
+      titleSpan.className = "cal-pill__title";
+      titleSpan.textContent = ev.title;
+      pill.appendChild(titleSpan);
+
+      list.appendChild(pill);
+    }
+
+    const overflow = cell.events.length - visible.length;
+    if (overflow > 0) {
+      const more = document.createElement("button");
+      more.type = "button";
+      more.className = "cal-more";
+      more.dataset.calMoreDay = cell.day;
+      more.setAttribute("aria-label", `${overflow} more, show all ${cell.events.length} events on ${cell.day}`);
+      more.textContent = `${overflow} more`;
+      list.appendChild(more);
+    }
+
+    el.appendChild(list);
+  }
+
+  return el;
+}
+
+function buildDetailCard(event: VisualEvent, isPast: boolean): HTMLLIElement {
+  const li = document.createElement("li");
+  li.className = isPast ? "cal-detail-card cal-detail-card--past" : "cal-detail-card";
+  if (event.region) li.dataset.region = event.region;
+
+  const meta = document.createElement("p");
+  meta.className = "cal-detail-card__when";
+  meta.textContent = `${event.dayLabel} · ${event.time}`;
+  li.appendChild(meta);
+
+  const title = document.createElement("p");
+  title.className = "cal-detail-card__title";
+  title.textContent = event.title;
+  li.appendChild(title);
+
+  const tags = document.createElement("p");
+  tags.className = "cal-detail-card__meta";
+  if (event.place) {
+    const placeSpan = document.createElement("span");
+    placeSpan.textContent = event.place;
+    tags.appendChild(placeSpan);
+  }
+  if (event.regionLabel) {
+    const badge = document.createElement("span");
+    badge.className = "cal-detail-badge";
+    const swatch = document.createElement("span");
+    swatch.className = regionDotClass(event.region);
+    swatch.setAttribute("aria-hidden", "true");
+    badge.appendChild(swatch);
+    badge.appendChild(document.createTextNode(event.regionLabel));
+    tags.appendChild(badge);
+  }
+  if (event.formatTag) {
+    const fmt = document.createElement("span");
+    fmt.className = "cal-detail-badge";
+    fmt.textContent = event.formatTag;
+    tags.appendChild(fmt);
+  }
+  if (tags.childNodes.length > 0) li.appendChild(tags);
+
+  const actions = document.createElement("div");
+  actions.className = "cal-detail-card__actions";
+  const rsvpUrl = safeHttpUrl(event.url);
+  if (rsvpUrl) {
+    const rsvp = document.createElement("a");
+    rsvp.className = "cal-detail-btn cal-detail-btn--primary";
+    rsvp.href = rsvpUrl;
+    rsvp.rel = "nofollow noopener";
+    rsvp.textContent = "Event details & RSVP";
+    actions.appendChild(rsvp);
+  }
+  const icsHref = safeIcsPath(event.icsPath);
+  if (icsHref) {
+    const ics = document.createElement("a");
+    ics.className = "cal-detail-btn";
+    ics.href = icsHref;
+    ics.setAttribute("download", "");
+    ics.dataset.calEventIcs = "";
+    ics.textContent = "Add event (.ics)";
+    actions.appendChild(ics);
+  }
+  if (actions.childNodes.length > 0) li.appendChild(actions);
+
+  return li;
+}
+
+function buildAgendaRow(event: VisualEvent, isPast: boolean): HTMLLIElement {
+  const li = document.createElement("li");
+  li.className = isPast ? "cal-agenda-row cal-agenda-row--past" : "cal-agenda-row";
+  if (event.region) li.dataset.region = event.region;
+
+  const when = document.createElement("div");
+  when.className = "cal-agenda-row__when";
+  const dayP = document.createElement("p");
+  dayP.className = "cal-agenda-row__day";
+  dayP.textContent = event.dayLabel;
+  when.appendChild(dayP);
+  const timeP = document.createElement("p");
+  timeP.className = "cal-agenda-row__time";
+  timeP.textContent = event.time;
+  when.appendChild(timeP);
+  li.appendChild(when);
+
+  const body = document.createElement("div");
+  body.className = "cal-agenda-row__body";
+  const titleP = document.createElement("p");
+  titleP.className = "cal-agenda-row__title";
+  const rowUrl = safeHttpUrl(event.url);
+  if (rowUrl) {
+    const a = document.createElement("a");
+    a.href = rowUrl;
+    a.rel = "nofollow noopener";
+    a.textContent = event.title;
+    titleP.appendChild(a);
+  } else {
+    titleP.textContent = event.title;
+  }
+  body.appendChild(titleP);
+
+  const subParts: string[] = [];
+  if (event.place) subParts.push(event.place);
+  if (event.regionLabel) subParts.push(event.regionLabel);
+  if (event.formatTag) subParts.push(event.formatTag);
+  if (subParts.length > 0) {
+    const subP = document.createElement("p");
+    subP.className = "cal-agenda-row__sub";
+    subP.textContent = subParts.join(" · ");
+    body.appendChild(subP);
+  }
+  li.appendChild(body);
+
+  const actions = document.createElement("div");
+  actions.className = "cal-agenda-row__actions";
+  const rowIcs = safeIcsPath(event.icsPath);
+  if (rowIcs) {
+    const ics = document.createElement("a");
+    ics.className = "cal-detail-btn";
+    ics.href = rowIcs;
+    ics.setAttribute("download", "");
+    ics.dataset.calEventIcs = "";
+    ics.textContent = "Add (.ics)";
+    actions.appendChild(ics);
+  }
+  li.appendChild(actions);
+
+  return li;
+}
+
+/** Wires provider switching, month/agenda navigation, and event/day selection for CalendarHeaderVisual. */
+export function initCalendarHeaderVisual(root: HTMLElement, now: () => number = Date.now): void {
+  const currentNow = now();
+  const todayDay = denverDay(currentNow);
+  const events = parseEvents(root).sort((a, b) => a.startMs - b.startMs || a.title.localeCompare(b.title));
+  const byId = new Map(events.map((e) => [e.id, e]));
+  const upcomingCount = events.filter((e) => e.endMs > currentNow).length;
+  const defaultEvent = nextUpcomingEvent(events, currentNow) ?? events[0] ?? null;
+
+  const months = availableMonths(events, todayDay);
+  const minMonth = months[0] ?? monthKey(todayDay);
+  const maxMonth = months.at(-1) ?? monthKey(todayDay);
+
+  let activeProvider: CalendarProvider = isProvider(root.dataset.provider) ? root.dataset.provider : "google";
+  let activeView: CalendarView = "month";
+  let currentMonth = pickInitialMonth(events, todayDay);
+  let selectedEventId: string | null = defaultEvent?.id ?? null;
+  let selectedDay: string | null = null;
+
+  const providerButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-provider]")];
+  const primaryCta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]");
+  const secondaryCta = root.querySelector<HTMLAnchorElement>("[data-cal-secondary-cta]");
+  const providerBadge = root.querySelector<HTMLElement>("[data-cal-provider-badge]");
+  const providerNote = root.querySelector<HTMLElement>("[data-cal-provider-note]");
+  const subscribeLinks = [...root.querySelectorAll<HTMLAnchorElement>("[data-cal-link]")];
+  const statusCount = root.querySelector<HTMLElement>("[data-cal-status-count]");
+
+  const todayBtn = root.querySelector<HTMLButtonElement>("[data-cal-today]");
+  const prevBtn = root.querySelector<HTMLButtonElement>("[data-cal-prev]");
+  const nextBtn = root.querySelector<HTMLButtonElement>("[data-cal-next]");
+  const monthEl = root.querySelector<HTMLElement>("[data-cal-month-label]");
+  const monthJumpButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-jump-month]")];
+  const viewButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-view]")];
+
+  const monthPanel = root.querySelector<HTMLElement>("[data-cal-month-panel]");
+  const agendaPanel = root.querySelector<HTMLElement>("[data-cal-agenda-panel]");
+  const gridEl = root.querySelector<HTMLElement>("[data-cal-grid]");
+  const agendaListEl = root.querySelector<HTMLElement>("[data-cal-agenda-list]");
+
+  const detailHeading = root.querySelector<HTMLElement>("[data-cal-detail-heading]");
+  const detailReset = root.querySelector<HTMLButtonElement>("[data-cal-detail-reset]");
+  const detailList = root.querySelector<HTMLElement>("[data-cal-detail-list]");
+
+  const renderProvider = () => {
+    const meta = PROVIDER_META[activeProvider];
+    root.dataset.provider = activeProvider;
+    for (const btn of providerButtons) {
+      btn.setAttribute("aria-pressed", btn.dataset.calProvider === activeProvider ? "true" : "false");
+    }
+    if (primaryCta) {
+      primaryCta.href = meta.ctaHref;
+      primaryCta.textContent = meta.ctaLabel;
+      primaryCta.dataset.trackSource = meta.trackSource;
+    }
+    if (secondaryCta) secondaryCta.hidden = activeProvider !== "outlook";
+    if (providerBadge) providerBadge.textContent = meta.statusBadge;
+    if (providerNote) providerNote.textContent = meta.note;
+    for (const link of subscribeLinks) {
+      link.dataset.active = link.dataset.calLink === activeProvider ? "true" : "false";
+    }
+  };
+
+  const renderToolbar = () => {
+    if (monthEl) monthEl.textContent = monthLabel(currentMonth);
+    if (prevBtn) prevBtn.disabled = currentMonth <= minMonth;
+    if (nextBtn) nextBtn.disabled = currentMonth >= maxMonth;
+    for (const btn of monthJumpButtons) {
+      btn.setAttribute("aria-pressed", btn.dataset.calJumpMonth === currentMonth ? "true" : "false");
+    }
+    for (const btn of viewButtons) {
+      btn.setAttribute("aria-pressed", btn.dataset.calView === activeView ? "true" : "false");
+    }
+    if (monthPanel) monthPanel.hidden = activeView !== "month";
+    if (agendaPanel) agendaPanel.hidden = activeView !== "agenda";
+    if (statusCount) {
+      statusCount.textContent = `${upcomingCount} upcoming`;
+    }
+  };
+
+  const renderGrid = () => {
+    if (!gridEl) return;
+    const cells = buildMonthGrid(currentMonth, events, todayDay);
+    const fragment = document.createDocumentFragment();
+    for (const cell of cells) {
+      fragment.append(buildDayCell(cell, selectedEventId, selectedDay, currentNow));
+    }
+    gridEl.replaceChildren(fragment);
+  };
+
+  const renderAgenda = () => {
+    if (!agendaListEl) return;
+    const monthEvents = events.filter((e) => monthKey(e.day) === currentMonth);
+    if (monthEvents.length === 0) {
+      const empty = document.createElement("li");
+      empty.className = "cal-agenda-empty";
+      empty.textContent = `No events are listed for ${monthLabel(currentMonth)}.`;
+      agendaListEl.replaceChildren(empty);
+      return;
+    }
+    const fragment = document.createDocumentFragment();
+    for (const ev of monthEvents) {
+      fragment.append(buildAgendaRow(ev, ev.endMs <= currentNow));
+    }
+    agendaListEl.replaceChildren(fragment);
+  };
+
+  const renderDetail = () => {
+    if (!detailList) return;
+    const isDefaultSelection = !selectedDay && selectedEventId === (defaultEvent?.id ?? null);
+    if (detailReset) detailReset.hidden = isDefaultSelection;
+
+    if (selectedDay) {
+      const dayEvents = events.filter((e) => eventDays(e).includes(selectedDay!));
+      if (detailHeading) {
+        detailHeading.textContent = `${formatDayHeading(selectedDay)} · ${dayEvents.length} ${dayEvents.length === 1 ? "event" : "events"}`;
+      }
+      if (dayEvents.length === 0) {
+        const empty = document.createElement("li");
+        empty.className = "cal-detail-card cal-detail-card--empty";
+        empty.textContent = "No events scheduled on this day.";
+        detailList.replaceChildren(empty);
+        return;
+      }
+      const fragment = document.createDocumentFragment();
+      for (const ev of dayEvents) {
+        fragment.append(buildDetailCard(ev, ev.endMs <= currentNow));
+      }
+      detailList.replaceChildren(fragment);
+      return;
+    }
+
+    const picked = (selectedEventId ? byId.get(selectedEventId) : null) ?? defaultEvent;
+    if (!picked) {
+      if (detailHeading) detailHeading.textContent = "Selected event";
+      const empty = document.createElement("li");
+      empty.className = "cal-detail-card cal-detail-card--empty";
+      empty.textContent = "No upcoming events are listed right now.";
+      detailList.replaceChildren(empty);
+      return;
+    }
+    if (detailHeading) {
+      detailHeading.textContent = isDefaultSelection ? "Up next on the calendar" : "Selected event";
+    }
+    detailList.replaceChildren(buildDetailCard(picked, picked.endMs <= currentNow));
+  };
+
+  for (const btn of providerButtons) {
+    btn.addEventListener("click", () => {
+      if (!isProvider(btn.dataset.calProvider)) return;
+      activeProvider = btn.dataset.calProvider;
+      renderProvider();
+    });
+  }
+
+  todayBtn?.addEventListener("click", () => {
+    currentMonth = monthKey(todayDay);
+    activeView = "month";
+    selectedDay = null;
+    selectedEventId = defaultEvent?.id ?? null;
+    renderToolbar();
+    renderGrid();
+    renderAgenda();
+    renderDetail();
+  });
+
+  prevBtn?.addEventListener("click", () => {
+    if (currentMonth <= minMonth) return;
+    currentMonth = shiftMonth(currentMonth, -1);
+    renderToolbar();
+    renderGrid();
+    renderAgenda();
+  });
+
+  nextBtn?.addEventListener("click", () => {
+    if (currentMonth >= maxMonth) return;
+    currentMonth = shiftMonth(currentMonth, 1);
+    renderToolbar();
+    renderGrid();
+    renderAgenda();
+  });
+
+  for (const btn of monthJumpButtons) {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.calJumpMonth;
+      if (!target) return;
+      currentMonth = target;
+      renderToolbar();
+      renderGrid();
+      renderAgenda();
+    });
+  }
+
+  for (const btn of viewButtons) {
+    btn.addEventListener("click", () => {
+      const next = btn.dataset.calView;
+      if (next !== "month" && next !== "agenda") return;
+      activeView = next;
+      renderToolbar();
+    });
+  }
+
+  const findGridBtn = (attr: string, key: "calEventId" | "calMoreDay" | "calDay", value: string) => {
+    if (!gridEl) return null;
+    for (const candidate of gridEl.querySelectorAll<HTMLButtonElement>(`button[${attr}]`)) {
+      if (candidate.dataset[key] === value) return candidate;
+    }
+    return null;
+  };
+
+  gridEl?.addEventListener("click", (event) => {
+    if (!(event.target instanceof Element)) return;
+    const pill = event.target.closest<HTMLButtonElement>("button[data-cal-event-id]");
+    if (pill?.dataset.calEventId) {
+      const id = pill.dataset.calEventId;
+      selectedDay = null;
+      selectedEventId = id;
+      renderGrid();
+      renderDetail();
+      findGridBtn("data-cal-event-id", "calEventId", id)?.focus();
+      return;
+    }
+    const more = event.target.closest<HTMLButtonElement>("button[data-cal-more-day]");
+    if (more?.dataset.calMoreDay) {
+      const day = more.dataset.calMoreDay;
+      selectedEventId = null;
+      selectedDay = day;
+      renderGrid();
+      renderDetail();
+      (findGridBtn("data-cal-more-day", "calMoreDay", day) ?? findGridBtn("data-cal-day", "calDay", day))?.focus();
+      return;
+    }
+    const dayBtn = event.target.closest<HTMLButtonElement>("button[data-cal-day]");
+    if (dayBtn?.dataset.calDay) {
+      const day = dayBtn.dataset.calDay;
+      selectedEventId = null;
+      selectedDay = selectedDay === day ? null : day;
+      if (!selectedDay) selectedEventId = defaultEvent?.id ?? null;
+      renderGrid();
+      renderDetail();
+      findGridBtn("data-cal-day", "calDay", day)?.focus();
+    }
+  });
+
+  detailReset?.addEventListener("click", () => {
+    selectedDay = null;
+    selectedEventId = defaultEvent?.id ?? null;
+    renderGrid();
+    renderDetail();
+    const target =
+      (selectedEventId ? findGridBtn("data-cal-event-id", "calEventId", selectedEventId) : null) ??
+      todayBtn ??
+      providerButtons[0];
+    target?.focus();
+  });
+
+  renderProvider();
+  renderToolbar();
+  renderGrid();
+  renderAgenda();
+  renderDetail();
+}
