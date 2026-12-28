@@ -51,9 +51,11 @@ export interface SessionFetchOptions {
 let mePromise: Promise<SessionMeResult> | null = null;
 let questsPromise: Promise<SessionQuestsResult> | null = null;
 let cachedQuestsValue: SessionQuestsResult | null = null;
+let cacheEpoch = 0;
 let authListenerBound = false;
 
 export function resetSessionClientCache(): void {
+  cacheEpoch += 1;
   mePromise = null;
   questsPromise = null;
   cachedQuestsValue = null;
@@ -92,6 +94,7 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
   if (useCache && !opts.force && mePromise) {
     return mePromise;
   }
+  const epoch = cacheEpoch;
 
   const run = async (): Promise<SessionMeResult> => {
     let res: Response;
@@ -102,7 +105,7 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
         headers: { Accept: "application/json" },
       });
     } catch {
-      if (useCache) mePromise = null;
+      if (useCache && epoch === cacheEpoch) mePromise = null;
       return { ok: false, status: 0, member: null };
     }
 
@@ -112,16 +115,17 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
       return { ok: false, status: 401, member: null };
     }
     if (!res.ok) {
-      if (useCache) mePromise = null;
+      if (useCache && epoch === cacheEpoch) mePromise = null;
       return { ok: false, status: res.status, member: null };
     }
 
     try {
       const payload = (await res.json()) as { member?: SessionMember };
       const member = payload?.member ?? null;
+      if (!member && useCache && epoch === cacheEpoch) mePromise = null;
       return { ok: Boolean(member), status: res.status, member };
     } catch {
-      if (useCache) mePromise = null;
+      if (useCache && epoch === cacheEpoch) mePromise = null;
       return { ok: false, status: res.status, member: null };
     }
   };
@@ -145,6 +149,7 @@ export async function fetchSessionQuests(opts: SessionFetchOptions = {}): Promis
   if (useCache && !opts.force && questsPromise) {
     return questsPromise;
   }
+  const epoch = cacheEpoch;
 
   const run = async (): Promise<SessionQuestsResult> => {
     let res: Response;
@@ -155,7 +160,7 @@ export async function fetchSessionQuests(opts: SessionFetchOptions = {}): Promis
         headers: { Accept: "application/json" },
       });
     } catch {
-      if (useCache) questsPromise = null;
+      if (useCache && epoch === cacheEpoch) questsPromise = null;
       return { ok: false, status: 0, quests: [], completedCount: 0, totalCount: 0 };
     }
 
@@ -165,7 +170,7 @@ export async function fetchSessionQuests(opts: SessionFetchOptions = {}): Promis
       return { ok: false, status: 401, quests: [], completedCount: 0, totalCount: 0 };
     }
     if (!res.ok) {
-      if (useCache) questsPromise = null;
+      if (useCache && epoch === cacheEpoch) questsPromise = null;
       return { ok: false, status: res.status, quests: [], completedCount: 0, totalCount: 0 };
     }
 
@@ -176,7 +181,7 @@ export async function fetchSessionQuests(opts: SessionFetchOptions = {}): Promis
         total_count?: number;
       };
       if (!Array.isArray(payload?.quests)) {
-        if (useCache) questsPromise = null;
+        if (useCache && epoch === cacheEpoch) questsPromise = null;
         return { ok: false, status: res.status, quests: [], completedCount: 0, totalCount: 0 };
       }
       const result: SessionQuestsResult = {
@@ -190,10 +195,10 @@ export async function fetchSessionQuests(opts: SessionFetchOptions = {}): Promis
         totalCount:
           typeof payload.total_count === "number" ? payload.total_count : payload.quests.length,
       };
-      if (useCache) cachedQuestsValue = result;
+      if (useCache && epoch === cacheEpoch) cachedQuestsValue = result;
       return result;
     } catch {
-      if (useCache) questsPromise = null;
+      if (useCache && epoch === cacheEpoch) questsPromise = null;
       return { ok: false, status: res.status, quests: [], completedCount: 0, totalCount: 0 };
     }
   };
@@ -207,6 +212,7 @@ export function markSessionQuestsCompleted(questIds: readonly string[]): void {
   const uniqueIds = [...new Set(questIds.filter((id) => typeof id === "string" && id.length > 0))];
   if (uniqueIds.length === 0) return;
 
+  cacheEpoch += 1;
   if (cachedQuestsValue && cachedQuestsValue.ok) {
     const nowIso = new Date().toISOString();
     const idSet = new Set(uniqueIds);

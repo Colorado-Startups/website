@@ -1151,6 +1151,15 @@ describe("unified community member backend", () => {
     );
     expect(badQuest.status).toBe(400);
 
+    for (const serverQuest of ["join_community", "complete_profile", "claim_certification", "claim_profile"] as const) {
+      const blocked = await handleQuestComplete(
+        makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: serverQuest } }),
+        env,
+      );
+      expect(blocked.status, serverQuest).toBe(403);
+      expect(await blocked.json()).toEqual({ error: "server_action_required" });
+    }
+
     const q1 = await handleQuestComplete(
       makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_regions" } }),
       env,

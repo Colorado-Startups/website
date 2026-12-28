@@ -120,4 +120,42 @@ describe("session-client shared per-page cache (#622)", () => {
 
     window.removeEventListener(AUTH_STATE_EVENT, onAuthState);
   });
+
+  it("ignores stale in-flight /api/quests/list resolution after resetSessionClientCache", async () => {
+    document.cookie = "cs_logged_in=1; Path=/";
+    let resolveStale!: (r: Response) => void;
+    const stalePromise = new Promise<Response>((r) => {
+      resolveStale = r;
+    });
+    vi.spyOn(globalThis, "fetch")
+      .mockReturnValueOnce(stalePromise)
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            quests: [{ quest_id: "complete_profile", completed: true, completed_at: "2026-12-28T00:00:00Z" }],
+            completed_count: 1,
+            total_count: 21,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      );
+
+    const first = fetchSessionQuests();
+    resetSessionClientCache();
+    resolveStale(
+      new Response(
+        JSON.stringify({
+          quests: [{ quest_id: "complete_profile", completed: false, completed_at: null }],
+          completed_count: 0,
+          total_count: 21,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+    await first;
+
+    const fresh = await fetchSessionQuests();
+    expect(fresh.completedCount).toBe(1);
+    expect(fresh.quests.find((q) => q.quest_id === "complete_profile")?.completed).toBe(true);
+  });
 });

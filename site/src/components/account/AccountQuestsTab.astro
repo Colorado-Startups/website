@@ -85,9 +85,11 @@ const questKeepersText =
                   >
                     Go to quest
                   </a>
-                  <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
-                    Mark complete
-                  </button>
+                  {quest.verification === "self_report" && (
+                    <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
+                      Mark complete
+                    </button>
+                  )}
                 </div>
               </div>
             </li>
@@ -123,9 +125,11 @@ const questKeepersText =
                   >
                     Go to quest
                   </a>
-                  <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
-                    Mark complete
-                  </button>
+                  {quest.verification === "self_report" && (
+                    <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
+                      Mark complete
+                    </button>
+                  )}
                 </div>
               </div>
             </li>

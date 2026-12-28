@@ -173,4 +173,56 @@ describe("Hero quest progression hydration", () => {
     expect(document.querySelector(".npc-stage__hint")?.textContent?.trim()).toBe("Starter Quest: Join Startupers");
     expect(document.querySelector<HTMLElement>("[data-join-guest-gate]")?.hidden).toBe(false);
   });
+
+  it("sends keepalive POST /api/quests/complete when clicking a self_report Hero CTA", async () => {
+    document.cookie = "cs_logged_in=1; Path=/";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/auth/me") {
+        return new Response(
+          JSON.stringify({ member: { email: "self@example.org", email_verified: true } }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/api/quests/list") {
+        return new Response(
+          JSON.stringify({
+            quests: [
+              { quest_id: "join_community", completed: true, completed_at: "2026-12-28T00:00:00Z" },
+              { quest_id: "complete_profile", completed: true, completed_at: "2026-12-28T00:00:00Z" },
+            ],
+            completed_count: 2,
+            total_count: 21,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (url === "/api/quests/complete") {
+        return new Response(JSON.stringify({ ok: true, quest_id: "connect_mcp" }), {
+          status: 200,
+          headers: { "Content-Type": "application/json" },
+        });
+      }
+      throw new Error(`unexpected: ${url}`);
+    });
+
+    cleanup = initCommunityJoinForm(document);
+    await flush();
+    await flush();
+
+    const cta = document.querySelector<HTMLAnchorElement>("[data-hero-quest-open]")!;
+    expect(cta.textContent?.trim()).toBe("Connect Your AI");
+    expect(cta.dataset.heroQuestMode).toBe("navigate");
+
+    cta.addEventListener("click", (e) => e.preventDefault()); // avoid jsdom nav warning after Hero handler runs
+    const ev = new MouseEvent("click", { bubbles: true, cancelable: true, button: 0 });
+    cta.dispatchEvent(ev);
+    await flush();
+
+    const postCall = fetchSpy.mock.calls.find(([u]) => u === "/api/quests/complete");
+    expect(postCall).toBeTruthy();
+    expect((postCall?.[1] as RequestInit | undefined)?.keepalive).toBe(true);
+    expect(String((postCall?.[1] as RequestInit | undefined)?.body)).toContain("connect_mcp");
+    expect(cta.textContent?.trim()).toBe("Explore 7 Regions");
+  });
 });

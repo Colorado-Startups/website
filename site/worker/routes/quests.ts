@@ -3,6 +3,7 @@
 
 import * as z from "zod";
 
+import { getQuestById } from "../../src/lib/community/quests-catalog";
 import {
   checkSameOriginCsrf,
   isValidQuestId,
@@ -104,6 +105,9 @@ export async function handleComplete(request: Request, env: Env): Promise<Respon
   }
 
   const questId = parsed.data.quest_id;
+  if (getQuestById(questId)?.verification === "server_action") {
+    return json({ error: "server_action_required" }, 403);
+  }
   const nowIso = new Date().toISOString();
   const res = await env.DB.prepare(
     "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",

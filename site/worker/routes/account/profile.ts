@@ -125,12 +125,16 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     finalMember.email_verified_at !== null &&
     Boolean(finalMember.display_name?.trim() && finalMember.region?.trim() && finalMember.role?.trim())
   ) {
-    await env.DB.prepare(
-      `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
-       VALUES (?, 'complete_profile', ?)`,
-    )
-      .bind(finalMember.id, nowIso)
-      .run();
+    try {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+         VALUES (?, 'complete_profile', ?)`,
+      )
+        .bind(finalMember.id, nowIso)
+        .run();
+    } catch (err) {
+      console.error("profile quest completion failed:", err instanceof Error ? err.message : err);
+    }
   }
 
   return json({ ok: true, profile: formatProfile(finalMember) }, 200);
