@@ -26,7 +26,6 @@ import { STAGE_LABELS, STAGE_SUMMARIES } from "../../components/canvas/labels";
 import ResourceRow from "../../components/canvas/ResourceRow.astro";
 import ResourcesSwitcher from "../../components/canvas/ResourcesSwitcher.astro";
 import StartHere from "../../components/canvas/StartHere.astro";
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import ResourcusPanel from "../../components/resourcus/ResourcusPanel.astro";
 import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
@@ -92,9 +91,8 @@ const groups = groupByStage(cards);
       </div>
     </nav>
 
-    <section class="section section--lit canvas-quest-band" aria-label="Founder quest guide and startup perks" data-pagefind-ignore>
+    <section class="section section--lit canvas-quest-band" aria-label="Startup perks" data-pagefind-ignore>
       <div class="wrap stack">
-        <ColympusQuestBanner hub="ecosystem-canvas" />
         <aside class="panel perks-highlight" data-perks-highlight aria-label="Startup perks highlight">
           <div class="perks-highlight__copy">
             <span class="perks-highlight__amount">$2.4M+</span>{" "}

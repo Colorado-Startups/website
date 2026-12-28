@@ -28,7 +28,6 @@ import favoritesRaw from "../../../../data/fan-favorites/2026.json";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { activeGeoCards } from "../../components/canvas/canvas-data";
 import { cityLabel, STAGE_LABELS } from "../../components/canvas/labels";
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import { isColoradoPlace } from "../../lib/leaderboard/place-counties";
@@ -125,7 +124,6 @@ const jsonLd = {
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/23">Project Board #23</a>
       </p>
       <p class="meta">Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.</p>
-      <ColympusQuestBanner hub="investors" />
     </div>
   </section>
 

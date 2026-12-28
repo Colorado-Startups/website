@@ -31,7 +31,7 @@ const description = `${DESCRIPTOR} Join 13,000+ Colorado Startupers across 7 reg
 const questBands = buildHomeQuestBands(await homeCounts());
 ---
 
-<BaseLayout title="Colorado Startups" description={description} ogImage="home" jsonLd={homeJsonLd(site)}>
+<BaseLayout title="Colorado Startups" description={description} ogImage="home" jsonLd={homeJsonLd(site)} customQuestHeader={true}>
   <Hero />
   <Where />
   {/* FounderLevels is hosted on /founders/ until Founders Guild readiness gates pass (one-line mount to restore). */}

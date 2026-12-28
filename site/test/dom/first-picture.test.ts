@@ -47,46 +47,6 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
     reason:
       "Resourcus's small portrait is part of its own ask box, beside its disclosure line. The site search above it has no picture.",
   },
-  "/startups/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21, upgraded 2026-12-22): Leaderbeard's 112 px interactive quest giver introduces the hub above the startup directory, keeping company marks clean and disclosing it as a Hero Agent.",
-  },
-  "/investors/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the investor directory, keeping firm marks clean and disclosing it as a Hero Agent.",
-  },
-  "/sponsors/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Linken's 72 px quest guide thumbnail introduces the hub above the sponsor directory and logo wall, keeping sponsor marks clean and disclosing it as a Hero Agent.",
-  },
-  "/mentors/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Assistwen's 72 px quest guide thumbnail introduces the hub above the mentor directory, keeping mentor marks clean and disclosing it as a Hero Agent.",
-  },
-  "/ecosystem-canvas/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Resourzeus's 72 px quest guide thumbnail sits in the quest band above Start here and the full resource list, disclosed as a Hero Agent.",
-  },
-  "/perks/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as a Hero Agent.",
-  },
-  "/event-calendar/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Calendriel's 72 px quest guide thumbnail introduces the hub above the event list, disclosed as a Hero Agent.",
-  },
-  "/contributors/": {
-    widest: 128,
-    reason:
-      "Owner-approved RPG quest framing (2026-12-21): Leaderbeard's 72 px quest guide thumbnail introduces the hub above the contributor standings, disclosed as a Hero Agent.",
-  },
   "/get-involved/": {
     widest: 400,
     reason:

@@ -17,7 +17,6 @@ import { WAYS_IN } from "@cs/shared";
 import { SLACK_JOIN } from "../../lib/communitas/join";
 import { getCollection } from "astro:content";
 
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import { themes } from "../../components/home/home-data";
 import ThemePanel from "../../components/home/ThemePanel.astro";
 import ColoradoMap from "../../components/map/ColoradoMap.astro";
@@ -83,13 +82,7 @@ const jsonLd = {
     </div>
   </section>
 
-  <section class="section section--band regions-quest" aria-label="Region quest guide">
-    <div class="wrap">
-      <ColympusQuestBanner hub="regions" />
-    </div>
-  </section>
-
-  <section class="section section--lit" aria-labelledby="leaderboard-title">
+  <section class="section section--band" aria-labelledby="leaderboard-title">
     <div class="wrap">
       <h2 id="leaderboard-title">The Activity Leaderboard</h2>
       <p class="lede">A friendly game: the seven regions ranked by startups, investment firms, angel investors, sponsors, mentors, opted-in contributors, upcoming events, and non-investor resources on this site's open listings. Built jointly by Colorado Startups and Colorado Compute.</p>

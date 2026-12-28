@@ -1,0 +1,666 @@
+---
+// Universal top-of-<main> quest header rendered by BaseLayout on every page
+// that does not pass `customQuestHeader={true}`.
+//
+// Zero <img>, zero <canvas>, zero [role="img"], and zero headings in static SSR
+// HTML so LCP, first-picture.test.ts, Core-register zero-art checks, and page
+// heading outlines stay untouched. Portraits render via CSS background-image
+// and the 3D Hero Agent <canvas> is created dynamically on client hydration.
+import { resolvePageQuestHeader } from "../../lib/colympus/page-quest-header";
+
+interface Props {
+  pathname: string;
+}
+
+const { pathname } = Astro.props;
+const spec = resolvePageQuestHeader(pathname);
+const { keeper } = spec;
+
+const SAFE_ART_PATH_RE = /^\/art\/[A-Za-z0-9._\-\/]+$/;
+const hasDotDot = (src: string) => src.split("/").includes("..");
+if (!SAFE_ART_PATH_RE.test(keeper.posterSrc) || hasDotDot(keeper.posterSrc)) {
+  throw new Error(`Invalid posterSrc for PageQuestHeader: ${keeper.posterSrc}`);
+}
+if (!SAFE_ART_PATH_RE.test(keeper.avatarSmallSrc) || hasDotDot(keeper.avatarSmallSrc)) {
+  throw new Error(`Invalid avatarSmallSrc for PageQuestHeader: ${keeper.avatarSmallSrc}`);
+}
+
+const canSelfComplete = Boolean(spec.questId && spec.verification === "self_report");
+const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: url("${keeper.avatarSmallSrc}");`;
+---
+
+<aside
+  class="page-quest-header"
+  data-page-quest-header
+  data-quest-route={spec.routeKey}
+  data-quest-character={keeper.slug}
+  data-quest-id={spec.questId}
+  data-quest-verification={spec.verification}
+  data-quest-state="pending"
+  data-colympus-quest={spec.hubId}
+  data-colympus-character={spec.hubId ? keeper.slug : undefined}
+  data-pagefind-ignore
+  aria-label={spec.questTitle}
+  style={styleVars}
+>
+  <div class="wrap pqh__wrap">
+    <button
+      type="button"
+      class="pqh-stage"
+      data-quest-open
+      data-quest-model={keeper.modelUrl}
+      data-quest-yaw={keeper.baseYaw}
+      data-quest-look-y={keeper.cameraLookY}
+      data-quest-zoom={keeper.cameraZoom}
+      aria-label={`Open ${spec.questTitle} from ${keeper.name}`}
+      aria-haspopup="dialog"
+      aria-controls="pqh-dialog"
+    >
+      <span class="pqh-stage__beacon" data-pqh-beacon aria-hidden="true">!</span>
+      <span class="pqh-stage__pedestal" aria-hidden="true"></span>
+    </button>
+
+    <div class="pqh__body">
+      <p class="pqh__eyebrow">
+        <span class="pqh__badge">{spec.badge}</span>
+        <span class="pqh__disclosure">{spec.disclosure}</span>
+        <span class="pqh__3d" aria-hidden="true">3D</span>
+        <span class="hall-badge" data-pqh-status hidden></span>
+      </p>
+      <p class="pqh__line">
+        <strong class="pqh__title">{spec.questTitle}</strong>{" "}
+        <span class="pqh__hook">{spec.promptLine}</span>
+      </p>
+    </div>
+
+    <div class="pqh__actions">
+      <button
+        type="button"
+        class="btn btn--gold pqh__open"
+        data-quest-open
+        aria-haspopup="dialog"
+        aria-controls="pqh-dialog"
+      >
+        View Quest
+      </button>
+      <noscript>
+        <a
+          class="pqh__noscript"
+          href={spec.ctaHref}
+          target={spec.ctaExternal ? "_blank" : undefined}
+          rel={spec.ctaExternal ? "noopener noreferrer" : undefined}
+        >
+          {spec.ctaLabel}
+        </a>
+      </noscript>
+    </div>
+  </div>
+
+  <dialog class="pqh-parchment" id="pqh-dialog" data-quest-dialog hidden aria-labelledby="pqh-title">
+    <div class="pqh-parchment__sheet">
+      <svg class="pqh-parchment__circuit pqh-parchment__circuit--tl" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M4 76V18L18 4h58M14 54V26l12-12h28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="14" cy="54" r="3.5" fill="currentColor" />
+        <circle cx="54" cy="14" r="3.5" fill="currentColor" />
+      </svg>
+      <svg class="pqh-parchment__circuit pqh-parchment__circuit--br" viewBox="0 0 80 80" width="80" height="80" aria-hidden="true" focusable="false">
+        <path d="M76 4v58L62 76H4M66 26v28L54 66H26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" />
+        <circle cx="66" cy="26" r="3.5" fill="currentColor" />
+        <circle cx="26" cy="66" r="3.5" fill="currentColor" />
+      </svg>
+
+      <div class="pqh-parchment__head">
+        <div class="pqh-parchment__seal" aria-hidden="true">!</div>
+        <div class="pqh-parchment__avatar" aria-hidden="true"></div>
+        <div class="pqh-parchment__meta">
+          <p class="pqh-parchment__badge">{spec.badge}</p>
+          <p class="pqh-parchment__title" id="pqh-title">{spec.questTitle}</p>
+          <p class="pqh-parchment__giver">Quest Giver: {keeper.name}, {keeper.title}</p>
+        </div>
+      </div>
+
+      <div class="pqh-parchment__content">
+        <div class="pqh-parchment__block">
+          <p class="pqh-parchment__label">The Task</p>
+          <p class="pqh-parchment__text">{spec.questTask}</p>
+        </div>
+        <div class="pqh-parchment__block">
+          <p class="pqh-parchment__label">Why Do It</p>
+          <p class="pqh-parchment__text">{spec.questWhy}</p>
+          <p class="pqh-parchment__reward">
+            <span class="pqh-parchment__reward-key">Reward</span>{" "}
+            <span class="pqh-parchment__reward-val">{spec.reward}</span>
+          </p>
+        </div>
+      </div>
+
+      <div class="pqh-parchment__foot">
+        <div class="pqh-parchment__buttons">
+          <a
+            class="btn btn--gold pqh-parchment__accept"
+            href={spec.ctaHref}
+            data-pqh-cta
+            target={spec.ctaExternal ? "_blank" : undefined}
+            rel={spec.ctaExternal ? "noopener noreferrer" : undefined}
+          >
+            {spec.ctaLabel}
+          </a>
+          {canSelfComplete && (
+            <button type="button" class="btn pqh-parchment__complete" data-pqh-complete>
+              Mark Quest Complete
+            </button>
+          )}
+          <button type="button" class="btn btn--quiet pqh-parchment__decline" data-quest-close>
+            Close
+          </button>
+        </div>
+        {canSelfComplete && <p class="pqh-parchment__status" role="status" data-pqh-dialog-status></p>}
+        <div class="pqh-parchment__meta-foot">
+          <p class="pqh-parchment__disclosure">{spec.disclosure}</p>
+          <a class="pqh-parchment__all" href="/account/#quests">All Quests</a>
+        </div>
+      </div>
+    </div>
+  </dialog>
+</aside>
+
+<script>
+  import { autoInitPageQuestHeader } from "./page-quest-header.client";
+  autoInitPageQuestHeader();
+</script>
+
+<style>
+  .page-quest-header {
+    --quest-tilt-x: 0;
+    --quest-tilt-y: 0;
+    position: relative;
+    background:
+      linear-gradient(
+        105deg,
+        var(--c-ground) 0%,
+        color-mix(in oklab, var(--c-molten) 34%, var(--c-ground)) 55%,
+        color-mix(in oklab, var(--c-surface) 78%, var(--c-ground)) 100%
+      );
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 32%, var(--c-stone-edge));
+    box-shadow: inset 0 -1px 0 color-mix(in oklab, var(--c-ground) 72%, transparent);
+  }
+  .pqh__wrap {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: var(--s-3) var(--s-4);
+    padding-block: 0.625rem;
+    min-width: 0;
+  }
+  .pqh-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    cursor: pointer;
+    flex: none;
+    perspective: 420px;
+  }
+  .pqh-stage:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .pqh-stage__pedestal {
+    position: relative;
+    display: block;
+    inline-size: 4.25rem;
+    block-size: 4.25rem;
+    border-radius: 50%;
+    overflow: hidden;
+    background-color: var(--c-surface-2);
+    background-image:
+      var(--pqh-poster),
+      radial-gradient(circle at 50% 24%, var(--c-ground) 0%, var(--c-night) 58%, var(--c-surface-2) 100%);
+    background-size: cover, cover;
+    background-position: center top, center center;
+    background-repeat: no-repeat;
+    box-shadow:
+      0 0 0 var(--line-edge) var(--c-accent),
+      0 3px 0 var(--c-accent-ledge),
+      var(--sh-glow);
+    transform:
+      rotateY(calc(var(--quest-tilt-x) * 10deg))
+      rotateX(calc(var(--quest-tilt-y) * -8deg))
+      translateZ(0);
+    transition: transform 180ms ease-out, box-shadow 180ms ease-out;
+  }
+  .pqh-stage:hover .pqh-stage__pedestal {
+    box-shadow:
+      0 0 0 var(--line-bold) var(--c-accent),
+      0 3px 0 var(--c-accent-ledge),
+      0 10px 24px rgb(0 25 112 / 0.22);
+  }
+  .pqh-stage[data-quest-greet="true"] .pqh-stage__pedestal {
+    transform: translateY(-3px) scale(1.05);
+  }
+  .pqh-stage[data-quest3d-ready="true"] .pqh-stage__pedestal {
+    background-image: radial-gradient(circle at 50% 24%, var(--c-ground) 0%, var(--c-night) 58%, var(--c-surface-2) 100%);
+  }
+  .pqh-stage :global(.pqh-stage__canvas) {
+    position: absolute;
+    inset: 0;
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms ease;
+  }
+  .pqh-stage[data-quest3d-ready="true"] :global(.pqh-stage__canvas) {
+    opacity: 1;
+  }
+  .pqh-stage__beacon {
+    position: absolute;
+    top: -0.375rem;
+    right: -0.125rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: 1.625rem;
+    block-size: 1.625rem;
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-accent) 45%, var(--c-accent-deep) 100%);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: 0.9375rem;
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 2px 0 var(--c-accent-ledge), var(--sh-glow);
+  }
+  .page-quest-header[data-quest-state="completed"] .pqh-stage__beacon {
+    background: var(--c-pine);
+    border-color: var(--c-ground);
+    color: var(--c-ground);
+    box-shadow: 0 2px 0 color-mix(in oklab, var(--c-pine) 68%, var(--c-text));
+  }
+  .page-quest-header[data-quest-state="saved-local"] .pqh-stage__beacon {
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .page-quest-header[data-quest-state="pending"] .pqh-stage__beacon {
+      animation: pqh-beacon-bob 2.2s ease-in-out infinite;
+    }
+  }
+  @keyframes pqh-beacon-bob {
+    0%, 100% {
+      transform: translateY(0);
+    }
+    50% {
+      transform: translateY(-3px);
+    }
+  }
+  .pqh__body {
+    display: grid;
+    gap: 0.2rem;
+    min-inline-size: 0;
+  }
+  .pqh__body p {
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  .pqh__eyebrow {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem var(--s-2);
+    font-size: 0.8125rem;
+    line-height: 1.3;
+  }
+  .pqh__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.0625rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .pqh__disclosure {
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .pqh__3d {
+    display: inline-flex;
+    align-items: center;
+    padding: 0 0.375rem;
+    border: var(--line-hair) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+    font-size: 0.6875rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+  }
+  .pqh__eyebrow [data-pqh-status][hidden] {
+    display: none;
+  }
+  .pqh__line {
+    font-size: var(--t-step--1);
+    line-height: 1.35;
+    color: var(--c-text);
+  }
+  .pqh__title {
+    font-family: var(--font-display);
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .pqh__hook {
+    color: var(--c-text-dim);
+  }
+  .pqh__actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-1);
+    flex: none;
+  }
+  .pqh__open {
+    min-height: var(--size-tap);
+    padding: 0.375rem var(--s-4);
+    font-size: var(--t-step--1);
+    white-space: nowrap;
+  }
+  .pqh__noscript {
+    color: var(--c-link);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-align: center;
+  }
+
+  /* High-tech sunlit quest parchment dialog */
+  .pqh-parchment {
+    max-inline-size: min(36rem, calc(100vw - 2rem));
+    max-block-size: calc(100dvh - 2rem);
+    inline-size: 100%;
+    padding: 0 0 0.375rem;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    overflow: auto;
+  }
+  .pqh-parchment[hidden] {
+    display: none;
+  }
+  .pqh-parchment::backdrop {
+    background: color-mix(in oklab, var(--c-text) 56%, transparent);
+    backdrop-filter: blur(4px);
+  }
+  .pqh-parchment__sheet {
+    position: relative;
+    display: grid;
+    gap: var(--s-4);
+    padding: var(--s-6) var(--s-5);
+    background:
+      linear-gradient(
+        180deg,
+        var(--c-ground) 0%,
+        color-mix(in oklab, var(--c-molten) 52%, var(--c-ground)) 55%,
+        var(--c-surface) 100%
+      );
+    border: var(--line-bold) solid var(--c-accent);
+    border-radius: var(--r-card);
+    box-shadow:
+      inset 0 0 0 var(--line-hair) var(--c-accent-ledge),
+      0 6px 0 var(--c-accent-ledge),
+      0 22px 54px rgb(0 25 112 / 0.28);
+    overflow: hidden;
+  }
+  @supports (corner-shape: bevel) {
+    .pqh-parchment__sheet {
+      border-radius: var(--r-bevel);
+      corner-shape: bevel;
+    }
+  }
+  .pqh-parchment__circuit {
+    position: absolute;
+    color: color-mix(in oklab, var(--c-link) 28%, transparent);
+    pointer-events: none;
+  }
+  .pqh-parchment__circuit--tl {
+    top: 0.375rem;
+    left: 0.375rem;
+  }
+  .pqh-parchment__circuit--br {
+    bottom: 0.375rem;
+    right: 0.375rem;
+  }
+  .pqh-parchment__head {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s-3);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, transparent);
+  }
+  .pqh-parchment__seal {
+    display: grid;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border: var(--line-edge) solid var(--c-text);
+    border-radius: 50%;
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-accent) 45%, var(--c-accent-deep) 100%);
+    color: var(--c-on-accent);
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1;
+    box-shadow: 0 3px 0 var(--c-accent-ledge);
+  }
+  .pqh-parchment__avatar {
+    inline-size: 4rem;
+    block-size: 4rem;
+    border-radius: 50%;
+    background-color: var(--c-surface-2);
+    background-image: var(--pqh-avatar-sm);
+    background-size: cover;
+    background-position: center top;
+    background-repeat: no-repeat;
+    box-shadow: 0 0 0 var(--line-edge) var(--c-accent);
+  }
+  .pqh-parchment__meta {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+  }
+  .pqh-parchment__meta p {
+    margin: 0;
+  }
+  .pqh-parchment__badge {
+    justify-self: start;
+    padding: 0.125rem var(--s-2);
+    border-radius: var(--r-chisel);
+    background: var(--c-fire);
+    color: var(--c-ground);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    line-height: 1.3;
+  }
+  .pqh-parchment__title {
+    font-family: var(--font-display);
+    font-size: var(--t-step-2);
+    font-weight: 800;
+    line-height: 1.15;
+    color: var(--c-text);
+  }
+  .pqh-parchment__giver {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    font-weight: 700;
+  }
+  .pqh-parchment__content {
+    position: relative;
+    display: grid;
+    gap: var(--s-3);
+  }
+  .pqh-parchment__block {
+    display: grid;
+    gap: var(--s-1);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-left: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 86%, transparent);
+  }
+  .pqh-parchment__block p {
+    margin: 0;
+  }
+  .pqh-parchment__label {
+    font-family: var(--font-display);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--c-link);
+  }
+  .pqh-parchment__text {
+    color: var(--c-text);
+    line-height: 1.45;
+  }
+  .pqh-parchment__reward {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+    margin-top: var(--s-2);
+    padding: var(--s-1) var(--s-3);
+    justify-self: start;
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-radius: var(--r-chisel);
+    background: var(--c-molten);
+    font-size: var(--t-step--1);
+  }
+  .pqh-parchment__reward-key {
+    font-weight: 800;
+    color: var(--c-on-accent);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    font-size: 0.75rem;
+  }
+  .pqh-parchment__reward-val {
+    font-weight: 700;
+    color: var(--c-text);
+  }
+  .pqh-parchment__foot {
+    position: relative;
+    display: grid;
+    gap: var(--s-2);
+    padding-top: var(--s-2);
+  }
+  .pqh-parchment__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2) var(--s-3);
+  }
+  .pqh-parchment__complete {
+    border: var(--line-edge) solid var(--c-link);
+    background: var(--c-ground);
+    color: var(--c-link);
+    box-shadow: 0 3px 0 color-mix(in oklab, var(--c-link) 32%, var(--c-stone-edge));
+  }
+  .pqh-parchment__complete:hover {
+    background: var(--c-copper-wash);
+  }
+  .pqh-parchment__complete:disabled {
+    border-color: var(--c-pine);
+    background: color-mix(in oklab, var(--c-pine) 10%, var(--c-ground));
+    color: var(--c-pine);
+    box-shadow: none;
+    cursor: default;
+  }
+  .pqh-parchment__meta-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+  }
+  .pqh-parchment__all {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding-inline: var(--s-1);
+    color: var(--c-link);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .pqh-parchment__all:hover {
+    text-decoration: underline;
+    text-decoration-thickness: var(--line-edge);
+  }
+  .pqh-parchment__all:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .pqh-parchment__status {
+    margin: 0;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-pine);
+  }
+  .pqh-parchment__disclosure {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+
+  @media (max-width: 47.99rem) {
+    .pqh__wrap {
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: var(--s-2) var(--s-3);
+      padding-block: var(--s-3);
+    }
+    .pqh-stage,
+    .pqh-stage__pedestal {
+      inline-size: 3.5rem;
+      block-size: 3.5rem;
+    }
+    .pqh-stage__beacon {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      font-size: 0.875rem;
+    }
+    .pqh__actions {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      flex-wrap: wrap;
+    }
+    .pqh__open {
+      inline-size: 100%;
+    }
+    .pqh-parchment__head {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .pqh-parchment__seal {
+      display: none;
+    }
+  }
+  @media (max-width: 28rem) {
+    .pqh-parchment__accept,
+    .pqh-parchment__complete {
+      inline-size: 100%;
+    }
+    .pqh-parchment__all {
+      padding-inline: 0;
+    }
+  }
+</style>
