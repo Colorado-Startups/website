@@ -53,7 +53,7 @@ export const ECOSYSTEM_SEARCH_SITES: readonly EcosystemSearchSite[] = [
   {
     id: "therma-mesa",
     name: "Therma Mesa",
-    origin: "https://thermacaldera.co",
+    origin: "https://thermamesa.co",
     accent: "#269836",
     scopeLabel: "Southwest Colorado",
   },

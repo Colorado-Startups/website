@@ -80,6 +80,6 @@ export const REGION_META: Record<RegionId, RegionMeta> = {
   "plasma-prairie": { domain: "fusioncanyon.co", siteUrl: "https://fusioncanyon.co", repo: "Colorado-Startups/plasma-prairie", boardNumber: 8 },
   "neuron-basin": { domain: "genomebasin.co", siteUrl: "https://genomebasin.co", repo: "Colorado-Startups/neuron-basin", boardNumber: 24 },
   "graviton-upland": { domain: "aeroplateau.co", siteUrl: "https://aeroplateau.co", repo: "Colorado-Startups/graviton-upland", boardNumber: 25 },
-  "therma-mesa": { domain: "thermacaldera.co", siteUrl: "https://thermacaldera.co", repo: "Colorado-Startups/therma-mesa", boardNumber: 26 },
+  "therma-mesa": { domain: "thermamesa.co", siteUrl: "https://thermamesa.co", repo: "Colorado-Startups/therma-mesa", boardNumber: 26 },
   "zeolite-plateau": { domain: "heliosmesa.co", siteUrl: "https://heliosmesa.co", repo: "Colorado-Startups/zeolite-plateau", boardNumber: 50 },
 };

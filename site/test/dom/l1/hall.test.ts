@@ -56,7 +56,7 @@ const EXTERNAL_HOSTS = new Set([
   "spacepeak.co",
   "fusioncanyon.co",
   "aeroplateau.co",
-  "thermacaldera.co",
+  "thermamesa.co",
   "genomebasin.co",
   "heliosmesa.co",
 ]);

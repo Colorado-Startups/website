@@ -36,7 +36,7 @@ export const REGION_SITE_URLS: Readonly<Record<string, string>> = {
   "fluxon-ridge": "https://spacepeak.co",
   "neuron-basin": "https://genomebasin.co",
   "graviton-upland": "https://aeroplateau.co",
-  "therma-mesa": "https://thermacaldera.co",
+  "therma-mesa": "https://thermamesa.co",
   "zeolite-plateau": "https://heliosmesa.co",
 };
 
