@@ -493,7 +493,13 @@ export function initAccountPortal(): void {
     if (nameInput && m.display_name !== undefined) nameInput.value = m.display_name ?? "";
     const settingsNameInput = asInput(document.getElementById("acct-settings-name"));
     if (settingsNameInput && m.display_name !== undefined) settingsNameInput.value = m.display_name ?? "";
-    if (roleSelect && m.role !== undefined) roleSelect.value = m.role ?? "";
+    if (roleSelect && m.role !== undefined) {
+      const normalizedRole =
+        m.role === "investor-interested" || m.role === "investor"
+          ? "investor-active"
+          : (m.role ?? "");
+      roleSelect.value = normalizedRole;
+    }
     if (companyInput && m.company !== undefined) companyInput.value = m.company ?? "";
     if (websiteInput && m.website_url !== undefined) websiteInput.value = m.website_url ?? "";
     if (linkedinInput && m.linkedin_url !== undefined) linkedinInput.value = m.linkedin_url ?? "";

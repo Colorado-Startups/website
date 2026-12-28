@@ -61,15 +61,21 @@ export const BASED_CHOICES = [
 
 /** What best describes you? */
 export const DESCRIBES_CHOICES = [
-  ["founder", "Founder building a company in Colorado"],
-  ["operator", "Startup operator or employee at a Colorado company"],
-  ["investor-active", "Investor actively investing in Colorado"],
-  ["investor-interested", "Investor interested in Colorado companies"],
-  ["service-provider", "Service provider supporting Colorado startups"],
-  ["supporter", "Ecosystem supporter or community builder"],
-  ["student", "Student or aspiring entrepreneur"],
+  ["founder", "Founder - Building a startup"],
+  ["operator", "Operator - Employee at a startup"],
+  ["investor-active", "Investor - Investing in startups"],
+  ["service-provider", "Service Provider - Providing services to startups"],
+  ["supporter", "Supporter - Supporting the startup ecosystem and community"],
+  ["student", "Student - Learning about startups"],
   ["other", "Other"],
 ] as const;
+
+/** Label lookup including legacy investor slugs for directory rendering. */
+export const DESCRIBES_LABEL_MAP: Record<string, string> = {
+  ...Object.fromEntries(DESCRIBES_CHOICES),
+  "investor-interested": "Investor - Investing in startups",
+  investor: "Investor - Investing in startups",
+};
 
 /** How did you hear about Colorado Startups? Optional. */
 export const HEARD_CHOICES = [

@@ -144,11 +144,11 @@ function fieldMessage(form: HTMLFormElement, field: FormControl): string | null 
       case "place_type":
         return "Choose where you are based.";
       case "colorado_region":
-        return "Choose your Colorado region.";
+        return "Choose your region.";
       case "us_state":
-        return "Choose your US state.";
+        return "Choose your state.";
       case "country":
-        return "Enter your country or city.";
+        return "Enter your country.";
       case "role":
         return "Choose what best describes you.";
       case "linkedin_url":
@@ -388,7 +388,6 @@ export function initCommunityJoinForm(
     const container = form.closest("[data-community-join]");
     const guestGate = asHtmlEl(container?.querySelector("[data-join-guest-gate]"));
     const unverifiedGate = asHtmlEl(container?.querySelector("[data-join-unverified-gate]"));
-    const verifiedBanner = asHtmlEl(form.querySelector("[data-join-verified-banner]"));
     const summary = asHtmlEl(form.querySelector("[data-join-error-summary]"));
     const submitBtnNode = form.querySelector("[data-join-submit]");
     const submitBtn = submitBtnNode instanceof HTMLButtonElement ? submitBtnNode : null;
@@ -565,10 +564,6 @@ export function initCommunityJoinForm(
         form.hidden = false;
         if (successPanel) successPanel.hidden = true;
         if (questBrief) questBrief.hidden = true;
-        if (verifiedBanner && verifiedMemberEmail) {
-          verifiedBanner.textContent =
-            `Membership Badge unlocked! Signed in as ${verifiedMemberEmail}. Complete your onboarding below to pick your region, role, newsletter, and Slack.`;
-        }
       } else {
         guestGate.hidden = true;
         unverifiedGate.hidden = true;
@@ -649,10 +644,6 @@ export function initCommunityJoinForm(
           emailInput.value = verifiedMemberEmail;
           emailInput.readOnly = true;
         }
-        if (verifiedBanner && verifiedMemberEmail) {
-          verifiedBanner.textContent =
-            `Membership Badge unlocked! Signed in as ${verifiedMemberEmail}. Complete your onboarding below to pick your region, role, newsletter, and Slack.`;
-        }
 
         if (typeof member.display_name === "string" && member.display_name.trim()) {
           const parts = member.display_name.trim().split(/\s+/);
@@ -669,13 +660,14 @@ export function initCommunityJoinForm(
           linkedinField.value = member.linkedin_url;
         }
         const roleSelect = asSelect(form.elements.namedItem("role"));
-        if (
-          roleSelect &&
-          !roleSelect.value &&
-          member.role &&
-          [...roleSelect.options].some((opt) => opt.value === member.role)
-        ) {
-          roleSelect.value = member.role;
+        if (roleSelect && !roleSelect.value && member.role) {
+          const normalizedRole =
+            member.role === "investor-interested" || member.role === "investor"
+              ? "investor-active"
+              : member.role;
+          if ([...roleSelect.options].some((opt) => opt.value === normalizedRole)) {
+            roleSelect.value = normalizedRole;
+          }
         }
         if (placeSelect && !placeSelect.value && member.region) {
           if (CO_REGION_IDS.has(member.region)) {

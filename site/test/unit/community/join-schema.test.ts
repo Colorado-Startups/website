@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import {
   COLORADO_REGION_CHOICES,
   CommunityJoinPayloadSchema,
+  DESCRIBES_CHOICES,
   HeroCommunityJoinSchema,
   normalizeLinkedInUrl,
   normalizeWebsiteUrl,
   parseCanonicalRegion,
   parseCommunityJoinFormData,
+  PLACE_TYPE_CHOICES,
   resolveCanonicalRegion,
 } from "../../../src/lib/community/join-schema";
 
@@ -28,6 +30,23 @@ describe("community join schema", () => {
       "therma-mesa",
       "zeolite-plateau",
       "elsewhere-co",
+    ]);
+  });
+
+  it("uses the updated Place and What best describes you labels", () => {
+    expect(PLACE_TYPE_CHOICES.map(([, label]) => label)).toEqual([
+      "Colorado",
+      "National",
+      "International",
+    ]);
+    expect(DESCRIBES_CHOICES.map(([, label]) => label)).toEqual([
+      "Founder - Building a startup",
+      "Operator - Employee at a startup",
+      "Investor - Investing in startups",
+      "Service Provider - Providing services to startups",
+      "Supporter - Supporting the startup ecosystem and community",
+      "Student - Learning about startups",
+      "Other",
     ]);
   });
 

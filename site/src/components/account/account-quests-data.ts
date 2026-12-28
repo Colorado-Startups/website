@@ -149,7 +149,7 @@ export const QUEST_BADGE_SPECS: Readonly<Record<string, QuestBadgeSpec>> = {
     badgeTitle: "Colorado Settler",
     icon: "profile-star",
     tone: "sky",
-    dialogue: "Pick your Colorado region, Startuper role, newsletter, and Slack invite to finish onboarding.",
+    dialogue: "Pick your place, Startuper role, newsletter, and Slack invite to finish onboarding.",
     plateHint: "Quest: Complete Onboarding",
   },
   explore_regions: {
