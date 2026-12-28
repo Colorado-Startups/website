@@ -11,9 +11,9 @@ summary: >-
   counties. Berthoud is nearby.
 cities: [Fort Collins, Loveland, Windsor, Greeley]
 nearby: [Timnath, Wellington, Berthoud, Johnstown, Evans, Estes Park]
-art: brand/fusion-canyon
-# Hotspots on brand/fusion-canyon (dist/regions/fusion-canyon.jpg, paired with
-# dist/clips/region-fusion-canyon.{webm,mp4} in brand v5.12.0). x and y are
+art: brand/plasma-prairie
+# Hotspots on brand/plasma-prairie (dist/regions/plasma-prairie.jpg, paired with
+# dist/clips/region-plasma-prairie.{webm,mp4} in brand v6.0.0). x and y are
 # percent of the painting from its top left. No place hotspot until a source
 # shows the landmark is not a place that matters to the Ute or other tribes.
 hotspots:

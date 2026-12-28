@@ -2,7 +2,7 @@
  "clip": "fusion",
  "still": "dist/places/fortcollins.jpg",
  "still_sha256": "6be533876bb986e9eee4d9cba698f75936666d72cf0f4e3923e7e1d1b03d6793",
- "place": "Fort Collins (Fusion Canyon)",
+ "place": "Fort Collins (Plasma Prairie)",
  "source_photo": "Photo by Charles Willgren, CC BY 2.0 (commons.wikimedia.org/wiki/File:Poudre_Canyon,_Greyrock_trail.jpg), edited",
  "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
  "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",

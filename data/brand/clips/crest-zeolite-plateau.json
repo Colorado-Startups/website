@@ -1,0 +1,305 @@
+{
+ "clip": "crest-zeolite-plateau",
+ "crest": "Zeolite Plateau's crest, the solar falcon (decision 153)",
+ "still": "dist/crests/zeolite-plateau-1024.png",
+ "still_sha256": "dbd3a321ff73d83002e155762bbc3b4db17aebb17f12182141e83627ffa53091",
+ "ground": "#FFFFFF",
+ "poster": "dist/clips/crest-zeolite-plateau-poster.jpg",
+ "references": "named in the prompt sent to the model and kept in art/render/ltx_clips.py CRESTS (decision 70); the prompt here leaves them out, as dist/ carries no franchise name",
+ "model": "LTX-2.5 distilled 22B (Lightricks/LTX-2.5-Diffusers)",
+ "lane": "huggingface.co/spaces/paul-co-startups/brand-ltx, ZeroGPU on the HF PRO quota; encoded on paul-co-startups/brand-clips (free CPU)",
+ "mode": "image-to-video with the Cinemagraph LoRA",
+ "prompt": "CINEMAGRAPH_MOTION, tripod locked-off static camera, zero camera movement, no zoom, the whole picture is a frozen still image of a winged gold crest: a golden solar falcon with raised wings on a crystalline zeolite-faceted sky-blue field with soft gold rays, centered on a plain white background. The shield, its thick gold rim and the two great gold wings stay completely still. The falcon holds its flight pose and does not move. Only the pale gold rays and crystal facets behind it slowly brighten and soften, and a soft, slow gleam of light slides along the gold rim, never flashing. Everything else stays perfectly still, seamless natural loop",
+ "negative": "camera movement, pan, tilt, zoom, push in, parallax, whole image moving, background sliding, creatures moving, creatures merging, flash, strobe, flicker on entire image, text, letters, noisy texture, distorted, blurry, low quality",
+ "lora": "Lightricks/LTX-2.5-22b-LoRA-Cinemagraph at strength 1.4",
+ "prompt_enhancer": false,
+ "seed": 12,
+ "render": "768x768, 121 frames, 24 fps",
+ "guidance": "1.0 (distilled, unguided)",
+ "loop": "last 24 frames dissolved frame by frame into the first 24; 97 frames",
+ "seam": {
+  "loop_frames": 97,
+  "seam_change": 1.45,
+  "ordinary_median": 0.26,
+  "ordinary_max": 0.39
+ },
+ "frame_check": {
+  "camera_px": 0.0,
+  "camera_limit_px": 4,
+  "scales": [
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "shifts_at_640": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    0
+   ]
+  ],
+  "lowest_correlation": 0.954,
+  "trust": 0.9,
+  "crest_box_moved_px": 0.0,
+  "boxes_at_640": [
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ],
+   [
+    25,
+    89,
+    614,
+    525
+   ]
+  ],
+  "largest_luma_step": 0.13,
+  "flash_limit": 2.0,
+  "camera_holds": true,
+  "no_flash": true,
+  "pass": true
+ },
+ "audio": "dropped",
+ "label": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+ "raw_sha256": "49e8523f395061e7d49571851c1cf96fdbc8dd444757b8d722bde84f05acbb22",
+ "approved": "Paul, 2026-12-28 session request (Board #5 PVTI_lADOE8y6T84BrhKKzhVrQsI, decision 153): re-render renamed region art and motion loops on $0 free lanes",
+ "spend": "HF PRO ZeroGPU (paul-co-startups, huggingface.co/settings/billing): 0/40 -> 15.2/40 (FIBO) -> 20.6/40 min (LTX, +20.6 min total), credits $2.00 -> $2.00, recharge off, period/Dec usage $0.00; FIBO 2026-12: 94 -> 117/1950; Bria 0 mills; Comfy signed out (0 credits); Meshy Pro 528 -> 378 (-150 included credits, $0 extra billed)",
+ "grade": {
+  "how": "the navy point (decision 82) on every frame, the headroom, settled in BT.709, then every frame tested as shipped under BT.709 and BT.601 (decisions 99 and 93); the seam is measured again on the graded MP4",
+  "tool": "tools/grade_clips.py",
+  "matrix": "bt709",
+  "tested_as": [
+   "bt709",
+   "bt601"
+  ],
+  "run": "https://github.com/Colorado-Startups/brand/actions/runs/52341419870",
+  "from_sha256": {
+   "crest-zeolite-plateau.mp4": "5b3d95d382b9bc5549ec0745bd09474c7fb4ed24ee09e0d674e2131dc3044591",
+   "crest-zeolite-plateau.webm": "dc309eca55357da0680d9bb2841a21949f77f3112cd5d28910fbd262fa2263fc"
+  },
+  "headroom": {
+   "crest-zeolite-plateau.mp4": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   },
+   "crest-zeolite-plateau.webm": {
+    "target_L": 0.2972,
+    "raised_px": 0,
+    "share": "0.00%",
+    "darkest_L": 1.0
+   }
+  },
+  "settle_rounds": {
+   "crest-zeolite-plateau.mp4": 4,
+   "crest-zeolite-plateau.webm": 4
+  },
+  "worst_frame": {
+   "crest-zeolite-plateau.mp4": {
+    "under": "0.0219%",
+    "patch_px": 8,
+    "under_bt601": "0.0298%",
+    "patch_px_bt601": 11
+   },
+   "crest-zeolite-plateau.webm": {
+    "under": "0.0721%",
+    "patch_px": 10,
+    "under_bt601": "0.0985%",
+    "patch_px_bt601": 16
+   }
+  }
+ },
+ "files": {
+  "crest-zeolite-plateau.webm": {
+   "bytes": 117077,
+   "sha256": "24de68c148f1046883406ba2dff578c9d5d36a622b250e06b8da6859cb7a2e98",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  },
+  "crest-zeolite-plateau.mp4": {
+   "bytes": 113577,
+   "sha256": "bb030ae32e12b9830c32ddf39b167fda5a99218190b29c5b2e5ec62babd91aa2",
+   "seconds": 4.04,
+   "size": "768x768",
+   "streams": [
+    "video"
+   ],
+   "comment": "AI-made: LTX-2.5 image-to-video of a FIBO 2.0 crest (Colorado Startups brand)",
+   "color": {
+    "color_space": "bt709",
+    "color_range": "tv",
+    "color_primaries": "bt709",
+    "color_transfer": "bt709"
+   }
+  }
+ }
+}

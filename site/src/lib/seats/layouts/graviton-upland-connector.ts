@@ -4,7 +4,7 @@ import { APPLICATIONS, APPLY_HEADING, type SeatLayout } from "../layout-types";
 
 export const AERO_PLATEAU_CONNECTOR: SeatLayout = {
   hero: {
-    art: "brand/aero-plateau",
+    art: "brand/graviton-upland",
     alt: REGION_ART_ALT["graviton-upland"],
     kicker: "Graviton Upland",
     pills: ["Centennial", "Lone Tree", "Greenwood Village"],

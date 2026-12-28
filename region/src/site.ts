@@ -33,15 +33,15 @@ export function loadSite(root: string, id: string): SiteFile {
   return site;
 }
 
-/** Maps current region IDs to their Brand v5.12.0 favicon folder stem until Decision 150 releases. */
+/** Identity map from locked region IDs to Brand v6.0.0 favicon folder stems (Decision 152). */
 export const REGION_FAVICON_STEM: Readonly<Record<string, string>> = {
   "photon-mountain": "photon-mountain",
-  "fluxon-ridge": "space-peak",
-  "plasma-prairie": "fusion-canyon",
-  "neuron-basin": "genome-basin",
-  "graviton-upland": "aero-plateau",
-  "therma-mesa": "therma-caldera",
-  "zeolite-plateau": "helios-mesa",
+  "fluxon-ridge": "fluxon-ridge",
+  "plasma-prairie": "plasma-prairie",
+  "neuron-basin": "neuron-basin",
+  "graviton-upland": "graviton-upland",
+  "therma-mesa": "therma-mesa",
+  "zeolite-plateau": "zeolite-plateau",
 };
 
 /** Path to a region site's pinned Brand favicon.ico under `root`. */

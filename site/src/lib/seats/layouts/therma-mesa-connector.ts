@@ -4,7 +4,7 @@ import { APPLY_HEADING, type SeatLayout } from "../layout-types";
 
 export const THERMA_CALDERA_CONNECTOR: SeatLayout = {
   hero: {
-    art: "brand/therma-caldera",
+    art: "brand/therma-mesa",
     alt: REGION_ART_ALT["therma-mesa"],
     kicker: "Therma Mesa",
     pills: ["Durango", "Bayfield", "Ignacio"],
