@@ -136,12 +136,19 @@ export function createCspGltfLoader(): GLTFLoader {
   // connect-src 'self'.
   loader.register((parser) => {
     const textureLoader = new TextureLoader(parser.options.manager);
+    // Override parser.textureLoader so built-in extensions registered earlier
+    // (EXT_texture_webp, EXT_texture_avif) also decode via img-src blob:
+    // instead of ImageBitmapLoader fetch(blob:) against connect-src 'self'.
+    (parser as unknown as { textureLoader: TextureLoader }).textureLoader = textureLoader;
     return {
       name: "cs-csp-texture",
       loadTexture(textureIndex: number) {
         const textureDef = parser.json.textures?.[textureIndex];
-        if (!textureDef || textureDef.source === undefined) return null;
-        return parser.loadTextureImage(textureIndex, textureDef.source, textureLoader);
+        const source =
+          textureDef?.source ??
+          (textureDef?.extensions?.EXT_texture_webp as { source?: number } | undefined)?.source;
+        if (source === undefined) return null;
+        return parser.loadTextureImage(textureIndex, source, textureLoader);
       },
     };
   });

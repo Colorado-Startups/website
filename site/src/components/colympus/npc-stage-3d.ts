@@ -261,7 +261,7 @@ export async function mountNpcStage3D(
       hipsRestCaptured = true;
     }
 
-    // Center X/Z and ground Y at t = 0 while sampling full clip bounds.
+    // Center X/Z and ground Y at t = 0.
     modelRoot.updateMatrixWorld(true);
     const posedBounds = new Box3().setFromObject(modelRoot);
     const posedCenter = new Vector3();

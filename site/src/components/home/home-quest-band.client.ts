@@ -93,11 +93,15 @@ export async function initHomeQuestBands(
     if (!questId) continue;
     bandById.set(questId, band);
 
-    const cta = band.querySelector(`[data-home-quest-cta="${questId}"]`);
-    if (cta instanceof HTMLElement) {
+    const ctas: HTMLElement[] = [];
+    for (const node of band.querySelectorAll(`[data-home-quest-cta="${questId}"]`)) {
+      if (node instanceof HTMLElement) ctas.push(node);
+    }
+
+    if (ctas.length > 0) {
       let inFlight = false;
 
-      const onClick = () => {
+      const onActivate = () => {
         if (band.dataset.questState === "completed" || inFlight) return;
         const loggedIn = hasLoggedInCookie(deps.cookie);
 
@@ -170,9 +174,21 @@ export async function initHomeQuestBands(
         })();
       };
 
-      cta.addEventListener("click", onClick);
+      const onAuxClick = (event: Event) => {
+        if ((event as MouseEvent).button === 1) {
+          onActivate();
+        }
+      };
+
+      for (const cta of ctas) {
+        cta.addEventListener("click", onActivate);
+        cta.addEventListener("auxclick", onAuxClick);
+      }
       cleanups.push(() => {
-        cta.removeEventListener("click", onClick);
+        for (const cta of ctas) {
+          cta.removeEventListener("click", onActivate);
+          cta.removeEventListener("auxclick", onAuxClick);
+        }
         delete band.dataset.homeQuestInit;
       });
     } else {

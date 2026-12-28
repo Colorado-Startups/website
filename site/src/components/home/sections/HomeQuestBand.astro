@@ -23,9 +23,18 @@ const ctaTrackProps = isLinkedIn
   : isMcp
     ? trackAttrs("connect_click", { where: "home-mcp", target: "connect-page" })
     : undefined;
-const externalAttrs = band.primaryExternal ? { target: "_blank", rel: "noopener noreferrer" } : undefined;
-const ctaAttrs =
-  ctaTrackProps || externalAttrs ? { ...ctaTrackProps, ...externalAttrs } : undefined;
+const externalAttrs = band.primaryExternal
+  ? {
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": `${band.primaryLabel} (opens in new tab)`,
+    }
+  : undefined;
+const ctaAttrs = {
+  "data-home-quest-cta": band.questId,
+  ...ctaTrackProps,
+  ...externalAttrs,
+};
 ---
 
 <section
@@ -194,7 +203,6 @@ const ctaAttrs =
         <a
           class="btn btn--gold hq-band__cta"
           href={band.primaryHref}
-          data-home-quest-cta={band.questId}
           {...ctaAttrs}
         >
           <span>{band.primaryLabel}</span>
