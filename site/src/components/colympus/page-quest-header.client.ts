@@ -9,6 +9,7 @@ import {
 import {
   persistGuestQuest,
   readGuestQuests,
+  removeGuestQuests,
 } from "../../lib/community/guest-quests";
 import {
   acquireWebglSlot,
@@ -240,6 +241,7 @@ export function initPageQuestHeader(
           if (disposed || !stageVisible) {
             mounted.dispose();
             releaseWebglSlot(poolId);
+            delete stage.dataset.quest3dReady;
             removeCanvas();
             return;
           }
@@ -285,7 +287,7 @@ export function initPageQuestHeader(
   }
 
   const pulseGreet = () => {
-    if (!stage) return;
+    if (!stage || reduceMotion) return;
     stage.dataset.questGreet = "true";
     ctrl?.greet();
     if (greetTimeout) window.clearTimeout(greetTimeout);
@@ -358,6 +360,9 @@ export function initPageQuestHeader(
     const match = result.quests.find((q) => q.quest_id === questId);
     if (match?.completed) {
       applyHeaderState(header, "completed");
+    } else if (header.dataset.questState === "saved-local" && completeBtn) {
+      completeBtn.disabled = false;
+      completeBtn.textContent = "Sync to Account";
     }
   };
 
@@ -386,6 +391,7 @@ export function initPageQuestHeader(
       });
       if (disposed) return;
       if (res.ok) {
+        removeGuestQuests([questId], deps.storage);
         applyHeaderState(header, "completed");
         markSessionQuestsCompleted([questId]);
       } else if (res.status === 401) {
@@ -404,9 +410,13 @@ export function initPageQuestHeader(
     } catch {
       if (!disposed) {
         const saved = persistGuestQuest(questId, deps.storage);
-        if (saved.persisted) {
-          applyHeaderState(header, "saved-local", "Offline right now. Saved on this device.");
-        }
+        applyHeaderState(
+          header,
+          saved.persisted ? "saved-local" : "pending",
+          saved.persisted
+            ? "Offline right now. Saved on this device."
+            : "Offline right now. Could not save locally.",
+        );
       }
     } finally {
       inFlightComplete = false;

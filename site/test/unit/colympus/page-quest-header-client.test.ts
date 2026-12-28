@@ -229,4 +229,67 @@ describe("initPageQuestHeader", () => {
     expect(header.querySelector("[data-pqh-status]")?.textContent).toBe("Completed");
     cleanup();
   });
+
+  it("clears data-quest3d-ready when scrolled offscreen mid-GLB-load", async () => {
+    const { stage } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
+    const ctrl = {
+      setPointer: vi.fn(),
+      greet: vi.fn(),
+      setVisible: vi.fn(),
+      dispose: vi.fn(),
+    };
+    let resolveMount: ((c: typeof ctrl) => void) | null = null;
+    const mountQuestStage3D = vi.fn().mockImplementation(
+      (container: HTMLElement) =>
+        new Promise<typeof ctrl>((resolve) => {
+          // Mirror createStageLifecycle setting quest3dReady synchronously inside mount.
+          container.dataset.quest3dReady = "true";
+          resolveMount = resolve;
+        }),
+    );
+    const loadStage3D = vi.fn().mockResolvedValue({ mountQuestStage3D });
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+
+    const cleanup = initPageQuestHeader(document, {
+      cookie: "",
+      storage: makeMemoryStorage(),
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+      },
+      loadStage3D,
+    });
+
+    observerCb!([{ target: stage, isIntersecting: true }]);
+    await vi.waitFor(() => {
+      expect(mountQuestStage3D).toHaveBeenCalledTimes(1);
+    });
+    expect(stage.dataset.quest3dReady).toBe("true");
+
+    // Scroll offscreen before mount resolves.
+    observerCb!([{ target: stage, isIntersecting: false }]);
+    resolveMount!(ctrl);
+    await vi.waitFor(() => {
+      expect(ctrl.dispose).toHaveBeenCalledTimes(1);
+    });
+    expect(stage.dataset.quest3dReady).toBeUndefined();
+    expect(stage.querySelector("canvas")).toBeNull();
+    cleanup();
+  });
+
+  it("suppresses greet transform when prefers-reduced-motion: reduce is active", () => {
+    const { stage, openBtn } = makeHeaderDom({ questId: "explore_leaderboards", verification: "self_report" });
+    const cleanup = initPageQuestHeader(document, {
+      cookie: "",
+      storage: makeMemoryStorage(),
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => false,
+    });
+
+    openBtn.click();
+    expect(stage.dataset.questGreet).toBeUndefined();
+    cleanup();
+  });
 });
