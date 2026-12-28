@@ -164,7 +164,22 @@ export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   gameia: ["game", "3d", "webgl", "demo", "interactive", "playtest", "godot", "three"],
   guildalf: ["community", "forum", "slack", "sparks", "karma", "peers", "onboarding", "chapters", "guild"],
   calendriel: ["events", "calendar", "ics", "rss", "rsvp", "meetups", "schedule", "time zone"],
-  leaderbeard: ["leaderboards", "metrics", "investors", "angels", "sponsors", "mentors", "startups", "contributors", "karma"],
+  leaderbeard: [
+    "leaderboards",
+    "metrics",
+    "investors",
+    "investment firms",
+    "angels",
+    "angel investors",
+    "sponsors",
+    "mentors",
+    "agencies",
+    "econ dev",
+    "sbdc",
+    "startups",
+    "contributors",
+    "karma",
+  ],
 };
 
 const SITE_DISCLOSURE_BY_PROJECT: Readonly<Record<string, string | undefined>> = {
