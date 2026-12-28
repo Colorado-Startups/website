@@ -81,6 +81,10 @@ describe("agents-view data model", () => {
       expect(card.setupTabs[1].code).toBeTruthy();
       expect(card.goals.length).toBeGreaterThan(0);
     }
+    const leaderbeard = HERO_AGENT_CARDS.find((c) => c.id === "leaderbeard")!;
+    for (const term of ["investors", "investment firms", "angels", "angel investors", "agencies", "econ dev", "sbdc"]) {
+      expect(leaderbeard.searchText, term).toContain(term);
+    }
   });
 
   it("organizes MCP servers into root plus 4 canonical Hero Agent topic servers", () => {

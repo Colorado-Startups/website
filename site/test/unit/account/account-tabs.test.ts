@@ -193,6 +193,7 @@ describe("initLoginPage tab preservation", () => {
       <form data-form="oauth-complete">
         <input name="display_name" value="Founder" />
         <input name="email" type="email" value="founder@example.com" />
+        <input name="consent_code_of_conduct" type="checkbox" checked />
         <input name="consent_terms" type="checkbox" checked />
         <input name="consent_privacy" type="checkbox" checked />
         <p data-form-status hidden></p>
@@ -298,6 +299,7 @@ describe("initLoginPage tab preservation", () => {
       <form data-form="signup">
         <input name="email" type="email" value="new@example.com" />
         <input name="password" type="password" value="long-secret-password" />
+        <input name="consent_code_of_conduct" type="checkbox" checked />
         <input name="consent_terms" type="checkbox" checked />
         <input name="consent_privacy" type="checkbox" checked />
         <p data-form-status hidden></p>
@@ -305,6 +307,7 @@ describe("initLoginPage tab preservation", () => {
       </form>
       <form data-form="oauth-complete">
         <input name="email" type="email" value="oauth@example.com" />
+        <input name="consent_code_of_conduct" type="checkbox" checked />
         <input name="consent_terms" type="checkbox" checked />
         <input name="consent_privacy" type="checkbox" checked />
         <p data-form-status hidden></p>
@@ -334,12 +337,15 @@ describe("initLoginPage tab preservation", () => {
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(3));
     const signupBody = JSON.parse(String(((fetchMock.mock.calls as unknown[][])[2]![1] as RequestInit).body));
     expect(signupBody.next).toBe(nextUrl);
+    expect(signupBody.consent_code_of_conduct).toBe(true);
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(2));
     expect(navigate).toHaveBeenLastCalledWith(nextUrl);
 
     const completeForm = document.querySelector<HTMLFormElement>('form[data-form="oauth-complete"]')!;
     completeForm.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
     await vi.waitFor(() => expect(navigate).toHaveBeenCalledTimes(3));
+    const completeBody = JSON.parse(String(((fetchMock.mock.calls as unknown[][])[3]![1] as RequestInit).body));
+    expect(completeBody.consent_code_of_conduct).toBe(true);
     expect(navigate).toHaveBeenLastCalledWith(nextUrl);
   });
 
@@ -369,6 +375,7 @@ describe("initLoginPage tab preservation", () => {
       <div data-login-banner hidden></div>
       <form data-form="oauth-complete">
         <input name="email" type="email" value="oauth@example.com" />
+        <input name="consent_code_of_conduct" type="checkbox" checked />
         <input name="consent_terms" type="checkbox" checked />
         <input name="consent_privacy" type="checkbox" checked />
         <p data-form-status hidden></p>

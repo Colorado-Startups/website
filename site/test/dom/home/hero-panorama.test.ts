@@ -129,6 +129,26 @@ describe("sunlit panoramic homepage hero", () => {
     expect(dialog?.querySelector(".npc-parchment__title")?.textContent?.trim().length).toBeGreaterThan(0);
     expect(dialog?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Gameia · Hero Agent");
     expect(dialog?.querySelector(".npc-parchment__dialogue")?.textContent?.trim().length).toBeGreaterThan(0);
+    expect(form?.querySelector("[data-join-verified-banner]")).toBeNull();
+    expect(form?.querySelector("#cj-website-hint")).toBeNull();
+    expect(form?.textContent).not.toContain("Optional. Stored as text only.");
+    expect(
+      [...(form?.querySelectorAll('#cj-place-type option') ?? [])].slice(1).map((o) => o.textContent?.trim()),
+    ).toEqual(["Colorado", "National", "International"]);
+    expect(form?.querySelector('label[for="cj-colorado-region"]')?.textContent?.replaceAll("*", "").trim()).toBe("Region");
+    expect(form?.querySelector('label[for="cj-us-state"]')?.textContent?.replaceAll("*", "").trim()).toBe("State");
+    expect(form?.querySelector('label[for="cj-country"]')?.textContent?.replaceAll("*", "").trim()).toBe("Country");
+    expect(
+      [...(form?.querySelectorAll('#cj-role option') ?? [])].slice(1).map((o) => o.textContent?.trim()),
+    ).toEqual([
+      "Founder - Building a startup",
+      "Operator - Employee at a startup",
+      "Investor - Investing in startups",
+      "Service Provider - Providing services to startups",
+      "Supporter - Supporting the startup ecosystem and community",
+      "Student - Learning about startups",
+      "Other",
+    ]);
     expect(form?.querySelector('button[type="submit"]')?.textContent?.trim().length).toBeGreaterThan(0);
 
     const actions = hero.querySelector(".hero__actions");

@@ -81,6 +81,16 @@ describe("frontRangeMap", () => {
     for (const name of ["Photon", "Mountain", "Plasma", "Prairie", "Fluxon Ridge", "Slack seat: statewide"]) expect(text).toContain(name);
   });
 
+  it("renders a role-neutral statewide map without Slack copy for captains and maintainers", () => {
+    for (const narrow of [false, true]) {
+      const svg = svgOf(frontRangeMap("all", geo, { narrow, roleNeutral: true }));
+      expectLabelled(svg);
+      expect(svg.textContent).toContain("Statewide reach");
+      expect(svg.textContent).not.toMatch(/Slack seat/i);
+      expect(svg.textContent).not.toMatch(/\d/);
+    }
+  });
+
   it("labels each outpost's own towns on its map", () => {
     const text = svgOf(frontRangeMap("fluxon-ridge", geo)).textContent ?? "";
     for (const town of ["Colorado Springs", "Monument", "Fountain", "Woodland Park", "Manitou Springs", "Ute Pass", "Pikes Peak"]) {

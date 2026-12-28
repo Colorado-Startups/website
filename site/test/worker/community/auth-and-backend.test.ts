@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  COMMUNITY_CONSENT_VERSION,
   createAuthToken,
   createMemberSession,
   hashPassword,
@@ -115,7 +116,16 @@ async function clearCommunityTables() {
 async function signupMember(email: string, password = "CorrectHorseBattery123!", extra: Record<string, unknown> = {}) {
   const res = await runWithCtx((ctx) =>
     handleSignup(
-      makeReq("/api/auth/signup", "POST", { body: { email, password, ...extra } }),
+      makeReq("/api/auth/signup", "POST", {
+        body: {
+          email,
+          password,
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          ...extra,
+        },
+      }),
       env,
       ctx,
     ),
@@ -276,6 +286,37 @@ describe("unified community member backend", () => {
     expect(allLogs).not.toContain("founder@example.org");
     expect(allLogs).not.toContain("StrongPassword123!");
     expect(allLogs).not.toContain("Ada Lovelace");
+  });
+
+  it("rejects /api/auth/signup without required legal consent and records consent version when accepted", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    const cases: Array<[string, Record<string, unknown>]> = [
+      ["missing all consent fields", { consent_code_of_conduct: undefined, consent_terms: undefined, consent_privacy: undefined }],
+      ["false consent_code_of_conduct", { consent_code_of_conduct: false }],
+      ["missing consent_code_of_conduct", { consent_code_of_conduct: undefined }],
+      ["false consent_terms", { consent_terms: false }],
+      ["missing consent_terms", { consent_terms: undefined }],
+      ["false consent_privacy", { consent_privacy: false }],
+      ["missing consent_privacy", { consent_privacy: undefined }],
+    ];
+    for (const [label, override] of cases) {
+      const { res } = await signupMember(`noconsent-${Math.random().toString(36).slice(2)}@example.org`, "StrongPassword123!", override);
+      expect(res.status, label).toBe(400);
+      expect(await res.json(), label).toEqual({ error: "invalid" });
+    }
+
+    const email = "consented-signup@example.org";
+    const { res } = await signupMember(email, "StrongPassword123!");
+    expect(res.status).toBe(201);
+    const row = await env.DB.prepare(
+      "SELECT consent_terms_at, consent_privacy_at, consent_version FROM community_members WHERE email = ?",
+    )
+      .bind(email)
+      .first<{ consent_terms_at: string | null; consent_privacy_at: string | null; consent_version: string | null }>();
+    expect(row?.consent_terms_at).toBeTruthy();
+    expect(row?.consent_privacy_at).toBeTruthy();
+    expect(row?.consent_version).toBe(COMMUNITY_CONSENT_VERSION);
   });
 
   it("claims an imported passwordless contact via single-use magic link", async () => {
@@ -672,6 +713,7 @@ describe("unified community member backend", () => {
       .bind(id)
       .all<{ quest_id: string }>();
     expect((syncedQuests.results ?? []).map((r) => r.quest_id)).toEqual([
+      "complete_profile",
       "explore_perks",
       "join_community",
       "join_linkedin_group",
@@ -1150,6 +1192,15 @@ describe("unified community member backend", () => {
     );
     expect(badQuest.status).toBe(400);
 
+    for (const serverQuest of ["join_community", "complete_profile", "claim_certification", "claim_profile"] as const) {
+      const blocked = await handleQuestComplete(
+        makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: serverQuest } }),
+        env,
+      );
+      expect(blocked.status, serverQuest).toBe(403);
+      expect(await blocked.json()).toEqual({ error: "server_action_required" });
+    }
+
     const q1 = await handleQuestComplete(
       makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_regions" } }),
       env,
@@ -1192,9 +1243,11 @@ describe("unified community member backend", () => {
       total_count: number;
       quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
     };
-    expect(listBody.completed_count).toBe(4);
+    expect(listBody.completed_count).toBe(6);
     expect(listBody.total_count).toBe(VALID_QUEST_IDS.length);
-    expect(listBody.total_count).toBe(20);
+    expect(listBody.total_count).toBe(21);
+    expect(listBody.quests.some((q) => q.quest_id === "join_community" && q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "complete_profile" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "explore_credit_programs" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && q.completed)).toBe(true);
@@ -1215,9 +1268,9 @@ describe("unified community member backend", () => {
       total_count: number;
       quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
     };
-    expect(seededBody.completed_count).toBe(7);
-    expect(seededBody.total_count).toBe(20);
-    expect(seededBody.quests.find((q) => q.quest_id === "join_community")?.completed_at).toBe("2026-12-01T00:00:00.000Z");
+    expect(seededBody.completed_count).toBe(8);
+    expect(seededBody.total_count).toBe(21);
+    expect(seededBody.quests.find((q) => q.quest_id === "join_community")?.completed).toBe(true);
     expect(seededBody.quests.find((q) => q.quest_id === "karma_angel_investors")?.completed_at).toBe("2026-12-02T00:00:00.000Z");
     expect(seededBody.quests.find((q) => q.quest_id === "founders_guild_apply")?.completed_at).toBe("2026-12-03T00:00:00.000Z");
 
@@ -1229,7 +1282,7 @@ describe("unified community member backend", () => {
     expect(exportText).not.toContain("token_hash");
     const exportJson = JSON.parse(exportText) as { quests: unknown[]; member: { company: string } };
     expect(exportJson.member.company).toBe("Orbital Labs");
-    expect(exportJson.quests).toHaveLength(7);
+    expect(exportJson.quests).toHaveLength(8);
 
     // Delete cascades all child tables, clears cookies, and preserves suppression hash.
     const delRes = await handleDelete(
@@ -3443,5 +3496,100 @@ describe("unified community member backend", () => {
       expect(meText).not.toContain(col);
       expect(expText).not.toContain(col);
     }
+  });
+
+  it("auto-completes join_community on verify, complete_profile on complete profile patch, and backfills both on /api/quests/list (#619)", async () => {
+    const e = env;
+    const nowIso = new Date().toISOString();
+
+    // 1. Email verify auto-completes join_community.
+    const verifyId = `vq-${crypto.randomUUID()}`;
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, resend_sync_status, created_at, updated_at) VALUES (?, ?, 'pending', ?, ?)",
+    )
+      .bind(verifyId, "verify-quest@example.org", nowIso, nowIso)
+      .run();
+    const tok = await createAuthToken(env.DB, verifyId, "verify_email");
+    const vRes = await handleVerify(makeReq("/api/auth/verify", "POST", { body: { token: tok.token } }), e);
+    expect(vRes.status).toBe(200);
+    const vCookie = extractCookiePair(vRes, SESSION_COOKIE_NAME);
+    const vJoinRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'join_community'",
+    )
+      .bind(verifyId)
+      .first<{ quest_id: string }>();
+    expect(vJoinRow?.quest_id).toBe("join_community");
+
+    // Incomplete profile patch does NOT complete complete_profile.
+    const partialRes = await handleProfile(
+      makeReq("/api/account/profile", "PATCH", {
+        cookie: vCookie!,
+        body: { display_name: "Ada Builder" },
+      }),
+      e,
+    );
+    expect(partialRes.status).toBe(200);
+    const noCompleteRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'complete_profile'",
+    )
+      .bind(verifyId)
+      .first<{ quest_id: string }>();
+    expect(noCompleteRow).toBeNull();
+
+    // Full profile patch (display_name + region + role) DOES complete complete_profile.
+    const fullRes = await handleProfile(
+      makeReq("/api/account/profile", "PATCH", {
+        cookie: vCookie!,
+        body: { display_name: "Ada Builder", region: "photon-mountain", role: "founder" },
+      }),
+      e,
+    );
+    expect(fullRes.status).toBe(200);
+    const completeRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'complete_profile'",
+    )
+      .bind(verifyId)
+      .first<{ quest_id: string }>();
+    expect(completeRow?.quest_id).toBe("complete_profile");
+
+    // 2. Pre-existing verified member with complete profile gets both backfilled on GET /api/quests/list.
+    const bfId = `bf-${crypto.randomUUID()}`;
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, region, role, email_verified_at, resend_sync_status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)`,
+    )
+      .bind(bfId, "backfill@example.org", "Grace Hopper", "fluxon-ridge", "founder", nowIso, nowIso, nowIso)
+      .run();
+    const bfSession = await createMemberSession(env.DB, bfId);
+    const bfCookie = `${SESSION_COOKIE_NAME}=${bfSession.token}`;
+    const bfListRes = await handleQuestList(makeReq("/api/quests/list", "GET", { cookie: bfCookie }), e);
+    expect(bfListRes.status).toBe(200);
+    const bfBody = (await bfListRes.json()) as {
+      quests: Array<{ quest_id: string; completed: boolean }>;
+      completed_count: number;
+    };
+    expect(bfBody.completed_count).toBe(2);
+    expect(bfBody.quests.find((q) => q.quest_id === "join_community")?.completed).toBe(true);
+    expect(bfBody.quests.find((q) => q.quest_id === "complete_profile")?.completed).toBe(true);
+
+    // 3. Unverified member does NOT get either quest backfilled.
+    const uvId = `uv-${crypto.randomUUID()}`;
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, region, role, email_verified_at, resend_sync_status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, NULL, 'pending', ?, ?)`,
+    )
+      .bind(uvId, "unverified-q@example.org", "Unverified User", "photon-mountain", "founder", nowIso, nowIso)
+      .run();
+    const uvSession = await createMemberSession(env.DB, uvId);
+    const uvCookie = `${SESSION_COOKIE_NAME}=${uvSession.token}`;
+    const uvListRes = await handleQuestList(makeReq("/api/quests/list", "GET", { cookie: uvCookie }), e);
+    expect(uvListRes.status).toBe(200);
+    const uvBody = (await uvListRes.json()) as {
+      quests: Array<{ quest_id: string; completed: boolean }>;
+      completed_count: number;
+    };
+    expect(uvBody.completed_count).toBe(0);
+    expect(uvBody.quests.find((q) => q.quest_id === "join_community")?.completed).toBe(false);
+    expect(uvBody.quests.find((q) => q.quest_id === "complete_profile")?.completed).toBe(false);
   });
 });

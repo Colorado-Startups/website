@@ -1,9 +1,37 @@
 // @ts-check
 // Orchestrator-owned. Lanes request changes.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+
 import { defineConfig, fontProviders } from "astro/config";
 import sitemap from "@astrojs/sitemap";
 
 import { dataDates, lastmodSerializer } from "./src/lib/seo/lastmod.mjs";
+
+/**
+ * Compute 8-char SHA-256 content hashes for Hero Agent GLBs so browsers never
+ * stay stuck on stale cached dance animations under `/art/*` 24h/7d SWR headers.
+ */
+function computeGlbAssetHashes() {
+  const dirs = [
+    ["/art/quests", path.join(import.meta.dirname, "public/art/quests")],
+    ["/art/characters", path.join(import.meta.dirname, "public/art/characters")],
+  ];
+  /** @type {Record<string, string>} */
+  const hashes = {};
+  for (const [urlPrefix, dir] of dirs) {
+    for (const file of readdirSync(dir).sort()) {
+      if (!file.endsWith(".glb")) continue;
+      const digest = createHash("sha256")
+        .update(readFileSync(path.join(dir, file)))
+        .digest("hex")
+        .slice(0, 8);
+      hashes[`${urlPrefix}/${file}`] = digest;
+    }
+  }
+  return hashes;
+}
 
 // Keep every hoisted <script> as an external /_astro/*.js file. The enforced
 // CSP is `script-src 'self'` with no 'unsafe-inline' (worker/lib/
@@ -36,6 +64,9 @@ export default defineConfig({
   // variant it makes (src/lib/image/provenance-service.mjs).
   image: { service: { entrypoint: "./src/lib/image/provenance-service.mjs" } },
   vite: {
+    define: {
+      __GLB_ASSET_HASHES__: JSON.stringify(computeGlbAssetHashes()),
+    },
     build: { assetsInlineLimit },
     server: { strictPort: true },
   },

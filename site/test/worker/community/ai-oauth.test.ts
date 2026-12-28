@@ -75,7 +75,7 @@ async function runWithCtx(fn: (ctx: ExecutionContext) => Promise<Response>): Pro
   return res;
 }
 
-async function signupMember(email: string, verified = true): Promise<{ cookie: string }> {
+async function signupMember(email: string, verified = true): Promise<{ id: string; cookie: string }> {
   const resend = resendHandlers();
   server.use(...resend.handlers);
   const res = await runWithCtx((ctx) =>
@@ -85,6 +85,7 @@ async function signupMember(email: string, verified = true): Promise<{ cookie: s
           email,
           password: "correct-horse-battery-staple",
           display_name: "OAuth Tester",
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
         },
@@ -95,12 +96,16 @@ async function signupMember(email: string, verified = true): Promise<{ cookie: s
   );
   expect(res.status).toBe(201);
   const cookie = extractCookiePair(res, SESSION_COOKIE_NAME)!;
+  const row = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+    .bind(email)
+    .first<{ id: string }>();
+  expect(row?.id).toBeTruthy();
   if (verified) {
-    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
-      .bind(new Date().toISOString(), email)
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
+      .bind(new Date().toISOString(), row!.id)
       .run();
   }
-  return { cookie };
+  return { id: row!.id, cookie };
 }
 
 beforeEach(async () => {
@@ -486,5 +491,174 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
       (await handleAuthorize(makeReq(`/api/ai-oauth/authorize?${mismatchQs}`, "GET", { cookie: member.cookie }), env))
         .status,
     ).toBe(400);
+  });
+
+  it("auto-completes connect_mcp on OAuth 2.1 code exchange (not failed PKCE) and preserves refresh_scopes", async () => {
+    const member = await signupMember("oauth-quest@example.org", true);
+    const pkce = await createPkcePair();
+    const redirectUri = "http://127.0.0.1:43211/cb";
+
+    const regRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "Quest OAuth CLI",
+          redirect_uris: [redirectUri],
+          ai_client_id: "hermes",
+          scope: "mcp:read mcp:tools mcp:write",
+        },
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const reg = (await regRes.json()) as { client_id: string };
+
+    // Failed PKCE exchange must NOT complete connect_mcp.
+    const badApprove = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "mcp:read mcp:write",
+        },
+      }),
+      env,
+    );
+    expect(badApprove.status).toBe(200);
+    const badCode = ((await badApprove.json()) as { code: string }).code;
+
+    const badToken = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code: badCode,
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_verifier: "wrong-verifier-value-that-is-over-43-characters-long",
+        },
+      }),
+      env,
+    );
+    expect(badToken.status).toBe(400);
+    expect(
+      await env.DB.prepare("SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'connect_mcp'")
+        .bind(member.id)
+        .first(),
+    ).toBeNull();
+
+    // Valid exchange auto-completes connect_mcp and supports downscoped -> original-scope refresh.
+    const approve = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "mcp:read mcp:write",
+        },
+      }),
+      env,
+    );
+    expect(approve.status).toBe(200);
+    const code = ((await approve.json()) as { code: string }).code;
+
+    const tokenRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code,
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_verifier: pkce.verifier,
+        },
+      }),
+      env,
+    );
+    expect(tokenRes.status).toBe(200);
+    const tokens = (await tokenRes.json()) as { refresh_token: string; scope: string };
+    expect(tokens.scope).toBe("mcp:read mcp:write");
+
+    const questRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'connect_mcp'",
+    )
+      .bind(member.id)
+      .first<{ quest_id: string }>();
+    expect(questRow?.quest_id).toBe("connect_mcp");
+
+    const narrowRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "refresh_token",
+          refresh_token: tokens.refresh_token,
+          client_id: reg.client_id,
+          scope: "mcp:read",
+        },
+      }),
+      env,
+    );
+    expect(narrowRes.status).toBe(200);
+    const narrowed = (await narrowRes.json()) as { refresh_token: string; scope: string };
+    expect(narrowed.scope).toBe("mcp:read");
+
+    const restoreRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "refresh_token",
+          refresh_token: narrowed.refresh_token,
+          client_id: reg.client_id,
+          scope: "mcp:read mcp:write",
+        },
+      }),
+      env,
+    );
+    expect(restoreRes.status).toBe(200);
+    expect(((await restoreRes.json()) as { scope: string }).scope).toBe("mcp:read mcp:write");
+  });
+
+  it("handles CORS OPTIONS preflight and headers on public OAuth 2.1 discovery, register, token, and revoke endpoints", async () => {
+    for (const path of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+      "/.well-known/oauth-protected-resource/mcp/leaderbeard",
+      "/.well-known/oauth-authorization-server",
+    ]) {
+      const opt = await SELF.fetch(`${ORIGIN}${path}`, { method: "OPTIONS" });
+      expect(opt.status, path).toBe(204);
+      expect(opt.headers.get("Access-Control-Allow-Origin"), path).toBe("*");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("OPTIONS");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("GET");
+    }
+
+    for (const path of ["/api/ai-oauth/register", "/api/ai-oauth/token", "/api/ai-oauth/revoke"]) {
+      const opt = await SELF.fetch(`${ORIGIN}${path}`, { method: "OPTIONS" });
+      expect(opt.status, path).toBe(204);
+      expect(opt.headers.get("Access-Control-Allow-Origin"), path).toBe("*");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("POST");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("OPTIONS");
+      expect(opt.headers.get("Access-Control-Allow-Headers"), path).toContain("MCP-Protocol-Version");
+    }
+
+    const badToken = await SELF.fetch(`${ORIGIN}/api/ai-oauth/token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(badToken.status).toBe(400);
+    expect(badToken.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    // Session-gated authorize endpoint stays non-CORS and refuses OPTIONS with 405.
+    const authzOpt = await SELF.fetch(`${ORIGIN}/api/ai-oauth/authorize`, { method: "OPTIONS" });
+    expect(authzOpt.status).toBe(405);
+    expect(authzOpt.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
 });

@@ -5,7 +5,6 @@
 
 import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
-import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { fanRatePathFor } from "../../lib/leaderboard/fan-rating-paths";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
@@ -18,10 +17,10 @@ import {
   sanitizeReturnPath,
 } from "./account-tabs";
 import { initAiAppsTab } from "./ai-apps-tab.client";
+import { initQuestsTab, type QuestEntry } from "./quests-tab.client";
 import { initSecurityTab } from "./security-tab.client";
 
 const MCP_PREF_KEY = "cs_mcp_ai_choice";
-const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
 
 interface SafeMember {
   id: string;
@@ -71,12 +70,6 @@ interface PreferencesPayload {
   reopted_in_at: string | null;
   suppressed: boolean;
   updated_at: string;
-}
-
-interface QuestEntry {
-  quest_id: string;
-  completed: boolean;
-  completed_at: string | null;
 }
 
 interface SessionEntry {
@@ -352,6 +345,7 @@ export function initAccountPortal(): void {
   const initialNextPath = sanitizeReturnPath(new URLSearchParams(window.location.search).get("next"));
   let securityTab: ReturnType<typeof initSecurityTab> | null = null;
   let aiAppsTab: ReturnType<typeof initAiAppsTab> | null = null;
+  let questsTab: ReturnType<typeof initQuestsTab> | null = null;
   const tabsCtrl = initAccountTabs(root, {
     onChange: (id, prevId) => {
       if (prevId === "security" && id !== "security") {
@@ -360,11 +354,18 @@ export function initAccountPortal(): void {
       if (prevId === "ai-apps" && id !== "ai-apps") {
         aiAppsTab?.hideSensitive();
       }
+      if (prevId === "quests" && id !== "quests") {
+        questsTab?.setActive(false);
+      }
+      if (id === "quests") {
+        questsTab?.setActive(true);
+      }
     },
   });
   wirePasswordToggles(root);
   securityTab = initSecurityTab(root, { apiJson, formatDate, showFeedback });
   aiAppsTab = initAiAppsTab(root, { apiJson, formatDate, showFeedback });
+  questsTab = initQuestsTab(root, { formatDate });
 
   const guestView = asHtml(root.querySelector("[data-account-guest]"));
   const syncGuestLoginHref = () => {
@@ -477,6 +478,12 @@ export function initAccountPortal(): void {
     if (note) note.hidden = !p.suppressed;
   };
 
+  const normalizeRoleForSelect = (role: string | null | undefined): string =>
+    role === "investor-interested" || role === "investor" ? "investor-active" : (role ?? "");
+
+  let loadedRole: string | null = null;
+  let roleDirty = false;
+
   const applyProfileUi = (m: Partial<SafeMember>) => {
     const nameInput = asInput(document.getElementById("prof-name"));
     const roleSelect = asSelect(document.getElementById("prof-role"));
@@ -492,7 +499,11 @@ export function initAccountPortal(): void {
     if (nameInput && m.display_name !== undefined) nameInput.value = m.display_name ?? "";
     const settingsNameInput = asInput(document.getElementById("acct-settings-name"));
     if (settingsNameInput && m.display_name !== undefined) settingsNameInput.value = m.display_name ?? "";
-    if (roleSelect && m.role !== undefined) roleSelect.value = m.role ?? "";
+    if (roleSelect && m.role !== undefined) {
+      loadedRole = m.role ?? null;
+      roleDirty = false;
+      roleSelect.value = normalizeRoleForSelect(m.role);
+    }
     if (companyInput && m.company !== undefined) companyInput.value = m.company ?? "";
     if (websiteInput && m.website_url !== undefined) websiteInput.value = m.website_url ?? "";
     if (linkedinInput && m.linkedin_url !== undefined) linkedinInput.value = m.linkedin_url ?? "";
@@ -527,50 +538,7 @@ export function initAccountPortal(): void {
   };
 
   const applyQuestsUi = (quests: QuestEntry[]) => {
-    const map = new Map<string, QuestEntry>();
-    for (const q of quests) map.set(q.quest_id, q);
-
-    let generalDone = 0;
-    for (const q of quests) {
-      if (q.completed && q.quest_id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
-
-      const badge = asHtml(root.querySelector(`[data-quest-badge="${q.quest_id}"]`));
-      const dateEl = asHtml(root.querySelector(`[data-quest-date="${q.quest_id}"]`));
-      const btn = asButton(root.querySelector(`[data-complete-quest="${q.quest_id}"]`));
-
-      if (badge) {
-        if (q.completed) {
-          badge.textContent = "Completed";
-          badge.className = "hall-badge hall-badge--pine";
-        } else {
-          badge.textContent = q.quest_id === FOUNDERS_GUILD_QUEST.id ? "Not completed" : "Available";
-          badge.className = "hall-badge";
-        }
-      }
-      if (dateEl) {
-        if (q.completed && q.completed_at) {
-          dateEl.textContent = `Completed ${formatDate(q.completed_at)}`;
-          dateEl.hidden = false;
-        } else {
-          dateEl.hidden = true;
-        }
-      }
-      if (btn && q.completed) {
-        btn.disabled = true;
-        btn.textContent = "Completed";
-      }
-    }
-
-    const summary = asHtml(root.querySelector("[data-quests-summary]"));
-    const pctEl = asHtml(root.querySelector("[data-quests-pct]"));
-    const bar = asHtml(root.querySelector("[data-quests-bar]"));
-    const fill = asHtml(root.querySelector("[data-quests-fill]"));
-    const pct = Math.round((generalDone / GENERAL_QUEST_TOTAL) * 100);
-
-    if (summary) summary.textContent = `${generalDone} of ${GENERAL_QUEST_TOTAL} general community quests completed`;
-    if (pctEl) pctEl.textContent = `${pct}%`;
-    if (bar) bar.setAttribute("aria-valuenow", String(generalDone));
-    if (fill) fill.style.width = `${pct}%`;
+    questsTab?.applyQuests(quests);
   };
 
   const renderEmpty = (container: HTMLElement | null, text: string) => {
@@ -1099,6 +1067,9 @@ export function initAccountPortal(): void {
     applyProfileUi(member);
     await syncGuestQuestsToAccount({ email: member.email, ignoreCookieHint: true });
     await hydrateAllTabs();
+    if (tabsCtrl?.getSelectedId() === "quests") {
+      questsTab?.setActive(true);
+    }
   };
 
   // Wire MCP AI-of-choice selector & copy buttons (client-only localStorage).
@@ -1389,6 +1360,11 @@ export function initAccountPortal(): void {
   profPlaceSelect?.addEventListener("change", syncProfilePlace);
   syncProfilePlace();
 
+  const profRoleSelect = asSelect(document.getElementById("prof-role"));
+  profRoleSelect?.addEventListener("change", () => {
+    roleDirty = true;
+  });
+
   const profileForm = root.querySelector("[data-form='profile']");
   const profileStatus = asHtml(root.querySelector("[data-profile-status]"));
   if (profileForm instanceof HTMLFormElement) {
@@ -1409,17 +1385,22 @@ export function initAccountPortal(): void {
         return;
       }
 
+      const selectedRole = String(fd.get("role") ?? "").trim() || null;
+      const payload: Record<string, unknown> = {
+        display_name: String(fd.get("display_name") ?? "").trim() || null,
+        company: String(fd.get("company") ?? "").trim() || null,
+        website_url: websiteNorm,
+        linkedin_url: linkedinNorm,
+        region: composeRegion(fd),
+        bio: String(fd.get("bio") ?? "").trim() || null,
+      };
+      if (roleDirty || loadedRole === null || selectedRole !== normalizeRoleForSelect(loadedRole)) {
+        payload.role = selectedRole;
+      }
+
       const res = await apiJson<{ profile: Partial<SafeMember> }>("/api/account/profile", {
         method: "PATCH",
-        body: JSON.stringify({
-          display_name: String(fd.get("display_name") ?? "").trim() || null,
-          role: String(fd.get("role") ?? "").trim() || null,
-          company: String(fd.get("company") ?? "").trim() || null,
-          website_url: websiteNorm,
-          linkedin_url: linkedinNorm,
-          region: composeRegion(fd),
-          bio: String(fd.get("bio") ?? "").trim() || null,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         showFeedback(profileStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");

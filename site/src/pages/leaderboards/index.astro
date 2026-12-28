@@ -1,7 +1,7 @@
 ---
 // /leaderboards/: unified hub comparing all seven dual-pillar Colorado Startups
-// leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors,
-// Economic Development & SBDC, Contributors) while keeping every existing board
+// leaderboards (Startups, Investors, Angels, Sponsors, Mentors,
+// Agencies, Contributors) while keeping every existing board
 // URL intact. Core-register UI only (zero keeper art).
 import {
   ANGEL_INVESTORS_JSON_PATH,
@@ -80,7 +80,7 @@ const boards: readonly BoardSummary[] = [
   },
   {
     id: "investors",
-    name: "Investment Firms",
+    name: "Investors",
     href: "/investors/",
     rateHref: "/investors/rate/",
     submitHref: "/investors/nominate/",
@@ -95,7 +95,7 @@ const boards: readonly BoardSummary[] = [
   },
   {
     id: "angel-investors",
-    name: "Angel Investors",
+    name: "Angels",
     href: "/angel-investors/",
     rateHref: "/angel-investors/rate/",
     submitHref: "/angel-investors/nominate/",
@@ -142,7 +142,7 @@ const boards: readonly BoardSummary[] = [
   },
   {
     id: "economic-development",
-    name: "Economic Dev & SBDC",
+    name: "Agencies",
     href: "/economic-development/",
     rateHref: "/economic-development/rate/",
     submitHref: "/economic-development/nominate/",
@@ -177,7 +177,7 @@ const jsonLd = {
   "@type": "CollectionPage",
   name: "Colorado Leaderboards",
   description:
-    "Unified hub comparing all seven dual-pillar Colorado Startups leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors.",
+    "Unified hub comparing all seven dual-pillar Colorado Startups leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
   mainEntity: {
     "@type": "ItemList",
     numberOfItems: boards.length,
@@ -193,7 +193,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Leaderboards"
-  description="Compare all seven dual-pillar Colorado Startups leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors."
+  description="Compare all seven dual-pillar Colorado Startups leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors."
   jsonLd={jsonLd}
 >
   <section class="section section--lit leaderboards-hero" aria-labelledby="leaderboards-title">
@@ -206,12 +206,12 @@ const jsonLd = {
       </p>
       <div class="btn-row">
         <a class="btn btn--gold" href="/startups/">Browse Startups</a>
-        <a class="btn btn--stone" href="/angel-investors/">Angel Investors</a>
+        <a class="btn btn--stone" href="/angel-investors/">Angels</a>
         <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
         <a class="btn btn--quiet" href="/regions/#leaderboard-title">8-Metric Region Games</a>
       </div>
       <div class="notice panel">
-        <strong>How live sorting works:</strong> On Startups, Investment Firms, Angel Investors, Sponsors, and Mentors, progressive-enhancement{" "}
+        <strong>How live sorting works:</strong> On Startups, Investors, Angels, Sponsors, and Mentors, progressive-enhancement{" "}
         <strong>World Impact Karma</strong> sorting (Bayesian score descending, {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month
         recency decay, m = {BAYESIAN_MIN_RATINGS}) unlocks automatically once entries reach{" "}
         <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings. Verified past-year dollar and hour editions lock in April.

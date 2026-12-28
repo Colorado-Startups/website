@@ -238,4 +238,48 @@ describe("/connect/", () => {
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
     expect(home.querySelector('a[href="/connect/"]')).not.toBeNull();
   });
+
+  it("syncs header ConnectMcpDialog pills with the locked Top 7 lists and includes a hidden /account/#ai-apps link", () => {
+    const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
+    const template = home.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]");
+    expect(template).not.toBeNull();
+    const dialog = template!.content.querySelector<HTMLDialogElement>("dialog.connect-mcp-dialog")!;
+    expect(dialog).not.toBeNull();
+
+    const openPills = [...dialog.querySelectorAll<HTMLButtonElement>('[data-mcp-pill-group="open"] [data-mcp-client]')];
+    const closedPills = [
+      ...dialog.querySelectorAll<HTMLButtonElement>('[data-mcp-pill-group="desktop"] [data-mcp-client]'),
+    ];
+    expect(openPills.map((p) => p.dataset.mcpClient)).toEqual([
+      "hermes",
+      "openclaw",
+      "opencode",
+      "openhands",
+      "anythingllm",
+      "goose",
+      "zed",
+    ]);
+    expect(closedPills.map((p) => p.dataset.mcpClient)).toEqual([
+      "devin",
+      "openai",
+      "gemini",
+      "claude",
+      "m365-copilot",
+      "grok",
+      "boodlebox",
+    ]);
+    expect(openPills.map((p) => p.dataset.mcpClient).concat(closedPills.map((p) => p.dataset.mcpClient))).toEqual(
+      cards.map((c) => c.dataset.client),
+    );
+
+    const panels = [...dialog.querySelectorAll<HTMLElement>("[data-mcp-panel]")];
+    expect(panels).toHaveLength(14);
+    expect(dialog.querySelector<HTMLElement>('[data-mcp-panel="hermes"]')?.hidden).toBe(false);
+    expect(dialog.querySelectorAll("[data-mcp-panel]:not([hidden])")).toHaveLength(1);
+
+    const manageLink = dialog.querySelector<HTMLAnchorElement>("[data-mcp-account-link]");
+    expect(manageLink).not.toBeNull();
+    expect(manageLink?.getAttribute("href")).toBe("/account/#ai-apps");
+    expect(manageLink?.hasAttribute("hidden")).toBe(true);
+  });
 });

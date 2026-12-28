@@ -10,6 +10,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
+import { registerMemberTools, type McpAuthContext } from "./member-tools";
 import {
   company,
   CONTRIBUTION_AREAS,
@@ -36,15 +37,15 @@ export const SERVER_NAME = "coloradostartups";
 export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
-  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
+  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
   "Use hero_agents for details on any of the 10 open-source Hero Agents and Colympus. Use site_directory for the full map of pages, discovery endpoints, all 14 CC0 /data/*.json files, Markdown twins, and MCP servers.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Fluxon Ridge (Colorado Springs and Fountain), Plasma Prairie (Fort Collins, Loveland, Windsor and Greeley), Neuron Basin (Aurora, Glendale and Cherry Hills Village), Graviton Upland (Centennial, Lone Tree and Greenwood Village), Therma Mesa (Durango, Bayfield and Ignacio) and Zeolite Plateau (Grand Junction, Fruita and Palisade).",
-  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
+  "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investors plus angels plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
   `For a founder asking where to start, path gives up to ${PATH_STEPS} Startup Resources for their stage, each with one line on why it fits.`,
   "For one Leaderboard honoree, company gives its public record by id; search finds the id.",
-  "For one founder guide, guide gives its full answer by slug; search with type guide finds the slug.",
+  "For one founder, community, contribution, or volunteer leadership guide, guide gives its full answer by slug (including how-to-get-involved, how-to-help-build, and volunteer-leadership-playbook); search with type guide finds the slug.",
   `For the week ahead, this_week gives up to ${WEEK_EVENTS} events in the next 7 days, Mountain Time.`,
-  "When a user asks what information is available or how to contribute to Colorado Startups, call how_to_contribute (or use the Contribute to Colorado Startups prompt) to guide them through: (A) joining the Colorado Startups community, (B) contributing to the GitHub repos for the website, the 7 region websites, and the community, (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
+  "When a user asks what information is available or how to contribute to Colorado Startups, call how_to_contribute (or use the Contribute to Colorado Startups prompt) to guide them through: (A) joining the Colorado Startups community, GitHub Sponsors, and 33 open unpaid volunteer seats (4 free courses), (B) contributing with or without coding across all 50 active public GitHub repos (including Region Games opt-in via data/contributor-leaderboard/regions.yaml), (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
   "Three prompts, Plan my founder week, Find my first resources, and Contribute to Colorado Startups, set out which tools to call and in what order.",
   `Each data tool returns at most ${MAX_RESULTS} results, each with a link to its page on the site.`,
   "The data is free under CC0 1.0 (https://coloradostartups.org/data/): credit to Colorado Startups is welcome, not required.",
@@ -67,8 +68,16 @@ function result(data: unknown) {
 }
 
 /** One server instance over the open data, linking to `origin`. */
-export function buildServer(data: OpenData, origin: string, now: () => Date = () => new Date()): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions: INSTRUCTIONS });
+export function buildServer(
+  data: OpenData,
+  origin: string,
+  now: () => Date = () => new Date(),
+  auth?: McpAuthContext,
+): McpServer {
+  const instructions = auth
+    ? `${INSTRUCTIONS} Authenticated member session active: member-scoped tools (my_quests, my_account_summary under mcp:read; complete_quest under mcp:write) are enabled according to the granted token scopes.`
+    : INSTRUCTIONS;
+  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions });
 
   server.registerTool(
     "search",
@@ -151,10 +160,10 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
   server.registerTool(
     "guide",
     {
-      title: "A founder guide",
+      title: "A founder or community guide",
       description:
-        "One founder guide from coloradostartups.org/guides/: its title, summary and full answer, with a link. Find the slug with search, type guide.",
-      inputSchema: z.object({ slug: SlugSchema.describe("The guide slug, such as 'startup-credits'") }),
+        "One guide from coloradostartups.org/guides/ (including topic guides, city guides, how-to-get-involved, how-to-help-build, and volunteer-leadership-playbook): its title, summary and full answer, with a link. Find the slug with search, type guide.",
+      inputSchema: z.object({ slug: SlugSchema.describe("The guide slug, such as 'how-to-get-involved', 'how-to-help-build', 'volunteer-leadership-playbook', or 'startup-credits'") }),
       annotations: READ_ONLY,
     },
     async ({ slug }) => {
@@ -183,7 +192,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     {
       title: "The seven regions ranked by activity",
       description:
-        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
+        "The Activity Leaderboard: all seven Colorado Startups regions ranked #1 to #7. Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources. Each row carries the counts, the region's standalone site and its /mcp URL.",
       inputSchema: z.object({}),
       annotations: READ_ONLY,
     },
@@ -195,7 +204,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     {
       title: "How to contribute to Colorado Startups",
       description:
-        "Guides founders and community members on all available Colorado Startups data and how to contribute: joining the community, GitHub repos (website, 7 region sites, community), Leaderboard additions and reviews, Resource additions and edits, adding Events and subscribing in Google, Apple, or Outlook Calendar, and Colympus, Hero Agents, and the Founders Guild.",
+        "Guides founders and community members on all available Colorado Startups data, 3 community guides, specialized Hero Agent and 7 regional .co MCP servers, and how to contribute: joining the community, GitHub Sponsors, 33 open unpaid volunteer seats, non-coder and AI-assisted contributing across all 50 active public GitHub repos, Region Games opt-in (data/contributor-leaderboard/regions.yaml), Leaderboard additions and reviews, Resource additions and edits, adding Events and subscribing in Google, Apple, or Outlook Calendar, and Colympus, Hero Agents, and the Founders Guild.",
       inputSchema: z.object({
         area: z.enum(CONTRIBUTION_AREAS).optional().describe("all, community, github, leaderboards, resources, events or colympus; defaults to all"),
       }),
@@ -320,8 +329,8 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
               text: [
                 `Help me understand all the information available through Colorado Startups and how I can contribute (area: "${targetArea}").`,
                 `1. Call how_to_contribute with area "${targetArea}".`,
-                "2. Briefly summarize what is directly queryable on this /mcp server (Startup Resources, Startup Leaderboard honoree companies, founder guides, events, all 7 regions, and Activity Leaderboard rankings) and note that individual Startup Perks & Credits listings and all 7 Leaderboards are available via the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent) or on coloradostartups.org.",
-                "3. Give clear step-by-step links for each returned contribution path covering: (A) joining the Colorado Startups community, (B) contributing to the GitHub repos for the website, the 7 region websites, and the community, (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
+                "2. Briefly summarize what is directly queryable on this /mcp server (Startup Resources, Startup Perks & Credits, all 7 Leaderboards, all 10 Hero Agents, founder and community guides including how-to-get-involved, how-to-help-build, and volunteer-leadership-playbook, events, all 7 regions, and Activity Leaderboard rankings), and note the specialized free, keyless Hero Agent MCP servers (/mcp/perkules, /mcp/leaderbeard, /mcp/resourzeus, /mcp/calendriel) plus each region's standalone .co site and /mcp server.",
+                "3. Give clear step-by-step links for each returned contribution path covering: (A) joining the Colorado Startups community, GitHub Sponsors, and 33 open unpaid volunteer seats (4 free zero-coding courses), (B) contributing with or without coding across all 50 active public GitHub repos (including Region Games opt-in via data/contributor-leaderboard/regions.yaml), (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
                 "Include the AI disclosure line for Hero Agents when mentioning them, and remind me that listings change and to check each organization's own site.",
               ].join("\n"),
             },
@@ -412,12 +421,21 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     }),
   );
 
+  if (auth) {
+    registerMemberTools(server, auth, origin);
+  }
+
   return server;
 }
 
 /** The web-standard handler for one request, over data already loaded. */
-export function mcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
-  return createMcpHandler(() => buildServer(data, origin, now), {
+export function mcpHandler(
+  data: OpenData,
+  origin: string,
+  now?: () => Date,
+  auth?: McpAuthContext,
+): McpHttpHandler {
+  return createMcpHandler(() => buildServer(data, origin, now, auth), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,

@@ -18,6 +18,7 @@ import {
   purgeExpiredAiPairingData,
 } from "../../../worker/routes/auth/ai-apps";
 import { handle as handleSignup } from "../../../worker/routes/auth/signup";
+import { handleList as handleQuestList } from "../../../worker/routes/quests";
 import { resendHandlers } from "../l6/resend-handlers";
 import { burstOver } from "../rate-limit";
 import { server } from "../server";
@@ -94,6 +95,7 @@ async function signupMember(
           email,
           password,
           display_name: "AI Builder",
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
         },
@@ -558,5 +560,208 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
       "grant-expired-no-rt",
       "grant-refresh-live",
     ]);
+  });
+
+  it("auto-completes connect_mcp on pairing redeem, skips failed redeems, and backfills only from active grants", async () => {
+    const member = await signupMember("quest-pair@example.org", { verified: true });
+
+    // Failed redeem does not complete connect_mcp.
+    const badRedeem = await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: "2345-6789-ABCD" },
+      }),
+      env,
+    );
+    expect(badRedeem.status).toBe(400);
+    const badQuest = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'connect_mcp'",
+    )
+      .bind(member.id)
+      .first();
+    expect(badQuest).toBeNull();
+
+    // Successful pairing redeem auto-completes connect_mcp.
+    const createRes = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "hermes", scopes: ["mcp:read", "mcp:tools"] },
+      }),
+      env,
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { pairing_code: string };
+
+    const redeemRes = await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: created.pairing_code },
+      }),
+      env,
+    );
+    expect(redeemRes.status).toBe(200);
+
+    const questRow = await env.DB.prepare(
+      "SELECT quest_id FROM member_quests WHERE member_id = ? AND quest_id = 'connect_mcp'",
+    )
+      .bind(member.id)
+      .first<{ quest_id: string }>();
+    expect(questRow?.quest_id).toBe("connect_mcp");
+
+    // Backfill test: remove quest row while active grant exists -> GET /api/quests/list restores it.
+    await env.DB.prepare("DELETE FROM member_quests WHERE member_id = ? AND quest_id = 'connect_mcp'")
+      .bind(member.id)
+      .run();
+    const backfilledRes = await handleQuestList(
+      makeReq("/api/quests/list", "GET", { cookie: member.cookie }),
+      env,
+    );
+    expect(backfilledRes.status).toBe(200);
+    const backfilled = (await backfilledRes.json()) as {
+      quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
+    };
+    expect(backfilled.quests.find((q) => q.quest_id === "connect_mcp")?.completed).toBe(true);
+
+    // Revoked or fully expired grants do NOT backfill connect_mcp.
+    const revokedMember = await signupMember("quest-revoked@example.org", { verified: true });
+    const nowIso = new Date().toISOString();
+    const pastIso = new Date(Date.now() - 60_000).toISOString();
+    const futureIso = new Date(Date.now() + 3_600_000).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO ai_client_grants
+         (id, member_id, ai_client_id, link_method, scopes, refresh_scopes, access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at, revoked_at, created_at, updated_at)
+       VALUES
+         ('rev-g', ?, 'hermes', 'pairing_code', '["mcp:read"]', '["mcp:read"]', 'at-rev-q', 'rt-rev-q', ?, ?, ?, ?, ?),
+         ('exp-g', ?, 'goose', 'pairing_code', '["mcp:read"]', '["mcp:read"]', 'at-exp-q', 'rt-exp-q', ?, ?, NULL, ?, ?)`,
+    )
+      .bind(
+        revokedMember.id,
+        futureIso,
+        futureIso,
+        nowIso,
+        nowIso,
+        nowIso,
+        revokedMember.id,
+        pastIso,
+        pastIso,
+        nowIso,
+        nowIso,
+      )
+      .run();
+
+    const noBackfillRes = await handleQuestList(
+      makeReq("/api/quests/list", "GET", { cookie: revokedMember.cookie }),
+      env,
+    );
+    expect(noBackfillRes.status).toBe(200);
+    const noBackfill = (await noBackfillRes.json()) as {
+      quests: Array<{ quest_id: string; completed: boolean }>;
+    };
+    expect(noBackfill.quests.find((q) => q.quest_id === "connect_mcp")?.completed).toBe(false);
+  });
+
+  it("supports OPTIONS CORS preflight on public pairing endpoints and omits wildcard CORS on cookie endpoints", async () => {
+    for (const path of [
+      "/api/auth/ai-apps/pairing/redeem",
+      "/api/auth/ai-apps/token/refresh",
+      "/api/auth/ai-apps/token/revoke",
+    ]) {
+      const opt = await SELF.fetch(`${ORIGIN}${path}`, {
+        method: "OPTIONS",
+        headers: {
+          Origin: "https://inspector.example",
+          "Access-Control-Request-Method": "POST",
+          "Access-Control-Request-Headers": "Content-Type, Authorization",
+        },
+      });
+      expect(opt.status, path).toBe(204);
+      expect(opt.headers.get("Access-Control-Allow-Origin"), path).toBe("*");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("POST");
+      expect(opt.headers.get("Access-Control-Allow-Methods"), path).toContain("OPTIONS");
+      expect(opt.headers.get("Access-Control-Allow-Headers"), path).toContain("Authorization");
+    }
+
+    const postBad = await SELF.fetch(`${ORIGIN}/api/auth/ai-apps/pairing/redeem`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    expect(postBad.status).toBe(400);
+    expect(postBad.headers.get("Access-Control-Allow-Origin")).toBe("*");
+
+    const grantsRes = await SELF.fetch(`${ORIGIN}/api/auth/ai-apps/grants`, { method: "GET" });
+    expect(grantsRes.status).toBe(401);
+    expect(grantsRes.headers.get("Access-Control-Allow-Origin")).toBeNull();
+  });
+
+  it("preserves original approved refresh_scopes across downscoped refresh rotations (RFC 6749 #626 / PQ#19)", async () => {
+    const member = await signupMember("downscope-pair@example.org", { verified: true });
+    const createRes = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "hermes", scopes: ["mcp:read", "mcp:tools", "mcp:write"] },
+      }),
+      env,
+    );
+    expect(createRes.status).toBe(201);
+    const created = (await createRes.json()) as { pairing_code: string };
+
+    const redeemRes = await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: created.pairing_code },
+      }),
+      env,
+    );
+    expect(redeemRes.status).toBe(200);
+    const initial = (await redeemRes.json()) as { refresh_token: string; scope: string };
+    expect(initial.scope).toBe("mcp:read mcp:tools mcp:write");
+
+    // 1. Downscope to mcp:read only.
+    const narrowRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: initial.refresh_token, scope: "mcp:read" },
+      }),
+      env,
+    );
+    expect(narrowRes.status).toBe(200);
+    const narrowed = (await narrowRes.json()) as { refresh_token: string; scope: string };
+    expect(narrowed.scope).toBe("mcp:read");
+
+    // 2. Refresh again requesting originally approved scopes.
+    const widenBackRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: narrowed.refresh_token, scope: "mcp:read mcp:write" },
+      }),
+      env,
+    );
+    expect(widenBackRes.status).toBe(200);
+    const widened = (await widenBackRes.json()) as { refresh_token: string; scope: string };
+    expect(widened.scope).toBe("mcp:read mcp:write");
+
+    // 3. Omitting scope restores full original approved scopes.
+    const fullRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: widened.refresh_token },
+      }),
+      env,
+    );
+    expect(fullRes.status).toBe(200);
+    const full = (await fullRes.json()) as { refresh_token: string; scope: string };
+    expect(full.scope).toBe("mcp:read mcp:tools mcp:write");
+
+    // 4. Requesting a scope that was never approved still fails.
+    const invalidScopeRes = await handleRefreshToken(
+      makeReq("/api/auth/ai-apps/token/refresh", "POST", {
+        origin: null,
+        body: { refresh_token: full.refresh_token, scope: "profile:read" },
+      }),
+      env,
+    );
+    expect(invalidScopeRes.status).toBe(400);
+    expect(await invalidScopeRes.json()).toEqual({ error: "invalid_scope" });
   });
 });

@@ -236,6 +236,18 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     return json({ error: "invalid_token" }, 400);
   }
 
+  // Verified email completes Starter Quest 1 (Membership Badge).
+  try {
+    await env.DB.prepare(
+      `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+       VALUES (?, 'join_community', ?)`,
+    )
+      .bind(member.id, nowIso)
+      .run();
+  } catch (err) {
+    console.error("auth verify quest completion failed:", errText(err));
+  }
+
   if (!hasNewEmail) {
     try {
       await syncVerifiedNewsletterIfPending(env.DB, env, member.id, now);

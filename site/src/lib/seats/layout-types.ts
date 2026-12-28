@@ -31,7 +31,7 @@ export type Block =
   | { kind: "perks" }
   | { kind: "bars"; facts: readonly string[]; caption: string }
   | { kind: "stats"; facts: readonly string[] }
-  | { kind: "map"; region: MapRegion; caption: string }
+  | { kind: "map"; region: MapRegion; caption: string; roleNeutral?: boolean }
   | { kind: "network"; seat: NetworkSeat; caption: string }
   | { kind: "tiles"; tiles: readonly Tile[]; caption?: string }
   | { kind: "week"; label: string; days: readonly Day[]; caption: string }

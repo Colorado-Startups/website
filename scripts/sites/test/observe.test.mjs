@@ -196,7 +196,7 @@ test("observeSite with includeFeeds records counts, idsHash, 404s, and checks ma
   const feedContract = {
     ...contract,
     requiredNavLinks: [
-      { id: "econ", label: "Economic Dev & SBDC", mainHref: "/economic-development/", regionHref: "https://x.example/economic-development/" },
+      { id: "econ", label: "Agencies", mainHref: "/economic-development/", regionHref: "https://x.example/economic-development/" },
     ],
     dataFeeds: ["companies", "missing-feed", "no-ids"],
   };

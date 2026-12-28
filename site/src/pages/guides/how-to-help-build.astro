@@ -1,0 +1,267 @@
+---
+import { REGION_META } from "@cs/shared";
+
+import { REGION_GAMES_OPT_IN_SNIPPET } from "../../components/info/contribute";
+import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
+import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
+import { ACTIVE_PUBLIC_REPO_COUNT, ALL_PUBLIC_REPOS_GROUPS } from "../../lib/open-source/repos";
+import { REGIONS } from "../../lib/regions/match";
+import { SPONSORS_URL } from "../../lib/sponsors";
+
+const guide = COMMUNITY_GUIDE_BY_SLUG["how-to-help-build"];
+
+const WORKFLOWS = [
+  {
+    title: "No coding (web forms)",
+    body: "Suggest a Startup Resource, submit an event, or nominate and rate entries across all 7 leaderboards using plain web forms.",
+    href: "/ecosystem-canvas/suggest/",
+    label: "Suggest a resource",
+  },
+  {
+    title: "Browser edits & Discussions",
+    body: "Share ideas in GitHub Discussions, pick good first issues, or edit YAML and Markdown directly in GitHub's web editor.",
+    href: "https://github.com/Colorado-Startups/website/discussions/categories/ideas",
+    label: "Open Discussions",
+  },
+  {
+    title: "AI-assisted pull requests",
+    body: "Connect any MCP-compatible AI app to coloradostartups.org/mcp and ask it to inspect open data and help draft a clean pull request.",
+    href: "/connect/",
+    label: "Connect your AI",
+  },
+  {
+    title: "Local development",
+    body: "Fork a repo, run tests locally, sign off commits with -s, and open a pull request. Merged PRs earn +25 Sparks karma via Guildalf, a Hero Agent.",
+    href: "/contribute/",
+    label: "Developer quickstart",
+  },
+] as const;
+
+const MCP_SERVERS = [
+  { name: "Colorado Startups (umbrella)", url: "/mcp", note: "Searches resources, perks, all 7 leaderboards, 10 Hero Agents, guides, events, and regions." },
+  { name: "Leaderbeard (Hero Agent)", url: "/mcp/leaderbeard", note: "Deep filtering and dual-pillar karma across all 7 leaderboards." },
+  { name: "Resourzeus (Hero Agent)", url: "/mcp/resourzeus", note: "Startup Resources search, categories, regions, and founder paths." },
+  { name: "Perkules (Hero Agent)", url: "/mcp/perkules", note: "Startup credit matching, comparisons, and trap checks." },
+  { name: "Calendriel (Hero Agent)", url: "/mcp/calendriel", note: "Upcoming events, regional feeds, and calendar subscribe links." },
+] as const;
+---
+
+<CommunityGuideShell
+  guide={guide}
+  lede={`Help build Colorado Startups with or without coding across ${ACTIVE_PUBLIC_REPO_COUNT} active public repositories, CC0 open data, 7 regional .co sites, Hero Agents, and Colympus.`}
+>
+  <div slot="hero-actions" class="btn-row">
+    <a class="btn btn--gold" href="/contribute/">Open /contribute/</a>
+    <a class="btn btn--stone" href="https://github.com/Colorado-Startups">GitHub Org</a>
+    <a class="btn btn--stone" href="/connect/">Connect your AI</a>
+    <a class="btn btn--quiet" href={SPONSORS_URL}>GitHub Sponsors</a>
+  </div>
+
+  <section class="section section--lit" aria-labelledby="workflows-title">
+    <div class="wrap stack">
+      <h2 id="workflows-title">Four ways to help build</h2>
+      <div class="cg-grid">
+        {
+          WORKFLOWS.map((w) => (
+            <article class="panel cg-card">
+              <h3>{w.title}</h3>
+              <p class="meta">{w.body}</p>
+              <p>
+                <a class="tap-target" href={w.href}>{w.label}</a>
+              </p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="opendata-title">
+    <div class="wrap stack">
+      <h2 id="opendata-title">Open data, MCP servers &amp; AI discovery</h2>
+      <p>
+        All 14 JSON files under <a href="/data/">/data/</a> are free to reuse under CC0 1.0 (credit welcome, not required).
+        Machine discovery files live at <a href="/llms.txt">/llms.txt</a> and <a href="/llms-full.txt">/llms-full.txt</a>,
+        and sending <code>Accept: text/markdown</code> on any HTML page returns clean Markdown.
+      </p>
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th scope="col">MCP endpoint</th>
+              <th scope="col">What it serves</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              MCP_SERVERS.map((s) => (
+                <tr>
+                  <th scope="row"><code>{s.url}</code> ({s.name})</th>
+                  <td>{s.note}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="regions-optin-title">
+    <div class="wrap stack">
+      <h2 id="regions-optin-title">7 regional .co sites &amp; Region Games opt-in</h2>
+      <p>
+        Every Colorado region runs its own open-source repo, standalone <code>.co</code> website, and <code>/mcp</code> server.
+        Contributors are never scraped or inferred from private addresses. To credit your public <code>|additions| + |deletions|</code>
+        activity to a region in Region Games, open a pull request editing{" "}
+        <a href="https://github.com/Colorado-Startups/website/blob/main/data/contributor-leaderboard/regions.yaml">
+          <code>data/contributor-leaderboard/regions.yaml</code>
+        </a>.
+      </p>
+      <pre class="cg-code"><code>{REGION_GAMES_OPT_IN_SNIPPET}</code></pre>
+      <div class="cg-table-wrap">
+        <table class="cg-table">
+          <thead>
+            <tr>
+              <th scope="col">Region slug</th>
+              <th scope="col">Name</th>
+              <th scope="col">Standalone site &amp; MCP</th>
+              <th scope="col">Repo</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              REGIONS.map((r) => {
+                const meta = REGION_META[r.id];
+                return (
+                  <tr>
+                    <th scope="row"><code>{r.id}</code></th>
+                    <td><a href={`/regions/${r.id}/`}>{r.name}</a></td>
+                    <td><a href={meta.siteUrl}>{meta.domain}</a> · <code>/mcp</code></td>
+                    <td><a href={`https://github.com/${meta.repo}`}>GitHub</a></td>
+                  </tr>
+                );
+              })
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" aria-labelledby="agents-colympus-title">
+    <div class="wrap cg-two-col">
+      <article class="panel stack">
+        <h2 id="agents-colympus-title">Hero Agents</h2>
+        <p>
+          Explore all 10 core open-source Hero Agents on <a href="/agents/">/agents/</a>, plus 5 Creative Hero Agents
+          (foloki, magelin, songstrider, vidionys, vocalrie) in their own repositories. Hero Agents are powered by AI and run
+          by Colorado Startups; people review and approve their work.
+        </p>
+        <p><a class="btn btn--stone" href="/agents/">Browse Hero Agents</a></p>
+      </article>
+      <article class="panel stack">
+        <h2 id="colympus-title">Colympus</h2>
+        <p>
+          Our free ($0) desktop coworking space brings the Hero Agents together alongside the Founders Guild.
+          Open-source Linux v1.2.0 is available on GitHub; Mac App Store and Microsoft Store launches are in review.
+        </p>
+        <p class="btn-row">
+          <a class="btn btn--stone" href="/colympus/">Colympus overview</a>
+          <a class="btn btn--stone" href="/colympus/app/">Download guide</a>
+        </p>
+      </article>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="all-repos-title">
+    <div class="wrap stack">
+      <h2 id="all-repos-title">All {ACTIVE_PUBLIC_REPO_COUNT} active public repositories</h2>
+      <p>Every public Colorado Startups initiative, grouped by area. Fork any repo, fix something small, and open a pull request.</p>
+      {
+        ALL_PUBLIC_REPOS_GROUPS.map((section) => (
+          <div class="cg-repo-group">
+            <h3>{section.group} ({section.repos.length})</h3>
+            <div class="cg-table-wrap">
+              <table class="cg-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Repository</th>
+                    <th scope="col">What it powers</th>
+                    <th scope="col">Links</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {section.repos.map((r) => (
+                    <tr>
+                      <th scope="row"><a href={r.repoUrl}>{r.name}</a></th>
+                      <td>{r.role}</td>
+                      <td>
+                        <a href={r.repoUrl}>GitHub</a>
+                        {r.boardUrl && (
+                          <>
+                            {" · "}
+                            <a href={r.boardUrl}>Board</a>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</CommunityGuideShell>
+
+<style>
+  .cg-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cg-card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+  }
+  .cg-card h3,
+  .cg-card p {
+    margin: 0;
+  }
+  .cg-two-col {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+    gap: var(--s-4);
+  }
+  .cg-repo-group + .cg-repo-group {
+    margin-top: var(--s-5);
+  }
+  .cg-repo-group h3 {
+    margin-bottom: var(--s-2);
+  }
+  .cg-table-wrap {
+    overflow-x: auto;
+  }
+  .cg-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .cg-table th,
+  .cg-table td {
+    text-align: left;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    vertical-align: top;
+  }
+  .cg-code {
+    overflow-x: auto;
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+  }
+</style>

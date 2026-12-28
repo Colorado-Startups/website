@@ -21,11 +21,11 @@ export async function GET({ site }: APIContext) {
     .sort((a, b) => a.name.localeCompare(b.name, "en", { sensitivity: "base" }) || a.id.localeCompare(b.id, "en"));
 
   const lines = [
-    "# Colorado Angel Investors",
+    "# Colorado Angels",
     "",
-    `Alphabetical directory of ${rows.length} publicly self-disclosed individual Colorado angel investors writing personal checks. For venture capital firms and funds, see Investment Firms: ${link("/investors/")}. The HTML directory filters by region, stage, and check size: ${link("/angel-investors/")}.`,
+    `Alphabetical directory of ${rows.length} publicly self-disclosed individual Colorado angel investors writing personal checks. For venture capital firms and funds, see Investors: ${link("/investors/")}. The HTML directory filters by region, stage, and check size: ${link("/angel-investors/")}.`,
     "",
-    "| Angel Investor | City | Affiliation | Stages | Region | LinkedIn |",
+    "| Angel | City | Affiliation | Stages | Region | LinkedIn |",
     "| --- | --- | --- | --- | --- | --- |",
     ...rows.map((angel) => {
       const region = REGIONS.find((r) => r.id === angel.region)?.name ?? "Statewide or elsewhere";

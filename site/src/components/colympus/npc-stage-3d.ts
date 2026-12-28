@@ -27,6 +27,7 @@ import {
   disposeMaterial,
   disposeObject,
   guardContextLossDuringLoad,
+  versionGlbUrl,
 } from "../../lib/three/stage-shared";
 import {
   createNpcPropRig,
@@ -207,7 +208,7 @@ export async function mountNpcStage3D(
   const releasePreloadGuard = guardContextLossDuringLoad(canvas);
   let gltf;
   try {
-    gltf = await loader.loadAsync(modelUrl);
+    gltf = await loader.loadAsync(versionGlbUrl(modelUrl));
   } catch (err) {
     shadowGeo.dispose();
     disposeMaterial(shadowMat);

@@ -1,0 +1,103 @@
+---
+// Shared page shell for the three human-readable guides under /guides/:
+// how-to-get-involved, how-to-help-build, and volunteer-leadership-playbook.
+import AskAi from "../ai/AskAi.astro";
+import { organizationRef, websiteId } from "../hall/org";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { otherCommunityGuides, type CommunityGuideMeta } from "../../lib/guides/community-guides";
+
+interface Props {
+  guide: CommunityGuideMeta;
+  lede: string;
+}
+
+const { guide, lede } = Astro.props;
+const others = otherCommunityGuides(guide.slug);
+const site = Astro.site!;
+---
+
+<BaseLayout
+  title={guide.title}
+  description={guide.description}
+  jsonLd={{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    name: guide.title,
+    description: guide.description,
+    url: new URL(guide.path, site).toString(),
+    isPartOf: { "@id": websiteId(site) },
+    publisher: organizationRef(site),
+  }}
+>
+  <span data-pagefind-filter="type:Guides"></span>
+
+  <section class="section section--band" aria-labelledby="guide-title">
+    <div class="wrap stack">
+      <nav aria-label="Breadcrumb" class="crumbs">
+        <ol>
+          <li><a href="/guides/">Guides</a></li>
+          <li aria-current="page">{guide.title}</li>
+        </ol>
+      </nav>
+      <p class="kicker">{guide.kicker}</p>
+      <h1 id="guide-title">{guide.title}</h1>
+      <p class="lede" data-community-guide-lede>{lede}</p>
+      <slot name="hero-actions" />
+    </div>
+  </section>
+
+  <slot />
+
+  <section class="section section--band" aria-labelledby="more-community-guides-title">
+    <div class="wrap stack">
+      <h2 id="more-community-guides-title">More community and builder guides</h2>
+      <ul class="cg-more">
+        {
+          others.map((g) => (
+            <li class="panel cg-more__card">
+              <p class="kicker">{g.kicker}</p>
+              <h3>
+                <a class="tap-target" href={g.path}>{g.title}</a>
+              </h3>
+              <p class="meta">{g.description}</p>
+            </li>
+          ))
+        }
+        <li class="panel cg-more__card">
+          <p class="kicker">All guides</p>
+          <h3>
+            <a class="tap-target" href="/guides/">Browse all founder guides</a>
+          </h3>
+          <p class="meta">Topic guides, city guides, startup credits, and community playbooks.</p>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="section section--lit" aria-labelledby="ask-ai">
+    <div class="wrap">
+      <AskAi subject={guide.title} path={guide.path} />
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cg-more {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    max-width: none;
+  }
+  .cg-more__card {
+    display: grid;
+    align-content: start;
+    gap: var(--s-2);
+  }
+  .cg-more__card h3,
+  .cg-more__card p {
+    margin: 0;
+  }
+</style>

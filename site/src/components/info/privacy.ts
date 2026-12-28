@@ -29,6 +29,15 @@ export function stripHtmlComments(html: string): string {
   return out;
 }
 
+/**
+ * Wraps rendered Markdown tables in a keyboard-focusable horizontal scroll
+ * container so narrow viewports satisfy WCAG scrollable-region-focusable
+ * without adding duplicate region landmarks.
+ */
+export function wrapScrollableTables(html: string): string {
+  return html.replace(/<table\b[\s\S]*?<\/table>/g, (table) => `<div class="table-scroll" tabindex="0">${table}</div>`);
+}
+
 export const DRAFT_NOTICE = {
   title: "This policy is a draft",
   body: "Colorado Startups is still reviewing this policy, and it can change before the new site opens to the public.",

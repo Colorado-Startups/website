@@ -56,8 +56,8 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
         <th scope="col">Region</th>
         <th scope="col">Score</th>
         <th scope="col">Startups</th>
-        <th scope="col">Investment Firms</th>
-        <th scope="col">Angel Investors</th>
+        <th scope="col">Investors</th>
+        <th scope="col">Angels</th>
         <th scope="col">Sponsors</th>
         <th scope="col">Mentors</th>
         <th scope="col">Contributors</th>
@@ -89,10 +89,10 @@ const nameOf = new Map(REGIONS.map((r) => [r.id, r.name]));
               <td data-label="Startups">
                 <a href={`/startups/?region=${row.id}`}>{row.startups}</a>
               </td>
-              <td data-label="Investment Firms">
+              <td data-label="Investors">
                 <a href={`/investors/?region=${row.id}`}>{row.investors}</a>
               </td>
-              <td data-label="Angel Investors">
+              <td data-label="Angels">
                 <a href={`/angel-investors/?region=${row.id}`}>{row.angelInvestors}</a>
               </td>
               <td data-label="Sponsors">

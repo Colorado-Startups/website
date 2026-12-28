@@ -1,35 +1,21 @@
 ---
 // Quick-connect MCP popup opened from the header's Connect your AI button.
-// Keeps 5 focused open-source pills on one row (Hermes, OpenCode, OpenHands,
-// Goose, Zed) using real official logos rendered via <img>.
-import { parse } from "yaml";
-
-import aiClientsRaw from "../../../../data/ai-clients.yaml?raw";
+// Derives all 14 featured pills directly from /connect/'s locked Top 7 Open +
+// Top 7 Closed lists in client-variants.ts, and reveals a direct shortcut to
+// /account/#ai-apps when cs_logged_in=1 (zero anonymous Worker calls).
 import { trackAttrs } from "../../lib/track-attrs";
+import {
+  CONNECT_FEATURED_APPS,
+  CONNECT_FEATURED_CLOSED_APPS,
+  CONNECT_FEATURED_OPEN_APPS,
+  type ConnectorAppDef,
+} from "./client-variants";
 
 const SERVER_ID = "coloradostartups";
 const SERVER_NAME = "Colorado Startups";
+const DEFAULT_CLIENT_ID = "hermes";
 const mcpUrl = new URL("/mcp", Astro.site!).toString();
 const where = "connect-dialog";
-
-interface RawClient {
-  id: string;
-  prompt?: string;
-  prompt_hint?: string;
-  desktop_prompt?: string;
-  desktop_prompt_hint?: string;
-}
-
-const rawClients = parse(aiClientsRaw) as RawClient[];
-const rawById = new Map(rawClients.map((c) => [c.id, c]));
-
-const FEATURED = [
-  { id: "hermes", label: "Hermes" },
-  { id: "opencode", label: "OpenCode" },
-  { id: "openhands", label: "OpenHands" },
-  { id: "goose", label: "Goose" },
-  { id: "zed", label: "Zed" },
-] as const;
 
 interface ClientItem {
   id: string;
@@ -37,32 +23,35 @@ interface ClientItem {
   icon: string;
   hint: string;
   code: string;
+  kind: "command" | "prompt" | "url";
   target: string;
-  copyLabel: "Copy prompt";
+  copyLabel: "Copy command" | "Copy prompt" | "Copy URL";
 }
 
-function renderPrompt(template: string): string {
+function renderTemplate(template: string): string {
   return template
     .replaceAll("{url}", mcpUrl)
     .replaceAll("{id}", SERVER_ID)
     .replaceAll("{name}", SERVER_NAME);
 }
 
-const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
-  const entry = rawById.get(id);
-  if (!entry) throw new Error(`ConnectMcpDialog: missing client "${id}" in data/ai-clients.yaml`);
-  const promptTemplate = entry.desktop_prompt ?? entry.prompt;
-  if (!promptTemplate) throw new Error(`ConnectMcpDialog: client "${id}" missing desktop_prompt or prompt`);
+function toClientItem(app: ConnectorAppDef): ClientItem {
+  const defaultSurface = app.surfaces.find((s) => s.mode === app.defaultMode) ?? app.surfaces[0]!;
   return {
-    id,
-    name: label,
-    icon: `/art/clients/${id}.svg`,
-    hint: entry.desktop_prompt_hint ?? entry.prompt_hint ?? `Paste into ${label}`,
-    code: renderPrompt(promptTemplate),
-    target: `${id}-prompt`,
-    copyLabel: "Copy prompt" as const,
+    id: app.id,
+    name: app.name,
+    icon: app.logo,
+    hint: defaultSurface.hint,
+    code: renderTemplate(defaultSurface.template),
+    kind: defaultSurface.kind,
+    target: `${app.id}-${defaultSurface.mode}`,
+    copyLabel: defaultSurface.copyLabel,
   };
-});
+}
+
+const openClients: readonly ClientItem[] = CONNECT_FEATURED_OPEN_APPS.map(toClientItem);
+const closedClients: readonly ClientItem[] = CONNECT_FEATURED_CLOSED_APPS.map(toClientItem);
+const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
 ---
 
 <template data-connect-mcp-template>
@@ -76,9 +65,9 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     <p class="connect-mcp-dialog__lede">Give your AI live access to Colorado Startups data and contribution guides. Free, read-only, no key or sign in.</p>
 
     <ul class="connect-mcp-dialog__benefits">
-      <li><strong>Live Colorado data:</strong> Search Startup Resources, Startup Leaderboard companies, founder guides, and events across all 7 regions (connect Perks and all 7 Leaderboards separately via the Full setup guide below).</li>
-      <li><strong>Contribute to the community:</strong> Ask your AI how to join Colorado Startups and the Founders Guild, contribute to our GitHub repos (website, region sites, community), suggest or review on Leaderboards, suggest or edit Resources, add Events and subscribe in Google, Apple, or Outlook Calendar, and download Colympus and unlock Hero Agents once live.</li>
-      <li><strong>Zero manual setup:</strong> Pick your AI app below, copy one prompt, and paste it in. Your AI connects itself.</li>
+      <li><strong>Live Colorado data:</strong> Search Startup Resources, Startup Perks, all 7 Leaderboards, all 10 Hero Agents, founder &amp; community guides, and events across all 7 regions right here (plus specialized Hero Agent and regional .co MCP servers via the Full setup guide below).</li>
+      <li><strong>Contribute to the community:</strong> Ask your AI how to join Colorado Startups and the Founders Guild, contribute with or without coding across all 50 active public GitHub repos (including Region Games opt-in), back us via GitHub Sponsors, take one of 33 open community seats, suggest or review on Leaderboards, suggest or edit Resources, add Events and subscribe in Google, Apple, or Outlook Calendar, and download Colympus and unlock Hero Agents once live.</li>
+      <li><strong>Zero manual setup:</strong> Pick your AI app below, copy one setup step, and paste it in. Your AI connects itself.</li>
     </ul>
 
     <div class="connect-mcp-dialog__section">
@@ -86,29 +75,63 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
       <p class="connect-mcp-dialog__open-state">
         <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models and Open Source Training Data.
       </p>
-      <div class="connect-mcp-dialog__pills" role="group" aria-label="Quick setup by AI app">
-        {
-          clients.map((item, i) => (
-            <button
-              type="button"
-              class="connect-mcp-dialog__pill"
-              data-mcp-client={item.id}
-              aria-pressed={i === 0 ? "true" : "false"}
-            >
-              <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
-                <img src={item.icon} alt="" width="16" height="16" decoding="async" />
-              </span>
-              <span>{item.name}</span>
-            </button>
-          ))
-        }
+
+      <div class="connect-mcp-dialog__group">
+        <p class="connect-mcp-dialog__group-label">Open-source &amp; open-weight ({openClients.length})</p>
+        <div class="connect-mcp-dialog__pills" role="group" aria-label="Open-source and open-weight AI apps" data-mcp-pill-group="open">
+          {
+            openClients.map((item) => (
+              <button
+                type="button"
+                class="connect-mcp-dialog__pill"
+                data-mcp-client={item.id}
+                aria-pressed={item.id === DEFAULT_CLIENT_ID ? "true" : "false"}
+              >
+                <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
+                  <img src={item.icon} alt="" width="16" height="16" decoding="async" />
+                </span>
+                <span>{item.name}</span>
+              </button>
+            ))
+          }
+        </div>
       </div>
+
+      <div class="connect-mcp-dialog__group">
+        <p class="connect-mcp-dialog__group-label">Closed-weight &amp; commercial ({closedClients.length})</p>
+        <div class="connect-mcp-dialog__pills" role="group" aria-label="Closed-weight and commercial AI apps" data-mcp-pill-group="desktop">
+          {
+            closedClients.map((item) => (
+              <button
+                type="button"
+                class="connect-mcp-dialog__pill"
+                data-mcp-client={item.id}
+                aria-pressed="false"
+              >
+                <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
+                  <img src={item.icon} alt="" width="16" height="16" decoding="async" />
+                </span>
+                <span>{item.name}</span>
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
       {
-        clients.map((item, i) => (
-          <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={i !== 0}>
+        clients.map((item) => (
+          <div class="connect-mcp-dialog__panel" data-mcp-panel={item.id} hidden={item.id !== DEFAULT_CLIENT_ID}>
             <div class="connect-mcp-dialog__snippet">
-              <p class="connect-mcp-dialog__hint">{item.hint} so {item.name} sets it up for you:</p>
-              <pre class="connect-mcp-dialog__code connect-mcp-dialog__code--prompt" role="region" tabindex="0" aria-label={`${item.name} AI setup prompt`}><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
+              <p class="connect-mcp-dialog__hint">{item.hint}</p>
+              <pre
+                class:list={[
+                  "connect-mcp-dialog__code",
+                  { "connect-mcp-dialog__code--prompt": item.kind === "prompt" },
+                ]}
+                role="region"
+                tabindex="0"
+                aria-label={`${item.name} AI setup`}
+              ><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
               <button
                 type="button"
                 class="btn btn--gold connect-mcp-dialog__copy"
@@ -127,19 +150,37 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
     <div class="connect-mcp-dialog__foot">
       <p class="connect-mcp-dialog__foot-copy">
-        Using Mistral Vibe, Kilo Code, Cline, Gemini, Antigravity, Grok Build, Devin, Claude, ChatGPT, Copilot, or Kiro, or want individual Hero Agent servers?
+        Want CLI commands, another MCP app (such as Mistral Vibe, Kilo Code, Cline, Antigravity, GitHub Copilot, or Kiro), or individual Hero Agent servers?
       </p>
-      <a href="/connect/" class="btn btn--stone connect-mcp-dialog__guide" {...trackAttrs("connect_click", { where, target: "connect-page" })}>Full setup guide</a>
+      <div class="connect-mcp-dialog__foot-actions">
+        <a
+          href="/account/#ai-apps"
+          class="btn btn--stone connect-mcp-dialog__manage"
+          data-mcp-account-link
+          hidden
+          {...trackAttrs("connect_click", { where, target: "account-ai-apps" })}
+        >
+          Manage paired AI apps
+        </a>
+        <a
+          href="/connect/"
+          class="btn btn--stone connect-mcp-dialog__guide"
+          {...trackAttrs("connect_click", { where, target: "connect-page" })}
+        >
+          Full setup guide
+        </a>
+      </div>
     </div>
   </dialog>
 </template>
 
 <style is:global>
   .connect-mcp-dialog {
-    width: min(100% - 2 * var(--s-4), 44rem);
-    max-height: min(100% - 2 * var(--s-4), 54rem);
+    width: min(100% - 2 * var(--s-4), 48rem);
+    max-height: min(100% - 2 * var(--s-4), 56rem);
     margin: max(var(--s-4), 4vh) auto auto;
     padding: var(--s-4) var(--s-5);
+    overflow-y: auto;
     color: var(--c-text);
     background:
       radial-gradient(60% 40% at 50% 0%, color-mix(in oklab, var(--c-accent) 10%, transparent), transparent 70%),
@@ -190,6 +231,19 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     margin: 0;
     font-weight: 700;
   }
+  .connect-mcp-dialog__group {
+    display: grid;
+    gap: var(--s-1);
+    min-width: 0;
+  }
+  .connect-mcp-dialog__group-label {
+    margin: 0;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--c-text-dim);
+  }
   .connect-mcp-dialog__hint {
     margin: 0;
     font-size: var(--t-step--1);
@@ -230,15 +284,15 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
   .connect-mcp-dialog__pills {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2);
+    gap: 0.375rem;
   }
   .connect-mcp-dialog__pill {
     position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
-    min-height: var(--size-tap);
-    padding: var(--s-1) var(--s-3);
+    gap: 0.4rem;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.65rem;
     border: var(--line-hair) solid var(--c-border);
     border-radius: 8px;
     background: var(--c-ground);
@@ -253,8 +307,8 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    inline-size: 22px;
-    block-size: 22px;
+    inline-size: 20px;
+    block-size: 20px;
     flex: none;
     border-radius: 5px;
     background: #ffffff;
@@ -285,7 +339,7 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
   }
   .connect-mcp-dialog__panel {
     min-width: 0;
-    margin-top: 0;
+    margin-top: var(--s-1);
   }
   .connect-mcp-dialog__panel[hidden] {
     display: none;
@@ -316,9 +370,20 @@ const clients: readonly ClientItem[] = FEATURED.map(({ id, label }) => {
     flex: 1 1 16rem;
     margin: 0;
   }
+  .connect-mcp-dialog__foot-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .connect-mcp-dialog__manage,
   .connect-mcp-dialog__guide {
     flex: none;
     white-space: nowrap;
+  }
+  /* .btn sets display, which beats the browser's own [hidden] rule. */
+  .connect-mcp-dialog__manage[hidden] {
+    display: none;
   }
   @media (prefers-reduced-motion: no-preference) {
     .connect-mcp-dialog[open] {

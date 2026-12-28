@@ -50,8 +50,8 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
       "Region",
       "Score",
       "Startups",
-      "Investment Firms",
-      "Angel Investors",
+      "Investors",
+      "Angels",
       "Sponsors",
       "Mentors",
       "Contributors",
@@ -106,7 +106,7 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
     expect(Number(text(page.querySelector('[data-region-kpi="plasma-prairie"] .region-kpis__n')))).toBeGreaterThanOrEqual(2);
     expect(Number(text(page.querySelector('[data-region-kpi="photon-mountain"] .region-kpis__n')))).toBeGreaterThanOrEqual(46);
     const md = readDist("investors/index.md");
-    expect(md).toContain("# Colorado Investment Firms");
+    expect(md).toContain("# Colorado Investors");
     expect(md).toContain("Ecosystem investor listings");
   });
 

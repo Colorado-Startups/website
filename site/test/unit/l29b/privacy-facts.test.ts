@@ -8,6 +8,9 @@ import { fileURLToPath } from "node:url";
 import { CompanySchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
+import { CONDUCT_UPDATED } from "../../../src/components/info/code-of-conduct";
+import { JOIN_CONSENT_VERSION } from "../../../src/components/join/fields";
+import { COMMUNITY_CONSENT_VERSION } from "../../../worker/lib/auth";
 import { IN_ARCHIVE } from "../../archive";
 import { parseJsonc } from "../../jsonc.mjs";
 
@@ -192,5 +195,17 @@ describe("Messages to us", () => {
     expect(section("Messages to us")).toMatch(
       /we delete each conversation whose last message is more than \d+ months old \(our commitment\)\./,
     );
+  });
+});
+
+describe("Consent version synchronization (#635)", () => {
+  it("keeps COMMUNITY_CONSENT_VERSION, JOIN_CONSENT_VERSION, and legal policy dates in sync", () => {
+    const privacyUpdated = POLICY.match(/^updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m)?.[1];
+    const termsUpdated = read("../data/legal/terms.md").match(/^updated:\s*(\d{4}-\d{2}-\d{2})\s*$/m)?.[1];
+    expect(privacyUpdated).toBeTruthy();
+    expect(termsUpdated).toBe(privacyUpdated);
+    expect(CONDUCT_UPDATED).toBe(privacyUpdated);
+    expect(COMMUNITY_CONSENT_VERSION).toBe(privacyUpdated);
+    expect(JOIN_CONSENT_VERSION).toBe(privacyUpdated);
   });
 });

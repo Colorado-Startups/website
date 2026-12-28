@@ -131,22 +131,22 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/auth/ai-apps/catalog": { methods: ["GET"], handle: authAiApps.handleCatalog },
   "/api/auth/ai-apps/grants": { methods: ["GET"], handle: authAiApps.handleListGrants },
   "/api/auth/ai-apps/pairing/create": { methods: ["POST"], handle: authAiApps.handleCreatePairing },
-  "/api/auth/ai-apps/pairing/redeem": { methods: ["POST"], handle: authAiApps.handleRedeemPairing },
-  "/api/auth/ai-apps/token/refresh": { methods: ["POST"], handle: authAiApps.handleRefreshToken },
+  "/api/auth/ai-apps/pairing/redeem": { methods: ["POST", "OPTIONS"], handle: authAiApps.handleRedeemPairing },
+  "/api/auth/ai-apps/token/refresh": { methods: ["POST", "OPTIONS"], handle: authAiApps.handleRefreshToken },
   "/api/auth/ai-apps/grants/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeGrant },
-  "/api/auth/ai-apps/token/revoke": { methods: ["POST"], handle: authAiApps.handleRevokeToken },
+  "/api/auth/ai-apps/token/revoke": { methods: ["POST", "OPTIONS"], handle: authAiApps.handleRevokeToken },
   "/.well-known/oauth-protected-resource": {
-    methods: ["GET", "HEAD"],
+    methods: ["GET", "HEAD", "OPTIONS"],
     handle: (request, env) => authAiOauth.handleProtectedResourceMetadata(request, env),
   },
   "/.well-known/oauth-authorization-server": {
-    methods: ["GET", "HEAD"],
+    methods: ["GET", "HEAD", "OPTIONS"],
     handle: authAiOauth.handleAuthorizationServerMetadata,
   },
-  "/api/ai-oauth/register": { methods: ["POST"], handle: authAiOauth.handleRegister },
+  "/api/ai-oauth/register": { methods: ["POST", "OPTIONS"], handle: authAiOauth.handleRegister },
   "/api/ai-oauth/authorize": { methods: ["GET", "POST"], handle: authAiOauth.handleAuthorize },
-  "/api/ai-oauth/token": { methods: ["POST"], handle: authAiOauth.handleToken },
-  "/api/ai-oauth/revoke": { methods: ["POST"], handle: authAiOauth.handleRevoke },
+  "/api/ai-oauth/token": { methods: ["POST", "OPTIONS"], handle: authAiOauth.handleToken },
+  "/api/ai-oauth/revoke": { methods: ["POST", "OPTIONS"], handle: authAiOauth.handleRevoke },
   "/api/auth/verified-member-token": { methods: ["POST"], handle: authVerifiedMemberToken.handleIssue },
   "/.well-known/jwks.json": { methods: ["GET"], handle: authVerifiedMemberToken.handleJwks },
   "/api/community/join": { methods: ["POST"], handle: communityJoin.handle },
@@ -193,7 +193,7 @@ export function findRoute(pathname: string): Route | undefined {
   if (prmMatch && prmMatch[1]) {
     const subpath = prmMatch[1];
     return {
-      methods: ["GET", "HEAD"],
+      methods: ["GET", "HEAD", "OPTIONS"],
       handle: (request, env) => authAiOauth.handleProtectedResourceMetadata(request, env, subpath),
     };
   }

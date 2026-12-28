@@ -81,6 +81,8 @@ describe("/contribute/ copy", () => {
     }
     const investorFirms = readdirSync(join(dataDir, "investors", "firms")).filter((f) => f.endsWith(".yaml")).length;
     const repos = OPEN_SOURCE_REPOS.flatMap((g) => g.repos);
+    expect(repos).toHaveLength(50);
+    expect(CONTRIBUTE_INTRO).toContain("50 active public open-source repos");
     expect(repos.find((r) => r.name === "resources")?.role).toContain(`${activeResources} active`);
     expect(repos.find((r) => r.name === "investor-leaderboard")?.role).toContain(`${investorFirms} Colorado investor firms`);
   });

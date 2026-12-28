@@ -69,6 +69,15 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     const cards = [...band3.querySelectorAll<HTMLElement>("[data-karma-quest-card]")];
     expect(cards).toHaveLength(7);
     expect(cards.map((c) => c.dataset.karmaQuestCard)).toEqual(expected.map((e) => e.id));
+    expect(cards.map((c) => text(c.querySelector("h3")))).toEqual([
+      "Startups",
+      "Investors",
+      "Angels",
+      "Mentors",
+      "Sponsors",
+      "Agencies",
+      "Contributors",
+    ]);
 
     for (const tc of expected) {
       const card = band3.querySelector<HTMLElement>(`[data-karma-quest-card="${tc.id}"]`)!;
@@ -112,7 +121,7 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     const tiles = [...explore.querySelectorAll<HTMLAnchorElement>("ul.explore-grid a.explore")];
     expect(tiles.map((t) => [text(t.querySelector(".explore__label")), t.getAttribute("href")])).toEqual([
       ["Startups", "/startups/"],
-      ["Investment Firms", "/investors/"],
+      ["Investors", "/investors/"],
       ["Sponsors", "/sponsors/"],
       ["Mentors", "/mentors/"],
       ["Contributors", "/contributors/"],

@@ -156,4 +156,62 @@ describe("initStartupersDirectory role labels", () => {
     expect(document.querySelector("[data-dir-count]")?.textContent).toBe("5 members shown");
     expect(back.hidden).toBe(false);
   });
+
+  it("matches legacy investor and investor-interested slugs under the investor-active filter", async () => {
+    document.cookie = "cs_logged_in=1; path=/";
+    const roleLabels = JSON.stringify({
+      "investor-active": "Investor - Investing in startups",
+      "investor-interested": "Investor - Investing in startups",
+      investor: "Investor - Investing in startups",
+    });
+    document.body.innerHTML = `<div data-directory-page data-region-labels='{}' data-role-labels='${roleLabels}'>
+      <div data-dir-guest></div>
+      <div data-dir-unverified hidden></div>
+      <div data-dir-app hidden>
+        <p data-dir-status hidden></p>
+        <input type="search" data-dir-search />
+        <select data-dir-region><option value="all">All</option></select>
+        <select data-dir-role>
+          <option value="all">All</option>
+          <option value="investor-active">Investor - Investing in startups</option>
+          <option value="founder">Founder - Building a startup</option>
+        </select>
+        <select data-dir-badge><option value="all">All</option></select>
+        <p data-dir-count></p>
+        <div data-dir-grid></div>
+      </div>
+    </div>`;
+
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(
+          JSON.stringify({
+            members: [
+              { display_name: "Active Inv", company: null, role: "investor-active", region: "photon-mountain", bio: null, website_url: null, linkedin_url: null, joined_at: "2026-12-24T00:00:00.000Z", badges: [] },
+              { display_name: "Interested Inv", company: null, role: "investor-interested", region: "photon-mountain", bio: null, website_url: null, linkedin_url: null, joined_at: "2026-12-24T00:00:00.000Z", badges: [] },
+              { display_name: "Legacy Inv", company: null, role: "investor", region: "photon-mountain", bio: null, website_url: null, linkedin_url: null, joined_at: "2026-12-24T00:00:00.000Z", badges: [] },
+              { display_name: "Solo Founder", company: null, role: "founder", region: "photon-mountain", bio: null, website_url: null, linkedin_url: null, joined_at: "2026-12-24T00:00:00.000Z", badges: [] },
+            ],
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      ),
+    );
+
+    initStartupersDirectory();
+    await vi.waitFor(() => {
+      expect(document.querySelector("[data-dir-count]")?.textContent).toBe("4 members shown");
+    });
+
+    const roleSelect = document.querySelector<HTMLSelectElement>("[data-dir-role]")!;
+    roleSelect.value = "investor-active";
+    roleSelect.dispatchEvent(new Event("change"));
+    expect(document.querySelector("[data-dir-count]")?.textContent).toBe("3 members shown");
+    const text = document.querySelector("[data-dir-grid]")?.textContent ?? "";
+    expect(text).toContain("Active Inv");
+    expect(text).toContain("Interested Inv");
+    expect(text).toContain("Legacy Inv");
+    expect(text).not.toContain("Solo Founder");
+  });
 });

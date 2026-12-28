@@ -39,10 +39,12 @@ import {
 import * as z from "zod";
 
 import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../lib/auth";
+import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
 import { guardAuthMutation, guardMemberRateLimit } from "../../lib/mfa";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { isKeeperId } from "../../mcp/keepers";
+import { recordConnectMcpQuest } from "../quests";
 
 const ROUTE_REGISTER = "/api/ai-oauth/register";
 const ROUTE_AUTHORIZE = "/api/ai-oauth/authorize";
@@ -55,11 +57,24 @@ const NO_STORE_HEADERS: HeadersInit = {
   Pragma: "no-cache",
 };
 
+const DISCOVERY_CORS_HEADERS: HeadersInit = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version",
+  "Access-Control-Max-Age": "86400",
+};
+
+const PUBLIC_POST_CORS_HEADERS: HeadersInit = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version",
+  "Access-Control-Max-Age": "86400",
+};
+
 const DISCOVERY_HEADERS: HeadersInit = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "public, max-age=300",
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, HEAD",
+  ...DISCOVERY_CORS_HEADERS,
 };
 
 const textDecoder = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true });
@@ -113,6 +128,28 @@ function jsonNoStore(body: unknown, status: number, extra: HeadersInit = {}): Re
   for (const [k, v] of Object.entries(NO_STORE_HEADERS)) headers.set(k, v);
   for (const [k, v] of new Headers(extra).entries()) headers.set(k, v);
   return new Response(res.body, { status: res.status, headers });
+}
+
+function jsonPublicNoStore(body: unknown, status: number, extra: HeadersInit = {}): Response {
+  const headers = new Headers(PUBLIC_POST_CORS_HEADERS);
+  for (const [k, v] of new Headers(extra).entries()) headers.set(k, v);
+  return jsonNoStore(body, status, headers);
+}
+
+function preflightPublicPostResponse(): Response {
+  const headers = new Headers(PUBLIC_POST_CORS_HEADERS);
+  for (const [k, v] of Object.entries(NO_STORE_HEADERS)) headers.set(k, v);
+  return new Response(null, { status: 204, headers });
+}
+
+function preflightDiscoveryResponse(): Response {
+  return new Response(null, {
+    status: 204,
+    headers: {
+      ...DISCOVERY_CORS_HEADERS,
+      "Cache-Control": "public, max-age=300",
+    },
+  });
 }
 
 function discoveryResponse(request: Request, body: unknown): Response {
@@ -181,7 +218,7 @@ function mapClientResolveStatus(code: string): number {
   return code === "client_capacity_exceeded" ? 503 : code === "cimd_fetch_failed" ? 502 : 400;
 }
 
-/** GET, HEAD /.well-known/oauth-protected-resource[/(mcp|mcp/<keeper>)] */
+/** GET, HEAD, OPTIONS /.well-known/oauth-protected-resource[/(mcp|mcp/<keeper>)] */
 export async function handleProtectedResourceMetadata(
   request: Request,
   _env: Env,
@@ -198,13 +235,15 @@ export async function handleProtectedResourceMetadata(
   } else if (normalized.startsWith("mcp/")) {
     const keeper = normalized.slice("mcp/".length);
     if (keeper.includes("/") || !isKeeperId(keeper)) {
-      return json({ error: "not_found" }, 404);
+      return json({ error: "not_found" }, 404, { "Access-Control-Allow-Origin": "*" });
     }
     resourcePath = `/mcp/${keeper}`;
     resourceName = `Colorado Startups ${keeper} MCP`;
   } else {
-    return json({ error: "not_found" }, 404);
+    return json({ error: "not_found" }, 404, { "Access-Control-Allow-Origin": "*" });
   }
+
+  if (request.method === "OPTIONS") return preflightDiscoveryResponse();
 
   const doc = buildProtectedResourceMetadata({
     resource: `${origin}${resourcePath}`,
@@ -216,8 +255,9 @@ export async function handleProtectedResourceMetadata(
   return discoveryResponse(request, doc);
 }
 
-/** GET, HEAD /.well-known/oauth-authorization-server */
+/** GET, HEAD, OPTIONS /.well-known/oauth-authorization-server */
 export async function handleAuthorizationServerMetadata(request: Request): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightDiscoveryResponse();
   const origin = new URL(request.url).origin;
   const doc = buildAuthorizationServerMetadata({
     issuer: origin,
@@ -230,22 +270,23 @@ export async function handleAuthorizationServerMetadata(request: Request): Promi
   return discoveryResponse(request, doc);
 }
 
-/** POST /api/ai-oauth/register (RFC 7591 public PKCE DCR fallback) */
+/** POST, OPTIONS /api/ai-oauth/register (RFC 7591 public PKCE DCR fallback) */
 export async function handleRegister(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_REGISTER))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const body = await readJsonCapped(request, MAX_AUTH_JSON_BYTES);
-  if (!body.ok) return jsonNoStore({ error: "invalid_client_metadata" }, 400);
+  if (!body.ok) return jsonPublicNoStore({ error: "invalid_client_metadata" }, 400);
   const parsed = RegisterSchema.safeParse(body.data);
-  if (!parsed.success) return jsonNoStore({ error: "invalid_client_metadata" }, 400);
+  if (!parsed.success) return jsonPublicNoStore({ error: "invalid_client_metadata" }, 400);
 
   if (
     parsed.data.token_endpoint_auth_method !== undefined &&
     parsed.data.token_endpoint_auth_method !== "none"
   ) {
-    return jsonNoStore(
+    return jsonPublicNoStore(
       {
         error: "invalid_client_metadata",
         error_description: "Only public PKCE clients (token_endpoint_auth_method=none) are supported",
@@ -276,11 +317,11 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
   );
   if (!result.ok) {
     const status = result.code === "client_capacity_exceeded" ? 503 : 400;
-    return jsonNoStore({ error: result.code }, status);
+    return jsonPublicNoStore({ error: result.code }, status);
   }
 
   const c = result.client;
-  return jsonNoStore(
+  return jsonPublicNoStore(
     {
       client_id: c.clientId,
       client_id_issued_at: Math.floor(Date.parse(c.createdAt) / 1000),
@@ -468,25 +509,26 @@ async function handleAuthorizeApprove(request: Request, env: Env): Promise<Respo
   );
 }
 
-/** POST /api/ai-oauth/token (authorization_code + refresh_token) */
+/** POST, OPTIONS /api/ai-oauth/token (authorization_code + refresh_token) */
 export async function handleToken(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_TOKEN))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const fields = await readFormOrJson(request);
-  if (!fields) return jsonNoStore({ error: "invalid_request" }, 400);
+  if (!fields) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
   const grantType = fields["grant_type"];
   if (grantType === "authorization_code") {
     const parsed = TokenAuthCodeSchema.safeParse(fields);
-    if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+    if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
     let normalizedResource: string | undefined;
     if (parsed.data.resource !== undefined && parsed.data.resource.trim() !== "") {
       const origin = new URL(request.url).origin;
       const canonical = parseCanonicalResource(parsed.data.resource, origin);
-      if (!canonical) return jsonNoStore({ error: "invalid_resource" }, 400);
+      if (!canonical) return jsonPublicNoStore({ error: "invalid_resource" }, 400);
       normalizedResource = canonical;
     }
 
@@ -499,9 +541,15 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
       accessTokenTtlSeconds: DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
       refreshTokenTtlSeconds: DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
     });
-    if (!exchanged.ok) return jsonNoStore({ error: exchanged.code }, 400);
+    if (!exchanged.ok) return jsonPublicNoStore({ error: exchanged.code }, 400);
 
-    return jsonNoStore(
+    try {
+      await recordConnectMcpQuest(env.DB, exchanged.memberId);
+    } catch (err) {
+      console.error("connect_mcp quest auto-complete failed:", errText(err));
+    }
+
+    return jsonPublicNoStore(
       {
         access_token: exchanged.accessToken,
         token_type: "Bearer",
@@ -517,7 +565,7 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
 
   if (grantType === "refresh_token") {
     const parsed = TokenRefreshSchema.safeParse(fields);
-    if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+    if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
     const scopes =
       parsed.data.scope !== undefined && parsed.data.scope.trim() !== ""
@@ -530,9 +578,9 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
       accessTokenTtlSeconds: DEFAULT_ACCESS_TOKEN_TTL_SECONDS,
       refreshTokenTtlSeconds: DEFAULT_REFRESH_TOKEN_TTL_SECONDS,
     });
-    if (!refreshed.ok) return jsonNoStore({ error: refreshed.code }, 400);
+    if (!refreshed.ok) return jsonPublicNoStore({ error: refreshed.code }, 400);
 
-    return jsonNoStore(
+    return jsonPublicNoStore(
       {
         access_token: refreshed.accessToken,
         token_type: "Bearer",
@@ -546,21 +594,22 @@ export async function handleToken(request: Request, env: Env): Promise<Response>
     );
   }
 
-  return jsonNoStore({ error: "unsupported_grant_type" }, 400);
+  return jsonPublicNoStore({ error: "unsupported_grant_type" }, 400);
 }
 
-/** POST /api/ai-oauth/revoke (RFC 7009: always 200) */
+/** POST, OPTIONS /api/ai-oauth/revoke (RFC 7009: always 200) */
 export async function handleRevoke(request: Request, env: Env): Promise<Response> {
+  if (request.method === "OPTIONS") return preflightPublicPostResponse();
   if (await isRateLimited(env.AUTH_RATE_LIMIT, webKey(request, ROUTE_REVOKE))) {
-    return jsonNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
+    return jsonPublicNoStore({ error: "rate-limit" }, 429, { "Retry-After": "60" });
   }
 
   const fields = await readFormOrJson(request);
   const parsed = RevokeSchema.safeParse(fields);
-  if (!parsed.success) return jsonNoStore({ error: "invalid_request" }, 400);
+  if (!parsed.success) return jsonPublicNoStore({ error: "invalid_request" }, 400);
 
   if (parsed.data.token) {
     await revokeTokenByValue(env.DB, parsed.data.token, { clientId: parsed.data.client_id });
   }
-  return jsonNoStore({ ok: true }, 200);
+  return jsonPublicNoStore({ ok: true }, 200);
 }
