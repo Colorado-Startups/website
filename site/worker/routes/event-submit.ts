@@ -17,6 +17,7 @@ import {
 import { errText } from "../lib/errors";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
 import { notify } from "../lib/notify";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/event-submit";
 const safeReturnTo = makeSafeReturnTo(EVENT_SUBMIT_RETURN_PATHS, EVENT_SUBMIT_PATH);
@@ -93,6 +94,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       (r) => normalizeEventTitleKey(r.title) === targetTitleKey,
     );
     if (existing) {
+      await recordVerifiedQuestFromSession(request, env.DB, "explore_events");
       return redirect(url, EVENT_SUBMIT_THANKS_PATH);
     }
 
@@ -135,5 +137,6 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
       ].join("\n"),
     ),
   );
+  await recordVerifiedQuestFromSession(request, env.DB, "explore_events");
   return redirect(url, EVENT_SUBMIT_THANKS_PATH);
 }

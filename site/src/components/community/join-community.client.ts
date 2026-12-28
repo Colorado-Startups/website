@@ -22,7 +22,7 @@ import {
   type SessionFetchOptions,
 } from "../../lib/auth/session-client";
 import { bindGuestQuestsToEmail, readGuestQuests } from "../../lib/community/guest-quests";
-import { resolveActiveHeroQuest, type ActiveHeroQuest, type QuestCatalogItem } from "../../lib/community/quests-catalog";
+import { resolveActiveHeroQuest, type ActiveHeroQuest } from "../../lib/community/quests-catalog";
 import {
   COMMUNITY_URL_MAX,
   normalizeLinkedInUrl,
@@ -226,28 +226,7 @@ export function initCommunityJoinForm(
     dialogDialogue: heroDialogDialogue?.textContent?.trim() ?? "",
   };
 
-  // Wire hero gold button to trigger Gameia's quest dialog (or record self-report & navigate for Main Quests 3-10 / Champion).
-  const recordSelfReportVisit = (quest: QuestCatalogItem | null) => {
-    if (!quest || quest.verification !== "self_report") return;
-    if (!hasLoggedInCookie(deps.cookie)) return;
-    const fetchFn = deps.fetchImpl ?? (typeof fetch === "function" ? fetch : undefined);
-    if (!fetchFn) return;
-    void fetchFn("/api/quests/complete", {
-      method: "POST",
-      credentials: "same-origin",
-      keepalive: true,
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ quest_id: quest.id }),
-    })
-      .then((res) => {
-        if (res.ok) markSessionQuestsCompleted([quest.id]);
-      })
-      .catch(() => {
-        // Non-blocking keepalive best effort; member can also visit Account Quests.
-      });
-  };
-  let activeHeroQuestRef: ActiveHeroQuest | null = null;
-
+  // Wire hero gold button to trigger Gameia's quest dialog (or navigate directly for Main Quests 3-10 / Champion).
   for (const ctaNode of root.querySelectorAll("[data-hero-quest-open]")) {
     if (!(ctaNode instanceof HTMLAnchorElement)) continue;
     const cta = ctaNode;
@@ -256,7 +235,6 @@ export function initCommunityJoinForm(
         return;
       }
       if (cta.dataset.heroQuestMode === "navigate") {
-        if (!event.altKey) recordSelfReportVisit(activeHeroQuestRef?.quest ?? null);
         return;
       }
       if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -270,16 +248,9 @@ export function initCommunityJoinForm(
       if (dialog) dialog.dataset.npcReturnFocus = cta.id;
       npcTrigger.click();
     };
-    const onCtaAuxClick = (event: MouseEvent) => {
-      if (event.button === 1 && cta.dataset.heroQuestMode === "navigate") {
-        recordSelfReportVisit(activeHeroQuestRef?.quest ?? null);
-      }
-    };
     cta.addEventListener("click", onCtaClick);
-    cta.addEventListener("auxclick", onCtaAuxClick);
     cleanups.push(() => {
       cta.removeEventListener("click", onCtaClick);
-      cta.removeEventListener("auxclick", onCtaAuxClick);
     });
   }
 
@@ -481,28 +452,14 @@ export function initCommunityJoinForm(
         primary.rel = "noopener noreferrer";
       }
       primary.textContent = active.ctaLabel;
-      primary.addEventListener("click", () => recordSelfReportVisit(active.quest));
-      primary.addEventListener("auxclick", (event) => {
-        if (event.button === 1) recordSelfReportVisit(active.quest);
-      });
-
-      const links = doc.createElement("div");
-      links.className = "cj-gate-links";
-      const profileLink = doc.createElement("a");
-      profileLink.className = "btn btn--quiet";
-      profileLink.href = "/account/#profile";
-      profileLink.textContent = "Update onboarding profile in Account";
-      links.appendChild(profileLink);
 
       questBrief.appendChild(badge);
       questBrief.appendChild(title);
       questBrief.appendChild(text);
       questBrief.appendChild(primary);
-      questBrief.appendChild(links);
     };
 
     const applyHeroQuest = (active: ActiveHeroQuest, opts: { preserveSuccess?: boolean } = {}) => {
-      activeHeroQuestRef = active;
       if (heroCta) {
         heroCta.textContent = active.ctaLabel;
         heroCta.href = active.kind === "guest" ? heroDefaults.ctaHref : active.href;

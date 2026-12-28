@@ -308,11 +308,6 @@ const QUEST_SECTIONS: ReadonlyArray<{
                         >
                           Go to quest
                         </a>
-                        {item.quest.verification === "self_report" && (
-                          <button type="button" class="btn btn--quiet" data-complete-quest={item.quest.id}>
-                            Mark complete
-                          </button>
-                        )}
                       </div>
                     </div>
                   </li>
@@ -404,13 +399,6 @@ const QUEST_SECTIONS: ReadonlyArray<{
             <p class="meta acct-quest-date" data-quest-date={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id} hidden></p>
             <div class="acct-quest-actions">
               <a class="btn btn--bronze" href={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.href}>Visit Founders Guild</a>
-              <button
-                type="button"
-                class="btn btn--quiet"
-                data-complete-quest={ACCOUNT_FOUNDERS_GUILD_QUEST.quest.id}
-              >
-                Mark badge complete
-              </button>
             </div>
           </div>
         </div>

@@ -125,7 +125,7 @@ const surroundingTotal = payload.counts
         <span class="kpi"><strong>{payload.counts?.totalPins ?? payload.pins.length}</strong> Mapped Addresses</span>
       </div>
 
-      <div class="map-shell" data-map3d-root data-map3d-auto>
+      <div class="map-shell" id="map-stage" data-map3d-root data-map3d-auto>
         <div class="toolbar">
           <button type="button" class="open-btn" data-map3d-open hidden>Open 3D Interactive Map</button>
           <div class="filters" data-map3d-filters hidden role="group" aria-label="Filter map layers">
@@ -184,7 +184,7 @@ const surroundingTotal = payload.counts
             const meta = REGION_META[r.id as RegionId];
             return (
               <li>
-                <a href={`/regions/${r.id}/`}>
+                <a href={`/api/quests/go/explore_map?target=${r.id}`}>
                   <strong>{r.name}</strong>
                 </a>
                 {meta?.siteUrl && (

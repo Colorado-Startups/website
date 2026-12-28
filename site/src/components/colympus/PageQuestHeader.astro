@@ -28,11 +28,10 @@ if (!SAFE_ART_PATH_RE.test(keeper.avatarSmallSrc) || hasDotDot(keeper.avatarSmal
   throw new Error(`Invalid avatarSmallSrc for PageQuestHeader: ${keeper.avatarSmallSrc}`);
 }
 
-const canSelfComplete = Boolean(spec.questId && spec.verification === "self_report");
 const ctaTrackAttrs =
   spec.ctaHref === WAYS_IN.slack
     ? joinAttrs("quest-header", "slack")
-    : spec.ctaHref === WAYS_IN["linkedin-group"]
+    : spec.ctaHref === "/api/quests/go/join_linkedin_group" || spec.ctaHref === WAYS_IN["linkedin-group"]
       ? joinAttrs("quest-header", "linkedin-group")
       : {};
 const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: url("${keeper.avatarSmallSrc}");`;
@@ -138,6 +137,15 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
         <circle cx="26" cy="66" r="3.5" fill="currentColor" />
       </svg>
 
+      <button
+        type="button"
+        class="pqh-parchment__close"
+        data-quest-close
+        aria-label="Close quest dialog"
+      >
+        <span aria-hidden="true">&times;</span>
+      </button>
+
       <div class="pqh-parchment__head">
         <div class="pqh-parchment__seal" aria-hidden="true">!</div>
         <div class="pqh-parchment__avatar" aria-hidden="true"></div>
@@ -175,20 +183,9 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
           >
             {spec.ctaLabel}
           </a>
-          {canSelfComplete && (
-            <button type="button" class="btn pqh-parchment__complete" data-pqh-complete>
-              Mark Quest Complete
-            </button>
-          )}
-          <button type="button" class="btn btn--quiet pqh-parchment__decline" data-quest-close>
-            Close
-          </button>
         </div>
-        {canSelfComplete && <p class="pqh-parchment__status" role="status" data-pqh-dialog-status></p>}
-        <div class="pqh-parchment__meta-foot">
-          <p class="pqh-parchment__disclosure">{spec.disclosure}</p>
-          <a class="pqh-parchment__all" href="/account/#quests" data-pqh-all>All Quests</a>
-        </div>
+        <p class="pqh-parchment__status" role="status" data-pqh-dialog-status hidden></p>
+        <p class="pqh-parchment__disclosure">{spec.disclosure}</p>
       </div>
     </div>
   </dialog>
@@ -492,6 +489,35 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     bottom: 0.375rem;
     right: 0.375rem;
   }
+  .pqh-parchment__close {
+    position: absolute;
+    top: 0.625rem;
+    right: 0.625rem;
+    z-index: 2;
+    display: grid;
+    place-items: center;
+    inline-size: var(--size-tap);
+    block-size: var(--size-tap);
+    padding: 0;
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 55%, transparent);
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--c-ground) 90%, transparent);
+    color: var(--c-text);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: border-color 140ms ease, background-color 140ms ease;
+  }
+  .pqh-parchment__close:hover {
+    border-color: var(--c-text);
+    background: var(--c-surface);
+  }
+  .pqh-parchment__close:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
   .pqh-parchment__head {
     position: relative;
     display: grid;
@@ -499,6 +525,7 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     align-items: center;
     gap: var(--s-3);
     padding-bottom: var(--s-3);
+    padding-inline-end: 3rem;
     border-bottom: var(--line-edge) solid color-mix(in oklab, var(--c-accent-ledge) 40%, transparent);
   }
   .pqh-parchment__seal {
@@ -622,52 +649,14 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     align-items: center;
     gap: var(--s-2) var(--s-3);
   }
-  .pqh-parchment__complete {
-    border: var(--line-edge) solid var(--c-link);
-    background: var(--c-ground);
-    color: var(--c-link);
-    box-shadow: 0 3px 0 color-mix(in oklab, var(--c-link) 32%, var(--c-stone-edge));
-  }
-  .pqh-parchment__complete:hover {
-    background: var(--c-copper-wash);
-  }
-  .pqh-parchment__complete:disabled {
-    border-color: var(--c-pine);
-    background: color-mix(in oklab, var(--c-pine) 10%, var(--c-ground));
-    color: var(--c-pine);
-    box-shadow: none;
-    cursor: default;
-  }
-  .pqh-parchment__meta-foot {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-2);
-  }
-  .pqh-parchment__all {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--size-tap);
-    padding-inline: var(--s-1);
-    color: var(--c-link);
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    text-decoration: none;
-  }
-  .pqh-parchment__all:hover {
-    text-decoration: underline;
-    text-decoration-thickness: var(--line-edge);
-  }
-  .pqh-parchment__all:focus-visible {
-    outline: var(--line-bold) solid var(--c-focus);
-    outline-offset: var(--size-ring-offset);
-  }
   .pqh-parchment__status {
     margin: 0;
     font-size: var(--t-step--1);
     font-weight: 700;
     color: var(--c-pine);
+  }
+  .pqh-parchment__status[hidden] {
+    display: none;
   }
   .pqh-parchment__disclosure {
     margin: 0;
@@ -725,12 +714,8 @@ const styleVars = `--pqh-poster: url("${keeper.posterSrc}"); --pqh-avatar-sm: ur
     }
   }
   @media (max-width: 28rem) {
-    .pqh-parchment__accept,
-    .pqh-parchment__complete {
+    .pqh-parchment__accept {
       inline-size: 100%;
-    }
-    .pqh-parchment__all {
-      padding-inline: 0;
     }
   }
 </style>

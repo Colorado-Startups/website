@@ -88,9 +88,7 @@ export function initQuestsTab(
   const badgeById = new Map<string, HTMLElement>();
   const dateById = new Map<string, HTMLElement>();
   const shelfById = new Map<string, HTMLButtonElement>();
-  const completeBtnsById = new Map<string, HTMLButtonElement[]>();
   const baseShelfLabels = new Map<string, string>();
-  const baseCompleteLabels = new WeakMap<HTMLButtonElement, string>();
 
   for (const el of root.querySelectorAll<HTMLElement>("[data-quest-card]")) {
     const qid = el.dataset.questCard;
@@ -119,15 +117,6 @@ export function initQuestsTab(
       const rawLabel = btn.getAttribute("aria-label") ?? btn.dataset.badgeTitle ?? qid;
       baseShelfLabels.set(qid, rawLabel.replace(STATUS_SUFFIX_RE, ""));
     }
-  }
-  for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-complete-quest]")) {
-    const qid = btn.dataset.completeQuest;
-    if (qid) {
-      const list = completeBtnsById.get(qid) ?? [];
-      list.push(btn);
-      completeBtnsById.set(qid, list);
-    }
-    baseCompleteLabels.set(btn, (btn.textContent ?? "Mark complete").trim());
   }
 
   const mm: (query: string) => MotionQueryLike =
@@ -334,16 +323,6 @@ export function initQuestsTab(
           dateEl.hidden = false;
         } else {
           dateEl.hidden = true;
-        }
-      }
-
-      for (const btn of completeBtnsById.get(questId) ?? []) {
-        if (done) {
-          btn.disabled = true;
-          btn.textContent = "Badge earned";
-        } else {
-          btn.disabled = false;
-          btn.textContent = baseCompleteLabels.get(btn) ?? "Mark complete";
         }
       }
 

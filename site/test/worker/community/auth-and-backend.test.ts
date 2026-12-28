@@ -1185,56 +1185,21 @@ describe("unified community member backend", () => {
       .first<{ n: number }>();
     expect(stillSup?.n).toBe(1);
 
-    // Quests: reject invalid ID, complete idempotently, list matches VALID_QUEST_IDS.
+    // Quests: reject invalid ID, block manual completion for ALL valid quests, list matches VALID_QUEST_IDS.
     const badQuest = await handleQuestComplete(
       makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "not_a_real_quest" } }),
       env,
     );
     expect(badQuest.status).toBe(400);
 
-    for (const serverQuest of ["join_community", "complete_profile", "claim_certification", "claim_profile"] as const) {
+    for (const questId of VALID_QUEST_IDS) {
       const blocked = await handleQuestComplete(
-        makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: serverQuest } }),
+        makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: questId } }),
         env,
       );
-      expect(blocked.status, serverQuest).toBe(403);
+      expect(blocked.status, questId).toBe(403);
       expect(await blocked.json()).toEqual({ error: "server_action_required" });
     }
-
-    const q1 = await handleQuestComplete(
-      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_regions" } }),
-      env,
-    );
-    expect(q1.status).toBe(200);
-    expect(await q1.json()).toMatchObject({ ok: true, quest_id: "explore_regions", already_completed: false });
-
-    const q2 = await handleQuestComplete(
-      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_regions" } }),
-      env,
-    );
-    expect(q2.status).toBe(200);
-    expect(await q2.json()).toMatchObject({ ok: true, quest_id: "explore_regions", already_completed: true });
-
-    const qPerks = await handleQuestComplete(
-      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_perks" } }),
-      env,
-    );
-    expect(qPerks.status).toBe(200);
-    expect(await qPerks.json()).toMatchObject({ ok: true, quest_id: "explore_perks", already_completed: false });
-
-    const qPrograms = await handleQuestComplete(
-      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "explore_credit_programs" } }),
-      env,
-    );
-    expect(qPrograms.status).toBe(200);
-    expect(await qPrograms.json()).toMatchObject({ ok: true, quest_id: "explore_credit_programs", already_completed: false });
-
-    const qLinkedin = await handleQuestComplete(
-      makeReq("/api/quests/complete", "POST", { cookie: cookie!, body: { quest_id: "join_linkedin_group" } }),
-      env,
-    );
-    expect(qLinkedin.status).toBe(200);
-    expect(await qLinkedin.json()).toMatchObject({ ok: true, quest_id: "join_linkedin_group", already_completed: false });
 
     const listRes = await handleQuestList(makeReq("/api/quests/list", "GET", { cookie: cookie! }), env);
     expect(listRes.status).toBe(200);
@@ -1243,14 +1208,14 @@ describe("unified community member backend", () => {
       total_count: number;
       quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
     };
-    expect(listBody.completed_count).toBe(6);
     expect(listBody.total_count).toBe(VALID_QUEST_IDS.length);
     expect(listBody.total_count).toBe(21);
     expect(listBody.quests.some((q) => q.quest_id === "join_community" && q.completed)).toBe(true);
     expect(listBody.quests.some((q) => q.quest_id === "complete_profile" && q.completed)).toBe(true);
-    expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && q.completed)).toBe(true);
-    expect(listBody.quests.some((q) => q.quest_id === "explore_credit_programs" && q.completed)).toBe(true);
-    expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "explore_perks" && !q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "explore_credit_programs" && !q.completed)).toBe(true);
+    expect(listBody.quests.some((q) => q.quest_id === "join_linkedin_group" && !q.completed)).toBe(true);
+    const beforeSeedCount = listBody.completed_count;
 
     // Pre-existing D1 member_quests rows (including karma_angel_investors and founders_guild_apply) stay intact.
     await env.DB.batch([
@@ -1268,7 +1233,7 @@ describe("unified community member backend", () => {
       total_count: number;
       quests: Array<{ quest_id: string; completed: boolean; completed_at: string | null }>;
     };
-    expect(seededBody.completed_count).toBe(8);
+    expect(seededBody.completed_count).toBe(beforeSeedCount + 2);
     expect(seededBody.total_count).toBe(21);
     expect(seededBody.quests.find((q) => q.quest_id === "join_community")?.completed).toBe(true);
     expect(seededBody.quests.find((q) => q.quest_id === "karma_angel_investors")?.completed_at).toBe("2026-12-02T00:00:00.000Z");
@@ -1282,7 +1247,7 @@ describe("unified community member backend", () => {
     expect(exportText).not.toContain("token_hash");
     const exportJson = JSON.parse(exportText) as { quests: unknown[]; member: { company: string } };
     expect(exportJson.member.company).toBe("Orbital Labs");
-    expect(exportJson.quests).toHaveLength(8);
+    expect(exportJson.quests).toHaveLength(seededBody.completed_count);
 
     // Delete cascades all child tables, clears cookies, and preserves suppression hash.
     const delRes = await handleDelete(

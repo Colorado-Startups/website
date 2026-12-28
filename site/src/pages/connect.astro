@@ -138,26 +138,22 @@ const jsonLd = {
         <div class="panel connect-quest-card" id="claim-quest" data-connect-quest>
           <div class="connect-quest-card__head">
             <div>
-              <p class="connect-step-badge">Optional Quest</p>
-              <h2>Claim the Connect your AI Quest</h2>
+              <p class="connect-step-badge">Main Quest 3</p>
+              <h2>Connect your AI Quest</h2>
             </div>
             <span class="connect-chip" data-quest-local-progress hidden>Snippet copied</span>
           </div>
           <p class="meta">
-            Pick your AI app below to connect in seconds. Sign in with your{" "}
-            <a href="/account/">Community Account</a> to record this quest on your profile.
+            Pair an AI app or authorize via OAuth 2.1 with your{" "}
+            <a href="/account/#ai-apps">Community Account</a> to verify and complete this quest automatically.
           </p>
 
           <div class="connect-quest-card__actions" data-quest-guest>
-            <Button href="/login/?next=%2Fconnect%2F">Sign in to claim</Button>
-            <Button variant="secondary" href="/join/slack/" {...trackAttrs("join_click", { where: "connect-quest" })}>
-              Join the Slack
-            </Button>
-            <a href="/community/">Explore community</a>
+            <Button href="/login/?next=%2Fconnect%2F">Sign in to track quest</Button>
           </div>
 
           <div class="connect-quest-card__actions" data-quest-member hidden>
-            <button type="button" class="btn btn--gold" data-quest-claim>Claim Connect your AI Quest</button>
+            <Button href="/account/#ai-apps">Pair an AI app to complete</Button>
           </div>
 
           <div class="connect-quest-card__actions" data-quest-complete hidden>

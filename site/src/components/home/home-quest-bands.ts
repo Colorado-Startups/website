@@ -2,8 +2,6 @@
 // (Startup Perks), Calendriel, Linken, Perkules (Startup Credit Programs), and
 // Webseidon MCP. The two Perkules bands are intentionally separated by Calendriel
 // and Linken. Zero zod/three imports so up-front JS stays minimal.
-import { WAYS_IN } from "@cs/shared";
-
 import type { NpcPropId } from "../colympus/npc-props";
 import type { HomeCounts } from "./home-data";
 
@@ -196,7 +194,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       questWhy: "Staying active in the group keeps statewide connections warm between in-person events.",
       questReward: "Community Quest Badge",
       plateHint: "Quest: LinkedIn Group",
-      primaryHref: WAYS_IN["linkedin-group"],
+      primaryHref: "/api/quests/go/join_linkedin_group",
       primaryExternal: true,
       primaryLabel: "Join the LinkedIn Group",
     },

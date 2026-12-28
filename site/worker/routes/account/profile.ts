@@ -2,6 +2,7 @@
 // profile fields. User-supplied URLs (website_url, linkedin_url) are validated
 // syntactically and stored as text only; this server never fetches them.
 
+import { REGION_IDS } from "@cs/shared";
 import * as z from "zod";
 
 import {
@@ -17,6 +18,7 @@ import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { singleLine } from "../../lib/validate";
 
 const ROUTE_PATH = "/api/account/profile";
+const COLORADO_REGION_SET: ReadonlySet<string> = new Set(REGION_IDS);
 
 const ProfilePatchSchema = z.object({
   display_name: z.string().max(FIELD_LIMITS.name).nullable().optional(),
@@ -134,6 +136,19 @@ export async function handle(request: Request, env: Env): Promise<Response> {
         .run();
     } catch (err) {
       console.error("profile quest completion failed:", err instanceof Error ? err.message : err);
+    }
+  }
+
+  if (finalMember.region && COLORADO_REGION_SET.has(finalMember.region)) {
+    try {
+      await env.DB.prepare(
+        `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
+         VALUES (?, 'explore_regions', ?)`,
+      )
+        .bind(finalMember.id, nowIso)
+        .run();
+    } catch (err) {
+      console.error("profile region quest completion failed:", err instanceof Error ? err.message : err);
     }
   }
 

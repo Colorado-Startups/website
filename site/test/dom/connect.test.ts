@@ -27,7 +27,7 @@ describe("/connect/", () => {
     const hero = page.querySelector<HTMLElement>(".connect-hero")!;
     const heroCopy = hero.querySelector<HTMLElement>(".connect-hero__copy")!;
     expect(heroCopy.querySelector("h1")?.textContent?.trim()).toBe("Connect your AI");
-    expect(heroCopy.querySelector("[data-connect-quest] h2")?.textContent?.trim()).toBe("Claim the Connect your AI Quest");
+    expect(heroCopy.querySelector("[data-connect-quest] h2")?.textContent?.trim()).toBe("Connect your AI Quest");
     expect(hero.querySelector(".connect-hero__stage [data-character-npc='resourzeus']")).not.toBeNull();
     expect(hero.querySelector("[data-mcp-url]")).toBeNull();
     expect(hero.querySelector("[data-facts]")).toBeNull();
@@ -148,15 +148,20 @@ describe("/connect/", () => {
     expect(page.querySelector(".connect-hero [data-disclosure]")).toBeNull();
     expect(npc?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Resourzeus · Hero Agent");
     expect(page.querySelector("[data-connect-quest]")).not.toBeNull();
-    expect(page.querySelector("[data-quest-claim]")).not.toBeNull();
+    expect(page.querySelector("[data-quest-claim]")).toBeNull();
     expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();
   });
 
-  it("links guests to /login/?next=%2Fconnect%2F and /account/ without stale coming-soon copy", () => {
+  it("links guests to /login/?next=%2Fconnect%2F and members to /account/#ai-apps with a single CTA per state", () => {
     const quest = page.querySelector<HTMLElement>("[data-connect-quest]")!;
     expect(quest.textContent).not.toMatch(/coming soon/i);
-    expect(quest.querySelector('[data-quest-guest] a[href="/login/?next=%2Fconnect%2F"]')).not.toBeNull();
-    expect(quest.querySelector('a[href="/account/"]')).not.toBeNull();
+    const guestLinks = quest.querySelectorAll('[data-quest-guest] a');
+    expect(guestLinks).toHaveLength(1);
+    expect(guestLinks[0]?.getAttribute("href")).toBe("/login/?next=%2Fconnect%2F");
+    const memberLinks = quest.querySelectorAll('[data-quest-member] a');
+    expect(memberLinks).toHaveLength(1);
+    expect(memberLinks[0]?.getAttribute("href")).toBe("/account/#ai-apps");
+    expect(quest.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
   });
 
   it("announces a copy in one status line, and its buttons wait for the script", () => {

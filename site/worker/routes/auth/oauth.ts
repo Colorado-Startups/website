@@ -27,6 +27,7 @@ import {
   type ClaimEntityKind,
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
+import { recordVerifiedQuest } from "../quests";
 import { resolveAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -414,6 +415,9 @@ export async function handleCallback(
       )
         .bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, aiClient, nowIso, nowIso, existingLink.id)
         .run();
+      if (provider === "linkedin") {
+        await recordVerifiedQuest(env.DB, existingLink.member_id, "join_linkedin_group", nowIso);
+      }
       return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
     }
 
@@ -427,6 +431,9 @@ export async function handleCallback(
         existingLink.member_id,
       ),
     ]);
+    if (provider === "linkedin") {
+      await recordVerifiedQuest(env.DB, existingLink.member_id, "join_linkedin_group", nowIso);
+    }
     const session = await createMemberSession(env.DB, existingLink.member_id, now);
     const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
     return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
@@ -475,6 +482,9 @@ export async function handleCallback(
       }
       console.error(`oauth link failed (${provider}):`, msg);
       return oauthErrorRedirect(provider, "exchange_failed", "link", [clearState]);
+    }
+    if (provider === "linkedin") {
+      await recordVerifiedQuest(env.DB, targetMember.id, "join_linkedin_group", nowIso);
     }
     return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
   }
@@ -609,6 +619,9 @@ export async function handleCallback(
         }
       }
 
+      if (provider === "linkedin") {
+        await recordVerifiedQuest(env.DB, existingMember.id, "join_linkedin_group", nowIso);
+      }
       const session = await createMemberSession(env.DB, existingMember.id, now);
       const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
       return redirectWithCookies(dest, 303, [clearState, ...buildSessionCookieHeaders(session.token)]);
@@ -660,6 +673,9 @@ export async function handleCallback(
       return oauthErrorRedirect(provider, "exchange_failed", "login", [clearState]);
     }
 
+    if (provider === "linkedin") {
+      await recordVerifiedQuest(env.DB, memberId, "join_linkedin_group", nowIso);
+    }
     const session = await createMemberSession(env.DB, memberId, now);
     const dest = buildOAuthAccountRedirect(statePayload, {
       welcome: "oauth",

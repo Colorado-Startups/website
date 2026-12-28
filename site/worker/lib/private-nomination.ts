@@ -2,6 +2,7 @@
 // zero-metric email notice, and 180-day unclaimed retention sweep).
 
 import type { StructuredParse } from "../../src/lib/leaderboard/org-nomination";
+import { recordVerifiedQuestFromSession } from "../routes/quests";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "./forms";
 import { notify } from "./notify";
 
@@ -53,6 +54,7 @@ export function createPrivateNominationHandler<T>(config: PrivateNominationConfi
       return redirect(url, returnTo, "delivery");
     }
 
+    await recordVerifiedQuestFromSession(request, env.DB, "explore_leaderboards");
     ctx.waitUntil(notify(env.FORM_EMAIL, config.noticeSubject(parsed.data), config.noticeLines(parsed.data, id).join("\n")));
     return redirect(url, config.thanksPath);
   };

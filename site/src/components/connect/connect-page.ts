@@ -9,7 +9,7 @@
 // 4. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
 import { isValidAiClientId, resolveAiClientId } from "../../lib/auth/oauth-catalog";
-import { fetchSessionQuests, markSessionQuestsCompleted } from "../../lib/auth/session-client";
+import { fetchSessionQuests } from "../../lib/auth/session-client";
 import { clearLoggedInCookie } from "../ui/header/account-slot";
 import { copyText } from "../kit/copy";
 import { CONNECTOR_APP_BY_ID, type ConnectorAppDef, type ConnectorFilter } from "./client-variants";
@@ -641,13 +641,10 @@ export interface QuestDeps {
 
 export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}): Promise<void> {
   const getCookie = deps.cookie ?? (() => document.cookie);
-  const fetchFn = deps.fetchImpl ?? fetch;
 
   const guestView = root.querySelector<HTMLElement>("[data-quest-guest]");
   const memberView = root.querySelector<HTMLElement>("[data-quest-member]");
   const completeView = root.querySelector<HTMLElement>("[data-quest-complete]");
-  const claimBtn = root.querySelector<HTMLButtonElement>("[data-quest-claim]");
-  const statusEl = root.querySelector<HTMLElement>("[data-quest-status]");
 
   const show = (mode: "guest" | "member" | "complete") => {
     if (guestView) guestView.hidden = mode !== "guest";
@@ -675,42 +672,6 @@ export async function initConnectQuest(root: HTMLElement, deps: QuestDeps = {}):
   }
   const alreadyDone = questsRes.quests.some((q) => q.quest_id === "connect_mcp" && q.completed === true);
   show(alreadyDone ? "complete" : "member");
-
-  if (!claimBtn) return;
-  claimBtn.addEventListener("click", async () => {
-    claimBtn.disabled = true;
-    if (statusEl) statusEl.textContent = "Recording quest...";
-    try {
-      const res = await fetchFn("/api/quests/complete", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ quest_id: "connect_mcp" }),
-      });
-      if (res.status === 401) {
-        if (!deps.cookie) clearLoggedInCookie();
-        if (statusEl) statusEl.textContent = "Sign in to claim this quest.";
-        show("guest");
-        return;
-      }
-      if (res.status === 429) {
-        if (statusEl) statusEl.textContent = "Too many attempts. Try again in a minute.";
-        claimBtn.disabled = false;
-        return;
-      }
-      if (!res.ok) {
-        if (statusEl) statusEl.textContent = "Could not record quest right now. Try again shortly.";
-        claimBtn.disabled = false;
-        return;
-      }
-      markSessionQuestsCompleted(["connect_mcp"]);
-      if (statusEl) statusEl.textContent = "Connect your AI quest recorded.";
-      show("complete");
-    } catch {
-      if (statusEl) statusEl.textContent = "Could not record quest right now. Try again shortly.";
-      claimBtn.disabled = false;
-    }
-  });
 }
 
 export function initConnectPage(doc: Document = document): void {

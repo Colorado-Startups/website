@@ -2,7 +2,11 @@
 // BaseLayout's universal top-of-<main> <PageQuestHeader />.
 // Zero Zod imports and zero Three.js imports so /account/, /login/,
 // /oauth/authorize/, and / stay lean and Zod-free.
+import { REGION_IDS } from "@cs/shared";
+
 import { HUB_QUESTS, type HubQuestId } from "./quests";
+
+const REGION_ID_SET: ReadonlySet<string> = new Set(REGION_IDS);
 
 export type HeroAgentSlug =
   | "gameia"
@@ -33,7 +37,7 @@ export interface PageQuestHeaderSpec {
   readonly routeKey: string;
   readonly hubId?: HubQuestId;
   readonly questId?: string;
-  readonly verification?: "self_report" | "server_action";
+  readonly verification?: "server_action";
   readonly badge: string;
   readonly questTitle: string;
   readonly promptLine: string;
@@ -174,7 +178,7 @@ function fromHub(
   options: {
     includeHubId: boolean;
     questId?: string;
-    verification?: "self_report" | "server_action";
+    verification?: "server_action";
     ctaExternal?: boolean;
     ctaHref?: string;
     ctaLabel?: string;
@@ -222,7 +226,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
   if (inSection(pathname, "/leaderboards/")) {
     return makeSpec("leaderboards", "leaderbeard", {
       questId: "explore_leaderboards",
-      verification: "self_report",
+      verification: "server_action",
       badge: "Leaderboards Quest",
       questTitle: "Leaderbeard's Leaderboards Quest",
       promptLine: "Compare all seven dual-pillar Colorado leaderboards and open a board to rate or submit.",
@@ -232,7 +236,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
         "Each board pairs verified activity or public output with live World Impact Karma ratings so founders can spot high-impact builders and backers across Colorado.",
       reward: "Leaderboard Scout Badge",
       ctaLabel: "Explore Startups",
-      ctaHref: "/startups/",
+      ctaHref: "/api/quests/go/explore_leaderboards?target=startups",
     });
   }
 
@@ -242,6 +246,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: pathname === "/startups/",
       questId: "karma_startups",
       verification: "server_action",
+      ctaLabel: "Rate a Startup",
+      ctaHref: "/leaderboard/rate/",
     });
   }
 
@@ -251,6 +257,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: pathname === "/investors/",
       questId: "karma_investors",
       verification: "server_action",
+      ctaLabel: "Rate an Investor",
+      ctaHref: "/investors/rate/",
     });
   }
 
@@ -278,6 +286,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: true,
       questId: "karma_sponsors",
       verification: "server_action",
+      ctaLabel: "Rate a Sponsor",
+      ctaHref: "/sponsor-leaderboard/rate/",
     });
   }
 
@@ -305,6 +315,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: pathname === "/mentors/",
       questId: "karma_mentors",
       verification: "server_action",
+      ctaLabel: "Rate a Mentor",
+      ctaHref: "/mentors/rate/",
     });
   }
 
@@ -351,10 +363,24 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
 
   // /regions/ and /regions/*
   if (inSection(pathname, "/regions/")) {
+    const regionMatch = /^\/regions\/([a-z-]+)\/$/.exec(pathname);
+    const regionId = regionMatch && REGION_ID_SET.has(regionMatch[1]!) ? regionMatch[1]! : null;
+    if (regionId) {
+      return fromHub("regions", "regions", {
+        includeHubId: false,
+        questId: "explore_regions",
+        verification: "server_action",
+        ctaLabel: "Open Regional Site",
+        ctaHref: `/api/quests/go/explore_regions?target=${regionId}&kind=hub`,
+        ctaExternal: true,
+      });
+    }
     return fromHub("regions", "regions", {
       includeHubId: pathname === "/regions/",
       questId: "explore_regions",
-      verification: "self_report",
+      verification: "server_action",
+      ctaLabel: "Explore a Region",
+      ctaHref: "/api/quests/go/explore_regions?target=photon-mountain",
     });
   }
 
@@ -362,7 +388,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
   if (inSection(pathname, "/map/")) {
     return makeSpec("map", "gameia", {
       questId: "explore_map",
-      verification: "self_report",
+      verification: "server_action",
       badge: "Map Quest",
       questTitle: "Gameia's 3D Colorado Map Quest",
       promptLine: "Spin the interactive statewide map to spot hubs across all seven regions.",
@@ -371,8 +397,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questWhy:
         "Seeing real hubs across the state helps you connect with builders and programs close to your city.",
       reward: "3D Cartographer Badge",
-      ctaLabel: "Explore 7 Regions",
-      ctaHref: "/regions/",
+      ctaLabel: "Explore 3D Map",
+      ctaHref: "#map-stage",
     });
   }
 
@@ -381,7 +407,9 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("ecosystem-canvas", "ecosystem-canvas", {
       includeHubId: pathname === "/ecosystem-canvas/",
       questId: "explore_resources",
-      verification: "self_report",
+      verification: "server_action",
+      ctaLabel: "Ask Resourcus",
+      ctaHref: "/ask/",
     });
   }
 
@@ -389,7 +417,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
   if (inSection(pathname, "/guides/")) {
     return makeSpec("guides", "resourzeus", {
       questId: "explore_resources",
-      verification: "self_report",
+      verification: "server_action",
       badge: "Guides Quest",
       questTitle: "Resourzeus's Founder Guides Quest",
       promptLine: "Read practical Colorado guides built straight from live startup resources.",
@@ -399,7 +427,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
         "Every guide pulls directly from curated Colorado Startups listings so you skip stale links and guesswork.",
       reward: "Resource Finder Badge",
       ctaLabel: "Browse Resources",
-      ctaHref: "/ecosystem-canvas/",
+      ctaHref: "/api/quests/go/explore_resources?target=guides",
     });
   }
 
@@ -408,7 +436,9 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("perks", "perks", {
       includeHubId: pathname === "/perks/",
       questId: "explore_perks",
-      verification: "self_report",
+      verification: "server_action",
+      ctaLabel: "Browse Perks",
+      ctaHref: pathname === "/perks/" ? "#perks-catalog" : "/perks/",
     });
   }
 
@@ -417,7 +447,9 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("startup-credits", "startup-credits", {
       includeHubId: pathname === "/startup-credits/",
       questId: "explore_credit_programs",
-      verification: "self_report",
+      verification: "server_action",
+      ctaLabel: "Browse Credit Programs",
+      ctaHref: pathname === "/startup-credits/" ? "#credits-catalog" : "/startup-credits/",
     });
   }
 
@@ -426,7 +458,10 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("event-calendar", "event-calendar", {
       includeHubId: pathname === "/event-calendar/",
       questId: "explore_events",
-      verification: "self_report",
+      verification: "server_action",
+      ctaLabel: "Subscribe to Calendar",
+      ctaHref: "/api/quests/go/explore_events?target=google-calendar",
+      ctaExternal: true,
     });
   }
 
@@ -435,7 +470,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("founders", "founders", {
       includeHubId: false,
       questId: "founders_guild_apply",
-      verification: "self_report",
+      verification: "server_action",
       ctaHref: pathname === "/founders/" ? "#waitlist" : "/founders/",
       ctaLabel: pathname === "/founders/" ? "Apply to join the Guild" : "Visit Founders Guild",
     });
@@ -469,7 +504,8 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     return fromHub("linkedin-group", "linkedin-group", {
       includeHubId: false,
       questId: "join_linkedin_group",
-      verification: "self_report",
+      verification: "server_action",
+      ctaHref: "/api/quests/go/join_linkedin_group",
       ctaExternal: true,
     });
   }
@@ -540,7 +576,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
   ) {
     return makeSpec("open-data", "resourzeus", {
       questId: "connect_mcp",
-      verification: "self_report",
+      verification: "server_action",
       badge: "Open Data Quest",
       questTitle: "Resourzeus's Open Data & MCP Quest",
       promptLine: "Query live Colorado startup data right here or inside your favorite AI app.",

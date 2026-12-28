@@ -66,7 +66,7 @@ const EXPECTED_BANDS = [
     prop: "ocarina",
     surface: "section--lit",
     flip: true,
-    primaryHref: WAYS_IN["linkedin-group"],
+    primaryHref: "/api/quests/go/join_linkedin_group",
     external: true,
     disclosureName: "Linken",
   },

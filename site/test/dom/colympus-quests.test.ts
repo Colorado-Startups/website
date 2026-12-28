@@ -7,6 +7,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { resolvePageQuestHeader } from "../../src/lib/colympus/page-quest-header";
 import { HUB_QUESTS, type HubQuestId } from "../../src/lib/colympus/quests";
 import { axeViolations } from "./l9/axe";
 import { builtPages, DIST_DIR, readDist, SITE_DIR } from "./pages";
@@ -107,6 +108,63 @@ describe("Universal top-of-<main> quest header across all built pages", () => {
     expect(failures).toEqual([]);
   });
 
+  it("enforces strictly one CTA and zero manual quest completion controls across every built page in dist/", { timeout: 60_000 }, () => {
+    const pages = builtPages();
+    const failures: string[] = [];
+
+    for (const page of pages) {
+      if (page.isRedirect) continue;
+      if (!/data-(?:pqh-complete|complete-quest|quest-claim|pqh-all|page-quest-header|npc-dialog)|acct-quest-actions/.test(page.html)) {
+        continue;
+      }
+      const parsed = new DOMParser().parseFromString(page.html, "text/html");
+
+      for (const forbidden of [
+        "[data-pqh-complete]",
+        "[data-complete-quest]",
+        "[data-quest-claim]",
+        "[data-pqh-all]",
+      ]) {
+        const count = parsed.querySelectorAll(forbidden).length;
+        if (count > 0) failures.push(`${page.route}: found ${count} forbidden ${forbidden}`);
+      }
+
+      for (const dialog of parsed.querySelectorAll("dialog.pqh-parchment")) {
+        const ctas = dialog.querySelectorAll(".pqh-parchment__buttons a, .pqh-parchment__buttons button");
+        if (ctas.length !== 1) {
+          failures.push(`${page.route}: pqh-parchment expected 1 CTA, found ${ctas.length}`);
+        }
+        const closeBtn = dialog.querySelector("[data-quest-close]");
+        if (!closeBtn?.getAttribute("aria-label")) {
+          failures.push(`${page.route}: pqh-parchment missing accessible [data-quest-close]`);
+        }
+      }
+
+      for (const dialog of parsed.querySelectorAll("dialog.npc-parchment")) {
+        const ctas = dialog.querySelectorAll(".npc-parchment__buttons a, .npc-parchment__buttons button");
+        if (ctas.length > 1) {
+          failures.push(`${page.route}: npc-parchment expected <= 1 CTA, found ${ctas.length}`);
+        }
+        const closeBtn = dialog.querySelector("[data-npc-close]");
+        if (!closeBtn?.getAttribute("aria-label")) {
+          failures.push(`${page.route}: npc-parchment missing accessible [data-npc-close]`);
+        }
+      }
+
+      if (page.route === "/account/") {
+        for (const actions of parsed.querySelectorAll(".acct-quest-actions")) {
+          const links = actions.querySelectorAll("a");
+          const buttons = actions.querySelectorAll("button");
+          if (links.length !== 1 || buttons.length !== 0) {
+            failures.push(`/account/: acct-quest-actions expected 1 link & 0 buttons, got ${links.length} links / ${buttons.length} buttons`);
+          }
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
+  });
+
   it.each(KEY_NON_HUB_PAGES)(
     "$file starts with $character's quest header, unique IDs, zero <img>/<canvas>, and light-only mode",
     ({ file, character, questId, disclosure }) => {
@@ -167,8 +225,11 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(dialogText).toContain(quest.reward);
     expect(dialogText).toContain(quest.whyDoIt);
     expect(dialogText).toContain("· Hero Agent");
-    expect(dialog!.querySelector(`a[href="${quest.ctaHref}"]`)).not.toBeNull();
-    expect(dialog!.querySelector("[data-quest-close]")).not.toBeNull();
+    const expectedSpec = resolvePageQuestHeader(`/${hub === "event-calendar" ? "event-calendar" : hub}/`);
+    expect(dialog!.querySelector(`a[href="${expectedSpec.ctaHref}"]`), `${hub} cta`).not.toBeNull();
+    const closeBtn = dialog!.querySelector("[data-quest-close]");
+    expect(closeBtn, `${hub} close btn`).not.toBeNull();
+    expect(closeBtn!.getAttribute("aria-label"), `${hub} close label`).toBeTruthy();
 
     expect(quest.model3d, `${hub} defines model3d`).toBeTruthy();
     const stage = banner.querySelector(`[data-quest-model="${quest.model3d}"]`);

@@ -22,6 +22,7 @@ import {
 } from "../../src/lib/leaderboard/nomination";
 import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
 import { notify } from "../lib/notify";
+import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/nominate";
 const safeReturnTo = makeSafeReturnTo(NOMINATE_RETURN_PATHS, NOMINATE_PATH);
@@ -99,5 +100,6 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     ),
   );
 
+  await recordVerifiedQuestFromSession(request, env.DB, "explore_leaderboards");
   return redirect(url, NOMINATE_THANKS_PATH);
 }

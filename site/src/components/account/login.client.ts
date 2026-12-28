@@ -9,7 +9,6 @@ import {
   serializeAuthenticationCredential,
   signalUnknownCredentialSafe,
 } from "../../lib/auth/webauthn-client";
-import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   buildAccountUrl,
@@ -393,10 +392,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
           return;
         }
 
-        const memberEmail = verifyData.member?.email;
-        if (memberEmail) {
-          await syncGuestQuestsToAccount({ email: memberEmail, ignoreCookieHint: true });
-        }
         navigate(accountDestination);
       } catch {
         showStatus(passkeyStatus, ERROR_TEXT.network, "error");
@@ -463,7 +458,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
             setMfaSubmode("totp");
             return;
           }
-          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           navigate(accountDestination);
         },
         "Signing in...",
@@ -482,10 +476,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         "/api/auth/totp/verify",
         { code },
         statusEl instanceof HTMLElement ? statusEl : null,
-        async (data) => {
-          const member = data.member as { email?: string } | undefined;
-          const email = member?.email ?? mfaPendingEmail;
-          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
+        async () => {
           navigate(accountDestination);
         },
         "Verifying...",
@@ -504,10 +495,7 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         "/api/auth/recovery-codes/verify",
         { code },
         statusEl instanceof HTMLElement ? statusEl : null,
-        async (data) => {
-          const member = data.member as { email?: string } | undefined;
-          const email = member?.email ?? mfaPendingEmail;
-          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
+        async () => {
           navigate(accountDestination);
         },
         "Verifying...",
@@ -609,7 +597,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async () => {
-          await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           navigate(accountDestination);
         },
         "Creating account...",
@@ -638,7 +625,6 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
         },
         statusEl instanceof HTMLElement ? statusEl : null,
         async (data) => {
-          if (email) await syncGuestQuestsToAccount({ email, ignoreCookieHint: true });
           const serverNext = sanitizeReturnPath(typeof data.next === "string" ? data.next : null);
           if (serverNext) {
             navigate(serverNext);

@@ -4,7 +4,6 @@
 // Zero zod/three imports; uses instanceof narrowing for clean astro check.
 
 import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
-import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { fanRatePathFor } from "../../lib/leaderboard/fan-rating-paths";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
@@ -1065,7 +1064,6 @@ export function initAccountPortal(): void {
     if (shell) shell.hidden = false;
     updateHeaderSummary(member);
     applyProfileUi(member);
-    await syncGuestQuestsToAccount({ email: member.email, ignoreCookieHint: true });
     await hydrateAllTabs();
     if (tabsCtrl?.getSelectedId() === "quests") {
       questsTab?.setActive(true);
@@ -1322,36 +1320,6 @@ export function initAccountPortal(): void {
       }
       if (res.data.preferences) applyPrefsUi(res.data.preferences);
       showFeedback(prefsStatus, "Preferences saved.", "ok");
-    });
-  }
-
-  // Wire Quest completion buttons (Tab 2 & Tab 3).
-  const questsStatus = asHtml(root.querySelector("[data-quests-status]"));
-  const mcpStatus = asHtml(root.querySelector("[data-mcp-status]"));
-  for (const node of root.querySelectorAll("[data-complete-quest]")) {
-    const btn = asButton(node);
-    if (!btn) continue;
-    btn.addEventListener("click", async () => {
-      const questId = btn.dataset.completeQuest;
-      if (!questId) return;
-      btn.disabled = true;
-      const res = await apiJson<{ ok: boolean }>("/api/quests/complete", {
-        method: "POST",
-        body: JSON.stringify({ quest_id: questId }),
-      });
-      if (!res.ok) {
-        btn.disabled = false;
-        const msg = ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable;
-        showFeedback(btn.closest("[data-mcp-prefs]") ? mcpStatus : questsStatus, msg, "error");
-        return;
-      }
-      const listRes = await apiJson<{ quests: QuestEntry[] }>("/api/quests/list");
-      if (listRes.ok && Array.isArray(listRes.data.quests)) applyQuestsUi(listRes.data.quests);
-      showFeedback(
-        btn.closest("[data-mcp-prefs]") ? mcpStatus : questsStatus,
-        "Quest marked complete.",
-        "ok",
-      );
     });
   }
 
@@ -1739,7 +1707,6 @@ export function initAccountPortal(): void {
           : "Signed in with your one-time link.";
       showFeedback(tokenStatus, note, "ok");
       if (nextAfterVerify && !nextAfterVerify.startsWith("/account/") && res.data.member.email_verified) {
-        await syncGuestQuestsToAccount({ email: res.data.member.email, ignoreCookieHint: true });
         window.location.assign(nextAfterVerify);
         return;
       }

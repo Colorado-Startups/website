@@ -50,6 +50,7 @@ import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
 import * as mentorNominate from "./mentor-nominate"; // rolling mentor hours intake
 import * as mentorRatings from "./mentor-ratings"; // live D1 mentor ratings
 import * as nominate from "./nominate"; // L2 Leaderboard
+import * as questGo from "./quest-go"; // server-verified quest action redirect gateway
 import * as quests from "./quests"; // unified community quests
 import * as sponsorNominate from "./sponsor-nominate"; // rolling sponsor USD intake
 import * as sponsorRatings from "./sponsor-ratings"; // live D1 sponsor ratings
@@ -173,12 +174,22 @@ export const ROUTES: Readonly<Record<string, Route>> = {
 const OAUTH_ROUTE_RE = /^\/api\/auth\/oauth\/([a-z0-9-]+)\/(start|callback)$/;
 const PRM_SUBPATH_RE = /^\/\.well-known\/oauth-protected-resource\/(.+)$/;
 const EVENT_ICS_ROUTE_RE = /^\/api\/events\/(\d{4}-\d{2}-\d{2}-[0-9a-f]{12})\.ics$/;
+const QUEST_GO_ROUTE_RE = /^\/api\/quests\/go\/([a-z][a-z0-9_]{1,63})$/;
 
-// Exact match (with or without a trailing slash), plus parameterized OAuth, RFC 9728 PRM, and live event ICS routes.
+// Exact match (with or without a trailing slash), plus parameterized OAuth, RFC 9728 PRM, quest gateway, and live event ICS routes.
 export function findRoute(pathname: string): Route | undefined {
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   const direct = ROUTES[path];
   if (direct) return direct;
+
+  const questGoMatch = QUEST_GO_ROUTE_RE.exec(path);
+  if (questGoMatch && questGoMatch[1]) {
+    const questId = questGoMatch[1];
+    return {
+      methods: ["GET"],
+      handle: (request, env) => questGo.handleQuestGo(questId, request, env),
+    };
+  }
 
   const eventIcsMatch = EVENT_ICS_ROUTE_RE.exec(path);
   if (eventIcsMatch && eventIcsMatch[1]) {

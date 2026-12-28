@@ -26,7 +26,7 @@ import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, startsAt, upcomingEvents } from "..
 import EventList from "../components/events/EventList.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
-import { calendarSubscribeUrl, LUMA_CS, LUMA_SCP } from "../components/info/links";
+import { LUMA_CS, LUMA_SCP } from "../components/info/links";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { eventSource, trackAttrs } from "../lib/track-attrs";
 
@@ -53,7 +53,7 @@ const out = (where: string, href: string | null) =>
         <InfoHeader kicker="Gatherings across Colorado" title="Event calendar">
           <div class="btn-row hero-actions">
             <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-top", LUMA_CS)}>See our events on Luma</a>
-            <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
+            <a class="btn btn--stone" href="/api/quests/go/explore_events?target=google-calendar" {...out("event-calendar-top", null)}>Add to Google Calendar</a>
           </div>
         </InfoHeader>
         <div class="cal-top-bar__side">
@@ -105,7 +105,7 @@ const out = (where: string, href: string | null) =>
         <article class="panel">
           <h3>Add the calendar to yours</h3>
           <p>This link opens Google Calendar and asks to add our calendar to your own. It needs a Google account.</p>
-          <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-more", null)}>Add to Google Calendar</a>
+          <a class="btn btn--stone" href="/api/quests/go/explore_events?target=google-calendar" {...out("event-calendar-more", null)}>Add to Google Calendar</a>
         </article>
         <article class="panel" id="hikes-and-ski-days">
           <h3>Startup Hikes and Startup Ski Days</h3>

@@ -22,9 +22,10 @@ export interface PerkCardItem {
 
 interface Props {
   perk: PerkCardItem;
+  applyHref?: string;
 }
 
-const { perk } = Astro.props;
+const { perk, applyHref = perk.link } = Astro.props;
 const money = (n: number | null) =>
   n === null ? "Varies" : n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : `$${n.toLocaleString("en-US")}`;
 ---
@@ -51,7 +52,7 @@ const money = (n: number | null) =>
     <ul>{perk.requirements.map((r) => <li>{r}</li>)}</ul>
   </details>
   <p class="btn-row">
-    <a class="btn btn--gold" href={perk.link}>Apply</a>
+    <a class="btn btn--gold" href={applyHref}>Apply</a>
     <a class="btn btn--quiet" href={`/perks/${perk.id}/`}>Details</a>
     <a class="btn btn--quiet" href={perk.source}>First-party source</a>
   </p>

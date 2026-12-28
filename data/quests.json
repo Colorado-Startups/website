@@ -14,7 +14,7 @@
       "keeperSlug": "gameia",
       "href": "/",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Starter Quest",
@@ -35,7 +35,7 @@
       "keeperSlug": "gameia",
       "href": "/#join",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 2 · Onboarding",
@@ -49,7 +49,7 @@
     {
       "id": "connect_mcp",
       "title": "Connect Your AI via MCP",
-      "description": "Add the keyless Colorado Startups MCP endpoint to your preferred AI tool.",
+      "description": "Pair an AI app or authorize via OAuth 2.1 to connect Colorado Startups MCP and verify this quest automatically.",
       "category": "general",
       "track": "main",
       "order": 3,
@@ -58,8 +58,8 @@
       "keeperSlug": "webseidon",
       "href": "/connect/",
       "anchor": "#mcp-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 3 of 10",
@@ -79,8 +79,8 @@
       "keeper": "Gameia",
       "keeperSlug": "gameia",
       "href": "/regions/",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 4 of 10",
@@ -101,8 +101,8 @@
       "keeperSlug": "resourzeus",
       "href": "/ecosystem-canvas/",
       "anchor": "#resources-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 5 of 10",
@@ -123,8 +123,8 @@
       "keeperSlug": "perkules",
       "href": "/perks/",
       "anchor": "#perks-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 6 of 10",
@@ -145,8 +145,8 @@
       "keeperSlug": "calendriel",
       "href": "/event-calendar/",
       "anchor": "#events-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 7 of 10",
@@ -165,10 +165,10 @@
       "order": 8,
       "keeper": "Linken",
       "keeperSlug": "linken",
-      "href": "https://www.linkedin.com/groups/6786402",
+      "href": "/api/quests/go/join_linkedin_group",
       "anchor": "#linkedin-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 8 of 10",
@@ -190,7 +190,7 @@
       "href": "/account/#claims",
       "anchor": "#claims",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 9 of 10",
@@ -213,7 +213,7 @@
       "href": "/account/#claims",
       "anchor": "#claims",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false,
       "hero": {
         "badge": "Main Quest 10 of 10",
@@ -232,8 +232,8 @@
       "keeper": "Gameia",
       "keeperSlug": "gameia",
       "href": "/map/",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -245,8 +245,8 @@
       "keeper": "Leaderbeard",
       "keeperSlug": "leaderbeard",
       "href": "/leaderboards/",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -259,8 +259,8 @@
       "keeperSlug": "perkules",
       "href": "/startup-credits/",
       "anchor": "#credit-programs-quest",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -274,7 +274,7 @@
       "href": "/startups/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -288,7 +288,7 @@
       "href": "/investors/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -302,7 +302,7 @@
       "href": "/angel-investors/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -316,7 +316,7 @@
       "href": "/sponsors/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -330,7 +330,7 @@
       "href": "/mentors/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -344,7 +344,7 @@
       "href": "/contributors/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
@@ -358,20 +358,20 @@
       "href": "/economic-development/#rate-karma",
       "anchor": "#rate-karma",
       "verification": "server_action",
-      "guestSyncable": true,
+      "guestSyncable": false,
       "optional": false
     },
     {
       "id": "founders_guild_apply",
       "title": "Apply to the Founders Guild",
-      "description": "Optional badge for active founders. Separate, acceptance-required forum.",
+      "description": "Optional badge for active founders. Submit the Founders Guild application while signed in to unlock it.",
       "category": "founders_guild",
       "track": "side",
       "keeper": "Guildalf",
       "keeperSlug": "guildalf",
       "href": "/founders/",
-      "verification": "self_report",
-      "guestSyncable": true,
+      "verification": "server_action",
+      "guestSyncable": false,
       "optional": true
     }
   ]

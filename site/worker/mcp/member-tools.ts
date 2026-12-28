@@ -6,8 +6,8 @@ import { listMemberAiGrants } from "@colorado-startups/post-quantum-encrypted-lo
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";
 
-import { QUEST_CATALOG, VALID_QUEST_IDS } from "../../src/lib/community/quests-catalog";
-import { completeMemberQuest, listMemberQuests } from "../routes/quests";
+import { QUEST_CATALOG } from "../../src/lib/community/quests-catalog";
+import { listMemberQuests } from "../routes/quests";
 
 export interface McpAuthContext {
   memberId: string;
@@ -18,13 +18,10 @@ export interface McpAuthContext {
   db: D1Database;
 }
 
-/** Write-scoped MCP tools mapped to the required OAuth scope. */
-export const WRITE_MCP_TOOLS: Readonly<Record<string, string>> = {
-  complete_quest: "mcp:write",
-};
+/** Write-scoped MCP tools mapped to the required OAuth scope. Manual quest completion is disabled. */
+export const WRITE_MCP_TOOLS: Readonly<Record<string, string>> = {};
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
-const IDEMPOTENT_WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
 
 const QUEST_META_BY_ID = new Map(QUEST_CATALOG.map((q) => [q.id, q]));
 
@@ -50,7 +47,6 @@ function errorResult(data: unknown) {
 export function registerMemberTools(server: McpServer, auth: McpAuthContext, origin: string): void {
   const abs = (path: string) => new URL(path, origin).toString();
   const canRead = auth.scopes.includes("mcp:read");
-  const canWrite = auth.scopes.includes("mcp:write");
   const canReadProfile = auth.scopes.includes("profile:read");
 
   if (canRead) {
@@ -164,35 +160,6 @@ export function registerMemberTools(server: McpServer, auth: McpAuthContext, ori
           account_url: abs("/account/"),
           ai_apps_url: abs("/account/#ai-apps"),
         });
-      },
-    );
-  }
-
-  if (canWrite) {
-    server.registerTool(
-      "complete_quest",
-      {
-        title: "Complete a Colorado Startups quest",
-        description:
-          "Idempotently marks a valid Colorado Startups quest as completed for the authenticated member (requires mcp:write scope).",
-        inputSchema: z.object({
-          quest_id: z.string().trim().min(1).max(64).describe("Valid quest ID from my_quests or data/quests.json"),
-        }),
-        annotations: IDEMPOTENT_WRITE,
-      },
-      async ({ quest_id }) => {
-        if (!auth.scopes.includes("mcp:write")) {
-          return errorResult({ error: "insufficient_scope", required_scope: "mcp:write" });
-        }
-        const outcome = await completeMemberQuest(auth.db, auth.memberId, quest_id);
-        if (!outcome.ok) {
-          return errorResult(
-            outcome.error === "invalid_quest"
-              ? { error: outcome.error, valid_quest_ids: VALID_QUEST_IDS }
-              : { error: outcome.error },
-          );
-        }
-        return result(outcome);
       },
     );
   }
