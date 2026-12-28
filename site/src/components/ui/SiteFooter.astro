@@ -26,7 +26,7 @@ const here = Astro.url.pathname;
         </a>
         <address class="address meta">{POSTAL_ADDRESS.map((line, i) => (i === 0 ? line : [<br />, line]))}</address>
       </div>
-      <ul class="social" aria-label="Official channels">
+      <ul class="social" role="list" aria-label="Official channels">
         {
           FOOTER_SOCIAL.map((item) => (
             <li>
