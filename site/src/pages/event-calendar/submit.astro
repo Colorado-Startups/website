@@ -7,7 +7,7 @@ import { EVENT_SUBMIT_FIELDS as F, EVENT_SUBMIT_PATH } from "../../lib/events/su
 
 const regions = [...REGION_IDS, "statewide", "elsewhere"];
 const errors = {
-  invalid: "Some answers need a fix. Check the required fields, then send the form again.",
+  invalid: "Some answers did not pass automated checks. Confirm the event is upcoming, links use HTTPS, and titles contain plain text without placeholders or URLs.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
   delivery: "We could not save your event, so nothing was sent. Try again later.",
@@ -15,11 +15,11 @@ const errors = {
 };
 ---
 
-<BaseLayout title="Add your event" description="Submit a Colorado startup event for review." noindex>
+<BaseLayout title="Add your event" description="Add a Colorado startup event automatically to the Colorado Startups calendar." noindex>
   <section class="section section--lit">
     <div class="wrap stack narrow">
       <h1>Add your event</h1>
-      <p class="lede">A person reviews each event before it joins the Colorado Startups calendar.</p>
+      <p class="lede">Valid Colorado startup events pass automated safety checks and publish right away to the Colorado Startups calendar, live ICS feed, open JSON feed, and Calendriel MCP.</p>
       {Object.entries(errors).map(([code, text]) => <p class="form-error" role="alert" data-error={code} hidden>{text}</p>)}
       <form method="post" action="/api/event-submit" class="panel form-grid">
         <input type="hidden" name="return_to" value={EVENT_SUBMIT_PATH} />
@@ -33,10 +33,10 @@ const errors = {
         <div class="field"><label for="ev-url">Event link</label><input id="ev-url" name={F.url} type="url" placeholder="https://" /></div>
         <div class="field"><label for="ev-org">Organizer</label><input id="ev-org" name={F.organizer} required maxlength="160" /></div>
         <div class="field"><label for="ev-region">Region</label><select id="ev-region" name={F.region} required><option value="">Choose one</option>{regions.map((r) => <option value={r}>{r.replaceAll("-", " ")}</option>)}</select></div>
-        <div class="field"><label for="ev-notes">Notes</label><textarea id="ev-notes" name={F.notes} rows="4" maxlength="2000"></textarea></div>
-        <div class="field"><label for="ev-email">Your email (optional)</label><input id="ev-email" name={F.submitterEmail} type="email" autocomplete="email" /></div>
+        <div class="field"><label for="ev-notes">Notes (optional, kept private)</label><textarea id="ev-notes" name={F.notes} rows="4" maxlength="2000"></textarea></div>
+        <div class="field"><label for="ev-email">Your email (optional, kept private)</label><input id="ev-email" name={F.submitterEmail} type="email" autocomplete="email" /></div>
         <Turnstile action="event-submit" />
-        <button class="btn btn--gold" type="submit">Submit event</button>
+        <button class="btn btn--gold" type="submit">Add event to calendar</button>
       </form>
     </div>
   </section>

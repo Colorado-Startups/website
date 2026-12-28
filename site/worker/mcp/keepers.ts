@@ -47,6 +47,7 @@ import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 import type { OpenData } from "./data";
 import { errText } from "../lib/errors";
 import { computeTargetRatingAggregates, filterPublicFanFavorites, type PublicTargetAggregate } from "../lib/investor-ratings";
+import { withLiveEvents } from "../lib/live-events";
 import {
   denverToday,
   events as listEvents,
@@ -276,8 +277,10 @@ function buildCalendriel(
   data: OpenData,
   origin: string,
   now: () => Date,
+  db?: D1Database,
 ): McpServer {
   const server = serverFor("calendriel", disclosure("Calendriel", "the Colorado startup event calendar"));
+  const liveEventsData = () => (db ? withLiveEvents(data, db, now()) : Promise.resolve(data));
 
   server.registerTool(
     "search_events",
@@ -293,9 +296,10 @@ function buildCalendriel(
       annotations: READ_ONLY,
     },
     async (input) => {
+      const live = await liveEventsData();
       const q = query(input.words);
       const from = input.from ?? denverToday(now());
-      const rows = data.events
+      const rows = live.events
         .filter((event) => event.end.slice(0, 10) >= from && (!input.to || event.start.slice(0, 10) <= input.to))
         .filter((event) => !input.region || event.region === input.region)
         .filter((event) => score(q, event.title, `${event.location ?? ""} ${event.category ?? ""} ${event.organizer ?? ""}`) > 0)
@@ -314,7 +318,7 @@ function buildCalendriel(
       annotations: READ_ONLY,
       _meta: uiToolMeta(THIS_WEEK_UI),
     },
-    async (input) => result(thisWeek(data, input, origin, now())),
+    async (input) => result(thisWeek(await liveEventsData(), input, origin, now())),
   );
 
   server.registerTool(
@@ -325,7 +329,7 @@ function buildCalendriel(
       inputSchema: z.object({ region: RegionArg }),
       annotations: READ_ONLY,
     },
-    async ({ region }) => result(listEvents(data, { region }, now()).map((event) => eventCard(event, origin))),
+    async ({ region }) => result(listEvents(await liveEventsData(), { region }, now()).map((event) => eventCard(event, origin))),
   );
 
   server.registerTool(
@@ -357,7 +361,8 @@ function buildCalendriel(
       annotations: READ_ONLY,
     },
     async ({ id }) => {
-      const event = data.events.find((e) => e.id === id);
+      const live = await liveEventsData();
+      const event = live.events.find((e) => e.id === id);
       return event ? result(eventCard(event, origin)) : errorResult({ error: `No event with id ${id}. Use search_events to find one.` });
     },
   );

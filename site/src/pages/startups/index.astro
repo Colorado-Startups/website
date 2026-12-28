@@ -5,7 +5,6 @@
 // Owner: L8.
 import { getCollection } from "astro:content";
 
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import ClaimProfileCta from "../../components/leaderboard/ClaimProfileCta.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { placementForRecord } from "../../lib/data/open-data";
@@ -77,8 +76,6 @@ const itemList = {
         <ClaimProfileCta directoryType="startup" label="Claim Your Startup" />
         <a class="btn btn--quiet" href="/contributors/">Contributor Leaderboard</a>
       </p>
-
-      <ColympusQuestBanner hub="startups" />
 
       <ul class="kpis" role="list">
         {

@@ -43,6 +43,8 @@ describe("P3 hubs", () => {
     }
     expect(form!.querySelector('select[name="region"]')!.textContent).toContain("statewide");
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();
+    expect(page.body.textContent).toContain("publish right away");
+    expect(page.body.textContent).not.toContain("A person reviews each event");
   });
 
   it("/ecosystem-canvas/category/funding/ is crawlable and has ItemList JSON-LD", () => {

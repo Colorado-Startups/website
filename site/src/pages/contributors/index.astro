@@ -1,7 +1,6 @@
 ---
 import { BAYESIAN_MIN_RATINGS, CONTRIBUTOR_CRITERIA, CONTRIBUTOR_LEADERBOARD_JSON_PATH, normalizeContributorId, tiersFor } from "@cs/shared";
 
-import ColympusQuestBanner from "../../components/colympus/ColympusQuestBanner.astro";
 import KarmaTierRubricTable from "../../components/leaderboard/KarmaTierRubricTable.astro";
 import Banner from "../../components/ui/Banner.astro";
 import { organizationRef, websiteId } from "../../components/hall/org";
@@ -81,7 +80,6 @@ const jsonLd = {
         Code cleanup matters as much as new features: deletions weight equally with additions in |additions| + |deletions|. Snapshot synced{" "}
         <time datetime={CONTRIBUTORS_SNAPSHOT.generated_at}>{updatedDate}</time>, excluding bot and AI automation accounts. Want your public activity counted in Region Games? Open a pull request adding your handle and region to <code>data/contributor-leaderboard/regions.yaml</code>.
       </p>
-      <ColympusQuestBanner hub="contributors" />
     </div>
   </section>
 

@@ -1009,7 +1009,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
     events: {
       label: "Add events and subscribe to the calendar",
       summary:
-        "Submit Colorado startup events to the community calendar and subscribe to live updates in Google Calendar, Apple Calendar, or Outlook Calendar.",
+        "Add Colorado startup events automatically through the online form. Valid submissions pass automated safety checks and publish right away to the event calendar, live ICS feed, open JSON feed, and Calendriel MCP. Subscribe in Google Calendar, Apple Calendar, or Outlook Calendar.",
       links: {
         calendar_page: abs("/event-calendar/"),
         add_event: abs("/event-calendar/submit/"),

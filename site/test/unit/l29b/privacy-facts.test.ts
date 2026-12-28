@@ -125,7 +125,7 @@ describe("Request logs", () => {
     }
   });
 
-  it("names the requests that reach the Worker, which run_worker_first sets to /api/, the MCP paths, /download/, /.well-known/jwks.json and OAuth 2.1 discovery", () => {
+  it("names the requests that reach the Worker, which run_worker_first sets to /api/, the MCP paths, /download/, /calendar.ics, /data/events.json, /.well-known/jwks.json and OAuth 2.1 discovery", () => {
     const parsed = parseJsonc(wrangler) as { assets: { run_worker_first: string[] } };
     expect(parsed.assets.run_worker_first).toEqual([
       "/api/*",
@@ -133,6 +133,8 @@ describe("Request logs", () => {
       "/mcp/*",
       "/download",
       "/download/",
+      "/calendar.ics",
+      "/data/events.json",
       "/.well-known/jwks.json",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
@@ -141,6 +143,7 @@ describe("Request logs", () => {
     expect(logs).toContain("every address under `/api/`");
     expect(logs).toContain("It also runs for `/mcp`");
     expect(logs).toContain("and for `/download/`, where a buyer gets what they paid for");
+    expect(logs).toContain("for `/calendar.ics` and `/data/events.json`");
     expect(logs).toContain("and `/.well-known/jwks.json`");
     expect(logs).toContain("`/.well-known/oauth-protected-resource`");
     expect(logs).toContain("`/.well-known/oauth-authorization-server`");

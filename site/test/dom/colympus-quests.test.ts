@@ -1,6 +1,7 @@
-// DOM verification for Colympus character quest guide banners across hub pages,
-// the shared Resources / Perks / Guides top switcher, and the compact $2.4M+
-// Perks highlight on /ecosystem-canvas/.
+// DOM verification for universal top-of-<main> <PageQuestHeader /> across
+// EVERY built page in dist/, the 9 hub quest headers, the 12 custom 3D hero
+// pages, the shared Resources / Perks / Guides top switcher, and the compact
+// $2.4M+ Perks highlight on /ecosystem-canvas/.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -8,7 +9,7 @@ import { describe, expect, it } from "vitest";
 
 import { HUB_QUESTS, type HubQuestId } from "../../src/lib/colympus/quests";
 import { axeViolations } from "./l9/axe";
-import { DIST_DIR, readDist, SITE_DIR } from "./pages";
+import { builtPages, DIST_DIR, readDist, SITE_DIR } from "./pages";
 
 const openPerks = JSON.parse(
   readFileSync(path.resolve(SITE_DIR, "..", "data", "perks", "open-perks.json"), "utf8"),
@@ -16,6 +17,26 @@ const openPerks = JSON.parse(
 
 const doc = (file: string) => new DOMParser().parseFromString(readDist(file), "text/html");
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
+const prevNonScript = (el: Element): Element | null => {
+  let cur = el.previousElementSibling;
+  while (cur?.tagName === "SCRIPT") cur = cur.previousElementSibling;
+  return cur;
+};
+
+const CUSTOM_HERO_ROUTES = new Set([
+  "/",
+  "/connect/",
+  "/assistwen-app/",
+  "/calendriel-app/",
+  "/gameia-app/",
+  "/guildalf-app/",
+  "/leaderbeard-app/",
+  "/legallas-app/",
+  "/linken-app/",
+  "/perkules-app/",
+  "/resourzeus-app/",
+  "/webseidon-app/",
+]);
 
 const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "regions", file: "regions/index.html" },
@@ -30,35 +51,111 @@ const HUB_FILES: readonly { hub: HubQuestId; file: string }[] = [
   { hub: "contributors", file: "contributors/index.html" },
 ];
 
+const KEY_NON_HUB_PAGES: readonly { file: string; character: string; questId?: string; disclosure: string }[] = [
+  { file: "leaderboards/index.html", character: "leaderbeard", questId: "explore_leaderboards", disclosure: "Leaderbeard · Hero Agent" },
+  { file: "angel-investors/index.html", character: "leaderbeard", questId: "karma_angel_investors", disclosure: "Leaderbeard · Hero Agent" },
+  { file: "economic-development/index.html", character: "leaderbeard", questId: "karma_economic_development", disclosure: "Leaderbeard · Hero Agent" },
+  { file: "map/index.html", character: "gameia", questId: "explore_map", disclosure: "Gameia · Hero Agent" },
+  { file: "guides/index.html", character: "resourzeus", questId: "explore_resources", disclosure: "Resourzeus · Hero Agent" },
+  { file: "founders/index.html", character: "guildalf", questId: "founders_guild_apply", disclosure: "Guildalf · Hero Agent" },
+  { file: "account/index.html", character: "leaderbeard", questId: "claim_profile", disclosure: "Leaderbeard · Hero Agent" },
+  { file: "privacy/index.html", character: "legallas", disclosure: "Legallas · Hero Agent (not a lawyer or law firm)" },
+];
+
+describe("Universal top-of-<main> quest header across all built pages", () => {
+  it("starts every single built page in dist/ with either <PageQuestHeader> or an explicit custom 3D quest hero", { timeout: 60_000 }, () => {
+    const pages = builtPages();
+    expect(pages.length).toBeGreaterThan(100);
+    const failures: string[] = [];
+
+    for (const page of pages) {
+      if (page.isRedirect) continue;
+      if (CUSTOM_HERO_ROUTES.has(page.route)) {
+        const parsed = new DOMParser().parseFromString(page.html, "text/html");
+        const main = parsed.querySelector("main");
+        if (!main) {
+          failures.push(`${page.route}: missing <main>`);
+          continue;
+        }
+        if (parsed.querySelector("[data-page-quest-header]")) {
+          failures.push(`${page.route}: custom hero route must not render duplicate <PageQuestHeader>`);
+        }
+        const firstSection = main.querySelector("section");
+        if (!firstSection?.querySelector("[data-character-npc]")) {
+          failures.push(`${page.route}: custom hero route missing [data-character-npc] inside first <section>`);
+        }
+      } else {
+        const mainStart = page.html.search(/<main\b/i);
+        if (mainStart === -1) {
+          failures.push(`${page.route}: missing <main>`);
+          continue;
+        }
+        const headerEnd = page.html.search(/<\/header>/i);
+        const preMain = page.html.slice(headerEnd === -1 ? 0 : headerEnd + "</header>".length, mainStart);
+        const parsed = new DOMParser().parseFromString(`<body>${preMain}<main></main></body>`, "text/html");
+        const main = parsed.querySelector("main")!;
+        const beforeMain = prevNonScript(main);
+        if (!beforeMain?.matches("aside[data-page-quest-header]")) {
+          failures.push(`${page.route}: element before <main> is ${beforeMain?.tagName ?? "null"}, expected aside[data-page-quest-header]`);
+        }
+        if (page.html.slice(mainStart).includes("data-page-quest-header")) {
+          failures.push(`${page.route}: <PageQuestHeader> must sit before <main>, not inside <main>`);
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
+  });
+
+  it.each(KEY_NON_HUB_PAGES)(
+    "$file starts with $character's quest header, unique IDs, zero <img>/<canvas>, and light-only mode",
+    ({ file, character, questId, disclosure }) => {
+      const html = readDist(file);
+      const page = new DOMParser().parseFromString(html, "text/html");
+      const main = page.querySelector("main")!;
+      const header = prevNonScript(main) as HTMLElement | null;
+      expect(header?.matches("aside[data-page-quest-header]"), file).toBe(true);
+      expect(main.querySelector("[data-page-quest-header]"), file).toBeNull();
+      expect(header!.dataset.questCharacter, file).toBe(character);
+      if (questId) expect(header!.dataset.questId, file).toBe(questId);
+      expect(text(header!.querySelector(".pqh__disclosure")), file).toBe(disclosure);
+      expect(header!.querySelectorAll("img, canvas, svg[role='img'], [role='img'], h1, h2, h3, h4, h5, h6, .btn--stone"), file).toHaveLength(0);
+      expect(header!.getAttribute("style") ?? "", file).toContain("--pqh-poster: url(\"/art/avatars/");
+      expect(header!.querySelector("[data-pqh-beacon]")?.textContent?.trim(), file).toBe("!");
+      expect(header!.querySelectorAll("[data-quest-open]").length, file).toBeGreaterThanOrEqual(2);
+      expect(header!.querySelector("dialog#pqh-dialog[data-quest-dialog][hidden]"), file).not.toBeNull();
+
+      const allIds = [...page.querySelectorAll("[id]")].map((el) => el.id);
+      const dupes = allIds.filter((id, i) => allIds.indexOf(id) !== i);
+      expect(dupes, `${file} duplicate IDs`).toEqual([]);
+
+      expect(page.querySelector('meta[name="color-scheme"]')?.getAttribute("content")).toBe("only light");
+      expect(html).not.toMatch(/#000(?:000)?\b|prefers-color-scheme\s*:\s*dark/i);
+    },
+  );
+});
+
 describe("Colympus quest givers and high-tech parchment across hub pages", () => {
-  it.each(HUB_FILES)("$hub ($file) renders its interactive Quest Giver and high-tech parchment in light mode", ({ hub, file }) => {
+  it.each(HUB_FILES)("$hub ($file) starts with its interactive top quest header and high-tech parchment in light mode", ({ hub, file }) => {
     const html = readDist(file);
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
     const quest = HUB_QUESTS[hub];
-    const banners = main.querySelectorAll(`[data-colympus-quest="${hub}"]`);
+    const banners = page.querySelectorAll(`[data-colympus-quest="${hub}"]`);
     expect(banners, hub).toHaveLength(1);
     const banner = banners[0]!;
+    expect(banner, `${hub} must immediately precede <main>`).toBe(prevNonScript(main));
+    expect(main.querySelector(`[data-colympus-quest="${hub}"]`), hub).toBeNull();
+    expect(banner.matches("aside[data-page-quest-header]"), hub).toBe(true);
     expect(banner.getAttribute("data-colympus-character")).toBe(quest.teammateSlug);
 
-    const beacon = banner.querySelector(".quest-stage__beacon");
+    const beacon = banner.querySelector("[data-pqh-beacon]");
     expect(beacon?.textContent?.trim()).toBe("!");
     expect(banner.querySelectorAll("[data-quest-open]").length).toBeGreaterThanOrEqual(2);
 
-    const img = banner.querySelector("img");
-    expect(img, hub).not.toBeNull();
-    expect(img!.getAttribute("loading")).toBe("lazy");
-    expect(img!.getAttribute("fetchpriority")).not.toBe("high");
-    expect(img!.getAttribute("width")).toBe("112");
-    expect(img!.getAttribute("height")).toBe("112");
-    expect(img!.getAttribute("alt")).toContain("Hero Agent");
-
-    const src = img!.getAttribute("src") ?? "";
-    expect(existsSync(path.join(DIST_DIR, src.replace(/^\//, ""))), src).toBe(true);
-    for (const entry of (img!.getAttribute("srcset") ?? "").split(", ")) {
-      const url = entry.trim().split(" ")[0] ?? "";
-      expect(existsSync(path.join(DIST_DIR, url.replace(/^\//, ""))), url).toBe(true);
-    }
+    // Zero SSR <img> / <canvas> so LCP and Core-register zero-art checks remain clean.
+    expect(banner.querySelectorAll("img, canvas, svg[role='img'], [role='img']")).toHaveLength(0);
+    expect(banner.getAttribute("style") ?? "").toContain(`--pqh-poster: url("/art/avatars/${quest.teammateSlug}-256.webp")`);
 
     const dialog = banner.querySelector<HTMLDialogElement>("dialog[data-quest-dialog]");
     expect(dialog, hub).not.toBeNull();
@@ -94,6 +191,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
     expect(main.querySelectorAll("[data-colympus-quest]")).toHaveLength(0);
+    expect(main.querySelectorAll("[data-page-quest-header]")).toHaveLength(0);
     const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="webseidon"][data-npc-instance="home-mcp"]');
     expect(npcs).toHaveLength(1);
     const npc = npcs[0]!;
@@ -113,10 +211,12 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(text(dialog!.querySelector(".npc-parchment__giver"))).toBe("Webseidon · Hero Agent");
   });
 
-  it("renders /founders/ with full-size 3D Guildalf CharacterNpcStage instead of ColympusQuestBanner", () => {
+  it("renders /founders/ with top Guildalf PageQuestHeader and full-size 3D Guildalf CharacterNpcStage", () => {
     const html = readDist("founders/index.html");
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
+    expect(prevNonScript(main)?.matches('aside[data-page-quest-header][data-quest-character="guildalf"]')).toBe(true);
+    expect(main.querySelector("[data-page-quest-header]")).toBeNull();
     expect(main.querySelectorAll('[data-colympus-quest="founders"]')).toHaveLength(0);
     const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="guildalf"][data-npc-instance="founders-guildalf"]');
     expect(npcs).toHaveLength(1);
@@ -149,7 +249,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
       if (required) expect(targets.length, `${file} ${selector}`).toBeGreaterThan(0);
       for (const el of targets) {
         expect(
-          el.querySelectorAll("[data-colympus-quest], [data-quest-pic], [data-portrait], img[src*='/art/brand/'], img[src*='/art/avatars/']"),
+          el.querySelectorAll("[data-colympus-quest], [data-page-quest-header], [data-quest-pic], [data-portrait], img[src*='/art/brand/'], img[src*='/art/avatars/']"),
           `${file} ${selector}`,
         ).toHaveLength(0);
       }
@@ -163,8 +263,18 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     }
   });
 
-  it("passes axe-core checks on representative updated hub pages", { timeout: 60_000 }, async () => {
-    for (const file of ["startups/index.html", "sponsors/index.html", "mentors/index.html", "ecosystem-canvas/index.html", "perks/index.html", "startup-credits/index.html"]) {
+  it("passes axe-core checks on representative updated hub and non-hub pages", { timeout: 60_000 }, async () => {
+    for (const file of [
+      "leaderboards/index.html",
+      "angel-investors/index.html",
+      "privacy/index.html",
+      "startups/index.html",
+      "sponsors/index.html",
+      "mentors/index.html",
+      "ecosystem-canvas/index.html",
+      "perks/index.html",
+      "startup-credits/index.html",
+    ]) {
       expect(await axeViolations(readDist(file)), file).toEqual([]);
     }
   });

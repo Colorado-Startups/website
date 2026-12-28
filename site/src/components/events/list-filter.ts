@@ -4,7 +4,10 @@
 // page load, and the choice lives in the URL (?region=fluxon-ridge&when=week
 // &type=online) so a filtered list can be shared. Past events drop out first
 // through prune.ts's showNext, as the next-events cards do. Owner: L2a.
+import { eventDedupKey } from "../../lib/events/auto-publish";
+import { denverMidnight } from "../dispatches/feed";
 import { CALENDAR_TIMEZONE } from "../info/links";
+import { formatLabel, formatOf, formatTokens } from "./format";
 import { showNext } from "./prune";
 
 /** "Next 7 days": seven days of milliseconds from now. The map's events count uses it too (zone-counts.ts). */
@@ -126,8 +129,9 @@ function setForm(form: HTMLFormElement, filter: ListFilter): void {
 /**
  * Wires one list: reads the URL, filters, and filters again on every change,
  * writing the choice back to the URL with replaceState (the hash stays).
+ * Returns a callback that re-applies the active filter without mutating the URL.
  */
-export function initEventList(root: HTMLElement, now: () => number = Date.now): void {
+export function initEventList(root: HTMLElement, now: () => number = Date.now): () => void {
   const form = root.querySelector<HTMLFormElement>("[data-list-filters]");
   const status = root.querySelector<HTMLElement>("[data-list-count]");
   const run = (writeUrl: boolean) => {
@@ -152,4 +156,371 @@ export function initEventList(root: HTMLElement, now: () => number = Date.now): 
     form?.reset();
   });
   run(false);
+  return () => run(false);
+}
+
+const HTTPS_URL_RE = /^https:\/\/[^\s\u0000-\u001f\u007f]+$/;
+const ICS_PATH_RE = /^\/(?:api\/)?events\/\d{4}-\d{2}-\d{2}-[0-9a-f]{12}\.ics$/;
+const STATE_ZIP_RE = /^[A-Z]{2}(?:\s+\d{5}(?:-\d{4})?)?$/;
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const nextDayIso = (day: string) =>
+  new Date(Date.parse(`${day}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+const liveDayFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: CALENDAR_TIMEZONE,
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+});
+const liveTimeFormat = new Intl.DateTimeFormat("en-US", {
+  timeZone: CALENDAR_TIMEZONE,
+  hour: "numeric",
+  minute: "2-digit",
+});
+
+const plainSpaces = (s: string) => s.replace(/[\u202f\u00a0]/g, " ");
+
+function liveAsDate(value: string): Date {
+  return new Date(DATE_ONLY_RE.test(value) ? `${value}T12:00:00Z` : value);
+}
+
+function liveDateParts(start: string): { month: string; day: string; weekday: string } {
+  const parts = liveDayFormat.formatToParts(liveAsDate(start));
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? "";
+  return { month: part("month"), day: part("day"), weekday: part("weekday") };
+}
+
+function liveWhenText(start: string, end: string, allDay: boolean): { day: string; time: string } {
+  const sDate = liveAsDate(start);
+  const eDate = liveAsDate(end);
+  const day = plainSpaces(liveDayFormat.format(sDate));
+  const endDay = plainSpaces(liveDayFormat.format(eDate));
+  if (allDay) return { day, time: start === end ? "All day" : `All day, through ${endDay}` };
+  const sTime = plainSpaces(liveTimeFormat.format(sDate));
+  const eTime = plainSpaces(liveTimeFormat.format(eDate));
+  if (start === end) return { day, time: sTime };
+  if (endDay === day) return { day, time: `${sTime} to ${eTime}` };
+  return { day, time: `${sTime} to ${endDay}, ${eTime}` };
+}
+
+function liveShortPlace(location: string): string {
+  const parts = location
+    .replace(/,\s*(?:USA|United States)$/i, "")
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const state = parts.findIndex((p) => STATE_ZIP_RE.test(p));
+  if (state < 1) return parts.join(", ");
+  const city = parts[state - 1]!;
+  const venue = parts[0]!;
+  return state === 1 || /^\d/.test(venue) ? city : `${venue}, ${city}`;
+}
+
+export interface LiveEventRecord {
+  id: string;
+  title: string;
+  start: string;
+  end: string;
+  allDay?: boolean;
+  location?: string | null;
+  url?: string | null;
+  inPerson?: boolean;
+  region?: string;
+  placement?: string;
+  ics_path?: string;
+}
+
+export interface HydrateLiveEventsOptions {
+  endpoint?: string;
+  now?: () => number;
+  onUpdate?: () => void;
+  fetchImpl?: typeof fetch;
+}
+
+function isLiveEventRecord(value: unknown): value is LiveEventRecord {
+  if (!value || typeof value !== "object") return false;
+  const r = value as Record<string, unknown>;
+  return (
+    typeof r.id === "string" &&
+    r.id.length > 0 &&
+    typeof r.title === "string" &&
+    r.title.length > 0 &&
+    typeof r.start === "string" &&
+    typeof r.end === "string" &&
+    !Number.isNaN(Date.parse(DATE_ONLY_RE.test(r.start) ? `${r.start}T12:00:00Z` : r.start)) &&
+    !Number.isNaN(Date.parse(DATE_ONLY_RE.test(r.end) ? `${r.end}T12:00:00Z` : r.end))
+  );
+}
+
+function readRegionMeta(root: HTMLElement): Map<string, { label: string; swatch: string }> {
+  const map = new Map<string, { label: string; swatch: string }>();
+  for (const input of root.querySelectorAll<HTMLInputElement>('input[type="radio"][name="region"]')) {
+    const value = input.value;
+    if (!value) continue;
+    const labelEl = input.closest("label");
+    const swatchEl = labelEl?.querySelector<HTMLElement>(".swatch");
+    const swatch = swatchEl?.style.getPropertyValue("--swatch").trim() ?? "";
+    const textSpan = labelEl?.querySelector<HTMLElement>("span:not(.swatch)");
+    let label = value === "elsewhere" ? "Elsewhere in Colorado" : value.replaceAll("-", " ");
+    if (textSpan) {
+      const clone = textSpan.cloneNode(true) as HTMLElement;
+      for (const hint of clone.querySelectorAll(".pick__hint")) hint.remove();
+      const cleaned = clone.textContent?.trim();
+      if (cleaned) label = cleaned;
+    }
+    map.set(value, { label, swatch });
+  }
+  return map;
+}
+
+function buildCalendarIcon(cidAttr: string | null): SVGSVGElement {
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "16");
+  svg.setAttribute("height", "16");
+  svg.setAttribute("aria-hidden", "true");
+  svg.setAttribute("focusable", "false");
+  if (cidAttr) svg.setAttribute(cidAttr, "");
+  const rect = document.createElementNS(SVG_NS, "rect");
+  rect.setAttribute("x", "1.5");
+  rect.setAttribute("y", "2.5");
+  rect.setAttribute("width", "13");
+  rect.setAttribute("height", "12");
+  rect.setAttribute("rx", "1.5");
+  rect.setAttribute("fill", "none");
+  rect.setAttribute("stroke", "currentColor");
+  if (cidAttr) rect.setAttribute(cidAttr, "");
+  const path = document.createElementNS(SVG_NS, "path");
+  path.setAttribute("d", "M1.5 6h13M5 1v3M11 1v3M8 8v5M5.5 10.5h5");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  if (cidAttr) path.setAttribute(cidAttr, "");
+  svg.appendChild(rect);
+  svg.appendChild(path);
+  return svg;
+}
+
+function createEl<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  cidAttr: string | null,
+  className?: string,
+): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  if (cidAttr) el.setAttribute(cidAttr, "");
+  if (className) el.className = className;
+  return el;
+}
+
+/**
+ * Fetches live auto-published events from /api/events and merges any rows not
+ * already rendered in the static HTML. Uses strict textContent DOM construction
+ * and preserves Astro scoped CSS via the root element's data-astro-cid-* attr.
+ */
+export async function hydrateLiveEvents(
+  root: HTMLElement,
+  opts: HydrateLiveEventsOptions = {},
+): Promise<number> {
+  const fetchFn = opts.fetchImpl ?? globalThis.fetch;
+  if (typeof fetchFn !== "function") return 0;
+
+  let payload: unknown;
+  try {
+    const res = await fetchFn(opts.endpoint ?? "/api/events", {
+      headers: { Accept: "application/json" },
+    });
+    if (!res.ok) return 0;
+    payload = await res.json();
+  } catch {
+    return 0;
+  }
+
+  const eventsRaw =
+    payload && typeof payload === "object" && Array.isArray((payload as { events?: unknown }).events)
+      ? (payload as { events: unknown[] }).events
+      : null;
+  if (!eventsRaw) return 0;
+
+  const cidAttr =
+    [...root.attributes].find((a) => a.name.startsWith("data-astro-cid-"))?.name ?? null;
+  const regionMeta = readRegionMeta(root);
+  const nowMs = (opts.now ?? Date.now)();
+
+  const seenIds = new Set<string>();
+  const seenKeys = new Set<string>();
+  for (const li of root.querySelectorAll<HTMLElement>("li[data-ends]")) {
+    if (li.dataset.eventId) seenIds.add(li.dataset.eventId);
+    const title = li.querySelector(".ev__title")?.textContent?.trim() ?? "";
+    const existingStart = li.dataset.starts || li.dataset.day || "";
+    if (existingStart && title) seenKeys.add(eventDedupKey(existingStart, title));
+  }
+
+  let added = 0;
+  let daysList = root.querySelector<HTMLOListElement>("ol.evlist__days");
+
+  for (const raw of eventsRaw) {
+    if (!isLiveEventRecord(raw)) continue;
+    const allDay = Boolean(raw.allDay);
+    const startMs = DATE_ONLY_RE.test(raw.start) ? Date.parse(denverMidnight(raw.start)) : Date.parse(raw.start);
+    const endMs = DATE_ONLY_RE.test(raw.end) ? Date.parse(denverMidnight(nextDayIso(raw.end))) : Date.parse(raw.end);
+    if (endMs <= nowMs) continue;
+
+    const startDay = DATE_ONLY_RE.test(raw.start) ? raw.start : denverDay(startMs);
+    const key = eventDedupKey(raw.start, raw.title);
+    if (seenIds.has(raw.id) || seenKeys.has(key)) continue;
+    seenIds.add(raw.id);
+    seenKeys.add(key);
+
+    if (!daysList) {
+      daysList = createEl("ol", cidAttr, "evlist__days");
+      daysList.setAttribute("role", "list");
+      const empty = root.querySelector("[data-events-empty]");
+      if (empty?.parentNode) empty.parentNode.insertBefore(daysList, empty);
+      else root.appendChild(daysList);
+    }
+
+    let dayGroup = [...daysList.querySelectorAll<HTMLElement>("[data-day-group]")].find(
+      (g) => g.querySelector("h3 time")?.getAttribute("datetime") === startDay,
+    );
+    if (!dayGroup) {
+      dayGroup = createEl("li", cidAttr, "day");
+      dayGroup.setAttribute("data-day-group", "");
+      const heading = createEl("h3", cidAttr, "day__date");
+      const timeEl = createEl("time", cidAttr);
+      timeEl.setAttribute("datetime", startDay);
+      const parts = liveDateParts(raw.start);
+      const wd = createEl("span", cidAttr, "day__weekday");
+      wd.textContent = parts.weekday;
+      const num = createEl("span", cidAttr, "day__num");
+      num.textContent = parts.day;
+      const mo = createEl("span", cidAttr, "day__month");
+      mo.textContent = parts.month;
+      timeEl.appendChild(wd);
+      timeEl.appendChild(document.createTextNode(" "));
+      timeEl.appendChild(num);
+      timeEl.appendChild(document.createTextNode(" "));
+      timeEl.appendChild(mo);
+      heading.appendChild(timeEl);
+      const dayEvents = createEl("ol", cidAttr, "day__events");
+      dayEvents.setAttribute("role", "list");
+      dayGroup.appendChild(heading);
+      dayGroup.appendChild(dayEvents);
+
+      const nextGroup = [...daysList.querySelectorAll<HTMLElement>("[data-day-group]")].find((g) => {
+        const d = g.querySelector("h3 time")?.getAttribute("datetime") ?? "";
+        return d > startDay;
+      });
+      if (nextGroup) daysList.insertBefore(dayGroup, nextGroup);
+      else daysList.appendChild(dayGroup);
+    }
+
+    const dayEvents = dayGroup.querySelector<HTMLOListElement>("ol.day__events");
+    if (!dayEvents) continue;
+
+    const location = typeof raw.location === "string" && raw.location.trim() ? raw.location.trim() : null;
+    const inPerson = Boolean(raw.inPerson);
+    const format = formatOf({ location, inPerson });
+    const formatTag = formatLabel(format);
+    const typeTokens = formatTokens(format);
+    const region =
+      !inPerson || !raw.region || raw.placement === "statewide"
+        ? ""
+        : raw.region === "elsewhere"
+          ? "elsewhere"
+          : regionMeta.has(raw.region)
+            ? raw.region
+            : "elsewhere";
+    const when = liveWhenText(raw.start, raw.end, allDay);
+    const place = location ? liveShortPlace(location) : null;
+    const shownPlace = place && (!formatTag || place.toLowerCase() !== formatTag.toLowerCase()) ? place : null;
+
+    const li = createEl("li", cidAttr, "ev");
+    li.setAttribute("data-event-id", raw.id);
+    li.setAttribute("data-ends", new Date(endMs).toISOString());
+    li.setAttribute("data-starts", new Date(startMs).toISOString());
+    li.setAttribute("data-day", startDay);
+    li.setAttribute("data-region", region);
+    li.setAttribute("data-type", typeTokens);
+
+    const timeP = createEl("p", cidAttr, "ev__time");
+    const timeTag = createEl("time", cidAttr);
+    timeTag.setAttribute("datetime", raw.start);
+    timeTag.textContent = when.time;
+    timeP.appendChild(timeTag);
+
+    const body = createEl("div", cidAttr, "ev__body");
+    const titleEl = createEl("h4", cidAttr, "ev__title");
+    if (typeof raw.url === "string" && HTTPS_URL_RE.test(raw.url)) {
+      const a = createEl("a", cidAttr);
+      a.setAttribute("href", raw.url);
+      a.setAttribute("rel", "nofollow noopener");
+      a.textContent = raw.title;
+      titleEl.appendChild(a);
+    } else {
+      titleEl.textContent = raw.title;
+    }
+
+    const whereP = createEl("p", cidAttr, "ev__where");
+    if (shownPlace) {
+      const placeSpan = createEl("span", cidAttr, "ev__place");
+      placeSpan.textContent = shownPlace;
+      whereP.appendChild(placeSpan);
+    }
+    if (region) {
+      const rInfo = regionMeta.get(region) ?? {
+        label: region === "elsewhere" ? "Elsewhere in Colorado" : region.replaceAll("-", " "),
+        swatch: "",
+      };
+      const tag = createEl("span", cidAttr, "ev__tag");
+      if (region !== "elsewhere" && rInfo.swatch) {
+        const dot = createEl("span", cidAttr, "swatch");
+        dot.style.setProperty("--swatch", rInfo.swatch);
+        dot.setAttribute("aria-hidden", "true");
+        tag.appendChild(dot);
+      }
+      const label = raw.placement === "surrounding" ? `${rInfo.label} (surrounding)` : rInfo.label;
+      tag.appendChild(document.createTextNode(label));
+      whereP.appendChild(tag);
+    }
+    if (formatTag) {
+      const fTag = createEl("span", cidAttr, "ev__tag");
+      fTag.setAttribute("data-format-tag", "");
+      fTag.textContent = formatTag;
+      whereP.appendChild(fTag);
+    }
+
+    body.appendChild(titleEl);
+    body.appendChild(whereP);
+
+    if (typeof raw.ics_path === "string" && ICS_PATH_RE.test(raw.ics_path)) {
+      const addP = createEl("p", cidAttr, "ev__add");
+      const addA = createEl("a", cidAttr);
+      addA.setAttribute("href", raw.ics_path);
+      addA.setAttribute("download", "");
+      addA.setAttribute("data-add-ics", "");
+      addA.appendChild(buildCalendarIcon(cidAttr));
+      addA.appendChild(document.createTextNode("Add to calendar"));
+      const sr = createEl("span", cidAttr, "visually-hidden");
+      sr.textContent = `: ${raw.title}, ${when.day}`;
+      addA.appendChild(sr);
+      addP.appendChild(addA);
+      body.appendChild(addP);
+    }
+
+    li.appendChild(timeP);
+    li.appendChild(body);
+
+    const nextRow = [...dayEvents.querySelectorAll<HTMLElement>("li[data-ends]")].find((row) => {
+      const rowStart = Date.parse(row.dataset.starts ?? "");
+      if (rowStart !== startMs) return rowStart > startMs;
+      const rowTitle = row.querySelector(".ev__title")?.textContent?.trim() ?? "";
+      return raw.title.localeCompare(rowTitle) < 0;
+    });
+    if (nextRow) dayEvents.insertBefore(li, nextRow);
+    else dayEvents.appendChild(li);
+    added++;
+  }
+
+  if (added > 0) opts.onUpdate?.();
+  return added;
 }
