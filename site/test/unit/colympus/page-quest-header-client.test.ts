@@ -77,6 +77,7 @@ describe("initPageQuestHeader", () => {
 
   afterEach(() => {
     document.body.innerHTML = "";
+    window.history.replaceState({}, "", "/");
     vi.restoreAllMocks();
   });
 

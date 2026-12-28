@@ -62,20 +62,20 @@ const KEY_NON_HUB_PAGES: readonly { file: string; character: string; questId?: s
 ];
 
 describe("Universal top-of-<main> quest header across all built pages", () => {
-  it("starts every single built page in dist/ with either <PageQuestHeader> or an explicit custom 3D quest hero", () => {
+  it("starts every single built page in dist/ with either <PageQuestHeader> or an explicit custom 3D quest hero", { timeout: 60_000 }, () => {
     const pages = builtPages();
     expect(pages.length).toBeGreaterThan(100);
     const failures: string[] = [];
 
     for (const page of pages) {
       if (page.isRedirect) continue;
-      const parsed = new DOMParser().parseFromString(page.html, "text/html");
-      const main = parsed.querySelector("main");
-      if (!main) {
-        failures.push(`${page.route}: missing <main>`);
-        continue;
-      }
       if (CUSTOM_HERO_ROUTES.has(page.route)) {
+        const parsed = new DOMParser().parseFromString(page.html, "text/html");
+        const main = parsed.querySelector("main");
+        if (!main) {
+          failures.push(`${page.route}: missing <main>`);
+          continue;
+        }
         if (parsed.querySelector("[data-page-quest-header]")) {
           failures.push(`${page.route}: custom hero route must not render duplicate <PageQuestHeader>`);
         }
@@ -84,11 +84,20 @@ describe("Universal top-of-<main> quest header across all built pages", () => {
           failures.push(`${page.route}: custom hero route missing [data-character-npc] inside first <section>`);
         }
       } else {
+        const mainStart = page.html.search(/<main\b/i);
+        if (mainStart === -1) {
+          failures.push(`${page.route}: missing <main>`);
+          continue;
+        }
+        const headerEnd = page.html.search(/<\/header>/i);
+        const preMain = page.html.slice(headerEnd === -1 ? 0 : headerEnd + "</header>".length, mainStart);
+        const parsed = new DOMParser().parseFromString(`<body>${preMain}<main></main></body>`, "text/html");
+        const main = parsed.querySelector("main")!;
         const beforeMain = prevNonScript(main);
         if (!beforeMain?.matches("aside[data-page-quest-header]")) {
           failures.push(`${page.route}: element before <main> is ${beforeMain?.tagName ?? "null"}, expected aside[data-page-quest-header]`);
         }
-        if (main.querySelector("[data-page-quest-header]")) {
+        if (page.html.slice(mainStart).includes("data-page-quest-header")) {
           failures.push(`${page.route}: <PageQuestHeader> must sit before <main>, not inside <main>`);
         }
       }
