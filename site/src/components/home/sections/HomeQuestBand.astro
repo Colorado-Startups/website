@@ -70,12 +70,12 @@ const ctaAttrs =
           class="btn btn--gold hq-band__quest-btn"
           href={band.primaryHref}
           {...ctaAttrs}
-          data-home-quest-status={band.questId}
-          data-start-label={`Start ${band.questTitle} quest`}
-          aria-label={`Start ${band.questTitle} quest`}
+          data-home-quest-start={band.questId}
+          aria-label={`Start Quest: ${band.heading}${band.primaryExternal ? " (opens in new tab)" : ""}`}
         >
           Start Quest
         </a>
+        <span class="hall-badge" data-home-quest-status={band.questId} hidden></span>
       </div>
 
       <h2 id={band.headingId}>{band.heading}</h2>
@@ -185,8 +185,8 @@ const ctaAttrs =
     align-items: center;
     gap: var(--s-2) var(--s-3);
   }
-  .hq-band__eyebrow a[data-home-quest-status] {
-    text-decoration: none;
+  .hq-band__eyebrow [hidden] {
+    display: none;
   }
   .hq-band__eyebrow a.btn.btn--gold.hq-band__quest-btn {
     min-height: var(--size-tap);

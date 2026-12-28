@@ -139,12 +139,12 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
                 <a
                   class="btn btn--gold karma-quest-card__quest-btn"
                   href={quest.href}
-                  data-karma-quest-status={quest.id}
-                  data-start-label={`Start ${quest.label} quest`}
-                  aria-label={`Start ${quest.label} quest`}
+                  data-karma-quest-start={quest.id}
+                  aria-label={`Start Quest: ${quest.label}`}
                 >
                   Start Quest
                 </a>
+                <span class="hall-badge" data-karma-quest-status={quest.id} hidden></span>
               </div>
               <p class="meta karma-quest-card__summary">{quest.summary}</p>
               <a class="karma-quest-card__link" href={quest.href} aria-label={`Rate ${quest.label}`}>
@@ -334,8 +334,8 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
     align-items: flex-start;
     gap: var(--s-2);
   }
-  .karma-quest-card__head a[data-karma-quest-status] {
-    text-decoration: none;
+  .karma-quest-card__head [hidden] {
+    display: none;
   }
   .karma-quest-card__head a.btn.btn--gold.karma-quest-card__quest-btn {
     min-height: var(--size-tap);

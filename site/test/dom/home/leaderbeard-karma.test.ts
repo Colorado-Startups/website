@@ -73,13 +73,17 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     for (const tc of expected) {
       const card = band3.querySelector<HTMLElement>(`[data-karma-quest-card="${tc.id}"]`)!;
       expect(card.dataset.questState).toBe("pending");
-      const questBtn = card.querySelector<HTMLAnchorElement>(`[data-karma-quest-status="${tc.id}"]`);
+      const questBtn = card.querySelector<HTMLAnchorElement>(`[data-karma-quest-start="${tc.id}"]`);
       expect(questBtn?.tagName).toBe("A");
+      expect(questBtn?.hidden).toBe(false);
       expect(questBtn?.getAttribute("href")).toBe(tc.href);
       expect(questBtn?.classList.contains("btn")).toBe(true);
       expect(questBtn?.classList.contains("btn--gold")).toBe(true);
       expect(text(questBtn)).toBe("Start Quest");
-      expect(questBtn?.getAttribute("aria-label")).toMatch(/^Start .+ quest$/);
+      expect(questBtn?.getAttribute("aria-label")).toMatch(/^Start Quest: .+$/);
+      const statusBadge = card.querySelector<HTMLElement>(`[data-karma-quest-status="${tc.id}"]`);
+      expect(statusBadge?.tagName).toBe("SPAN");
+      expect(statusBadge?.hidden).toBe(true);
       expect(card.querySelector(`a.karma-quest-card__link[href="${tc.href}"]`)).not.toBeNull();
 
       const hubDoc = new DOMParser().parseFromString(readDist(tc.file), "text/html");
