@@ -188,6 +188,7 @@ const placeText = (location: string | null, tag: string | null) => {
                 {dayRows.map(({ event, day: startDay, region, placement, type, formatTag, addName }) => (
                   <li
                     class="ev"
+                    data-event-id={event.id}
                     data-ends={new Date(endsAt(event)).toISOString()}
                     data-starts={new Date(startsAt(event)).toISOString()}
                     data-day={startDay}
@@ -259,9 +260,12 @@ const placeText = (location: string | null, tag: string | null) => {
 </div>
 
 <script>
-  import { initEventList } from "./list-filter";
+  import { hydrateLiveEvents, initEventList } from "./list-filter";
 
-  for (const root of document.querySelectorAll<HTMLElement>("[data-event-list]")) initEventList(root);
+  for (const root of document.querySelectorAll<HTMLElement>("[data-event-list]")) {
+    const refresh = initEventList(root);
+    void hydrateLiveEvents(root, { onUpdate: refresh });
+  }
 </script>
 
 <style>

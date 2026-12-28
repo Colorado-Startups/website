@@ -38,12 +38,15 @@
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "404-page",
     // /download/ checks a purchase before its page is served (worker/routes/download-page.ts).
+    // /calendar.ics and /data/events.json merge auto-published D1 community events live.
     "run_worker_first": [
       "/api/*",
       "/mcp",
       "/mcp/*",
       "/download",
       "/download/",
+      "/calendar.ics",
+      "/data/events.json",
       "/.well-known/jwks.json",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",

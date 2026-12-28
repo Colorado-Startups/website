@@ -9,6 +9,7 @@ import { REGION_IDS, SlugSchema, STAGES } from "@cs/shared";
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import * as z from "zod";
 
+import { withLiveEvents } from "../lib/live-events";
 import type { OpenData } from "./data";
 import { registerMemberTools, type McpAuthContext } from "./member-tools";
 import {
@@ -73,7 +74,10 @@ export function buildServer(
   origin: string,
   now: () => Date = () => new Date(),
   auth?: McpAuthContext,
+  db?: D1Database,
 ): McpServer {
+  // Keep initialize, tools/list, and non-event tools at 0 D1 reads on anonymous /mcp.
+  const liveEventsData = () => (db ? withLiveEvents(data, db, now()) : Promise.resolve(data));
   const instructions = auth
     ? `${INSTRUCTIONS} Authenticated member session active: member-scoped tools (my_quests, my_account_summary under mcp:read; complete_quest under mcp:write) are enabled according to the granted token scopes.`
     : INSTRUCTIONS;
@@ -106,7 +110,7 @@ export function buildServer(
       }),
       annotations: READ_ONLY,
     },
-    async (input) => result(events(data, input, now())),
+    async (input) => result(events(await liveEventsData(), input, now())),
   );
 
   server.registerTool(
@@ -120,7 +124,7 @@ export function buildServer(
       _meta: uiToolMeta(REGION_UI),
     },
     async ({ id }) => {
-      const r = region(data, id, origin, now());
+      const r = region(await liveEventsData(), id, origin, now());
       return r ? result(r) : { ...result({ error: `No data for region ${id}` }), isError: true };
     },
   );
@@ -184,7 +188,7 @@ export function buildServer(
       annotations: READ_ONLY,
       _meta: uiToolMeta(THIS_WEEK_UI),
     },
-    async (input) => result(thisWeek(data, input, origin, now())),
+    async (input) => result(thisWeek(await liveEventsData(), input, origin, now())),
   );
 
   server.registerTool(
@@ -434,8 +438,9 @@ export function mcpHandler(
   origin: string,
   now?: () => Date,
   auth?: McpAuthContext,
+  db?: D1Database,
 ): McpHttpHandler {
-  return createMcpHandler(() => buildServer(data, origin, now, auth), {
+  return createMcpHandler(() => buildServer(data, origin, now, auth, db), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,

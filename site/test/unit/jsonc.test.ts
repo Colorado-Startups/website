@@ -65,6 +65,8 @@ describe("parseJsonc", () => {
       "/mcp/*",
       "/download",
       "/download/",
+      "/calendar.ics",
+      "/data/events.json",
       "/.well-known/jwks.json",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",

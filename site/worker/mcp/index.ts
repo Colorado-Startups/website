@@ -4,7 +4,8 @@
 // must be this site's own host (the MCP spec's DNS-rebinding rule; AI clients
 // often send no Origin), then MCP_RATE_LIMIT per IP, which fails open like
 // every limiter here (lib/ratelimit.ts). No tool spends money: they read the
-// /data/*.json files through ASSETS (data.ts).
+// /data/*.json files through ASSETS (data.ts), and event tools lazily merge
+// live auto-published community events from D1 (live-events.ts).
 import {
   buildWwwAuthenticateHeader,
   verifyAiConnectorAccessToken,
@@ -183,7 +184,7 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
 
   const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
-    ? mcpHandler(data, url.origin, undefined, authContext)
+    ? mcpHandler(data, url.origin, undefined, authContext, env.DB)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
   if (!hasAuthHeader) return res;

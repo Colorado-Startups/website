@@ -25,7 +25,7 @@ import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, upcomingEvents } from "../component
 import EventList from "../components/events/EventList.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
-import { calendarSubscribeUrl, CONTACT_EMAIL, LUMA_CS, LUMA_SCP, mailto } from "../components/info/links";
+import { calendarSubscribeUrl, LUMA_CS, LUMA_SCP } from "../components/info/links";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { eventSource, trackAttrs } from "../lib/track-attrs";
 
@@ -121,15 +121,19 @@ const out = (where: string, href: string | null) =>
     <div class="wrap add-event">
       <h2 id="add-your-event">Add your event</h2>
       <p>
-        Hosting a startup event in Colorado? Email the details to{" "}
-        <a href={mailto("Event for the Colorado Startups calendar")}>{CONTACT_EMAIL}</a>.
+        Hosting a startup event in Colorado? Use our automated event form. Valid events pass automated
+        safety checks and publish right away to this calendar, the subscribable <code>.ics</code> feed,
+        the open JSON feed, and Calendriel MCP.
       </p>
-      <p>Include these, and we will review it for the calendar:</p>
+      <p class="btn-row">
+        <a class="btn btn--gold" href="/event-calendar/submit/">Add your event automatically</a>
+      </p>
+      <p>The form publishes these details (no manual email needed; notes and optional email stay private):</p>
       <ul>
-        <li>The event's name, date and time</li>
-        <li>Where it happens, or that it is online</li>
-        <li>A short description and the RSVP link</li>
-        <li>Who is organizing it</li>
+        <li>Event name, Mountain Time start and end</li>
+        <li>Venue, city, or online format</li>
+        <li>Organizer name and Colorado region</li>
+        <li>HTTPS RSVP link (plus optional private notes)</li>
       </ul>
       <ArtImage
         src="brand/denver"

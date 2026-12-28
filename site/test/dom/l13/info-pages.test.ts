@@ -137,10 +137,12 @@ describe("/event-calendar/", () => {
     expect([...scp.querySelectorAll("a")].map((a) => a.getAttribute("href"))).toContain(LUMA_SCP);
   });
 
-  it("takes event submissions by email, with the address shown as text", () => {
-    const link = [...main(d).querySelectorAll('a[href^="mailto:"]')].find((a) => text(a) === CONTACT_EMAIL);
-    expect(link?.getAttribute("href")).toMatch(new RegExp(`^mailto:${CONTACT_EMAIL}\\?subject=`));
-    expect(d.getElementById("add-your-event")).not.toBeNull();
+  it("takes event submissions automatically through the form instead of manual email", () => {
+    const addSection = d.getElementById("add-your-event")!.parentElement!;
+    expect(addSection).not.toBeNull();
+    expect(addSection.querySelector('a[href="/event-calendar/submit/"]')).not.toBeNull();
+    expect([...addSection.querySelectorAll('a[href^="mailto:"]')]).toHaveLength(0);
+    expect([...main(d).querySelectorAll('a[href^="mailto:"]')]).toHaveLength(0);
   });
 });
 
