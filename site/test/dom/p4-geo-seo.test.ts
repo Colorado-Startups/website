@@ -29,6 +29,7 @@ describe("P4 GEO and programmatic SEO", () => {
     const llms = readDist("llms.txt");
     for (const needle of [
       "/perks/",
+      "/startup-credits/",
       "/directory/",
       "/.well-known/ard.json",
       "/.well-known/agent-card.json",
@@ -154,6 +155,8 @@ describe("P4 GEO and programmatic SEO", () => {
   it("links every listing card to its detail page across all four hubs", () => {
     const perksPage = doc("perks/index.html");
     expect(links(perksPage, "Details").filter((href) => /^\/perks\/[a-z0-9-]+\/$/.test(href))).toHaveLength(perksPage.querySelectorAll(".perk-card").length);
+    const creditsPage = doc("startup-credits/index.html");
+    expect(links(creditsPage, "Details").filter((href) => /^\/perks\/[a-z0-9-]+\/$/.test(href))).toHaveLength(creditsPage.querySelectorAll(".perk-card").length);
     const investorsPage = doc("investors/index.html");
     expect(investorsPage.querySelectorAll(".investor-card").length).toBeGreaterThan(0);
     expect(links(investorsPage, "Profile").filter((href) => /^\/investors\/[a-z0-9-]+\/$/.test(href))).toHaveLength(investorsPage.querySelectorAll(".investor-card").length);
@@ -171,7 +174,8 @@ describe("P4 GEO and programmatic SEO", () => {
     const samples = [
       ["leaderboard/acudocx/index.html", "/leaderboard/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
       ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
-      ["perks/aws-activate/index.html", "/perks/#p-aws-activate", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
+      ["perks/aws-activate/index.html", "/startup-credits/#p-aws-activate", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
+      ["perks/notion-startups/index.html", "/perks/#p-notion-startups", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
       ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourzeus", "Resourzeus is a Colorado Startups Hero Agent"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {

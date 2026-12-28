@@ -56,7 +56,8 @@ export const NAV_ITEMS: readonly TopNavEntry[] = [
     label: "Resources",
     items: [
       { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/"] },
-      { href: "/perks/", label: "Perks & Credits" },
+      { href: "/perks/", label: "Perks" },
+      { href: "/startup-credits/", label: "Credits" },
       { href: GUIDES_INDEX.path, label: "Guides" },
     ],
   },
@@ -84,7 +85,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/investors/", label: "Investors" },
   { href: "/sponsors/", label: "Sponsors", also: ["/sponsor-leaderboard/"] },
   { href: "/mentors/", label: "Mentors" },
-  { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/", "/perks/", GUIDES_INDEX.path] },
+  { href: "/resources/", label: "Resources", also: ["/ecosystem-canvas/", "/perks/", "/startup-credits/", GUIDES_INDEX.path] },
   { href: "/events/", label: "Events", also: ["/event-calendar/"] },
   { href: "/map/", label: "Map" },
   { href: "/community/", label: "Community", also: ["/regions/", "/founders/", "/team/", "/get-involved/", "/newsletter/", "/links/"] },

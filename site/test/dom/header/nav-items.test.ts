@@ -58,10 +58,11 @@ describe("NAV", () => {
     expect(NAV_ITEMS.map((item) => item.label)).not.toContain("Colympus");
   });
 
-  it('calls the resources hub "Resources" and keeps its URL + ecosystem-canvas/guides/perks aliases', () => {
+  it('calls the resources hub "Resources" and keeps its URL + ecosystem-canvas/guides/perks/startup-credits aliases', () => {
     expect(RESOURCES.href).toBe("/resources/");
     expect(RESOURCES.also).toContain("/ecosystem-canvas/");
     expect(RESOURCES.also).toContain("/perks/");
+    expect(RESOURCES.also).toContain("/startup-credits/");
   });
 });
 
@@ -72,6 +73,7 @@ describe("isCurrent", () => {
     expect(isCurrent(team, "/team/")).toBe(true);
     expect(isCurrent(RESOURCES, "/ecosystem-canvas/")).toBe(true);
     expect(isCurrent(RESOURCES, "/perks/")).toBe(true);
+    expect(isCurrent(RESOURCES, "/startup-credits/")).toBe(true);
   });
 
   it("marks Resources current under /guides/", () => {
@@ -133,7 +135,8 @@ describe("the built header", () => {
     ["sponsors/index.html", ["Sponsors"]],
     ["contributors/index.html", ["Contributors"]],
     ["ecosystem-canvas/index.html", ["Resources"]],
-    ["perks/index.html", ["Perks & Credits"]],
+    ["perks/index.html", ["Perks"]],
+    ["startup-credits/index.html", ["Credits"]],
     ["guides/index.html", ["Guides"]],
     ...GUIDE_SLUGS.map((slug): [string, string[]] => [`guides/${slug}/index.html`, ["Guides"]]),
     ["event-calendar/index.html", ["Events"]],

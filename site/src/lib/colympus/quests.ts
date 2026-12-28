@@ -15,6 +15,7 @@ export type HubQuestId =
   | "mentors"
   | "ecosystem-canvas"
   | "perks"
+  | "startup-credits"
   | "event-calendar"
   | "contributors"
   | "linkedin-group"
@@ -155,10 +156,27 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     teammateSlug: "perkules",
     badge: "Perks Quest",
     questTitle: "Perkules's Startup Perks Quest",
+    promptLine: "Claim verified dev-tool, design, and finance perks.",
+    questLine: "Compare verified Colorado startup perks with eligibility traps called out before you apply.",
+    whyDoIt: "Save cash on dev tools, design, banking, and incorporation perks checked against first-party sources.",
+    reward: "$550K+ Verified Perks",
+    ctaLabel: "Meet Perkules in Colympus",
+    ctaHref: "/perkules-app/",
+    model3d: "/art/quests/perkules.glb",
+    prop: "coin",
+    cameraLookY: 0.78,
+    cameraZoom: 0.96,
+  },
+  "startup-credits": {
+    hub: "startup-credits",
+    route: "/startup-credits/",
+    teammateSlug: "perkules",
+    badge: "Credits Quest",
+    questTitle: "Perkules's Startup Credits Quest",
     promptLine: "Claim verified cloud, GPU, and AI credits.",
-    questLine: "Compare verified Colorado startup perks and credits with eligibility traps called out before you apply.",
-    whyDoIt: "Extend your startup runway with trap-checked cloud, AI inference, and dev-tool credits from first-party sources.",
-    reward: "$2.4M+ Verified Perks",
+    questLine: "Compare verified cloud, GPU, and AI inference credit programs with eligibility traps called out before you apply.",
+    whyDoIt: "Extend your compute runway with trap-checked cloud, GPU, and AI inference credits from first-party sources.",
+    reward: "$1.8M+ Cloud & AI Credits",
     ctaLabel: "Meet Perkules in Colympus",
     ctaHref: "/perkules-app/",
     model3d: "/art/quests/perkules.glb",

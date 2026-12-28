@@ -2,9 +2,13 @@ import { describe, expect, it } from "vitest";
 
 import perks from "../../../../data/perks/open-perks.json";
 import {
+  catalogPathForCategory,
+  CREDITS_PATH,
   formatCapPlus,
   parsePerkView,
+  partitionPerks,
   PERK_VIEW_CATEGORIES,
+  PERKS_PATH,
   perkViewForCategory,
   summarizePerkViews,
 } from "../../../src/lib/perks/perk-views";
@@ -45,5 +49,18 @@ describe("perk-views split helper", () => {
     expect(summary.perksCapLabel).toBe("$550K+");
     expect(summary.programsCap).toBe(1_891_000);
     expect(summary.programsCapLabel).toBe("$1.8M+");
+  });
+
+  it("partitions rows and resolves canonical catalog paths", () => {
+    const { perks: perkItems, programs: creditItems } = partitionPerks(perks);
+    expect(perkItems).toHaveLength(12);
+    expect(creditItems).toHaveLength(35);
+    expect(perkItems.length + creditItems.length).toBe(perks.length);
+    for (const c of PERK_VIEW_CATEGORIES.perks) {
+      expect(catalogPathForCategory(c)).toBe(PERKS_PATH);
+    }
+    for (const c of PERK_VIEW_CATEGORIES.programs) {
+      expect(catalogPathForCategory(c)).toBe(CREDITS_PATH);
+    }
   });
 });

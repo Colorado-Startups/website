@@ -95,14 +95,17 @@ const groups = groupByStage(cards);
     <section class="section section--lit canvas-quest-band" aria-label="Founder quest guide and startup perks" data-pagefind-ignore>
       <div class="wrap stack">
         <ColympusQuestBanner hub="ecosystem-canvas" />
-        <aside class="panel perks-highlight" data-perks-highlight aria-label="Startup perks highlight">
+        <aside class="panel perks-highlight" data-perks-highlight aria-label="Startup perks and credits highlight">
           <div class="perks-highlight__copy">
             <span class="perks-highlight__amount">$2.4M+</span>{" "}
             <span>
-              <strong>Startup perks and credits:</strong> {perks.length} verified cloud, GPU, AI, and dev-tool credit programs for Colorado startups, with eligibility traps called out upfront.
+              <strong>Startup perks and credits:</strong> {perks.length} verified cloud, GPU, AI, and dev-tool programs for Colorado startups, with eligibility traps called out upfront.
             </span>
           </div>
-          <a class="btn btn--gold" href="/perks/">Browse $2.4M+ Perks</a>
+          <div class="btn-row">
+            <a class="btn btn--gold" href="/perks/">Startup Perks</a>
+            <a class="btn btn--stone" href="/startup-credits/">Startup Credits</a>
+          </div>
         </aside>
       </div>
     </section>
@@ -160,7 +163,8 @@ const groups = groupByStage(cards);
         <p class="meta">Resourzeus is a Colorado Startups Hero Agent.</p>
         <ul class="canvas-also">
           <li><a href="/guides/">Guides for founders</a>: short answers drawn from this directory.</li>
-          <li><a href="/perks/">Startup perks and credits</a>: cloud and AI credits, by stage.</li>
+          <li><a href="/perks/">Startup perks</a>: dev-tool, design, and finance partner deals.</li>
+          <li><a href="/startup-credits/">Startup credits</a>: cloud, GPU, and AI inference credits, by stage.</li>
         </ul>
         <p class="meta">
           Startup Resources is built on the Ecosystem Canvas, created by <a href="https://fi.co/">Founder Institute</a> and

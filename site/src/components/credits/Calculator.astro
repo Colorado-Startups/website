@@ -31,7 +31,7 @@ interface Props {
 
 const { programs, checked, headingLevel = "h2", baseHref = "" } = Astro.props;
 const HeadingTag = headingLevel;
-const whereLabel = baseHref ? "on the perks page" : "below";
+const whereLabel = baseHref ? "on the startup credits page" : "below";
 const byId = new Map(programs.map((p) => [p.id, p]));
 const calcPrograms: CalcProgram[] = programs.map((p) => ({
   id: p.id,

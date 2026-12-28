@@ -21,6 +21,26 @@ export function parsePerkView(raw: string | null | undefined): PerkView {
   return "all";
 }
 
+export const PERKS_PATH = "/perks/";
+export const CREDITS_PATH = "/startup-credits/";
+
+export function catalogPathForCategory(category: string): typeof PERKS_PATH | typeof CREDITS_PATH {
+  return perkViewForCategory(category) === "perks" ? PERKS_PATH : CREDITS_PATH;
+}
+
+export function partitionPerks<T extends { category: string }>(rows: readonly T[]): { perks: T[]; programs: T[] } {
+  const perks: T[] = [];
+  const programs: T[] = [];
+  for (const row of rows) {
+    if (perkViewForCategory(row.category) === "perks") {
+      perks.push(row);
+    } else {
+      programs.push(row);
+    }
+  }
+  return { perks, programs };
+}
+
 export function formatCapPlus(totalUsd: number): string {
   if (totalUsd >= 1_000_000) {
     const tenths = Math.floor(totalUsd / 100_000) / 10;

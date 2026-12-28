@@ -10,15 +10,16 @@
 // The tiles lead (Paul, 2026-11-16: "they're supposed to be getting info"):
 // the first section holds the title and the answer only, and the guides
 // scene closes the page, lazily.
-import snapshotRaw from "../../../../data/credits/startup-programs.json?raw";
+import perks from "../../../../data/perks/open-perks.json";
 import ArtImage from "../../components/art/ArtImage.astro";
 import ResourcesSwitcher from "../../components/canvas/ResourcesSwitcher.astro";
 import { GUIDE_ART_IMAGE, GUIDES_SCENE as art } from "../../components/guides/guide-art";
 import GuideText from "../../components/guides/GuideText.astro";
 import { guideInput } from "../../components/guides/guide-data";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { CREDITS_GUIDE, parseCredits, shownPrograms } from "../../lib/guides/credits";
+import { CREDITS_GUIDE } from "../../lib/guides/credits";
 import { buildGuide, GUIDE_GROUPS, guideItems, GUIDES_INDEX, guidesIndexJsonLd, type Part } from "../../lib/guides/guides";
+import { summarizePerkViews } from "../../lib/perks/perk-views";
 
 const input = await guideInput();
 const groups = GUIDE_GROUPS.map((g, i) => ({
@@ -26,7 +27,7 @@ const groups = GUIDE_GROUPS.map((g, i) => ({
   id: `group-${i + 1}`,
   guides: g.slugs.map((slug) => buildGuide(slug, input)),
 }));
-const creditPrograms = shownPrograms(parseCredits(snapshotRaw));
+const creditProgramsCount = summarizePerkViews(perks).programsCount;
 const site = Astro.site!;
 
 const answer: Part[] = [
@@ -76,7 +77,7 @@ const answer: Part[] = [
         <h2 id="credits-group-title">Pay for your first servers</h2>
         <ul class="guides" data-guide-list>
           <li class="guide-tile panel" data-guide-item>
-            <p class="guide-tile__n">{creditPrograms.length}</p>
+            <p class="guide-tile__n">{creditProgramsCount}</p>
             <h3>
               <a href={CREDITS_GUIDE.path}>{CREDITS_GUIDE.title}</a>
             </h3>

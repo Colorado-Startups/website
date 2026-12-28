@@ -70,8 +70,8 @@
 /favicon.ico/ /art/brand/favicon.ico 301
 /linken-pro /linken-app/ 301
 /linken-pro/ /linken-app/ 301
-/guides/startup-credits /perks/ 301
-/guides/startup-credits/ /perks/ 301
+/guides/startup-credits /startup-credits/ 301
+/guides/startup-credits/ /startup-credits/ 301
 /ai /connect/ 301
 /ai/ /connect/ 301
 /colympus /colympus/ 301
