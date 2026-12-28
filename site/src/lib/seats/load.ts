@@ -42,7 +42,7 @@ const SeatSchema = z
   .object({
     id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
     title: text,
-    kind: z.enum(["community", "region"]),
+    kind: z.enum(["community", "region", "city", "project"]),
     region: text.optional(),
     eyebrow: text,
     where: text,

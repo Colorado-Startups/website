@@ -127,7 +127,7 @@ function cityMarker({ region, narrowKind, strong }: MapCtx, c: GeoCity, x: numbe
 }
 
 /** The inset: where this view sits in Colorado. The first corner clear of every marker and label wins. */
-export function inset({ region, narrow, geo, pr }: MapCtx, taken: readonly Box[]): string[] {
+export function inset({ region, narrow, geo, pr, roleNeutral }: MapCtx, taken: readonly Box[]): string[] {
   const { W, H } = pr;
   const sb = geo.state_bounds;
   const iw = narrow ? 64 : 92;
@@ -150,9 +150,10 @@ export function inset({ region, narrow, geo, pr }: MapCtx, taken: readonly Box[]
     `<text class="sv-label sv-small sv-halo" x="${f1(ix + iw / 2)}" y="${f1(iy - 5)}" text-anchor="middle">Colorado</text>`,
   ];
   if (region === "all") {
+    const label = roleNeutral ? "Statewide reach" : "Slack seat: statewide";
     out.push(
       `<rect class="sv-inset-frame" x="${f1(ix - 3)}" y="${f1(iy - 3)}" width="${f1(iw + 6)}" height="${f1(ih + 6)}" rx="3"/>`,
-      `<text class="sv-label sv-small sv-halo sv-bold" x="${f1(ix)}" y="${f1(iy + ih + 20)}" text-anchor="start">Slack seat: statewide</text>`,
+      `<text class="sv-label sv-small sv-halo sv-bold" x="${f1(ix)}" y="${f1(iy + ih + 20)}" text-anchor="start">${label}</text>`,
     );
   }
   return out;

@@ -29,6 +29,10 @@ const regions = [...REGIONS];
 const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions(regions));
 const people = (await getCollection("people")).map((e) => e.data);
 const groups = groupByArea(positions);
+const openPositions = positions.filter((p) => p.status === "open");
+const areaCount = (area: string) => openPositions.filter((p) => p.area === area).length;
+const seatSummary = `${areaCount("community")} Community Captains, ${areaCount("region")} Regional Connectors, ${areaCount("city")} City Hosts, and ${areaCount("project")} Public Repo Maintainers`;
+const pageDescription = `Open seats at Colorado Startups: ${seatSummary}. Finish four free courses and apply online.`;
 // "See open seats" lands on the first group, where the seat list starts (#229).
 const firstGroup = groups[0];
 const generalHref = `mailto:${RAISE_HAND_EMAIL}?subject=${encodeURIComponent("I would like to help")}`;
@@ -42,13 +46,12 @@ const STEPS: readonly { icon: IconName; title: string; body: string }[] = [
 
 <BaseLayout
   title="Get involved"
-  description="Open seats at Colorado Startups: 3 Community Captains, 6 Regional Connectors, 15 City Hosts, and 6 Public Repo Maintainers. Finish four free courses and apply online."
+  description={pageDescription}
   jsonLd={{
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: "Get involved with Colorado Startups",
-    description:
-      "Open seats at Colorado Startups: 3 Community Captains, 6 Regional Connectors, 15 City Hosts, and 6 Public Repo Maintainers. Finish four free courses and apply online.",
+    description: pageDescription,
     url: new URL("/get-involved/", Astro.site!).toString(),
     isPartOf: { "@id": websiteId(Astro.site!) },
     publisher: organizationRef(Astro.site!),

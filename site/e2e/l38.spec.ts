@@ -8,6 +8,7 @@ import { expect, test } from "@playwright/test";
 
 const SEATS = [
   "slack-community-lead",
+  "linkedin-network-captain",
   "photon-mountain-connector",
   "fluxon-ridge-connector",
   "plasma-prairie-connector",
@@ -15,6 +16,8 @@ const SEATS = [
   "graviton-upland-connector",
   "therma-mesa-connector",
   "zeolite-plateau-connector",
+  "boulder-host",
+  "website-maintainer",
 ];
 
 for (const width of [1280, 375]) {

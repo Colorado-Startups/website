@@ -100,8 +100,8 @@ const COURSE_SHORT = "course pages";
 
 {block.kind === "map" && (
   <figure class="seat-figure" data-map={block.region}>
-    <div class="seat-figure__wide" set:html={frontRangeMap(block.region, ctx.geo)} />
-    <div class="seat-figure__narrow" set:html={frontRangeMap(block.region, ctx.geo, { narrow: true })} />
+    <div class="seat-figure__wide" set:html={frontRangeMap(block.region, ctx.geo, { roleNeutral: block.roleNeutral })} />
+    <div class="seat-figure__narrow" set:html={frontRangeMap(block.region, ctx.geo, { narrow: true, roleNeutral: block.roleNeutral })} />
     <div class="seat-map-live" data-seat-map-canvas hidden aria-label="Interactive Front Range terrain map"></div>
     <p class="seat-map-actions">
       <button type="button" class="seat-map-open" data-seat-map-open hidden>Interactive map</button>
