@@ -93,6 +93,7 @@ export const AI_CONNECTOR_SCHEMA_STATEMENTS: readonly string[] = [
     label TEXT,
     link_method TEXT NOT NULL CHECK (link_method IN ('oauth21_dcr', 'pairing_code')),
     scopes TEXT NOT NULL,
+    refresh_scopes TEXT,
     resource TEXT,
     access_token_hash TEXT NOT NULL UNIQUE,
     refresh_token_hash TEXT UNIQUE,
@@ -175,6 +176,7 @@ interface AiGrantRow {
   label: string | null;
   link_method: "oauth21_dcr" | "pairing_code";
   scopes: string;
+  refresh_scopes: string | null;
   resource: string | null;
   access_token_hash: string;
   refresh_token_hash: string | null;
@@ -731,16 +733,17 @@ export async function exchangeAuthorizationCode(
     db
       .prepare(
         `INSERT INTO ai_client_grants
-           (id, member_id, client_id, ai_client_id, label, link_method, scopes, resource,
+           (id, member_id, client_id, ai_client_id, label, link_method, scopes, refresh_scopes, resource,
             access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at,
             created_at, updated_at, last_used_at)
-         VALUES (?, ?, ?, ?, NULL, 'oauth21_dcr', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         VALUES (?, ?, ?, ?, NULL, 'oauth21_dcr', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
         grantId,
         row.member_id,
         row.client_id,
         row.ai_client_id,
+        row.scopes,
         row.scopes,
         row.resource,
         accessHash,
@@ -817,10 +820,10 @@ export async function refreshAiClientGrant(
     return { ok: false, code: "invalid_grant" };
   }
 
-  const grantedScopes = parseJsonStringArray(existing.scopes);
-  let nextScopes = grantedScopes;
+  const approvedScopes = parseJsonStringArray(existing.refresh_scopes ?? existing.scopes);
+  let nextScopes = approvedScopes;
   if (input.scopes && input.scopes.length > 0) {
-    const narrowed = validateRequestedScopes(input.scopes, grantedScopes);
+    const narrowed = validateRequestedScopes(input.scopes, approvedScopes);
     if (!narrowed.ok) {
       return { ok: false, code: "invalid_scope" };
     }
@@ -847,6 +850,7 @@ export async function refreshAiClientGrant(
            access_expires_at = ?,
            refresh_expires_at = ?,
            scopes = ?,
+           refresh_scopes = COALESCE(refresh_scopes, ?),
            updated_at = ?,
            last_used_at = ?
        WHERE id = ? AND refresh_token_hash = ? AND revoked_at IS NULL AND refresh_expires_at > ?
@@ -858,6 +862,7 @@ export async function refreshAiClientGrant(
       accessExpiresAt,
       refreshExpiresAt,
       JSON.stringify(nextScopes),
+      JSON.stringify(approvedScopes),
       nowIso,
       nowIso,
       existing.id,
@@ -1051,16 +1056,17 @@ export async function redeemPairingCode(
   await db
     .prepare(
       `INSERT INTO ai_client_grants
-         (id, member_id, client_id, ai_client_id, label, link_method, scopes, resource,
+         (id, member_id, client_id, ai_client_id, label, link_method, scopes, refresh_scopes, resource,
           access_token_hash, refresh_token_hash, access_expires_at, refresh_expires_at,
           created_at, updated_at, last_used_at)
-       VALUES (?, ?, NULL, ?, ?, 'pairing_code', ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, NULL, ?, ?, 'pairing_code', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(
       grantId,
       row.member_id,
       row.ai_client_id,
       label,
+      row.scopes,
       row.scopes,
       row.resource,
       accessHash,

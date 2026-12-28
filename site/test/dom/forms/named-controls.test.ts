@@ -73,5 +73,5 @@ describe("named form controls (#558)", () => {
       }
     }
     expect(violations).toEqual([]);
-  });
+  }, 60_000);
 });

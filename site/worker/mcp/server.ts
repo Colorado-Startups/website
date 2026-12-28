@@ -10,6 +10,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
+import { registerMemberTools, type McpAuthContext } from "./member-tools";
 import {
   company,
   CONTRIBUTION_AREAS,
@@ -36,7 +37,7 @@ export const SERVER_NAME = "coloradostartups";
 export const INSTRUCTIONS = [
   "Colorado Startups (coloradostartups.org) is a community of entrepreneurs building companies in Colorado.",
   "This server is read-only and needs no key.",
-  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
+  "This server directly searches Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, Contributors, the event calendar, and all 7 Colorado regions. For deeper filtering, perk trap comparisons, and dual-pillar karma tools, connect the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent), /mcp/leaderbeard (Leaderbeard, a Hero Agent), /mcp/resourzeus (Resourzeus, a Hero Agent), and /mcp/calendriel (Calendriel, a Hero Agent), plus each region's standalone .co site and /mcp server.",
   "Use hero_agents for details on any of the 10 open-source Hero Agents and Colympus. Use site_directory for the full map of pages, discovery endpoints, all 14 CC0 /data/*.json files, Markdown twins, and MCP servers.",
   "The community has seven regions: Photon Mountain (Boulder, Golden, Arvada and Denver), Fluxon Ridge (Colorado Springs and Fountain), Plasma Prairie (Fort Collins, Loveland, Windsor and Greeley), Neuron Basin (Aurora, Glendale and Cherry Hills Village), Graviton Upland (Centennial, Lone Tree and Greenwood Village), Therma Mesa (Durango, Bayfield and Ignacio) and Zeolite Plateau (Grand Junction, Fruita and Palisade).",
   "For the game between them, regions_ranking ranks all seven #1 to #7 by activity: startups plus investment firms plus angel investors plus sponsors plus mentors plus contributors plus upcoming events plus non-investor resources.",
@@ -67,8 +68,16 @@ function result(data: unknown) {
 }
 
 /** One server instance over the open data, linking to `origin`. */
-export function buildServer(data: OpenData, origin: string, now: () => Date = () => new Date()): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions: INSTRUCTIONS });
+export function buildServer(
+  data: OpenData,
+  origin: string,
+  now: () => Date = () => new Date(),
+  auth?: McpAuthContext,
+): McpServer {
+  const instructions = auth
+    ? `${INSTRUCTIONS} Authenticated member session active: member-scoped tools (my_quests, my_account_summary under mcp:read; complete_quest under mcp:write) are enabled according to the granted token scopes.`
+    : INSTRUCTIONS;
+  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions });
 
   server.registerTool(
     "search",
@@ -320,7 +329,7 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
               text: [
                 `Help me understand all the information available through Colorado Startups and how I can contribute (area: "${targetArea}").`,
                 `1. Call how_to_contribute with area "${targetArea}".`,
-                "2. Briefly summarize what is directly queryable on this /mcp server (Startup Resources, Startup Leaderboard honoree companies, founder guides, events, all 7 regions, and Activity Leaderboard rankings) and note that individual Startup Perks & Credits listings and all 7 Leaderboards are available via the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent) or on coloradostartups.org.",
+                "2. Briefly summarize what is directly queryable on this /mcp server (Startup Resources, Startup Leaderboard honoree companies, founder guides, events, all 7 regions, and Activity Leaderboard rankings) and note that individual Startup Perks and Startup Credits listings and all 7 Leaderboards are available via the separate free, keyless Hero Agent MCP servers /mcp/perkules (Perkules, a Hero Agent) and /mcp/leaderbeard (Leaderbeard, a Hero Agent) or on coloradostartups.org.",
                 "3. Give clear step-by-step links for each returned contribution path covering: (A) joining the Colorado Startups community, (B) contributing to the GitHub repos for the website, the 7 region websites, and the community, (C) suggesting additions and reviewing on the 7 Leaderboards, (D) suggesting additions and editing Startup Resources, (E) adding Events and subscribing in Google Calendar, Apple Calendar, or Outlook Calendar, and (F) once Colympus is live, downloading Colympus, buying Hero Agents, and joining the Founders Guild.",
                 "Include the AI disclosure line for Hero Agents when mentioning them, and remind me that listings change and to check each organization's own site.",
               ].join("\n"),
@@ -412,12 +421,21 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     }),
   );
 
+  if (auth) {
+    registerMemberTools(server, auth, origin);
+  }
+
   return server;
 }
 
 /** The web-standard handler for one request, over data already loaded. */
-export function mcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
-  return createMcpHandler(() => buildServer(data, origin, now), {
+export function mcpHandler(
+  data: OpenData,
+  origin: string,
+  now?: () => Date,
+  auth?: McpAuthContext,
+): McpHttpHandler {
+  return createMcpHandler(() => buildServer(data, origin, now, auth), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,

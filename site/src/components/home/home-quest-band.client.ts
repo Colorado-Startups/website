@@ -9,13 +9,8 @@ import {
   removeGuestQuests,
   syncGuestQuestsToAccount,
 } from "../../lib/community/guest-quests";
+import { fetchSessionQuests, markSessionQuestsCompleted } from "../../lib/auth/session-client";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
-
-interface QuestListEntry {
-  quest_id: string;
-  completed: boolean;
-  completed_at: string | null;
-}
 
 export interface HomeQuestBandDeps {
   cookie?: string;
@@ -146,6 +141,7 @@ export async function initHomeQuestBands(
 
           if (res.ok) {
             removeGuestQuests([questId], deps.storage);
+            markSessionQuestsCompleted([questId]);
             applyBandState(band, "completed", "Quest completed and synced to your account.");
             return;
           }
@@ -214,48 +210,30 @@ export async function initHomeQuestBands(
       };
     }
 
-    let res: Response | null = null;
-    try {
-      res = await fetchFn("/api/quests/list", {
-        credentials: "same-origin",
-        headers: { Accept: "application/json" },
-      });
-    } catch {
+    const questsRes = await fetchSessionQuests({
+      cookie: deps.cookie,
+      fetchImpl: deps.fetchImpl,
+    });
+    if (questsRes.status === 401) {
+      if (deps.cookie === undefined) clearLoggedInCookie();
       hydrateFromGuestStorage();
-    }
-
-    if (res) {
-      if (res.status === 401) {
-        if (deps.cookie === undefined) clearLoggedInCookie();
-        hydrateFromGuestStorage();
-      } else if (res.ok) {
-        let payload: { quests?: QuestListEntry[] } | null = null;
-        try {
-          payload = (await res.json()) as { quests?: QuestListEntry[] };
-        } catch {
-          payload = null;
+    } else if (questsRes.ok) {
+      const completed = new Set<string>();
+      for (const entry of questsRes.quests) {
+        if (entry && entry.completed === true && bandById.has(entry.quest_id)) {
+          completed.add(entry.quest_id);
         }
-        if (payload && Array.isArray(payload.quests)) {
-          const completed = new Set<string>();
-          for (const entry of payload.quests) {
-            if (entry && entry.completed === true && bandById.has(entry.quest_id)) {
-              completed.add(entry.quest_id);
-            }
-          }
-          const saved = new Set(readGuestQuests(deps.storage));
-          for (const [questId, band] of bandById.entries()) {
-            if (completed.has(questId)) {
-              applyBandState(band, "completed");
-            } else if (saved.has(questId)) {
-              applyBandState(band, "saved-local");
-            }
-          }
-        } else {
-          hydrateFromGuestStorage();
-        }
-      } else {
-        hydrateFromGuestStorage();
       }
+      const saved = new Set(readGuestQuests(deps.storage));
+      for (const [questId, band] of bandById.entries()) {
+        if (completed.has(questId)) {
+          applyBandState(band, "completed");
+        } else if (saved.has(questId)) {
+          applyBandState(band, "saved-local");
+        }
+      }
+    } else {
+      hydrateFromGuestStorage();
     }
   } else {
     hydrateFromGuestStorage();

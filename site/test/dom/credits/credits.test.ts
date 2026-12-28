@@ -65,6 +65,19 @@ describe(PERKS_PATH, () => {
       expect(card?.querySelector(`a[href='${p.source}']`), p.id).not.toBeNull();
     }
     expect(perksMain.querySelector('a[href="/startup-credits/"]')).not.toBeNull();
+    const embeddedCreditIds = JSON.parse(perksMain.querySelector<HTMLElement>("#perks-catalog")?.dataset.creditIds ?? "[]") as string[];
+    expect(embeddedCreditIds).toEqual(creditItems.map((p) => p.id));
+  });
+
+  it("publishes canonical catalog URLs in built /data/perks.json", () => {
+    const dataPerks = JSON.parse(readDist("data/perks.json")) as { id: string; category: string; url: string }[];
+    expect(dataPerks).toHaveLength(allPerks.length);
+    for (const p of perkItems) {
+      expect(dataPerks.find((r) => r.id === p.id)?.url, p.id).toBe(`/perks/#p-${p.id}`);
+    }
+    for (const p of creditItems) {
+      expect(dataPerks.find((r) => r.id === p.id)?.url, p.id).toBe(`/startup-credits/#p-${p.id}`);
+    }
   });
 
   it("carries one JSON-LD OfferCatalog matching the 12 Startup Perks", () => {

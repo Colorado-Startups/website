@@ -7,6 +7,7 @@
 import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type RegionId, type ResourceCard, type Stage } from "@cs/shared";
 
 import type { OpenData } from "./data";
+import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
 export const MAX_RESULTS = 25;
 export const SEARCH_TYPES = [
@@ -175,7 +176,7 @@ export function search(data: OpenData, input: SearchInput, origin: string): Hit[
             name: p.program,
             description: p.amount_note,
             url: abs(`/perks/${p.id}/`),
-            website: p.url,
+            website: perkCatalogUrl(p),
             kind: p.category,
           },
         });

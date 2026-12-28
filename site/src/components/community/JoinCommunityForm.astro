@@ -329,6 +329,8 @@ import {
     </button>
   </form>
 
+  <div class="cj__quest-brief" data-hero-quest-brief hidden></div>
+
   <div class="cj__success" data-join-success hidden tabindex="-1" role="status" aria-live="polite">
     <p class="cj__success-badge">Starter Quest Complete</p>
     <p class="cj__success-title">Welcome to Colorado Startups, Startuper.</p>
@@ -607,6 +609,24 @@ import {
   .cj-submit {
     inline-size: 100%;
     justify-content: center;
+  }
+
+  .cj__quest-brief {
+    display: grid;
+    gap: var(--s-3);
+    justify-items: start;
+    padding: var(--s-4);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 65%, transparent);
+    border-radius: var(--r-chisel);
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+  }
+
+  .cj__quest-brief[hidden] {
+    display: none;
+  }
+
+  .cj__quest-brief p {
+    margin: 0;
   }
 
   .cj__success {

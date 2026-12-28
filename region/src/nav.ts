@@ -101,7 +101,8 @@ export function buildRegionNav(
       label: "Resources",
       items: [
         surfaceItem(surfaces, "resources"),
-        { href: `${MAIN_SITE_URL}/perks/`, label: "Perks & Credits", external: true },
+        { href: `${MAIN_SITE_URL}/perks/`, label: "Perks", external: true },
+        { href: `${MAIN_SITE_URL}/startup-credits/`, label: "Credits", external: true },
         { href: `${MAIN_SITE_URL}/guides/`, label: "Guides", external: true },
         { href: "/sources/", label: "Open Data & Sources" },
       ],

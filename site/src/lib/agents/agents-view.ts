@@ -253,7 +253,7 @@ export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
   {
     id: "site-quests",
     scope: "Declarative Quests (data/quests.json)",
-    live: "20 community quests (colorado-startups.site-quests/v1) span onboarding, 7 regions, 7 leaderboards, perks, resources, events, and MCP setup.",
+    live: "21 community quests (colorado-startups.site-quests/v2) span membership, onboarding, AI MCP setup, 7 regions, 7 leaderboards, perks, resources, events, and claims.",
     boundary: "Quests stay declarative JSON with server-verified actions where needed and an optional separate Founders Guild application quest.",
   },
   {

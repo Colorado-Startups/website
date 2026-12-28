@@ -8,8 +8,10 @@ import {
   parsePerkView,
   partitionPerks,
   PERK_VIEW_CATEGORIES,
+  perkCatalogUrl,
   PERKS_PATH,
   perkViewForCategory,
+  resolvePerksRedirect,
   summarizePerkViews,
 } from "../../../src/lib/perks/perk-views";
 
@@ -62,5 +64,35 @@ describe("perk-views split helper", () => {
     for (const c of PERK_VIEW_CATEGORIES.programs) {
       expect(catalogPathForCategory(c)).toBe(CREDITS_PATH);
     }
+    expect(perkCatalogUrl({ id: "notion-startups", category: "design-productivity" })).toBe("/perks/#p-notion-startups");
+    expect(perkCatalogUrl({ id: "aws-activate", category: "cloud-gpu" })).toBe("/startup-credits/#p-aws-activate");
+  });
+
+  it("redirects ?view=programs and credit-program hashes while preserving unrelated query params", () => {
+    const creditIds = new Set(["aws-activate", "elevenlabs"]);
+    expect(resolvePerksRedirect("?view=programs", "", creditIds)).toEqual({
+      redirectTo: "/startup-credits/",
+      cleanSearch: null,
+    });
+    expect(resolvePerksRedirect("?view=programs&utm=1", "#p-aws-activate", creditIds)).toEqual({
+      redirectTo: "/startup-credits/?utm=1#p-aws-activate",
+      cleanSearch: null,
+    });
+    expect(resolvePerksRedirect("", "#p-aws-activate", creditIds)).toEqual({
+      redirectTo: "/startup-credits/#p-aws-activate",
+      cleanSearch: null,
+    });
+    expect(resolvePerksRedirect("?view=perks&foo=bar", "#p-notion-startups", creditIds)).toEqual({
+      redirectTo: null,
+      cleanSearch: "?foo=bar",
+    });
+    expect(resolvePerksRedirect("?view=all", "", creditIds)).toEqual({
+      redirectTo: null,
+      cleanSearch: "",
+    });
+    expect(resolvePerksRedirect("", "#p-notion-startups", creditIds)).toEqual({
+      redirectTo: null,
+      cleanSearch: null,
+    });
   });
 });

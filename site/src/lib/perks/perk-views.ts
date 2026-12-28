@@ -28,6 +28,31 @@ export function catalogPathForCategory(category: string): typeof PERKS_PATH | ty
   return perkViewForCategory(category) === "perks" ? PERKS_PATH : CREDITS_PATH;
 }
 
+export function perkCatalogUrl(perk: { id: string; category: string }): string {
+  return `${catalogPathForCategory(perk.category)}#p-${perk.id}`;
+}
+
+export function resolvePerksRedirect(
+  search: string,
+  hash: string,
+  creditIds: ReadonlySet<string>,
+): { redirectTo: string | null; cleanSearch: string | null } {
+  const params = new URLSearchParams(search);
+  const hashId = hash.startsWith("#p-") ? hash.slice(3) : "";
+  if (params.get("view") === "programs" || (hashId !== "" && creditIds.has(hashId))) {
+    params.delete("view");
+    const qs = params.toString();
+    return { redirectTo: `${CREDITS_PATH}${qs ? `?${qs}` : ""}${hash}`, cleanSearch: null };
+  }
+  const view = params.get("view");
+  if (view === "perks" || view === "all") {
+    params.delete("view");
+    const qs = params.toString();
+    return { redirectTo: null, cleanSearch: qs ? `?${qs}` : "" };
+  }
+  return { redirectTo: null, cleanSearch: null };
+}
+
 export function partitionPerks<T extends { category: string }>(rows: readonly T[]): { perks: T[]; programs: T[] } {
   const perks: T[] = [];
   const programs: T[] = [];
