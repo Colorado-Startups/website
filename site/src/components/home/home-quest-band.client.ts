@@ -36,12 +36,17 @@ function applyBandState(band: HTMLElement, state: BandVisualState, noteText?: st
     if (state === "completed") {
       badge.textContent = "Completed";
       badge.className = "hall-badge hall-badge--pine";
+      badge.removeAttribute("aria-label");
     } else if (state === "saved-local") {
       badge.textContent = "Saved on device";
       badge.className = "hall-badge hall-badge--gold";
+      badge.removeAttribute("aria-label");
     } else {
-      badge.textContent = "Pending";
-      badge.className = "hall-badge";
+      badge.textContent = "Start Quest";
+      badge.className = "btn btn--gold hq-band__quest-btn";
+      if (badge.dataset.startLabel) {
+        badge.setAttribute("aria-label", badge.dataset.startLabel);
+      }
     }
   }
 

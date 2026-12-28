@@ -63,8 +63,15 @@ export async function initLeaderbeardKarma(
       card.dataset.questState = done ? "completed" : "pending";
     }
     if (badge instanceof HTMLElement) {
-      badge.textContent = done ? "Completed" : "Pending";
-      badge.className = done ? "hall-badge hall-badge--pine" : "hall-badge";
+      badge.textContent = done ? "Completed" : "Start Quest";
+      badge.className = done
+        ? "hall-badge hall-badge--pine"
+        : "btn btn--gold karma-quest-card__quest-btn";
+      if (done) {
+        badge.setAttribute("aria-label", `${q.label} quest completed`);
+      } else {
+        badge.setAttribute("aria-label", badge.dataset.startLabel ?? `Start ${q.label} quest`);
+      }
     }
   }
 

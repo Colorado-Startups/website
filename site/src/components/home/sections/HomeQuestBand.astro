@@ -66,7 +66,16 @@ const ctaAttrs =
     <div class="hq-band__body">
       <div class="hq-band__eyebrow">
         <p class="kicker hq-band__kicker">{band.kicker}</p>
-        <span class="hall-badge" data-home-quest-status={band.questId}>Pending</span>
+        <a
+          class="btn btn--gold hq-band__quest-btn"
+          href={band.primaryHref}
+          {...ctaAttrs}
+          data-home-quest-status={band.questId}
+          data-start-label={`Start ${band.questTitle} quest`}
+          aria-label={`Start ${band.questTitle} quest`}
+        >
+          Start Quest
+        </a>
       </div>
 
       <h2 id={band.headingId}>{band.heading}</h2>
@@ -175,6 +184,15 @@ const ctaAttrs =
     flex-wrap: wrap;
     align-items: center;
     gap: var(--s-2) var(--s-3);
+  }
+  .hq-band__eyebrow a[data-home-quest-status] {
+    text-decoration: none;
+  }
+  .hq-band__eyebrow a.btn.btn--gold.hq-band__quest-btn {
+    min-height: var(--size-tap);
+    padding: var(--s-1) var(--s-3);
+    font-size: var(--t-step--1);
+    white-space: nowrap;
   }
   .hq-band__kicker {
     margin: 0;

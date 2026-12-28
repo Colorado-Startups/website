@@ -184,7 +184,17 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     for (const spec of EXPECTED_BANDS) {
       const band = main.querySelector<HTMLElement>(`section[data-home-quest-band="${spec.questId}"]`)!;
       expect(band.dataset.questState).toBe("pending");
-      expect(text(band.querySelector(`[data-home-quest-status="${spec.questId}"]`))).toBe("Pending");
+      const questBtn = band.querySelector<HTMLAnchorElement>(`[data-home-quest-status="${spec.questId}"]`);
+      expect(questBtn?.tagName, spec.questId).toBe("A");
+      expect(questBtn?.getAttribute("href"), spec.questId).toBe(spec.primaryHref);
+      expect(questBtn?.classList.contains("btn"), spec.questId).toBe(true);
+      expect(questBtn?.classList.contains("btn--gold"), spec.questId).toBe(true);
+      expect(text(questBtn), spec.questId).toBe("Start Quest");
+      if (spec.external) {
+        expect(questBtn?.getAttribute("target"), spec.questId).toBe("_blank");
+        expect(questBtn?.getAttribute("rel"), spec.questId).toContain("noopener");
+        expect(questBtn?.getAttribute("rel"), spec.questId).toContain("noreferrer");
+      }
 
       const npc = band.querySelector<HTMLElement>(
         `[data-character-npc="${spec.slug}"][data-npc-instance="${spec.instanceId}"]`,
