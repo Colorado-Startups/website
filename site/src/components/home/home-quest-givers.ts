@@ -1,10 +1,9 @@
-// Roster data for the 5 full-body 3D homepage bottom quest givers:
-// Connect your AI (Webseidon), Contribute (Guildalf), Search the website
-// (Assistwen), Ask Resourcus (Resourzeus), and Join Colympus (Gameia).
-// Zero zod/three imports so up-front JS stays minimal.
+// Roster data for the 3 full-body 3D homepage bottom quest givers:
+// Contribute (Guildalf), Search the website (Assistwen), and Join Colympus
+// (Gameia). Zero zod/three imports so up-front JS stays minimal.
 import type { NpcPropId } from "../colympus/npc-props";
 
-export type HomeQuestGiverKind = "connect" | "contribute" | "search" | "resourcus" | "colympus";
+export type HomeQuestGiverKind = "contribute" | "search" | "colympus";
 
 export interface HomeQuestGiverItem {
   kind: HomeQuestGiverKind;
@@ -27,25 +26,6 @@ export interface HomeQuestGiverItem {
 }
 
 export const HOME_QUEST_GIVERS: readonly HomeQuestGiverItem[] = [
-  {
-    kind: "connect",
-    instanceId: "home-connect",
-    slug: "webseidon",
-    name: "Webseidon",
-    title: "Sovereign of Edge",
-    prop: "trident",
-    modelUrl: "/art/quests/webseidon.glb",
-    posterSrc: "/art/avatars/webseidon-256.webp",
-    giverLabel: "Webseidon · Hero Agent",
-    dialogAvatarAlt: "Webseidon, a Hero Agent standing watch over the keyless MCP endpoint in a sunlit crest frame.",
-    questBadge: "MCP Quest",
-    questTitle: "Connect your AI",
-    questDialogue: "Hook up any MCP-compatible AI app to live Colorado startup data. Free, with no API key.",
-    summary: "Works with any MCP-compatible AI app. Free, no key.",
-    plateHint: "Quest: Connect your AI",
-    ctaHref: "/connect/",
-    ctaLabel: "How to connect",
-  },
   {
     kind: "contribute",
     instanceId: "home-contribute",
@@ -78,30 +58,11 @@ export const HOME_QUEST_GIVERS: readonly HomeQuestGiverItem[] = [
     dialogAvatarAlt: "Assistwen, a Hero Agent helping visitors search Colorado Startups in a sunlit crest frame.",
     questBadge: "Search Quest",
     questTitle: "Search the website",
-    questDialogue: "Tell me what you need and I will pull matching resources, companies, guides, and events.",
-    summary: "Search resources, companies, guides, and events.",
+    questDialogue: "Tell me what you need and I will pull matching resources, companies, guides, events, or point you to Resourcus.",
+    summary: "Search resources, companies, guides, events, or ask Resourcus.",
     plateHint: "Quest: Search",
     ctaHref: "/ask/",
     ctaLabel: "Open Search",
-  },
-  {
-    kind: "resourcus",
-    instanceId: "home-resourcus",
-    slug: "resourzeus",
-    name: "Resourzeus",
-    title: "Open Data Keeper",
-    prop: "scroll",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
-    giverLabel: "Resourzeus · Hero Agent",
-    dialogAvatarAlt: "Resourzeus, a Hero Agent pointing founders to Ask Resourcus in a sunlit crest frame.",
-    questBadge: "Open Data Quest",
-    questTitle: "Ask Resourcus",
-    questDialogue: "Bring a question about Colorado programs, workspaces, or funding paths and jump straight into Resourcus.",
-    summary: "Jump straight to Resourcus for founder Q&A.",
-    plateHint: "Quest: Ask Resourcus",
-    ctaHref: "/ask/#resourcus",
-    ctaLabel: "Ask Resourcus",
   },
   {
     kind: "colympus",

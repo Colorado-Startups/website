@@ -102,16 +102,10 @@ type Need = { route: string; selector: string; want: Record<string, string> };
 const NEEDS: Need[] = [
   { route: "/", selector: `.hero [data-hero-quest-open]`, want: { event: "join_click", where: "home-hero" } },
   { route: "/", selector: `[data-home-quest-giver="home-search"] form[role="search"] button[type="submit"]`, want: { event: "ask_used", where: "home-ask", kind: "search" } },
-  { route: "/", selector: `[data-home-quest-giver="home-resourcus"] a.npc-parchment__accept[href="/ask/#resourcus"]`, want: { event: "ask_used", where: "home-ask", kind: "resourcus" } },
   {
     route: "/",
     selector: `#mcp-quest .hq-band__actions a[href="/connect/"]`,
     want: { event: "connect_click", where: "home-mcp", target: "connect-page" },
-  },
-  {
-    route: "/",
-    selector: `[data-home-quest-giver="home-connect"] a.npc-parchment__accept[href="/connect/"]`,
-    want: { event: "connect_click", where: "home-ask", target: "connect-page" },
   },
   { route: "/connect/", selector: `button[data-copy="mcp-url"]`, want: { event: "connect_copy", where: "connect", target: "mcp-url" } },
   {

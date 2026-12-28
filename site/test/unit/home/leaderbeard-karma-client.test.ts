@@ -96,8 +96,8 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
-  it("caps simultaneous active WebGL contexts at 2 across Hero, Leaderbeard, and QuestBanner", async () => {
-    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+  it("caps simultaneous active WebGL contexts at 3 across Hero, Leaderbeard, Resourzeus, and QuestBanner", async () => {
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(3);
     const doc = new DOMParser().parseFromString(
       `<div>
         <div data-character-npc="gameia" data-npc-instance="home-hero">
@@ -105,6 +105,9 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
         </div>
         <div data-character-npc="leaderbeard" data-npc-instance="home-leaderbeard">
           <a data-npc-open data-npc-model="/art/quests/leaderbeard.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        </div>
+        <div data-character-npc="resourzeus" data-npc-instance="home-resourzeus">
+          <a data-npc-open data-npc-model="/art/quests/resourzeus.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
         <aside data-colympus-quest="home" data-colympus-character="gameia">
           <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
@@ -165,7 +168,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       }),
     });
 
-    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const [heroStage, lbStage, rzStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
     const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
     const flush = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
@@ -175,19 +178,22 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     await flush();
     observers[0]!([{ target: lbStage!, isIntersecting: true }]);
     await flush();
-    expect(active.size).toBe(2);
-    expect(activeWebglSlotCount()).toBe(2);
+    observers[0]!([{ target: rzStage!, isIntersecting: true }]);
+    await flush();
+    expect(active.size).toBe(3);
+    expect(activeWebglSlotCount()).toBe(3);
 
-    // Scroll Hero out of view, then intersect QuestBanner -> Hero evicted, cap stays <= 2.
+    // Scroll Hero out of view, then intersect QuestBanner -> Hero evicted, cap stays <= 3.
     observers[0]!([{ target: heroStage!, isIntersecting: false }]);
     observers[1]!([{ target: questStage, isIntersecting: true }]);
     await flush();
 
-    expect(maxObserved).toBeLessThanOrEqual(2);
-    expect(active.size).toBe(2);
-    expect(activeWebglSlotCount()).toBe(2);
+    expect(maxObserved).toBeLessThanOrEqual(3);
+    expect(active.size).toBe(3);
+    expect(activeWebglSlotCount()).toBe(3);
     expect(active.has("npc:home-hero")).toBe(false);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("npc:home-resourzeus")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
 
     disposeNpcs();
@@ -196,7 +202,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     expect(activeWebglSlotCount()).toBe(0);
   });
 
-  function makeThreeStageDoc() {
+  function makeFourStageDoc() {
     return new DOMParser().parseFromString(
       `<div>
         <div data-character-npc="gameia" data-npc-instance="home-hero">
@@ -204,6 +210,9 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
         </div>
         <div data-character-npc="leaderbeard" data-npc-instance="home-leaderbeard">
           <a data-npc-open data-npc-model="/art/quests/leaderbeard.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        </div>
+        <div data-character-npc="resourzeus" data-npc-instance="home-resourzeus">
+          <a data-npc-open data-npc-model="/art/quests/resourzeus.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
         <aside data-colympus-quest="home" data-colympus-character="gameia">
           <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
@@ -213,8 +222,8 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     );
   }
 
-  it("serializes concurrent cross-controller mounts so live WebGL contexts never exceed 2", async () => {
-    const doc = makeThreeStageDoc();
+  it("serializes concurrent cross-controller mounts so live WebGL contexts never exceed 3", async () => {
+    const doc = makeFourStageDoc();
     const active = new Set<string>();
     let maxObserved = 0;
     const resolvers: Array<() => void> = [];
@@ -268,31 +277,32 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       }),
     });
 
-    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const [heroStage, lbStage, rzStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
     const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
     const flush = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
 
-    // Fire all 3 intersections at the exact same tick (concurrent load).
+    // Fire all 4 intersections at the exact same tick (concurrent load).
     observers[0]!([
       { target: heroStage!, isIntersecting: true },
       { target: lbStage!, isIntersecting: true },
+      { target: rzStage!, isIntersecting: true },
     ]);
     observers[1]!([{ target: questStage, isIntersecting: true }]);
     await flush();
 
-    // Drain serialized mounts one by one; live contexts must stay <= 2 throughout.
+    // Drain serialized mounts one by one; live contexts must stay <= 3 throughout.
     while (resolvers.length > 0) {
-      expect(maxObserved).toBeLessThanOrEqual(2);
-      expect(active.size).toBeLessThanOrEqual(2);
+      expect(maxObserved).toBeLessThanOrEqual(3);
+      expect(active.size).toBeLessThanOrEqual(3);
       resolvers.shift()!();
       await flush();
     }
 
-    expect(maxObserved).toBeLessThanOrEqual(2);
-    expect(active.size).toBe(2);
-    expect(activeWebglSlotCount()).toBe(2);
+    expect(maxObserved).toBeLessThanOrEqual(3);
+    expect(active.size).toBe(3);
+    expect(activeWebglSlotCount()).toBe(3);
 
     disposeNpcs();
     disposeQuests();
@@ -300,8 +310,8 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     expect(activeWebglSlotCount()).toBe(0);
   });
 
-  it("does not let an offscreen quest-giver evict two visible NPC stages", async () => {
-    const doc = makeThreeStageDoc();
+  it("does not let an offscreen quest-giver evict three visible NPC stages", async () => {
+    const doc = makeFourStageDoc();
     const active = new Set<string>();
     const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
     const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
@@ -349,37 +359,40 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
         }),
     });
 
-    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const [heroStage, lbStage, rzStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
     const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
     const flush = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
 
-    // Start quest load, then scroll it out of view before it finishes while Hero + Leaderbeard are visible.
+    // Start quest load, then scroll it out of view before it finishes while Hero + Leaderbeard + Resourzeus are visible.
     observers[1]!([{ target: questStage, isIntersecting: true }]);
     observers[0]!([
       { target: heroStage!, isIntersecting: true },
       { target: lbStage!, isIntersecting: true },
+      { target: rzStage!, isIntersecting: true },
     ]);
     await flush();
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("npc:home-resourzeus")).toBe(true);
 
     observers[1]!([{ target: questStage, isIntersecting: false }]);
     resolveQuestLoad();
     await flush();
 
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("npc:home-resourzeus")).toBe(true);
     expect(active.has("quest:home")).toBe(false);
 
     disposeNpcs();
     disposeQuests();
   });
 
-  it("does not let an offscreen or paused NPC evict visible Leaderbeard + quest-giver slots", async () => {
-    const doc = makeThreeStageDoc();
+  it("does not let an offscreen or paused NPC evict visible Leaderbeard + Resourzeus + quest-giver slots", async () => {
+    const doc = makeFourStageDoc();
     const active = new Set<string>();
     const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
     const makeObserver = (cb: (entries: Array<{ target: Element; isIntersecting: boolean }>) => void) => {
@@ -395,7 +408,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       createObserver: makeObserver,
       loadStage3D: async () => {
         npcLoadCount += 1;
-        if (npcLoadCount === 2) {
+        if (npcLoadCount === 3) {
           await new Promise<void>((resolve) => {
             resolveNpcLoad = resolve;
           });
@@ -432,19 +445,22 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       }),
     });
 
-    const [heroStage, lbStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
+    const [heroStage, lbStage, rzStage] = [...doc.querySelectorAll<HTMLElement>("[data-npc-model]")];
     const questStage = doc.querySelector<HTMLElement>("[data-quest-model]")!;
     const flush = async () => {
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
 
-    // Mount Leaderbeard and QuestBanner (occupies both global slots).
+    // Mount Leaderbeard, Resourzeus, and QuestBanner (occupies all three global slots).
     observers[0]!([{ target: lbStage!, isIntersecting: true }]);
+    await flush();
+    observers[0]!([{ target: rzStage!, isIntersecting: true }]);
     await flush();
     observers[1]!([{ target: questStage, isIntersecting: true }]);
     await flush();
-    expect(active.size).toBe(2);
+    expect(active.size).toBe(3);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("npc:home-resourzeus")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
 
     // Trigger Hero mount, then scroll Hero offscreen before its module resolves.
@@ -454,9 +470,10 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     resolveNpcLoad();
     await flush();
 
-    // Global pool check prevents offscreen Hero from evicting Leaderbeard or QuestBanner.
-    expect(active.size).toBe(2);
+    // Global pool check prevents offscreen Hero from evicting Leaderbeard, Resourzeus, or QuestBanner.
+    expect(active.size).toBe(3);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
+    expect(active.has("npc:home-resourzeus")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
     expect(active.has("npc:home-hero")).toBe(false);
 

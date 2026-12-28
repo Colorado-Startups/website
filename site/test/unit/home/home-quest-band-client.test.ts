@@ -480,12 +480,12 @@ describe("initHomeQuestBands", () => {
   });
 });
 
-describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perkules and both Gameia instances)", () => {
+describe("shared WebGL pool cap across all 9 homepage NPCs (including both Perkules, both Gameia, and Webseidon MCP)", () => {
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
-  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 2 when scrolling through all 8 stages", async () => {
-    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(2);
+  it("never exceeds MAX_ACTIVE_WEBGL_CONTEXTS = 3 when scrolling through all 9 stages", async () => {
+    expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(3);
     const npcInstances = [
       ["gameia", "home-hero"],
       ["leaderbeard", "home-leaderbeard"],
@@ -494,7 +494,8 @@ describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perku
       ["calendriel", "home-calendriel"],
       ["linken", "home-linken"],
       ["perkules", "home-perkules-programs"],
-      ["gameia", "home-mcp"],
+      ["webseidon", "home-mcp"],
+      ["gameia", "home-colympus"],
     ] as const;
 
     const doc = new DOMParser().parseFromString(
@@ -549,18 +550,20 @@ describe("shared WebGL pool cap across all 8 homepage NPCs (including both Perku
       }
       observers[0]!([{ target: stages[i]!, isIntersecting: true }]);
       await flush();
-      expect(maxObserved).toBeLessThanOrEqual(2);
-      expect(activeWebglSlotCount()).toBeLessThanOrEqual(2);
+      expect(maxObserved).toBeLessThanOrEqual(3);
+      expect(activeWebglSlotCount()).toBeLessThanOrEqual(3);
     }
 
-    // Both Gameia instances intersecting at the same time stay within the 2-context cap.
+    // Both Gameia instances and Webseidon MCP intersecting at the same time stay within the 3-context cap.
+    observers[0]!([{ target: stages[7]!, isIntersecting: true }]);
     observers[0]!([{ target: stages[0]!, isIntersecting: true }]);
     await flush();
-    expect(maxObserved).toBeLessThanOrEqual(2);
-    expect(active.size).toBe(2);
-    expect(activeWebglSlotCount()).toBe(2);
+    expect(maxObserved).toBeLessThanOrEqual(3);
+    expect(active.size).toBe(3);
+    expect(activeWebglSlotCount()).toBe(3);
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-mcp")).toBe(true);
+    expect(active.has("npc:home-colympus")).toBe(true);
 
     disposeNpcs();
     expect(active.size).toBe(0);
