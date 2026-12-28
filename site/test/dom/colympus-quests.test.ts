@@ -88,18 +88,18 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(banner.innerHTML).not.toMatch(/<!--/);
   });
 
-  it("renders / with full-size 3D Gameia MCP CharacterNpcStage instead of ColympusQuestBanner", () => {
+  it("renders / with full-size 3D Webseidon MCP CharacterNpcStage instead of ColympusQuestBanner", () => {
     const html = readDist("index.html");
     const page = new DOMParser().parseFromString(html, "text/html");
     const main = page.querySelector("main")!;
     expect(main.querySelectorAll("[data-colympus-quest]")).toHaveLength(0);
-    const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="gameia"][data-npc-instance="home-mcp"]');
+    const npcs = main.querySelectorAll<HTMLElement>('[data-character-npc="webseidon"][data-npc-instance="home-mcp"]');
     expect(npcs).toHaveLength(1);
     const npc = npcs[0]!;
     const actor = npc.querySelector<HTMLAnchorElement>("[data-npc-open]");
     const modelUrl = actor?.dataset.npcModel ?? "";
-    expect(modelUrl).toBe("/art/quests/gameia.glb");
-    expect(actor?.dataset.npcProp).toBe("prism");
+    expect(modelUrl).toBe("/art/quests/webseidon.glb");
+    expect(actor?.dataset.npcProp).toBe("trident");
     expect(existsSync(path.join(DIST_DIR, modelUrl.replace(/^\//, ""))), modelUrl).toBe(true);
     const dialog = main.querySelector<HTMLDialogElement>("#npc-quest-dialog-home-mcp");
     expect(dialog).not.toBeNull();
@@ -109,7 +109,7 @@ describe("Colympus quest givers and high-tech parchment across hub pages", () =>
     expect(main.querySelector("#npc-quest-dialog-home-hero")).not.toBe(dialog);
     const section = npc.closest("section")!;
     expect(section.querySelectorAll("[data-disclosure]")).toHaveLength(0);
-    expect(text(dialog!.querySelector(".npc-parchment__giver"))).toBe("Gameia · Hero Agent");
+    expect(text(dialog!.querySelector(".npc-parchment__giver"))).toBe("Webseidon · Hero Agent");
   });
 
   it("renders /founders/ with full-size 3D Guildalf CharacterNpcStage instead of ColympusQuestBanner", () => {

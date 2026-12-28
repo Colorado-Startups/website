@@ -130,7 +130,7 @@ describe("home page", () => {
     const form = main.querySelector("form[role='search']");
     expect(form?.getAttribute("action")).toBe("/ask/");
     expect(form?.querySelector("input[name='q']")).not.toBeNull();
-    expect(text(main.querySelector('[data-home-quest-giver="home-connect"] code'))).toMatch(/\/mcp$/);
+    expect(text(main.querySelector("#mcp-quest code"))).toMatch(/\/mcp$/);
   });
 
   it("closes with the 2-box Explore row for Team and Hero Agents, with zero keeper strip or Rive canvases", () => {

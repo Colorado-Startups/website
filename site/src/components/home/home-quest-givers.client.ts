@@ -1,4 +1,4 @@
-// Motion toggle controller for the 5 full-body 3D homepage bottom quest givers.
+// Motion toggle controller for the 3 full-body 3D homepage bottom quest givers.
 // Zero external imports so up-front JS stays minimal.
 
 interface MotionQueryLike {

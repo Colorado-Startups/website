@@ -92,21 +92,21 @@ const EXPECTED_BANDS = [
   {
     questId: "connect_mcp",
     sectionId: "mcp-quest",
-    slug: "gameia",
+    slug: "webseidon",
     instanceId: "home-mcp",
-    modelUrl: "/art/quests/gameia.glb",
-    posterSrc: "/art/avatars/gameia-256.webp",
-    prop: "prism",
+    modelUrl: "/art/quests/webseidon.glb",
+    posterSrc: "/art/avatars/webseidon-256.webp",
+    prop: "trident",
     surface: "section--lit",
     flip: true,
     primaryHref: "/connect/",
-    secondaryHref: "/gameia-app/",
+    secondaryHref: "/webseidon-app/",
     external: false,
-    disclosureName: "Gameia",
+    disclosureName: "Webseidon",
   },
 ] as const;
 
-describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendriel, Linken & Gameia MCP", () => {
+describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendriel, Linken & Webseidon MCP", () => {
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
@@ -138,25 +138,29 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     expect(sections.indexOf(exploreBottom)).toBeGreaterThan(sections.indexOf(ask));
   });
 
-  it("uses unique DOM and SVG IDs across both home-hero and home-mcp Gameia instances", () => {
+  it("uses unique DOM and SVG IDs across home-hero (Gameia), home-colympus (Gameia), and home-mcp (Webseidon)", () => {
     const heroNpc = main.querySelector('[data-character-npc="gameia"][data-npc-instance="home-hero"]');
-    const mcpNpc = main.querySelector('[data-character-npc="gameia"][data-npc-instance="home-mcp"]');
+    const colympusNpc = main.querySelector('[data-character-npc="gameia"][data-npc-instance="home-colympus"]');
+    const mcpNpc = main.querySelector('[data-character-npc="webseidon"][data-npc-instance="home-mcp"]');
     expect(heroNpc).not.toBeNull();
+    expect(colympusNpc).not.toBeNull();
     expect(mcpNpc).not.toBeNull();
 
     for (const prefix of ["npc-quest-dialog", "npc-quest-title", "npc-mark-grad"]) {
       const heroEl = home.getElementById(`${prefix}-home-hero`);
+      const colympusEl = home.getElementById(`${prefix}-home-colympus`);
       const mcpEl = home.getElementById(`${prefix}-home-mcp`);
       expect(heroEl, `${prefix}-home-hero`).not.toBeNull();
+      expect(colympusEl, `${prefix}-home-colympus`).not.toBeNull();
       expect(mcpEl, `${prefix}-home-mcp`).not.toBeNull();
-      expect(heroEl).not.toBe(mcpEl);
+      expect(new Set([heroEl, colympusEl, mcpEl]).size).toBe(3);
     }
 
     const allIds = [...home.querySelectorAll("[id]")].map((el) => el.id);
     expect(allIds.filter((id, i) => allIds.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("wires the Gameia MCP quest band and Ask section to /mcp, /connect/, and /account/#preferences", () => {
+  it("wires the Webseidon MCP quest band and Ask section to /mcp, /connect/, and /account/#preferences", () => {
     const mcpBand = main.querySelector<HTMLElement>('section#mcp-quest[data-home-quest-band="connect_mcp"]')!;
     expect(text(mcpBand)).toContain("https://coloradostartups.org/mcp");
     expect(mcpBand.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
@@ -177,9 +181,6 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     expect(ask.id).toBe("quest-givers");
     expect(ask.hasAttribute("data-home-quest-givers")).toBe(true);
     expect(ask.querySelector('#home-q')).not.toBeNull();
-    expect(ask.querySelector('a[href="/connect/"]')).not.toBeNull();
-    expect(ask.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
-    expect(ask.querySelector('a[href="/account/#preferences"]')).not.toBeNull();
   });
 
   it("reuses CharacterNpcStage with valid lazy assets, props, disclosures, and unique DOM IDs", () => {
