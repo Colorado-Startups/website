@@ -18,13 +18,13 @@ function makeKarmaDom(): Document {
         <div data-karma-quests-fill style="width: 0%;"></div>
       </div>
       <ul>
-        <li data-karma-quest-card="karma_startups" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/startups/#rate-karma" data-karma-quest-start="karma_startups" aria-label="Start Quest: Startups">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_startups" hidden></span></li>
-        <li data-karma-quest-card="karma_investors" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/investors/#rate-karma" data-karma-quest-start="karma_investors" aria-label="Start Quest: Investors">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_investors" hidden></span></li>
-        <li data-karma-quest-card="karma_angel_investors" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/angel-investors/#rate-karma" data-karma-quest-start="karma_angel_investors" aria-label="Start Quest: Angels">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_angel_investors" hidden></span></li>
-        <li data-karma-quest-card="karma_mentors" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/mentors/#rate-karma" data-karma-quest-start="karma_mentors" aria-label="Start Quest: Mentors">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_mentors" hidden></span></li>
-        <li data-karma-quest-card="karma_sponsors" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/sponsors/#rate-karma" data-karma-quest-start="karma_sponsors" aria-label="Start Quest: Sponsors">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_sponsors" hidden></span></li>
-        <li data-karma-quest-card="karma_economic_development" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/economic-development/#rate-karma" data-karma-quest-start="karma_economic_development" aria-label="Start Quest: Agencies">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_economic_development" hidden></span></li>
-        <li data-karma-quest-card="karma_contributors" data-quest-state="pending"><a class="btn btn--gold karma-quest-card__quest-btn" href="/contributors/#rate-karma" data-karma-quest-start="karma_contributors" aria-label="Start Quest: Contributors">Start Quest</a><span class="hall-badge" data-karma-quest-status="karma_contributors" hidden></span></li>
+        <li data-karma-quest-card="karma_startups" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_startups" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/startups/#rate-karma" data-karma-quest-rate="karma_startups" aria-label="Rate Startups"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_investors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_investors" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/investors/#rate-karma" data-karma-quest-rate="karma_investors" aria-label="Rate Investors"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_angel_investors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_angel_investors" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/angel-investors/#rate-karma" data-karma-quest-rate="karma_angel_investors" aria-label="Rate Angels"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_mentors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_mentors" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/mentors/#rate-karma" data-karma-quest-rate="karma_mentors" aria-label="Rate Mentors"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_sponsors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_sponsors" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/sponsors/#rate-karma" data-karma-quest-rate="karma_sponsors" aria-label="Rate Sponsors"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_economic_development" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_economic_development" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/economic-development/#rate-karma" data-karma-quest-rate="karma_economic_development" aria-label="Rate Agencies"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
+        <li data-karma-quest-card="karma_contributors" data-quest-state="pending"><span class="hall-badge" data-karma-quest-status="karma_contributors" hidden></span><a class="btn btn--gold karma-quest-card__cta" href="/contributors/#rate-karma" data-karma-quest-rate="karma_contributors" aria-label="Rate Contributors"><span>Rate</span> <span aria-hidden="true">→</span></a></li>
       </ul>
     </section>`,
     "text/html",
@@ -65,14 +65,14 @@ describe("initLeaderbeardKarma", () => {
       headers: { Accept: "application/json" },
     });
     expect(doc.querySelector('[data-karma-quest-card="karma_startups"]')?.getAttribute("data-quest-state")).toBe("completed");
-    expect(doc.querySelector<HTMLElement>('[data-karma-quest-start="karma_startups"]')?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('[data-karma-quest-rate="karma_startups"]')?.hidden).toBe(false);
     expect(doc.querySelector<HTMLElement>('[data-karma-quest-status="karma_startups"]')?.hidden).toBe(false);
     expect(doc.querySelector('[data-karma-quest-status="karma_startups"]')?.textContent).toBe("Completed");
     expect(doc.querySelector('[data-karma-quest-status="karma_startups"]')?.className).toBe("hall-badge hall-badge--pine");
     expect(doc.querySelector('[data-karma-quest-card="karma_investors"]')?.getAttribute("data-quest-state")).toBe("pending");
-    expect(doc.querySelector<HTMLElement>('[data-karma-quest-start="karma_investors"]')?.hidden).toBe(false);
-    expect(doc.querySelector('[data-karma-quest-start="karma_investors"]')?.textContent).toBe("Start Quest");
-    expect(doc.querySelector('[data-karma-quest-start="karma_investors"]')?.getAttribute("aria-label")).toBe("Start Quest: Investors");
+    expect(doc.querySelector<HTMLElement>('[data-karma-quest-rate="karma_investors"]')?.hidden).toBe(false);
+    expect(doc.querySelector('[data-karma-quest-rate="karma_investors"]')?.textContent).toBe("Rate →");
+    expect(doc.querySelector('[data-karma-quest-rate="karma_investors"]')?.getAttribute("aria-label")).toBe("Rate Investors");
     expect(doc.querySelector<HTMLElement>('[data-karma-quest-status="karma_investors"]')?.hidden).toBe(true);
     expect(doc.querySelector("[data-karma-quests-progress]")?.textContent).toBe("2 of 7 karma quests completed");
     expect(doc.querySelector("[data-karma-quests-bar]")?.getAttribute("aria-valuenow")).toBe("2");

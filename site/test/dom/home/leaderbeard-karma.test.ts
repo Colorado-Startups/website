@@ -55,7 +55,7 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
   });
 
-  it("renders all 7 separate karma quests with yellow Start Quest buttons, plain English copy, and #rate-karma links", () => {
+  it("renders all 7 separate karma quests with single yellow Rate buttons, plain English copy, and #rate-karma links", () => {
     const expected = [
       { id: "karma_startups", href: "/startups/#rate-karma", file: "startups/index.html" },
       { id: "karma_investors", href: "/investors/#rate-karma", file: "investors/index.html" },
@@ -82,18 +82,21 @@ describe("Homepage Band 3: Leaderbeard 7-Quest Karma Guide + 5-Box Explore Row",
     for (const tc of expected) {
       const card = band3.querySelector<HTMLElement>(`[data-karma-quest-card="${tc.id}"]`)!;
       expect(card.dataset.questState).toBe("pending");
-      const questBtn = card.querySelector<HTMLAnchorElement>(`[data-karma-quest-start="${tc.id}"]`);
-      expect(questBtn?.tagName).toBe("A");
-      expect(questBtn?.hidden).toBe(false);
-      expect(questBtn?.getAttribute("href")).toBe(tc.href);
-      expect(questBtn?.classList.contains("btn")).toBe(true);
-      expect(questBtn?.classList.contains("btn--gold")).toBe(true);
-      expect(text(questBtn)).toBe("Start Quest");
-      expect(questBtn?.getAttribute("aria-label")).toMatch(/^Start Quest: .+$/);
+      expect(card.querySelectorAll("a")).toHaveLength(1);
+      expect(card.querySelector("[data-karma-quest-start]")).toBeNull();
+      expect(text(card)).not.toContain("Start Quest");
+      const rateBtn = card.querySelector<HTMLAnchorElement>(`[data-karma-quest-rate="${tc.id}"]`);
+      expect(rateBtn?.tagName).toBe("A");
+      expect(rateBtn?.hidden).toBe(false);
+      expect(rateBtn?.getAttribute("href")).toBe(tc.href);
+      expect(rateBtn?.classList.contains("btn")).toBe(true);
+      expect(rateBtn?.classList.contains("btn--gold")).toBe(true);
+      expect(rateBtn?.classList.contains("karma-quest-card__cta")).toBe(true);
+      expect(text(rateBtn)).toBe("Rate →");
+      expect(rateBtn?.getAttribute("aria-label")).toMatch(/^Rate .+$/);
       const statusBadge = card.querySelector<HTMLElement>(`[data-karma-quest-status="${tc.id}"]`);
       expect(statusBadge?.tagName).toBe("SPAN");
       expect(statusBadge?.hidden).toBe(true);
-      expect(card.querySelector(`a.karma-quest-card__link[href="${tc.href}"]`)).not.toBeNull();
 
       const hubDoc = new DOMParser().parseFromString(readDist(tc.file), "text/html");
       const anchors = hubDoc.querySelectorAll("#rate-karma");
