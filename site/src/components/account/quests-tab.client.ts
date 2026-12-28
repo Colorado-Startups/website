@@ -3,7 +3,7 @@
 // - Swaps completed cards from dancing Hero Agent (!) stage to custom earned badge
 //   and pauses completed NPC stages so the <= 3 WebGL LRU pool serves active quests.
 // - Zero Zod and zero Three.js imports so /account/ stays lean and Zod-free.
-import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
+import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS, isValidQuestId } from "../../lib/community/quests-catalog";
 
 export interface QuestEntry {
   quest_id: string;
@@ -33,6 +33,7 @@ export interface QuestsTabController {
 const GENERAL_QUEST_TOTAL = GENERAL_QUESTS.length;
 const MAX_PROMOTED_STAGES = 3;
 const HIGHLIGHT_MS = 1400;
+const STATUS_SUFFIX_RE = /\s*\((?:Available|Earned)\)$/;
 
 function defaultFormatDate(iso: string | null | undefined): string {
   if (!iso) return "None";
@@ -72,6 +73,55 @@ export function initQuestsTab(
   const shelfButtons = [...(panel?.querySelectorAll<HTMLButtonElement>("button[data-shelf-badge]") ?? [])];
   const generalCards = [...(grid?.querySelectorAll<HTMLElement>("[data-quest-card]") ?? [])];
 
+  // Index quest DOM elements by dataset value to avoid unescaped selector interpolation.
+  const cardById = new Map<string, HTMLElement>();
+  const stageById = new Map<string, HTMLElement>();
+  const earnedById = new Map<string, HTMLElement>();
+  const badgeById = new Map<string, HTMLElement>();
+  const dateById = new Map<string, HTMLElement>();
+  const shelfById = new Map<string, HTMLButtonElement>();
+  const completeBtnsById = new Map<string, HTMLButtonElement[]>();
+  const baseShelfLabels = new Map<string, string>();
+  const baseCompleteLabels = new WeakMap<HTMLButtonElement, string>();
+
+  for (const el of root.querySelectorAll<HTMLElement>("[data-quest-card]")) {
+    const qid = el.dataset.questCard;
+    if (qid) cardById.set(qid, el);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-quest-stage]")) {
+    const qid = el.dataset.questStage;
+    if (qid) stageById.set(qid, el);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-quest-earned]")) {
+    const qid = el.dataset.questEarned;
+    if (qid) earnedById.set(qid, el);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-quest-badge]")) {
+    const qid = el.dataset.questBadge;
+    if (qid) badgeById.set(qid, el);
+  }
+  for (const el of root.querySelectorAll<HTMLElement>("[data-quest-date]")) {
+    const qid = el.dataset.questDate;
+    if (qid) dateById.set(qid, el);
+  }
+  for (const btn of shelfButtons) {
+    const qid = btn.dataset.shelfBadge;
+    if (qid) {
+      shelfById.set(qid, btn);
+      const rawLabel = btn.getAttribute("aria-label") ?? btn.dataset.badgeTitle ?? qid;
+      baseShelfLabels.set(qid, rawLabel.replace(STATUS_SUFFIX_RE, ""));
+    }
+  }
+  for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-complete-quest]")) {
+    const qid = btn.dataset.completeQuest;
+    if (qid) {
+      const list = completeBtnsById.get(qid) ?? [];
+      list.push(btn);
+      completeBtnsById.set(qid, list);
+    }
+    baseCompleteLabels.set(btn, (btn.textContent ?? "Mark complete").trim());
+  }
+
   const mm: (query: string) => MotionQueryLike =
     deps.matchMedia ??
     (typeof window !== "undefined" && typeof window.matchMedia === "function"
@@ -85,16 +135,6 @@ export function initQuestsTab(
   let activeFilter: QuestFilter = "all";
   const completedIds = new Set<string>();
   const highlightTimers = new Map<HTMLElement, number>();
-  const baseShelfLabels = new Map<string, string>();
-  const baseCompleteLabels = new WeakMap<HTMLButtonElement, string>();
-
-  for (const btn of shelfButtons) {
-    const qid = btn.dataset.shelfBadge;
-    if (qid) baseShelfLabels.set(qid, btn.getAttribute("aria-label") ?? btn.dataset.badgeTitle ?? qid);
-  }
-  for (const btn of root.querySelectorAll<HTMLButtonElement>("[data-complete-quest]")) {
-    baseCompleteLabels.set(btn, (btn.textContent ?? "Mark complete").trim());
-  }
 
   const syncMotionToggleUi = () => {
     if (!motionToggle) return;
@@ -161,7 +201,7 @@ export function initQuestsTab(
         emptyEl.textContent =
           activeFilter === "completed"
             ? "No completed quests yet. Pick any Hero Agent quest above to earn your first badge."
-            : "Every general community quest is completed. All 19 badges earned.";
+            : `Every general community quest is completed. All ${GENERAL_QUEST_TOTAL} badges earned.`;
       } else {
         emptyEl.hidden = true;
         emptyEl.textContent = "";
@@ -200,18 +240,19 @@ export function initQuestsTab(
     let generalDone = 0;
 
     for (const q of quests) {
+      if (!isValidQuestId(q.quest_id)) continue;
       const done = Boolean(q.completed);
       if (done) {
         completedIds.add(q.quest_id);
         if (q.quest_id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
       }
 
-      const card = asHtml(root.querySelector(`[data-quest-card="${q.quest_id}"]`));
-      const stageWrap = asHtml(root.querySelector(`[data-quest-stage="${q.quest_id}"]`));
-      const earnedWrap = asHtml(root.querySelector(`[data-quest-earned="${q.quest_id}"]`));
-      const badge = asHtml(root.querySelector(`[data-quest-badge="${q.quest_id}"]`));
-      const dateEl = asHtml(root.querySelector(`[data-quest-date="${q.quest_id}"]`));
-      const shelfBtn = asButton(root.querySelector(`[data-shelf-badge="${q.quest_id}"]`));
+      const card = cardById.get(q.quest_id) ?? null;
+      const stageWrap = stageById.get(q.quest_id) ?? null;
+      const earnedWrap = earnedById.get(q.quest_id) ?? null;
+      const badge = badgeById.get(q.quest_id) ?? null;
+      const dateEl = dateById.get(q.quest_id) ?? null;
+      const shelfBtn = shelfById.get(q.quest_id) ?? null;
 
       if (card) {
         card.dataset.questState = done ? "completed" : "available";
@@ -246,7 +287,7 @@ export function initQuestsTab(
         }
       }
 
-      for (const btn of root.querySelectorAll<HTMLButtonElement>(`[data-complete-quest="${q.quest_id}"]`)) {
+      for (const btn of completeBtnsById.get(q.quest_id) ?? []) {
         if (done) {
           btn.disabled = true;
           btn.textContent = "Badge earned";
@@ -288,8 +329,8 @@ export function initQuestsTab(
   for (const btn of shelfButtons) {
     const handler = () => {
       const questId = btn.dataset.shelfBadge;
-      if (!questId) return;
-      const card = asHtml(root.querySelector(`[data-quest-card="${questId}"]`));
+      if (!questId || !isValidQuestId(questId)) return;
+      const card = cardById.get(questId);
       if (!card) return;
       if (card.hidden && questId !== FOUNDERS_GUILD_QUEST.id) {
         applyFilter("all", false);

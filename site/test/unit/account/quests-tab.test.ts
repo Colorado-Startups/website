@@ -125,7 +125,9 @@ describe("initQuestsTab", () => {
       expect(root.querySelector(`[data-quest-badge="${qid}"]`)?.className).toBe("hall-badge hall-badge--pine");
       expect(root.querySelector<HTMLElement>(`[data-quest-date="${qid}"]`)?.textContent).toBe("Completed Dec 28, 2026");
       expect(root.querySelector<HTMLElement>(`[data-shelf-badge="${qid}"]`)?.dataset.badgeEarned).toBe("true");
-      expect(root.querySelector(`[data-shelf-badge="${qid}"]`)?.getAttribute("aria-label")).toContain("(Earned)");
+      const shelfLabel = root.querySelector(`[data-shelf-badge="${qid}"]`)?.getAttribute("aria-label") ?? "";
+      expect(shelfLabel.endsWith("(Earned)")).toBe(true);
+      expect(shelfLabel).not.toContain("(Available)");
       expect(pausedEvents).toContain(`acct-quest-${qid}`);
     }
 
