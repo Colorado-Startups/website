@@ -844,7 +844,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         role: "Hero Agent covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, Contributors)",
         url: abs("/mcp/leaderbeard"),
       },
-      { name: "Knowstor", role: "Hero Agent covering Startup Resources, guides, and founder paths", url: abs("/mcp/resourzeus") },
+      { name: "Knowstor", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
       { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
       { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],

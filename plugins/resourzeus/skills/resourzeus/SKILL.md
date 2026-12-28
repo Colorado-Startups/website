@@ -1,6 +1,6 @@
 ---
 name: resourzeus
-description: Use for questions about Colorado Startup Resources, guides, accelerators, coworking, founder paths, categories, and the seven Colorado Startups regions from the read-only Knowstor MCP server.
+description: Use for questions about Colorado Startup Resources, accelerators, coworking, founder paths, categories, and the seven Colorado Startups regions from the read-only Knowstor MCP server.
 ---
 
 # Knowstor

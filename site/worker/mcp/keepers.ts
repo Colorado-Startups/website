@@ -373,7 +373,7 @@ function buildCalendriel(
 }
 
 function buildResourzeus(data: OpenData, origin: string, now: () => Date): McpServer {
-  const server = serverFor("resourzeus", disclosure("Knowstor", "Startup Resources, guides, and Colorado Startups regions"), "Knowstor");
+  const server = serverFor("resourzeus", disclosure("Knowstor", "Startup Resources and Colorado Startups regions"), "Knowstor");
 
   server.registerTool(
     "search_resources",

@@ -160,7 +160,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
 export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   webseidon: ["astro", "cloudflare", "workers", "csp", "security", "audit", "website", "harbor", "edge", "deploy"],
   perkules: ["credits", "perks", "grants", "free tier", "runway", "cloud", "aws", "gcp", "azure", "ai credits"],
-  resourzeus: ["knowstor", "guides", "knowledge", "docs", "resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
+  resourzeus: ["knowstor", "resourzeus", "guides", "knowledge", "docs", "resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
   linken: ["linkedin", "social", "posts", "founder updates", "trolls", "top voice", "signal", "plugin"],
   assistwen: ["inbox", "email", "calendar", "drive", "chief of staff", "triage", "follow-up", "travel", "ops"],
   legallas: ["legal", "nda", "contracts", "compliance", "license", "fundraising", "formation", "litigation", "data room"],

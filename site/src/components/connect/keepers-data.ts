@@ -74,7 +74,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     board: "https://github.com/orgs/Colorado-Startups/projects/21",
     avatar: "/art/avatars/resourzeus-256.webp",
     disclosure: "Knowstor is a Hero Agent run by Colorado Startups.",
-    summary: "Search the open CC0 1.0 catalog of Colorado guides, accelerators, coworking, programs, and founder support.",
+    summary: "Search the open CC0 1.0 catalog of Colorado accelerators, coworking, programs, and founder support.",
     asks: [
       "I have an idea and no customers yet. What should I do first?",
       "Find Colorado resources for hardware founders.",
