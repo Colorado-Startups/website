@@ -135,9 +135,9 @@ describe("sunlit panoramic homepage hero", () => {
     expect(
       [...(form?.querySelectorAll('#cj-place-type option') ?? [])].slice(1).map((o) => o.textContent?.trim()),
     ).toEqual(["Colorado", "National", "International"]);
-    expect(form?.querySelector('label[for="cj-colorado-region"]')?.textContent?.replace("*", "").trim()).toBe("Region");
-    expect(form?.querySelector('label[for="cj-us-state"]')?.textContent?.replace("*", "").trim()).toBe("State");
-    expect(form?.querySelector('label[for="cj-country"]')?.textContent?.replace("*", "").trim()).toBe("Country");
+    expect(form?.querySelector('label[for="cj-colorado-region"]')?.textContent?.replaceAll("*", "").trim()).toBe("Region");
+    expect(form?.querySelector('label[for="cj-us-state"]')?.textContent?.replaceAll("*", "").trim()).toBe("State");
+    expect(form?.querySelector('label[for="cj-country"]')?.textContent?.replaceAll("*", "").trim()).toBe("Country");
     expect(
       [...(form?.querySelectorAll('#cj-role option') ?? [])].slice(1).map((o) => o.textContent?.trim()),
     ).toEqual([

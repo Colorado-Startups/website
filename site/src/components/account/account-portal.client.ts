@@ -478,6 +478,12 @@ export function initAccountPortal(): void {
     if (note) note.hidden = !p.suppressed;
   };
 
+  const normalizeRoleForSelect = (role: string | null | undefined): string =>
+    role === "investor-interested" || role === "investor" ? "investor-active" : (role ?? "");
+
+  let loadedRole: string | null = null;
+  let roleDirty = false;
+
   const applyProfileUi = (m: Partial<SafeMember>) => {
     const nameInput = asInput(document.getElementById("prof-name"));
     const roleSelect = asSelect(document.getElementById("prof-role"));
@@ -494,11 +500,9 @@ export function initAccountPortal(): void {
     const settingsNameInput = asInput(document.getElementById("acct-settings-name"));
     if (settingsNameInput && m.display_name !== undefined) settingsNameInput.value = m.display_name ?? "";
     if (roleSelect && m.role !== undefined) {
-      const normalizedRole =
-        m.role === "investor-interested" || m.role === "investor"
-          ? "investor-active"
-          : (m.role ?? "");
-      roleSelect.value = normalizedRole;
+      loadedRole = m.role ?? null;
+      roleDirty = false;
+      roleSelect.value = normalizeRoleForSelect(m.role);
     }
     if (companyInput && m.company !== undefined) companyInput.value = m.company ?? "";
     if (websiteInput && m.website_url !== undefined) websiteInput.value = m.website_url ?? "";
@@ -1356,6 +1360,11 @@ export function initAccountPortal(): void {
   profPlaceSelect?.addEventListener("change", syncProfilePlace);
   syncProfilePlace();
 
+  const profRoleSelect = asSelect(document.getElementById("prof-role"));
+  profRoleSelect?.addEventListener("change", () => {
+    roleDirty = true;
+  });
+
   const profileForm = root.querySelector("[data-form='profile']");
   const profileStatus = asHtml(root.querySelector("[data-profile-status]"));
   if (profileForm instanceof HTMLFormElement) {
@@ -1376,17 +1385,22 @@ export function initAccountPortal(): void {
         return;
       }
 
+      const selectedRole = String(fd.get("role") ?? "").trim() || null;
+      const payload: Record<string, unknown> = {
+        display_name: String(fd.get("display_name") ?? "").trim() || null,
+        company: String(fd.get("company") ?? "").trim() || null,
+        website_url: websiteNorm,
+        linkedin_url: linkedinNorm,
+        region: composeRegion(fd),
+        bio: String(fd.get("bio") ?? "").trim() || null,
+      };
+      if (roleDirty || loadedRole === null || selectedRole !== normalizeRoleForSelect(loadedRole)) {
+        payload.role = selectedRole;
+      }
+
       const res = await apiJson<{ profile: Partial<SafeMember> }>("/api/account/profile", {
         method: "PATCH",
-        body: JSON.stringify({
-          display_name: String(fd.get("display_name") ?? "").trim() || null,
-          role: String(fd.get("role") ?? "").trim() || null,
-          company: String(fd.get("company") ?? "").trim() || null,
-          website_url: websiteNorm,
-          linkedin_url: linkedinNorm,
-          region: composeRegion(fd),
-          bio: String(fd.get("bio") ?? "").trim() || null,
-        }),
+        body: JSON.stringify(payload),
       });
       if (!res.ok) {
         showFeedback(profileStatus, ERROR_TEXT[res.data.error ?? "unavailable"] ?? ERROR_TEXT.unavailable, "error");
