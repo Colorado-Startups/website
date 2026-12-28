@@ -94,7 +94,8 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
           </div>
 
           <p class="oauth-legal meta">
-            By continuing with a sign-in provider, you agree to our <a href="/terms/">Terms of Use</a> and{" "}
+            By continuing with a sign-in provider, you agree to our{" "}
+            <a href="/code-of-conduct/">Code of Conduct</a>, <a href="/terms/">Terms of Use</a>, and{" "}
             <a href="/privacy/">Privacy Policy</a>. We verify your identity only and never store provider access tokens.
           </p>
         </div>
@@ -299,6 +300,12 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
               <label for="signup-newsletter">Send me the Startupers newsletter and Colorado community updates.</label>
             </div>
             <div class="check">
+              <input id="signup-coc" name="consent_code_of_conduct" type="checkbox" value="true" required />
+              <label for="signup-coc">
+                I agree to follow the Colorado Startups <a href="/code-of-conduct/">Code of Conduct</a>.
+              </label>
+            </div>
+            <div class="check">
               <input id="signup-terms" name="consent_terms" type="checkbox" value="true" required />
               <label for="signup-terms">
                 I agree to the <a href="/terms/">Terms of Use</a>.
@@ -344,6 +351,12 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
               <input id="oauth-complete-newsletter" name="newsletter_opt_in" type="checkbox" value="true" />
               <label for="oauth-complete-newsletter">
                 Send me the Startupers newsletter and Colorado community updates.
+              </label>
+            </div>
+            <div class="check">
+              <input id="oauth-complete-coc" name="consent_code_of_conduct" type="checkbox" value="true" required />
+              <label for="oauth-complete-coc">
+                I agree to follow the Colorado Startups <a href="/code-of-conduct/">Code of Conduct</a>.
               </label>
             </div>
             <div class="check">

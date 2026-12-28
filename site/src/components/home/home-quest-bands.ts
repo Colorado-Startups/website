@@ -127,7 +127,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       questWhy: "First-party source checks keep founders away from surprise bills and expired offers.",
       questReward: "Perks Quest Badge",
       plateHint: "Quest: Startup Perks",
-      primaryHref: "/perks/?view=perks",
+      primaryHref: "/perks/",
       primaryLabel: "Browse Startup Perks",
     },
     {
@@ -227,11 +227,11 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       questTitle: "Explore Startup Credit Programs",
       questBadge: "Programs Quest",
       questDialogue: "Stretch your compute runway with cloud and AI credit programs that flag card and overage traps up front.",
-      questTask: "Open the Cloud & AI Credit Programs view and compare at least one cloud, GPU, or inference program.",
+      questTask: "Open Startup Credits and compare at least one cloud, GPU, or inference program.",
       questWhy: "First-party eligibility checks help your startup apply to the right credit tier without billing surprises.",
       questReward: "Programs Quest Badge",
       plateHint: "Quest: Credit Programs",
-      primaryHref: "/perks/?view=programs",
+      primaryHref: "/startup-credits/",
       primaryLabel: "Browse Credit Programs",
     },
     {

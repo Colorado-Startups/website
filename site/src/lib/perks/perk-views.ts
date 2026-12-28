@@ -21,6 +21,51 @@ export function parsePerkView(raw: string | null | undefined): PerkView {
   return "all";
 }
 
+export const PERKS_PATH = "/perks/";
+export const CREDITS_PATH = "/startup-credits/";
+
+export function catalogPathForCategory(category: string): typeof PERKS_PATH | typeof CREDITS_PATH {
+  return perkViewForCategory(category) === "perks" ? PERKS_PATH : CREDITS_PATH;
+}
+
+export function perkCatalogUrl(perk: { id: string; category: string }): string {
+  return `${catalogPathForCategory(perk.category)}#p-${perk.id}`;
+}
+
+export function resolvePerksRedirect(
+  search: string,
+  hash: string,
+  creditIds: ReadonlySet<string>,
+): { redirectTo: string | null; cleanSearch: string | null } {
+  const params = new URLSearchParams(search);
+  const hashId = hash.startsWith("#p-") ? hash.slice(3) : "";
+  if (params.get("view") === "programs" || hash === "#individual-offers" || (hashId !== "" && creditIds.has(hashId))) {
+    params.delete("view");
+    const qs = params.toString();
+    return { redirectTo: `${CREDITS_PATH}${qs ? `?${qs}` : ""}${hash}`, cleanSearch: null };
+  }
+  const view = params.get("view");
+  if (view === "perks" || view === "all") {
+    params.delete("view");
+    const qs = params.toString();
+    return { redirectTo: null, cleanSearch: qs ? `?${qs}` : "" };
+  }
+  return { redirectTo: null, cleanSearch: null };
+}
+
+export function partitionPerks<T extends { category: string }>(rows: readonly T[]): { perks: T[]; programs: T[] } {
+  const perks: T[] = [];
+  const programs: T[] = [];
+  for (const row of rows) {
+    if (perkViewForCategory(row.category) === "perks") {
+      perks.push(row);
+    } else {
+      programs.push(row);
+    }
+  }
+  return { perks, programs };
+}
+
 export function formatCapPlus(totalUsd: number): string {
   if (totalUsd >= 1_000_000) {
     const tenths = Math.floor(totalUsd / 100_000) / 10;

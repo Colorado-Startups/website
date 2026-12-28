@@ -15,6 +15,7 @@ import { takesApplications } from "../../../src/components/positions/positions";
 import { regionForCity, REGIONS } from "../../../src/lib/regions/match";
 import { hasLayout, layoutRefs, SEAT_LAYOUTS } from "../../../src/lib/seats/layouts";
 import { loadCommon, loadFacts, loadGeo, loadSeats, type Seat } from "../../../src/lib/seats/load";
+import { loadAllSeats } from "../../../src/lib/seats/role-guides";
 
 type Required = Readonly<Record<string, readonly string[]>>;
 
@@ -104,8 +105,10 @@ describe("the layouts and the synced data", () => {
   const facts = loadFacts();
 
   it("gives every seat a layout, and nothing else", () => {
-    expect(Object.keys(SEAT_LAYOUTS).sort()).toEqual(seats.map((s) => s.id).sort());
-    for (const seat of seats) expect(hasLayout(seat.id)).toBe(true);
+    const allSeats = loadAllSeats(positions);
+    expect(allSeats).toHaveLength(33);
+    expect(Object.keys(SEAT_LAYOUTS).sort()).toEqual(allSeats.map((s) => s.id).sort());
+    for (const seat of allSeats) expect(hasLayout(seat.id)).toBe(true);
   });
 
   it("cites only facts in facts.yaml, so no layout can show a gated or S-marked figure", () => {

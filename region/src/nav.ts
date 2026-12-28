@@ -91,7 +91,7 @@ export function buildRegionNav(
         surfaceItem(surfaces, "angel-investors"),
         surfaceItem(surfaces, "sponsors"),
         surfaceItem(surfaces, "mentors"),
-        { href: ECONOMIC_DEVELOPMENT_URL, label: "Economic Dev & SBDC", external: true },
+        { href: ECONOMIC_DEVELOPMENT_URL, label: "Agencies", external: true },
         { href: `${MAIN_SITE_URL}/contributors/`, label: "Contributors", external: true },
         { href: LEADERBOARDS_URL, label: "All Leaderboards", external: true },
       ],
@@ -101,7 +101,8 @@ export function buildRegionNav(
       label: "Resources",
       items: [
         surfaceItem(surfaces, "resources"),
-        { href: `${MAIN_SITE_URL}/perks/`, label: "Perks & Credits", external: true },
+        { href: `${MAIN_SITE_URL}/perks/`, label: "Perks", external: true },
+        { href: `${MAIN_SITE_URL}/startup-credits/`, label: "Credits", external: true },
         { href: `${MAIN_SITE_URL}/guides/`, label: "Guides", external: true },
         { href: "/sources/", label: "Open Data & Sources" },
       ],

@@ -167,7 +167,7 @@ describe("regionsRanking", () => {
     expect(peak.siteUrl).toBe("https://spacepeak.co");
     expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
     expect(peak.url).toBe(`${ORIGIN}/regions/fluxon-ridge/`);
-    expect(out.formula).toBe("Score = Startups + Investment Firms + Angel Investors + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
+    expect(out.formula).toBe("Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });
 
   it("scores a region whose row predates the counts as 0 rather than failing", () => {
@@ -284,12 +284,26 @@ describe("howToContribute", () => {
     // (A) Community
     expect(c.community.links.community_hub).toBe(`${ORIGIN}/community/`);
     expect(c.community.links.slack).toBe(`${ORIGIN}/join/slack/`);
+    expect(c.community.links.github_sponsors).toBe("https://github.com/sponsors/Colorado-Startups");
+    expect(c.community.links.community_guide).toBe(`${ORIGIN}/guides/how-to-get-involved/`);
+    expect(c.community.links.leadership_playbook).toBe(`${ORIGIN}/guides/volunteer-leadership-playbook/`);
+    expect(c.community.open_seats_summary).toContain("33 open unpaid volunteer seats");
 
-    // (B) GitHub repos (website + all 7 regions + community)
+    // (B) GitHub repos (website + all 7 regions + all 50 active public repos)
     expect(c.github.links.website_repo).toBe("https://github.com/Colorado-Startups/website");
+    expect(c.github.links.build_guide).toBe(`${ORIGIN}/guides/how-to-help-build/`);
+    expect(c.github.total_active_public_repos).toBe(50);
+    expect(c.github.all_public_repos.flatMap((g: { repos: unknown[] }) => g.repos)).toHaveLength(50);
+    expect(c.github.non_coder_and_ai_workflows.length).toBeGreaterThanOrEqual(3);
+    expect(c.github.region_games_opt_in.file_url).toBe(
+      "https://github.com/Colorado-Startups/website/blob/main/data/contributor-leaderboard/regions.yaml",
+    );
+    expect(c.github.region_games_opt_in.regions).toHaveLength(7);
     expect(c.github.region_repos).toHaveLength(7);
     expect(c.github.summary).toContain("Guildalf, a Hero Agent");
+    expect(c.github.community_and_ecosystem_repos).toHaveLength(16);
     expect(c.github.community_and_ecosystem_repos.map((r: { name: string }) => r.name)).toContain("colympus");
+    expect(res.available_information.guides).toHaveLength(3);
 
     // (C) Leaderboards: all 7 suggest + review paths
     expect(c.leaderboards.boards).toHaveLength(7);
@@ -389,6 +403,7 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
       type: "perk",
       id: "cloud-perk",
       url: `${ORIGIN}/perks/cloud-perk/`,
+      website: "/startup-credits/#p-cloud-perk",
     });
     expect(search(RICH, { words: "perkules", type: "agent" }, ORIGIN)[0]).toMatchObject({
       type: "agent",

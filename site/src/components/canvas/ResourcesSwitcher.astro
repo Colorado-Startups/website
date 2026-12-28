@@ -1,6 +1,6 @@
 ---
 interface Props {
-  active: "resources" | "perks" | "guides";
+  active: "resources" | "perks" | "credits" | "guides";
 }
 
 const { active } = Astro.props;
@@ -8,11 +8,12 @@ const { active } = Astro.props;
 const TABS = [
   { id: "resources", label: "Resources", href: "/ecosystem-canvas/" },
   { id: "perks", label: "Perks", href: "/perks/" },
+  { id: "credits", label: "Credits", href: "/startup-credits/" },
   { id: "guides", label: "Guides", href: "/guides/" },
 ] as const;
 ---
 
-<nav class="resources-switcher" aria-label="Resources, Perks, and Guides" data-resources-switcher data-pagefind-ignore>
+<nav class="resources-switcher" aria-label="Resources, Perks, Credits, and Guides" data-resources-switcher data-pagefind-ignore>
   <div class="wrap">
     <ul class="resources-switcher__list" role="list">
       {

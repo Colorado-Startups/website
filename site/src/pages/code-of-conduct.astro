@@ -1,23 +1,39 @@
 ---
-// /code-of-conduct/: the posting guidelines for the Slack and the LinkedIn
-// Group. The words live in components/info/code-of-conduct.ts, which records
-// their source. Owner: L13.
-import { CONDUCT_GROUPS, CONDUCT_INTRO } from "../components/info/code-of-conduct";
+// /code-of-conduct/: community guidelines across all Colorado Startups spaces.
+// Words and structured data live in components/info/code-of-conduct.ts. Owner: L13.
+import {
+  CONDUCT_ENCOURAGED_BEHAVIORS,
+  CONDUCT_ENFORCEMENT_LADDER,
+  CONDUCT_GROUPS,
+  CONDUCT_HIGHLIGHTS,
+  CONDUCT_INTRO,
+  CONDUCT_PLEDGE,
+  CONDUCT_REPORTING_STEPS,
+  CONDUCT_RESTRICTED_BEHAVIORS,
+  CONDUCT_SPACES,
+  CONDUCT_UPDATED,
+} from "../components/info/code-of-conduct";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import { CONTACT_EMAIL, mailto } from "../components/info/links";
+import { formatUpdated } from "../components/info/privacy";
 import { organizationRef, websiteId } from "../components/hall/org";
 import BaseLayout from "../layouts/BaseLayout.astro";
+
+const description =
+  "Community rules across coloradostartups.org, accounts, /directory/, leaderboards, Slack, LinkedIn Group, Colympus, GitHub, and events.";
+const updatedDate = new Date(CONDUCT_UPDATED);
 ---
 
 <BaseLayout
   title="Code of Conduct"
-  description="How we post and treat each other in the Colorado Startups Slack and LinkedIn Group."
+  description={description}
   jsonLd={{
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: "Colorado Startups Code of Conduct",
-    description: "How we post and treat each other in the Colorado Startups Slack and LinkedIn Group.",
+    description,
     url: new URL("/code-of-conduct/", Astro.site!).toString(),
+    dateModified: CONDUCT_UPDATED,
     isPartOf: { "@id": websiteId(Astro.site!) },
     publisher: organizationRef(Astro.site!),
   }}
@@ -25,11 +41,24 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   <section class="section section--lit" aria-labelledby="page-title">
     <div class="wrap">
       <InfoHeader kicker="How we treat each other" title="Code of Conduct">
+        <p class="meta">Updated <time datetime={CONDUCT_UPDATED}>{formatUpdated(updatedDate)}</time></p>
         <p class="lede">{CONDUCT_INTRO}</p>
       </InfoHeader>
 
+      <div class="coc-cards" role="list" aria-label="At a glance">
+        {
+          CONDUCT_HIGHLIGHTS.map((item) => (
+            <div class="coc-card" role="listitem">
+              <strong class="coc-card__label">{item.label}</strong>
+              <p class="coc-card__summary">{item.summary}</p>
+            </div>
+          ))
+        }
+      </div>
+
       <nav class="toc" aria-label="On this page">
         <ul>
+          <li><a class="tap-target" href="#scope">Where this applies</a></li>
           {
             CONDUCT_GROUPS.map((g) => (
               <li>
@@ -37,9 +66,41 @@ import BaseLayout from "../layouts/BaseLayout.astro";
               </li>
             ))
           }
+          <li><a class="tap-target" href="#standards">Pledge and safety standards</a></li>
+          <li><a class="tap-target" href="#enforcement">Enforcement ladder</a></li>
           <li><a class="tap-target" href="#report">Report a problem</a></li>
         </ul>
       </nav>
+
+      <section class="group" aria-labelledby="scope">
+        <h2 id="scope">Where this applies</h2>
+        <p>
+          These standards apply in every Colorado Startups space and whenever you officially represent the community in
+          public, such as speaking as a steward, moderator, or organizer.
+        </p>
+        <div class="table-scroll" role="region" aria-label="Community spaces table" tabindex="0">
+          <table class="coc-table">
+            <thead>
+              <tr>
+                <th scope="col">Space</th>
+                <th scope="col">What it covers</th>
+                <th scope="col">Key rules</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                CONDUCT_SPACES.map((row) => (
+                  <tr>
+                    <th scope="row">{row.space}</th>
+                    <td>{row.covers}</td>
+                    <td>{row.applies}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
 
       {
         CONDUCT_GROUPS.map((group) => (
@@ -59,11 +120,107 @@ import BaseLayout from "../layouts/BaseLayout.astro";
         ))
       }
 
+      <section class="group" aria-labelledby="standards">
+        <h2 id="standards">Pledge and safety standards</h2>
+        <p class="pledge">{CONDUCT_PLEDGE}</p>
+        <div class="details-stack">
+          <details class="coc-details">
+            <summary>Encouraged behaviors (Contributor Covenant 3.0)</summary>
+            <div class="coc-details__body">
+              <ul class="clean-list">
+                {CONDUCT_ENCOURAGED_BEHAVIORS.map((item) => <li>{item}</li>)}
+              </ul>
+            </div>
+          </details>
+          <details class="coc-details">
+            <summary>Restricted behaviors and safety boundaries</summary>
+            <div class="coc-details__body">
+              <ul class="clean-list">
+                {
+                  CONDUCT_RESTRICTED_BEHAVIORS.map((item) => (
+                    <li>
+                      <strong>{item.title}.</strong> {item.body.join(" ")}
+                    </li>
+                  ))
+                }
+              </ul>
+            </div>
+          </details>
+        </div>
+      </section>
+
+      <section class="group" aria-labelledby="enforcement">
+        <h2 id="enforcement">Enforcement and repair ladder</h2>
+        <p>
+          Human Community Moderators review every report. Depending on severity, lower rungs may be skipped. Enforcement
+          is carried out privately with the involved parties to protect safety and confidentiality.
+        </p>
+        <div class="table-scroll" role="region" aria-label="Enforcement and repair ladder table" tabindex="0">
+          <table class="coc-table">
+            <thead>
+              <tr>
+                <th scope="col">Rung</th>
+                <th scope="col">Typical trigger</th>
+                <th scope="col">Consequence</th>
+                <th scope="col">Repair path</th>
+              </tr>
+            </thead>
+            <tbody>
+              {
+                CONDUCT_ENFORCEMENT_LADDER.map((row) => (
+                  <tr>
+                    <th scope="row">{row.rung}</th>
+                    <td>{row.event}</td>
+                    <td>{row.consequence}</td>
+                    <td>{row.repair}</td>
+                  </tr>
+                ))
+              }
+            </tbody>
+          </table>
+        </div>
+        <details class="coc-details ladder-note">
+          <summary>Moderation discretion and community context</summary>
+          <div class="coc-details__body">
+            <p>
+              This enforcement ladder is a guideline adapted from Contributor Covenant 3.0 and Mozilla's inclusion
+              framework. It does not limit Community Managers from exercising judgment to keep the community safe.
+            </p>
+          </div>
+        </details>
+      </section>
+
       <section class="group panel report" aria-labelledby="report">
         <h2 id="report">Report a problem</h2>
-        <p>
+        <ol class="report-steps" role="list">
+          {
+            CONDUCT_REPORTING_STEPS.map((s) => (
+              <li class="report-step">
+                <span class="report-step__num" aria-hidden="true">{s.step}</span>
+                <div>
+                  <strong>{s.title}</strong>
+                  <p>{s.detail}</p>
+                </div>
+              </li>
+            ))
+          }
+        </ol>
+        <p class="report-contact">
           If someone breaks these guidelines, tell a group admin or moderator, or email{" "}
-          <a href={mailto("Code of Conduct report")}>{CONTACT_EMAIL}</a>.
+          <a href={mailto("Code of Conduct report")}>{CONTACT_EMAIL}</a>. Report security vulnerabilities privately via{" "}
+          <a href="https://github.com/Colorado-Startups/website/blob/main/SECURITY.md" rel="noopener">
+            SECURITY.md
+          </a>{" "}
+          rather than a public issue.
+        </p>
+        <p class="attribution meta">
+          Core anti-harassment, reporting, and enforcement standards are adapted from the{" "}
+          <a href="https://www.contributor-covenant.org/version/3/0/" rel="noopener">
+            Contributor Covenant, version 3.0
+          </a>{" "}
+          (Organization for Ethical Source), licensed under{" "}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="noopener">CC BY-SA 4.0</a>. See also our{" "}
+          <a href="/terms/">Terms of Use</a> and <a href="/privacy/">Privacy Policy</a>.
         </p>
       </section>
     </div>
@@ -71,12 +228,41 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 </BaseLayout>
 
 <style>
+  .coc-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+    gap: var(--s-4);
+    margin-top: var(--s-5);
+  }
+  .coc-card {
+    padding: var(--s-4);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-top: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+  }
+  .coc-card__label {
+    display: block;
+    margin-bottom: var(--s-2);
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+  }
+  .coc-card__summary {
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .toc {
+    margin-top: var(--s-5);
+  }
   .toc ul {
     list-style: none;
+    margin: 0;
     padding: 0;
     display: flex;
     flex-wrap: wrap;
-    gap: var(--s-2) var(--s-5);
+    gap: var(--s-1) var(--s-5);
   }
   .group {
     margin-top: var(--s-7);
@@ -85,10 +271,48 @@ import BaseLayout from "../layouts/BaseLayout.astro";
     padding-bottom: var(--s-3);
     border-bottom: var(--line-edge) solid var(--c-accent);
   }
+  .table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    margin-top: var(--s-4);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+  }
+  .coc-table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+  }
+  .coc-table th,
+  .coc-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-3) var(--s-4);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+  }
+  .coc-table thead th {
+    background: var(--c-surface);
+    color: var(--c-text);
+    border-bottom: var(--line-edge) solid var(--c-accent);
+    font-weight: 700;
+  }
+  .coc-table tbody tr:last-child th,
+  .coc-table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .coc-table tbody th {
+    color: var(--c-text);
+    font-weight: 700;
+    white-space: nowrap;
+  }
   .rules {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
     gap: var(--s-5) var(--s-7);
+    margin-top: var(--s-4);
   }
   .rule h3 {
     font-size: var(--t-step-1);
@@ -97,11 +321,121 @@ import BaseLayout from "../layouts/BaseLayout.astro";
   .rule p {
     margin-bottom: var(--s-2);
   }
+  .pledge {
+    max-width: var(--t-measure);
+    margin-top: var(--s-4);
+    padding: var(--s-4) var(--s-5);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-left: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+  }
+  .details-stack {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+    max-width: var(--t-measure);
+  }
+  .coc-details {
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+  }
+  .coc-details summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: var(--s-3) var(--s-4);
+    font-weight: 700;
+    color: var(--c-text);
+    cursor: pointer;
+    list-style: none;
+  }
+  .coc-details summary::-webkit-details-marker {
+    display: none;
+  }
+  .coc-details summary::before {
+    content: "+";
+    display: inline-grid;
+    place-items: center;
+    width: 1.35rem;
+    height: 1.35rem;
+    margin-right: var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 800;
+    flex: none;
+  }
+  .coc-details[open] summary::before {
+    content: "-";
+  }
+  .coc-details__body {
+    padding: 0 var(--s-4) var(--s-4);
+  }
+  .coc-details__body p:last-child,
+  .clean-list li:last-child {
+    margin-bottom: 0;
+  }
+  .clean-list {
+    margin: 0;
+    padding-left: 1.25rem;
+  }
+  .clean-list li {
+    margin-bottom: var(--s-2);
+  }
+  .ladder-note {
+    margin-top: var(--s-4);
+    max-width: var(--t-measure);
+  }
   .report h2 {
     border-bottom: 0;
     padding-bottom: 0;
   }
-  .report p {
+  .report-steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+    gap: var(--s-4);
+    list-style: none;
+    margin: var(--s-4) 0 var(--s-5);
+    padding: 0;
+  }
+  .report-step {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--s-3);
+    align-items: start;
+    padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+  }
+  .report-step__num {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    background: var(--c-accent);
+    color: var(--c-on-accent);
+    font-weight: 800;
+  }
+  .report-step strong {
+    display: block;
+    margin-bottom: var(--s-1);
+    color: var(--c-text);
+  }
+  .report-step p {
+    margin: 0;
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+  }
+  .report-contact {
+    margin-bottom: var(--s-3);
+    max-width: var(--t-measure);
+  }
+  .attribution {
     margin-bottom: 0;
+    max-width: var(--t-measure);
   }
 </style>

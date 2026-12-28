@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 
 import { SNAPSHOT, upcomingEvents, whenText } from "../../../src/components/events/events";
+import { COMMUNITY_GUIDES } from "../../../src/lib/guides/community-guides";
 import {
   asOf,
   CITY_GUIDES,
@@ -243,9 +244,13 @@ describe("/guides/ index", () => {
 
   // S7 added the startup credits guide after the groups; its programs are not
   // Startup Resources records, so it has no slug in GUIDE_GROUPS.
-  it("lists all nine guides once each, under their group headings, then the startup credits guide", () => {
+  it("lists all nine guides once each, under their group headings, then startup credits and the three community guides", () => {
     const hrefs = [...main.querySelectorAll("[data-guide-item] h3 a")].map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual([...GUIDE_GROUPS.flatMap((g) => g.slugs).map((s) => `/guides/${s}/`), "/perks/"]);
+    expect(hrefs).toEqual([
+      ...GUIDE_GROUPS.flatMap((g) => g.slugs).map((s) => `/guides/${s}/`),
+      "/startup-credits/",
+      ...COMMUNITY_GUIDES.map((g) => g.path),
+    ]);
     const headings = [...main.querySelectorAll("h2")].map((h) => text(h));
     for (const g of GUIDE_GROUPS) expect(headings).toContain(g.heading);
   });

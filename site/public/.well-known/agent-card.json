@@ -45,7 +45,7 @@
     {
       "id": "leaderbeard-leaderboards",
       "name": "Leaderbeard 7 Leaderboards",
-      "description": "Query Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors.",
+      "description": "Query Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
       "tags": ["leaderboards", "startups", "investors", "angels", "mentors"]
     },
     {

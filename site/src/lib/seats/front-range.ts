@@ -46,8 +46,8 @@ interface Ellipse {
  * seat's statewide view). Core cities of an outpost are joined by lines so it
  * reads as one place; the inset shows where the view sits in Colorado.
  */
-export function frontRangeMap(region: MapRegion, geo: Geo, { narrow = false }: FigureOptions = {}): string {
-  const m = mapContext(region, geo, narrow);
+export function frontRangeMap(region: MapRegion, geo: Geo, { narrow = false, roleNeutral = false }: FigureOptions & { roleNeutral?: boolean } = {}): string {
+  const m = mapContext(region, geo, narrow, roleNeutral);
   const ob = obstacles(m);
   const taken = peakBoxes(m);
   return [
@@ -85,7 +85,7 @@ function mapProjection(region: MapRegion, cities: readonly GeoCity[], narrow: bo
 }
 
 /** One drawing's settings, from its region and width. */
-function mapContext(region: MapRegion, geo: Geo, narrow: boolean): MapCtx {
+function mapContext(region: MapRegion, geo: Geo, narrow: boolean, roleNeutral = false): MapCtx {
   const pr = mapProjection(region, geo.cities, narrow);
   return {
     region,
@@ -96,6 +96,7 @@ function mapContext(region: MapRegion, geo: Geo, narrow: boolean): MapCtx {
     strong: (c) => (region === "all" ? c.hub : c.core),
     narrowKind: narrow ? (region === "all" ? "all" : "outpost") : false,
     regions: region === "all" ? FRONT_RANGE_ALL : [region],
+    ...(roleNeutral ? { roleNeutral: true } : {}),
   };
 }
 
@@ -114,7 +115,7 @@ function mapHead(m: MapCtx): string[] {
 }
 
 /** The description: each outpost's towns in view, the peaks marked, and the Slack seat's reach. */
-function mapDesc({ region, geo, inside, regions }: MapCtx): string {
+function mapDesc({ region, geo, inside, regions, roleNeutral }: MapCtx): string {
   const desc: string[] = [];
   for (const rid of regions) {
     const towns = geo.cities.filter((c) => c.region === rid && inside(c.lat, c.lon)).map((c) => c.name);
@@ -122,7 +123,13 @@ function mapDesc({ region, geo, inside, regions }: MapCtx): string {
   }
   const shownPeaks = geo.peaks.filter((p) => inside(p.lat, p.lon)).map((p) => p.name);
   if (shownPeaks.length > 0) desc.push(`Peaks marked: ${andList(shownPeaks)}.`);
-  if (region === "all") desc.push("The Slack seat covers all of Colorado.");
+  if (region === "all") {
+    desc.push(
+      roleNeutral
+        ? "This Front Range view highlights Photon Mountain, Plasma Prairie and Fluxon Ridge; the role serves founders across Colorado."
+        : "The Slack seat covers all of Colorado.",
+    );
+  }
   return desc.join(" ");
 }
 

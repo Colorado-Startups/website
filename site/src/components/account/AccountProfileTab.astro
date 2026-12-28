@@ -102,7 +102,7 @@ import {
         </div>
 
         <div class="field" data-prof-place-wrap="colorado" hidden>
-          <label for="prof-co-region">Colorado region</label>
+          <label for="prof-co-region">Region</label>
           <select id="prof-co-region" name="colorado_region" data-prof-place-co disabled>
             <option value="">Choose a region</option>
             {COLORADO_REGION_CHOICES.map(([id, label]) => <option value={id}>{label}</option>)}
@@ -110,7 +110,7 @@ import {
         </div>
 
         <div class="field" data-prof-place-wrap="us_state" hidden>
-          <label for="prof-us-state">US state</label>
+          <label for="prof-us-state">State</label>
           <select id="prof-us-state" name="us_state" data-prof-place-us disabled>
             <option value="">Choose a state</option>
             {US_STATE_CHOICES.map(([code, label]) => <option value={code}>{label}</option>)}
@@ -118,7 +118,7 @@ import {
         </div>
 
         <div class="field" data-prof-place-wrap="international" hidden>
-          <label for="prof-country">Country or city</label>
+          <label for="prof-country">Country</label>
           <input
             id="prof-country"
             name="country"

@@ -4,19 +4,23 @@
 // snapshot as /perks/), and links to live Phase 3 deliverables. Master Plan
 // (2026-12-10) superseded B4, W5, and P3b.
 import snapshotRaw from "../../../../data/credits/startup-programs.json?raw";
+import perks from "../../../../data/perks/open-perks.json";
 
 import { parseCredits, shownPrograms, snapshotDate } from "../../lib/guides/credits";
+import { CREDITS_PATH, partitionPerks, PERKS_PATH } from "../../lib/perks/perk-views";
 import { PLACE_ART_ALT } from "../art/keepers";
 import Calculator from "../credits/Calculator.astro";
 import RiveCanvas from "../media/RiveCanvas.astro";
 import Button from "../ui/Button.astro";
 
+const creditIds = new Set(partitionPerks(perks).programs.map((p) => p.id));
 const calcSnapshot = parseCredits(snapshotRaw);
-const calcPrograms = shownPrograms(calcSnapshot);
+const calcPrograms = shownPrograms(calcSnapshot).filter((p) => creditIds.has(p.id));
 const calcDate = snapshotDate(calcSnapshot);
 
 const PHASE3_ROUTES = [
-  { href: "/perks/", label: "Startup perks & credits" },
+  { href: PERKS_PATH, label: "Startup perks" },
+  { href: CREDITS_PATH, label: "Startup credits" },
   { href: "/leaderboards/", label: "Dual-pillar leaderboards" },
   { href: "/event-calendar/", label: "Events calendar & .ics" },
   { href: "/connect/", label: "MCP Apps & plugins" },
@@ -46,7 +50,7 @@ const PHASE3_ROUTES = [
     <p class="meta">Shows the static painting first and respects reduced-motion preferences.</p>
 
     <h3 id="sg-credits-calc">Credits calculator</h3>
-    <Calculator programs={calcPrograms} checked={calcDate.label} headingLevel="h4" baseHref="/perks/" />
+    <Calculator programs={calcPrograms} checked={calcDate.label} headingLevel="h4" baseHref={CREDITS_PATH} />
 
     <h3 id="sg-phase3-routes">Phase 3 deliverables</h3>
     <ul class="sg-routes" role="list">

@@ -12,8 +12,8 @@ const REPO = path.resolve(__dirname, "../../../..");
 describe("HUB_QUESTS data integrity", () => {
   const entries = Object.entries(HUB_QUESTS) as Array<[HubQuestId, (typeof HUB_QUESTS)[HubQuestId]]>;
 
-  it("provides promptLine, whyDoIt, and reward with zero em dashes on all 13 hub and community quests", () => {
-    expect(entries).toHaveLength(13);
+  it("provides promptLine, whyDoIt, and reward with zero em dashes on all 14 hub and community quests", () => {
+    expect(entries).toHaveLength(14);
     for (const [hub, q] of entries) {
       expect(q.promptLine.length, `${hub} promptLine`).toBeGreaterThan(8);
       expect(q.whyDoIt.length, `${hub} whyDoIt`).toBeGreaterThan(15);
@@ -29,7 +29,7 @@ describe("HUB_QUESTS data integrity", () => {
     }
   });
 
-  it("wires all 13 quests to the 9 unique Meshy 3D GLB models on disk and valid props", () => {
+  it("wires all 14 quests to the 9 unique Meshy 3D GLB models on disk and valid props", () => {
     const models = entries.map(([hub, q]) => {
       expect(q.model3d, `${hub} model3d`).toMatch(/^\/art\/(?:quests|characters)\/[a-z-]+\.glb$/);
       expect(existsSync(path.join(REPO, "site/public", q.model3d!)), q.model3d).toBe(true);
@@ -39,6 +39,12 @@ describe("HUB_QUESTS data integrity", () => {
     expect(HUB_QUESTS.home.model3d).toBe("/art/quests/gameia.glb");
     expect(HUB_QUESTS["ecosystem-canvas"].model3d).toBe("/art/quests/resourzeus.glb");
     expect(HUB_QUESTS.perks).toMatchObject({
+      teammateSlug: "perkules",
+      model3d: "/art/quests/perkules.glb",
+      prop: "coin",
+      ctaHref: "/perkules-app/",
+    });
+    expect(HUB_QUESTS["startup-credits"]).toMatchObject({
       teammateSlug: "perkules",
       model3d: "/art/quests/perkules.glb",
       prop: "coin",

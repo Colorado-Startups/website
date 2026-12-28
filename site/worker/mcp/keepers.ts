@@ -42,6 +42,7 @@ import {
 } from "@cs/shared";
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
 import type { OpenData } from "./data";
 import { errText } from "../lib/errors";
@@ -501,7 +502,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
         const needFit = perkNeedsMatch(perk, needs);
         const uncertain = perk.traps.overage === "unknown" || perk.traps.card_required === null || perk.traps.trains_on_data === null;
         const status: "yes" | "check" | "no" = !eligible || !needFit ? "no" : uncertain ? "check" : "yes";
-        return { status, id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, url: perk.url, why: !eligible ? "status does not fit" : !needFit ? "needs do not fit" : uncertain ? "program facts need checking" : "status fits" };
+        return { status, id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, url: perkCatalogUrl(perk), why: !eligible ? "status does not fit" : !needFit ? "needs do not fit" : uncertain ? "program facts need checking" : "status fits" };
       });
       const order = { yes: 0, check: 1, no: 2 } as const;
       return result(matches.sort((a, b) => order[a.status] - order[b.status] || a.program.localeCompare(b.program, "en")).slice(0, MAX_RESULTS));
@@ -529,7 +530,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
         .filter(({ rank }) => rank > 0)
         .sort((a, b) => b.rank - a.rank || a.perk.program.localeCompare(b.perk.program, "en"))
         .slice(0, MAX_RESULTS)
-        .map(({ perk }) => perk);
+        .map(({ perk }) => ({ ...perk, url: perkCatalogUrl(perk) }));
       return result(rows);
     },
   );
@@ -550,7 +551,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
       const rows = data.perks
         .filter((perk) => (!input.ids || input.ids.includes(perk.id)) && (!input.category || perk.category === input.category))
         .slice(0, input.limit)
-        .map((perk) => ({ id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, amount_note: perk.amount_note, requirements: perk.requirements, term: perk.term, traps: perk.traps, url: perk.url }));
+        .map((perk) => ({ id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, amount_note: perk.amount_note, requirements: perk.requirements, term: perk.term, traps: perk.traps, url: perkCatalogUrl(perk) }));
       return result(rows);
     },
   );
@@ -585,7 +586,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
     },
     async ({ id }) => {
       const perk = data.perks.find((p) => p.id === id);
-      return perk ? result(perk) : errorResult({ error: `No perk with id ${id}. Use search_perks to find one.` });
+      return perk ? result({ ...perk, url: perkCatalogUrl(perk) }) : errorResult({ error: `No perk with id ${id}. Use search_perks to find one.` });
     },
   );
 
@@ -633,7 +634,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investment Firms (firms, funds, and angel groups), Angel Investors (individuals writing personal checks), Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
+  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investors (firms, funds, and angel groups), Angels (individuals writing personal checks), Sponsors, Mentors, Agencies (SBDCs, state programs, and economic development orgs), and Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's or individual's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 
@@ -651,14 +652,14 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "search_directory",
     {
       title: "Search Colorado Startups leaderboards",
-      description: `Search all 7 leaderboards (Startups, Investment Firms, Angel Investors, Community Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors) by words, category, capital filters, and region. Up to ${MAX_RESULTS}.`,
+      description: `Search all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors) by words, category, capital filters, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
         q: z.string().max(200).optional(),
-        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, economic development/SBDC org type or focus, or contributor repository filter").optional(),
-        stage: z.enum(INVESTOR_STAGES).describe("Optional capital stage filter for Investment Firms and Angel Investors").optional(),
-        check_size: z.enum(ALL_CHECK_SIZES).describe("Optional check size filter for Investment Firms and Angel Investors").optional(),
-        investor_type: z.enum(INVESTOR_TYPES).describe("Optional investor type filter for Investment Firms (or 'angel' to also include Angel Investors)").optional(),
+        category: z.string().max(60).describe("Sector, investor type/stage, sponsor/support, mentor focus, agency/SBDC org type or focus, or contributor repository filter").optional(),
+        stage: z.enum(INVESTOR_STAGES).describe("Optional capital stage filter for Investors and Angels").optional(),
+        check_size: z.enum(ALL_CHECK_SIZES).describe("Optional check size filter for Investors and Angels").optional(),
+        investor_type: z.enum(INVESTOR_TYPES).describe("Optional investor type filter for Investors (or 'angel' to also include Angels)").optional(),
         region: z.enum([...REGION_IDS, "elsewhere"]).describe(`Colorado Startups region slug or elsewhere: ${[...REGION_IDS, "elsewhere"].join(", ")}`).optional(),
         limit,
       }),
@@ -885,8 +886,8 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
   server.registerTool(
     "match_capital",
     {
-      title: "Match Colorado Investment Firms and Angel Investors",
-      description: `Match Investment Firms (firms, funds, angel groups) and individual Angel Investors by stage, check size, sector, and region. Up to ${MAX_RESULTS}.`,
+      title: "Match Colorado Investors and Angels",
+      description: `Match Investors (firms, funds, angel groups) and individual Angels by stage, check size, sector, and region. Up to ${MAX_RESULTS}.`,
       inputSchema: z.object({
         kind: z.enum(["all", "firms", "angels"]).default("all"),
         stage: z.enum(INVESTOR_STAGES).optional(),
@@ -972,7 +973,7 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
     "proof_leaderboard_status",
     {
       title: "Proof ($ / #) leaderboard standing status",
-      description: "Status of verified Proof standings across all 7 leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Open-Source Contributors.",
+      description: "Status of verified Proof standings across all 7 leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
       inputSchema: z.object({
         kind: z.enum(["all", "startups", "investors", "angel-investors", "sponsors", "mentors", "economic-development", "contributors"]).default("all"),
       }),

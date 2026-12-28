@@ -204,4 +204,27 @@ describe("GET /api/directory", () => {
     );
     expect(badBadge.status).toBe(400);
   });
+
+  it("matches legacy investor and investor-interested slugs when filtering by investor-active", async () => {
+    await seedMember({
+      id: "m-investor-interested",
+      email: "interested@example.org",
+      name: "Ira Interested",
+      role: "investor-interested",
+      region: "photon-mountain",
+      visibility: "community",
+      verified: true,
+    });
+
+    const res = await directoryRoute.handle(
+      new Request(`${ORIGIN}/api/directory?role=investor-active`, {
+        headers: { Cookie: viewerCookie },
+      }),
+      env,
+      makeExecCtx(),
+    );
+    expect(res.status).toBe(200);
+    const data = (await res.json()) as { count: number; members: Array<{ display_name: string }> };
+    expect(data.members.map((m) => m.display_name).sort()).toEqual(["Ira Interested", "Maya Angel"]);
+  });
 });

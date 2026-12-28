@@ -24,7 +24,7 @@ function regionMd(r: Region, row: RegionActivity | undefined, geo: MarkdownGeo |
     `Core cities: ${r.cities.join(", ")}.`,
     r.nearby.length > 0 ? `Nearby towns: ${r.nearby.join(", ")}.` : "",
     row
-      ? `Activity rank: #${row.rank} of ${Object.keys(REGION_META).length}, score ${row.score} (startups ${row.startups}, investment firms ${row.investors}, angel investors ${row.angelInvestors}, sponsors ${row.sponsors}, mentors ${row.mentors}, contributors ${row.contributors}, events ${row.events}, resources ${row.resources}).`
+      ? `Activity rank: #${row.rank} of ${Object.keys(REGION_META).length}, score ${row.score} (startups ${row.startups}, investors ${row.investors}, angels ${row.angelInvestors}, sponsors ${row.sponsors}, mentors ${row.mentors}, contributors ${row.contributors}, events ${row.events}, resources ${row.resources}).`
       : "",
     geo ? `Size: ${geo.area_sq_mi} sq mi, ${geo.vs_silicon_valley}x Silicon Valley's US-101 and I-280 loop. Boundary roads: ${geo.roads.join(", ")}.` : "",
     "",
@@ -55,7 +55,7 @@ export function regionsMarkdown(
     "",
     `${ACTIVITY_FORMULA}. Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.`,
     "",
-    "| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |",
+    "| Rank | Region | Score | Startups | Investors | Angels | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...ranked.map((row) => {
       const geo = geoFor(row.id);

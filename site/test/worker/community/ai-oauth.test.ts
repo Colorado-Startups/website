@@ -85,6 +85,7 @@ async function signupMember(email: string, verified = true): Promise<{ id: strin
           email,
           password: "correct-horse-battery-staple",
           display_name: "OAuth Tester",
+          consent_code_of_conduct: true,
           consent_terms: true,
           consent_privacy: true,
         },

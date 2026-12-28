@@ -22,6 +22,7 @@ export interface MapCtx {
   strong: (c: GeoCity) => boolean;
   narrowKind: NarrowKind;
   regions: readonly RegionId[];
+  roleNeutral?: boolean;
 }
 
 // Region names from data/regions/. The drawing order below is the kit's, not

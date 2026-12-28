@@ -93,15 +93,15 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Colorado Investment Firms"
-  description={`${rows.length} verified investment firms active in Colorado, with stages, sectors, first-party sources and two community tracks.`}
+  title="Colorado Investors"
+  description={`${rows.length} verified investment firms and funds active in Colorado, with stages, sectors, first-party sources and two community tracks.`}
   ogImage="investors"
   jsonLd={jsonLd}
 >
   <section class="section section--band">
     <div class="wrap stack">
-      <h1>Colorado Investment Firms</h1>
-      <p class="lede">A verified directory of venture capital firms and funds active in Colorado. Looking for individuals writing personal checks? Browse <a href="/angel-investors/">Angel Investors</a>.</p>
+      <h1>Colorado Investors</h1>
+      <p class="lede">A verified directory of venture capital firms and funds active in Colorado. Looking for individuals writing personal checks? Browse <a href="/angel-investors/">Angels</a>.</p>
       <dl class="kpis">
         <div class="panel"><dt>Verified firms</dt><dd>{rows.length}</dd></div>
         <div class="panel"><dt>Ecosystem listings (deduped)</dt><dd>{extraInvestors.length}</dd></div>
@@ -115,10 +115,10 @@ const jsonLd = {
         <p class="btn-row"><a class="btn btn--gold" href="/investors/nominate/">Nominate Your Firm</a></p>
       </div>
       <p class="btn-row" id="rate-karma">
-        <a class="btn btn--gold" href="/investors/rate/">Rate an Investment Firm</a>
+        <a class="btn btn--gold" href="/investors/rate/">Rate an Investor</a>
         <ClaimProfileCta directoryType="investor" entityKind="organization" label="Claim Firm Profile" />
         <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
-        <a class="btn btn--quiet" href="/angel-investors/">Angel Investors</a>
+        <a class="btn btn--quiet" href="/angel-investors/">Angels</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
         <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/investor-leaderboard">GitHub</a>
         <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/23">Project Board #23</a>
@@ -129,7 +129,7 @@ const jsonLd = {
 
   <section class="section section--lit" aria-labelledby="directory">
     <div class="wrap stack">
-      <h2 id="directory">Investment Firms directory</h2>
+      <h2 id="directory">Investors directory</h2>
 
       <ul class="region-kpis" role="list" aria-label="Unified investors by region (verified firms plus deduped ecosystem listings)">
         {
@@ -200,7 +200,7 @@ const jsonLd = {
         })}
       </div>
       <p class="meta">
-        Open data: <a href="/data/investors.json">investors.json</a>. Also see <a href="/angel-investors/">Angel Investors</a> and <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
+        Open data: <a href="/data/investors.json">investors.json</a>. Also see <a href="/angel-investors/">Angels</a> and <a href="/regions/#leaderboard-title">the Activity Leaderboard</a>.
       </p>
     </div>
   </section>
@@ -240,7 +240,7 @@ const jsonLd = {
         ariaLabel="Founder rating tier rubric and visibility"
         minPublic={INVESTOR_RATING_MIN_PUBLIC}
       />
-      <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an Investment Firm</a></p>
+      <p class="btn-row"><a class="btn btn--gold" href="/investors/rate/">Rate an Investor</a></p>
     </div>
   </section>
 </BaseLayout>

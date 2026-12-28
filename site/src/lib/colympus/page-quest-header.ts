@@ -412,6 +412,15 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     });
   }
 
+  // /startup-credits/ and /startup-credits/*
+  if (inSection(pathname, "/startup-credits/")) {
+    return fromHub("startup-credits", "startup-credits", {
+      includeHubId: pathname === "/startup-credits/",
+      questId: "explore_credit_programs",
+      verification: "self_report",
+    });
+  }
+
   // /event-calendar/*
   if (inSection(pathname, "/event-calendar/")) {
     return fromHub("event-calendar", "event-calendar", {
