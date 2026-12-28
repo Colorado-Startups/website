@@ -1,12 +1,12 @@
 {
-  "name": "therma-caldera-site",
+  "name": "therma-mesa-site",
   "account_id": "437b80fdd39fee1c4daab6da32fa5aeb",
   "compatibility_date": "2026-12-09",
   "compatibility_flags": ["nodejs_compat"],
   "main": "../../region/worker/index.ts",
   "routes": [
     {
-      "pattern": "thermacaldera.co",
+      "pattern": "thermamesa.co",
       "custom_domain": true
     }
   ],
@@ -19,7 +19,7 @@
   },
   "vars": {
     "CS_REGION": "therma-mesa",
-    "CS_SITE_DOMAIN": "thermacaldera.co"
+    "CS_SITE_DOMAIN": "thermamesa.co"
   },
   "assets": {
     "directory": "../../region/dist",
