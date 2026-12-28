@@ -16,8 +16,18 @@ import { errText } from "./errors";
 import { loadOpenData, type OpenData } from "../mcp/data";
 
 const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
-const HTTPS_URL_RE = /^https:\/\/[^\s\u0000-\u001f\u007f]+$/;
+const UNSAFE_URL_CHAR_RE = /[\s"'<>\u0000-\u001f\u007f]/;
 const REGION_SET = new Set<string>(REGION_IDS);
+
+function safeCanonicalHttpsUrl(raw: string | null): string | null {
+  if (!raw || UNSAFE_URL_CHAR_RE.test(raw)) return null;
+  try {
+    const parsed = new URL(raw);
+    return parsed.protocol === "https:" && !parsed.username && !parsed.password ? parsed.href : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface PublishedSubmissionRow {
   id: number;
@@ -67,7 +77,7 @@ export function projectSubmissionToOpenEvent(row: PublishedSubmissionRow): OpenE
   const region: PlaceRegion = REGION_SET.has(rawRegion) ? (rawRegion as PlaceRegion) : "elsewhere";
   const placement: OpenEvent["placement"] =
     !inPerson || isStatewide ? "statewide" : region === "elsewhere" ? "elsewhere" : "inside";
-  const url = row.url && HTTPS_URL_RE.test(row.url) ? row.url : null;
+  const url = safeCanonicalHttpsUrl(row.url);
 
   return {
     id: `community:${row.id}`,

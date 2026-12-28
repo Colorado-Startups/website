@@ -23,11 +23,28 @@ export const EVENT_SUBMISSION_RETENTION_DAYS = 90;
 
 const cutoffIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
 
-/** Deletes submitted events older than the retention limit. Returns the count. */
+/**
+ * Enforces 90-day retention: scrubs private submitter_email/notes on every row
+ * older than 90 days, and deletes expired or non-published rows so future
+ * auto-published events (up to 366 days out) stay live until they end.
+ */
 export async function purgeEventSubmissions(db: D1Database): Promise<number> {
+  const cutoff = cutoffIso(EVENT_SUBMISSION_RETENTION_DAYS);
+  await db
+    .prepare(
+      `UPDATE event_submissions
+       SET submitter_email = NULL, notes = NULL
+       WHERE created_at < ? AND (submitter_email IS NOT NULL OR notes IS NOT NULL)`,
+    )
+    .bind(cutoff)
+    .run();
   const result = await db
-    .prepare("DELETE FROM event_submissions WHERE created_at < ?")
-    .bind(cutoffIso(EVENT_SUBMISSION_RETENTION_DAYS))
+    .prepare(
+      `DELETE FROM event_submissions
+       WHERE created_at < ?
+         AND (status != 'published' OR datetime(COALESCE(end_iso, start_iso)) < datetime('now'))`,
+    )
+    .bind(cutoff)
     .run();
   return result.meta.changes ?? 0;
 }
@@ -58,6 +75,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   const startIso = formatDenverIso(Date.parse(event.start_iso));
   const endIso = event.end_iso ? formatDenverIso(Date.parse(event.end_iso)) : null;
+  const canonicalUrl = event.url ? new URL(event.url).href : null;
 
   let id: number | undefined;
   try {
@@ -87,7 +105,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         startIso,
         endIso,
         event.location,
-        event.url,
+        canonicalUrl,
         event.organizer,
         event.region,
         event.notes,

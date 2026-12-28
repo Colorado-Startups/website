@@ -51,15 +51,23 @@ export function formatDenverIso(ms: number): string {
   return `${y}-${mo}-${d}T${h}:${mi}:${s}${offset}`;
 }
 
+const DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+
 export function normalizeEventTitleKey(title: string): string {
   return String(title ?? "")
+    .normalize("NFKC")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/[^\p{L}\p{M}\p{N}+#]+/gu, " ")
     .trim();
 }
 
 export function eventDedupKey(start: string, title: string): string {
-  return `${String(start ?? "").slice(0, 10)}::${normalizeEventTitleKey(title)}`;
+  const rawStart = String(start ?? "").trim();
+  const parsed = DATE_ONLY_RE.test(rawStart) ? Number.NaN : Date.parse(rawStart);
+  const startKey = Number.isNaN(parsed)
+    ? rawStart.slice(0, 10)
+    : new Date(parsed).toISOString().slice(0, 16);
+  return `${startKey}::${normalizeEventTitleKey(title)}`;
 }
 
 function hasUnresolvedPlaceholder(text: string): boolean {

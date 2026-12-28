@@ -351,7 +351,8 @@ export async function hydrateLiveEvents(
   for (const li of root.querySelectorAll<HTMLElement>("li[data-ends]")) {
     if (li.dataset.eventId) seenIds.add(li.dataset.eventId);
     const title = li.querySelector(".ev__title")?.textContent?.trim() ?? "";
-    if (li.dataset.day && title) seenKeys.add(eventDedupKey(li.dataset.day, title));
+    const existingStart = li.dataset.starts || li.dataset.day || "";
+    if (existingStart && title) seenKeys.add(eventDedupKey(existingStart, title));
   }
 
   let added = 0;
@@ -365,7 +366,7 @@ export async function hydrateLiveEvents(
     if (endMs <= nowMs) continue;
 
     const startDay = DATE_ONLY_RE.test(raw.start) ? raw.start : denverDay(startMs);
-    const key = eventDedupKey(startDay, raw.title);
+    const key = eventDedupKey(raw.start, raw.title);
     if (seenIds.has(raw.id) || seenKeys.has(key)) continue;
     seenIds.add(raw.id);
     seenKeys.add(key);

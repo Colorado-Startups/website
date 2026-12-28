@@ -393,6 +393,24 @@ describe("POST /api/event-submit", () => {
     expect(email.sent).toHaveLength(1);
   });
 
+  it("keeps distinct symbols, distinct same-day times, and normalizes uppercase HTTPS URLs", async () => {
+    for (const overrides of [
+      { title: "C Workshop", start_iso: "2027-03-11T09:00:00-07:00", end_iso: "2027-03-11T10:00:00-07:00", url: "HTTPS://EXAMPLE.COM/c-workshop" },
+      { title: "C++ Workshop", start_iso: "2027-03-11T09:00:00-07:00", end_iso: "2027-03-11T10:00:00-07:00" },
+      { title: "C Workshop", start_iso: "2027-03-11T14:00:00-07:00", end_iso: "2027-03-11T15:00:00-07:00" },
+    ]) {
+      server.use(turnstilePasses());
+      const res = await callPost(eventSubmit, "/api/event-submit", eventFields(overrides), fakeEmail().binding);
+      expect(res.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/`);
+    }
+    const apiJson = (await (await SELF.fetch(`${ORIGIN}/api/events`)).json()) as {
+      events: Array<{ title: string; url: string | null }>;
+    };
+    const matches = apiJson.events.filter((e) => e.title === "C Workshop" || e.title === "C++ Workshop");
+    expect(matches).toHaveLength(3);
+    expect(matches.find((e) => e.url === "https://example.com/c-workshop")).toBeDefined();
+  });
+
   it("does not starve upcoming published events behind >200 ended historical rows", async () => {
     const stmt = env.DB.prepare(
       `INSERT INTO event_submissions (created_at, status, title, start_iso, end_iso, organizer, region)
@@ -1039,18 +1057,35 @@ describe("account-gated fan ratings & GET /api/fan-rate/mine (W-1)", () => {
 describe("event submission purge", () => {
   beforeEach(clearTables);
 
-  it("deletes rows older than 90 days and keeps newer rows", async () => {
-    const insert = (title: string, createdAt: string) =>
+  it("deletes old non-published and ended rows, while keeping future published events with PII scrubbed", async () => {
+    const oldCreated = new Date(Date.now() - 91 * DAY).toISOString();
+    const recentCreated = new Date(Date.now() - 89 * DAY).toISOString();
+    const pastStart = new Date(Date.now() - 5 * DAY).toISOString();
+    const pastEnd = new Date(Date.now() - 4 * DAY).toISOString();
+    const futureStart = new Date(Date.now() + 30 * DAY).toISOString();
+    const futureEnd = new Date(Date.now() + 31 * DAY).toISOString();
+    const insert = (status: string, title: string, createdAt: string, startIso: string, endIso: string | null) =>
       env.DB.prepare(
         `INSERT INTO event_submissions
-         (created_at, status, title, start_iso, organizer, region)
-         VALUES (?, 'new', ?, '2027-03-10T18:00:00Z', 'Organizer', ?)`,
-      ).bind(createdAt, title, region).run();
-    await insert("old", new Date(Date.now() - 91 * DAY).toISOString());
-    await insert("new", new Date(Date.now() - 89 * DAY).toISOString());
-    expect(await purgeEventSubmissions(env.DB)).toBe(1);
-    const rows = await env.DB.prepare("SELECT title FROM event_submissions").all<{ title: string }>();
-    expect(rows.results.map((r) => r.title)).toEqual(["new"]);
+         (created_at, status, title, start_iso, end_iso, organizer, region, notes, submitter_email)
+         VALUES (?, ?, ?, ?, ?, 'Organizer', ?, 'Private note', 'private@example.com')`,
+      )
+        .bind(createdAt, status, title, startIso, endIso, region)
+        .run();
+
+    await insert("new", "old-new", oldCreated, futureStart, futureEnd);
+    await insert("published", "old-ended", oldCreated, pastStart, pastEnd);
+    await insert("published", "old-future", oldCreated, futureStart, futureEnd);
+    await insert("published", "recent-future", recentCreated, futureStart, futureEnd);
+
+    expect(await purgeEventSubmissions(env.DB)).toBe(2);
+    const rows = await env.DB.prepare(
+      "SELECT title, notes, submitter_email FROM event_submissions ORDER BY title",
+    ).all<{ title: string; notes: string | null; submitter_email: string | null }>();
+    expect(rows.results).toEqual([
+      { title: "old-future", notes: null, submitter_email: null },
+      { title: "recent-future", notes: "Private note", submitter_email: "private@example.com" },
+    ]);
   });
 });
 

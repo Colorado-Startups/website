@@ -32,9 +32,15 @@ describe("formatDenverIso and eventDedupKey", () => {
     expect(formatDenverIso(Date.parse("2027-07-14T15:30:00Z"))).toBe("2027-07-14T09:30:00-06:00");
   });
 
-  it("normalizes punctuation and casing for deduplication", () => {
+  it("normalizes punctuation and casing while preserving distinct symbols and start times", () => {
     expect(eventDedupKey("2027-01-14T08:30:00-07:00", "Denver Founder Coffee!")).toBe(
-      eventDedupKey("2027-01-14", "  denver  founder-coffee "),
+      eventDedupKey("2027-01-14T15:30:00.000Z", "  denver  founder-coffee "),
+    );
+    expect(eventDedupKey("2027-01-14T08:30:00-07:00", "C Workshop")).not.toBe(
+      eventDedupKey("2027-01-14T08:30:00-07:00", "C++ Workshop"),
+    );
+    expect(eventDedupKey("2027-01-14T09:00:00-07:00", "Founder Office Hours")).not.toBe(
+      eventDedupKey("2027-01-14T14:00:00-07:00", "Founder Office Hours"),
     );
   });
 });
