@@ -22,7 +22,8 @@ import AskAi from "../components/ai/AskAi.astro";
 import ArtImage from "../components/art/ArtImage.astro";
 import { PLACE_ART_ALT } from "../components/art/keepers";
 import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
-import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, upcomingEvents } from "../components/events/events";
+import CalendarHeaderVisual from "../components/events/CalendarHeaderVisual.astro";
+import { eventsJsonLd, NEXT_COUNT, SNAPSHOT, startsAt, upcomingEvents } from "../components/events/events";
 import EventList from "../components/events/EventList.astro";
 import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
@@ -31,6 +32,9 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 import { eventSource, trackAttrs } from "../lib/track-attrs";
 
 const events = upcomingEvents(SNAPSHOT, new Date());
+const allSnapshotEvents = SNAPSHOT
+  ? [...SNAPSHOT.events].sort((a, b) => startsAt(a) - startsAt(b) || a.title.localeCompare(b.title))
+  : [];
 
 /** A way out's click mark: a host page by its name, the calendar add as "google-calendar". */
 const out = (where: string, href: string | null) =>
@@ -44,32 +48,27 @@ const out = (where: string, href: string | null) =>
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
   <span data-pagefind-filter="type:Events"></span>
-  <section class="section section--lit" aria-labelledby="page-title">
+  <section class="section section--lit cal-hero-section" aria-labelledby="page-title">
     <div class="wrap">
-      <InfoHeader kicker="Gatherings across Colorado" title="Event calendar">
-        <div class="btn-row hero-actions">
-          <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-top", LUMA_CS)}>See our events on Luma</a>
-          <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
+      <div class="cal-top-bar">
+        <InfoHeader kicker="Gatherings across Colorado" title="Event calendar">
+          <div class="btn-row hero-actions">
+            <a class="btn btn--gold" href={LUMA_CS} {...out("event-calendar-top", LUMA_CS)}>See our events on Luma</a>
+            <a class="btn btn--stone" href={calendarSubscribeUrl()} {...out("event-calendar-top", null)}>Add to Google Calendar</a>
+          </div>
+        </InfoHeader>
+        <div class="cal-top-bar__side">
+          <a class="btn btn--stone" href="/event-calendar/submit/">Add Your Event</a>
+          <p class="meta keeper-note">
+            Calendriel is a Colorado Startups Hero Agent.{" "}
+            <a href="/connect/#calendriel">Connect Calendriel MCP</a> ·{" "}
+            <a href="https://github.com/Colorado-Startups/events">Open-source repo</a> ·{" "}
+            <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
+            <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
+          </p>
         </div>
-      </InfoHeader>
-      <div class="panel cal-subscribe" role="region" aria-labelledby="subscribe-heading">
-        <p id="subscribe-heading" class="cal-subscribe__label"><strong>Subscribe &amp; contribute:</strong></p>
-        <nav class="cal-actions" aria-label="Subscribe to the Colorado Startups event calendar">
-          <a class="btn btn--gold" href="/event-calendar/submit/">Add Your Event</a>
-          <a class="btn btn--stone" href="https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics">Google Calendar (ICS)</a>
-          <a class="btn btn--stone" href="webcal://coloradostartups.org/calendar.ics">Apple / iCal</a>
-          <a class="btn btn--stone" href="https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook 365</a>
-          <a class="btn btn--stone" href="https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events">Outlook.com</a>
-          <a class="btn btn--stone" href="/calendar.ics">Download .ics</a>
-        </nav>
       </div>
-      <p class="meta keeper-note">
-        Calendriel is a Colorado Startups Hero Agent.{" "}
-        <a href="/connect/#calendriel">Connect Calendriel MCP</a> ·{" "}
-        <a href="https://github.com/Colorado-Startups/events">Open-source repo</a> ·{" "}
-        <a href="https://github.com/Colorado-Startups/events/issues">GitHub issues</a> ·{" "}
-        <a href="https://github.com/orgs/Colorado-Startups/projects/20">Project Board #20</a>
-      </p>
+      <CalendarHeaderVisual events={allSnapshotEvents} upcomingCount={events.length} />
       <ColympusQuestBanner hub="event-calendar" />
       <EventList events={events} />
       <h2 id="full-calendar">The full calendar</h2>
@@ -192,30 +191,37 @@ const out = (where: string, href: string | null) =>
   .ask-row {
     margin-top: var(--s-7);
   }
-  .hero-actions {
-    margin-top: var(--s-4);
+  .cal-hero-section {
+    padding-top: var(--s-6);
   }
-  .cal-subscribe {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--s-2) var(--s-3);
-    padding: var(--s-3) var(--s-4);
-    margin: var(--s-4) 0 var(--s-2);
-    border-left: var(--line-bold) solid var(--c-accent);
+  .cal-top-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s-3) var(--s-6);
+    margin-bottom: var(--s-3);
   }
-  .cal-subscribe__label {
-    margin: 0;
-    white-space: nowrap;
+  @media (min-width: 56rem) {
+    .cal-top-bar {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr);
+      align-items: end;
+    }
   }
-  .cal-actions {
-    display: flex;
-    flex-wrap: wrap;
+  .cal-top-bar :global(.info-header) {
+    margin-bottom: 0;
+  }
+  .cal-top-bar :global(h1) {
+    margin-bottom: var(--s-3);
+  }
+  .cal-top-bar__side {
+    display: grid;
+    justify-items: start;
     gap: var(--s-2);
-    margin: 0;
+  }
+  .hero-actions {
+    margin-top: var(--s-2);
   }
   .keeper-note {
-    margin-top: 0;
+    margin: 0;
   }
   /* The Denver painting, cropped to its town and riders, closes the page at
      most 40rem wide. ArtImage renders the figure in its own scope, so this

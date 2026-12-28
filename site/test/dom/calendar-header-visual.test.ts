@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  CALENDAR_GOOGLE_ICS_URL,
+  CALENDAR_ICS_PATH,
+  CALENDAR_OUTLOOK_365_URL,
+  CALENDAR_OUTLOOK_COM_URL,
+  CALENDAR_WEBCAL_URL,
+} from "../../src/components/info/links";
+import { readDist } from "./pages";
+
+const doc = new DOMParser().parseFromString(readDist("event-calendar/index.html"), "text/html");
+const board = doc.querySelector<HTMLElement>("[data-cal-visual]")!;
+
+describe("/event-calendar/ top visual month calendar", () => {
+  it("sits directly after .cal-top-bar and before #all-events", () => {
+    const topBar = doc.querySelector(".cal-top-bar")!;
+    const allEvents = doc.getElementById("all-events")!;
+    expect(board).not.toBeNull();
+    expect(topBar.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(board.compareDocumentPosition(allEvents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("exposes Google, Apple / iCal, and Outlook switchers plus all 5 subscribe links", () => {
+    const providers = [...board.querySelectorAll<HTMLButtonElement>("button[data-cal-provider]")].map(
+      (b) => b.dataset.calProvider,
+    );
+    expect(providers).toEqual(["google", "apple", "outlook"]);
+    for (const href of [
+      CALENDAR_GOOGLE_ICS_URL,
+      CALENDAR_WEBCAL_URL,
+      CALENDAR_OUTLOOK_365_URL,
+      CALENDAR_OUTLOOK_COM_URL,
+      CALENDAR_ICS_PATH,
+    ]) {
+      expect(board.querySelector(`nav.cal-board__sub-links a[href="${href}"]`), href).not.toBeNull();
+    }
+  });
+
+  it("renders a Monday-start month grid, controls, SSR event pills, and detail tray", () => {
+    const weekdays = [...board.querySelectorAll(".cal-weekdays span")].map((el) => el.textContent?.trim());
+    expect(weekdays).toEqual(["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"]);
+    expect(board.querySelector("button[data-cal-today]")).not.toBeNull();
+    expect(board.querySelector('button[data-cal-view="month"]')).not.toBeNull();
+    expect(board.querySelector('button[data-cal-view="agenda"]')).not.toBeNull();
+    expect(board.querySelectorAll(".cal-cell").length).toBeGreaterThanOrEqual(35);
+    expect(board.querySelectorAll("button[data-cal-event-id]").length).toBeGreaterThan(0);
+    expect(board.querySelectorAll("[data-cal-detail-list] .cal-detail-card").length).toBeGreaterThan(0);
+  });
+
+  it("respects page outline, first-picture, and track-attrs invariants", () => {
+    expect(board.querySelectorAll("h1, h2, h3, h4, h5, h6")).toHaveLength(0);
+    expect(board.querySelectorAll('img, figure, canvas, video, [role="img"]')).toHaveLength(0);
+    expect(board.querySelectorAll("[data-add-ics]")).toHaveLength(0);
+  });
+});

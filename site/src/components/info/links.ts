@@ -12,6 +12,15 @@ export const POSTAL_ADDRESS = ["Colorado Startups, Ltd.", "951 20th Street, Unit
 export const CALENDAR_ID = "c_9ae087f89282cf071479ae85476c1f22a42706b2cb05d9d3eb99204a41a5aaed@group.calendar.google.com";
 export const CALENDAR_TIMEZONE = "America/Denver";
 
+export const CALENDAR_ICS_PATH = "/calendar.ics";
+export const CALENDAR_WEBCAL_URL = "webcal://coloradostartups.org/calendar.ics";
+export const CALENDAR_GOOGLE_ICS_URL =
+  "https://calendar.google.com/calendar/render?cid=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics";
+export const CALENDAR_OUTLOOK_365_URL =
+  "https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events";
+export const CALENDAR_OUTLOOK_COM_URL =
+  "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events";
+
 /**
  * The embed URL. Agenda mode leads with what is coming up and stays readable
  * at phone width; the tabs let a visitor switch to the month grid. The host
