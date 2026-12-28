@@ -8,6 +8,7 @@ import { REGION_META, SUBSTAGES, WAYS_IN, type OpenEvent, type OpenRegion, type 
 
 import { ACTIVE_PUBLIC_REPO_COUNT, ALL_PUBLIC_REPOS, ALL_PUBLIC_REPOS_GROUPS } from "../../src/lib/open-source/repos";
 import type { OpenData } from "./data";
+import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
 export const MAX_RESULTS = 25;
 export const SEARCH_TYPES = [
@@ -176,7 +177,7 @@ export function search(data: OpenData, input: SearchInput, origin: string): Hit[
             name: p.program,
             description: p.amount_note,
             url: abs(`/perks/${p.id}/`),
-            website: p.url,
+            website: perkCatalogUrl(p),
             kind: p.category,
           },
         });
@@ -748,6 +749,7 @@ export function siteDirectory(data: OpenData, origin: string) {
       search: abs("/search/"),
       ecosystem_canvas: abs("/ecosystem-canvas/"),
       perks: abs("/perks/"),
+      startup_credits: abs("/startup-credits/"),
       event_calendar: abs("/event-calendar/"),
       guides: abs("/guides/"),
       regions: abs("/regions/"),
@@ -807,7 +809,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
 
   const available_information = {
     summary:
-      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks & Credits, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
+      "Directly queryable on this /mcp server: Startup Resources, Startup Leaderboard honoree companies, founder guides, all 10 Hero Agents, Startup Perks and Startup Credits, Investors, Angels, Sponsors, Mentors, Agencies, Contributors, upcoming events, all 7 regions, Activity Leaderboard rankings, site directory, and full contribution guides. Specialized Hero Agent MCP servers below add deeper filtering, comparisons, and dual-pillar karma tools.",
     umbrella_mcp: {
       url: abs("/mcp"),
       tools: [
@@ -996,6 +998,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         edit_or_update_repo: "https://github.com/Colorado-Startups/resources",
         edit_via_contact: abs("/contact/"),
         perks_directory: abs("/perks/"),
+        credits_directory: abs("/startup-credits/"),
         perks_repo: "https://github.com/Colorado-Startups/perks",
         mcp_url: abs("/mcp/resourzeus"),
         perks_mcp_url: abs("/mcp/perkules"),

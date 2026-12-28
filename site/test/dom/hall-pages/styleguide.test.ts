@@ -125,13 +125,13 @@ describe("/styleguide/ Phase 3 gate entries (Z3)", () => {
 
     expect(phase3!.querySelector("[data-calc-list]")).toBeTruthy();
     expect(phase3!.querySelector("h4#calc-title")).toBeTruthy();
-    expect(phase3!.querySelector('a[href="/perks/#individual-offers"]')).toBeTruthy();
-    expect(phase3!.querySelector('a[href^="/perks/#p-"]')).toBeTruthy();
+    expect(phase3!.querySelector('a[href="/startup-credits/#individual-offers"]')).toBeTruthy();
+    expect(phase3!.querySelector('a[href^="/startup-credits/#p-"]')).toBeTruthy();
     expect(phase3!.querySelector('a[href="#individual-offers"]')).toBeNull();
     expect(phase3!.querySelector('a[href^="#p-"]')).toBeNull();
     expect(phase3!.querySelector('ul.calc__list[role="list"]')).toBeTruthy();
 
-    for (const href of ["/perks/", "/leaderboards/", "/event-calendar/", "/connect/", "/agents/", "/credits/"]) {
+    for (const href of ["/perks/", "/startup-credits/", "/leaderboards/", "/event-calendar/", "/connect/", "/agents/", "/credits/"]) {
       expect(phase3!.querySelector(`a[href="${href}"]`), href).toBeTruthy();
     }
     expect(phase3!.textContent).toContain("Perkules, Calendriel, Resourzeus, and Leaderbeard are Colorado Startups Hero Agents");

@@ -109,7 +109,10 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
   },
   perkules: {
     summary: "Tracks 47 verified startup perks and cloud credit programs.",
-    links: [{ label: "Startup Perks & Credits", href: "/perks/" }],
+    links: [
+      { label: "Startup Perks", href: "/perks/" },
+      { label: "Startup Credits", href: "/startup-credits/" },
+    ],
   },
   resourzeus: {
     summary: "Charts 758 Colorado resources with live AI Q&A via Ask Resourcus.",

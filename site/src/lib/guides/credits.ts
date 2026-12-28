@@ -1,4 +1,4 @@
-// /perks/ (old /guides/startup-credits/ 301s here): cloud, GPU and AI credit programs a founder can
+// /startup-credits/ (old /guides/startup-credits/ 301s here): cloud, GPU and AI credit programs a founder can
 // claim (session S7, decisions 78 to 81). Pure shaping with no Astro imports:
 // the page passes in the snapshot text, and test/unit/credits/ runs every
 // function in plain Node.
@@ -109,7 +109,7 @@ export const PYLON_REPO_URL = "https://github.com/SoulCraft-Org/pylon";
 export const PERKS_REPO_URL = "https://github.com/Colorado-Startups/perks";
 
 export const CREDITS_GUIDE = {
-  path: "/perks/",
+  path: "/startup-credits/",
   title: "Startup credits for founders",
   description:
     "Cloud, GPU and AI credit programs for startup companies, grouped by what each one asks of you. Amounts come from each provider's own page, and computed totals are labeled.",

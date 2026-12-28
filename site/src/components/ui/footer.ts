@@ -50,7 +50,7 @@ export const FOOTER_SOCIAL: readonly FooterSocialLink[] = [
   },
 ];
 
-// Four balanced columns (7 / 7 / 7 / 6). Every path is canonical and
+// Four balanced columns (7 / 7 / 8 / 6). Every path is canonical and
 // non-redirecting.
 export const FOOTER_GROUPS: readonly FooterGroup[] = [
   {
@@ -88,7 +88,8 @@ export const FOOTER_GROUPS: readonly FooterGroup[] = [
     links: [
       { label: "Startup Resources", href: WAYS_IN.canvas },
       { label: "Guides", href: GUIDES_INDEX.path },
-      { label: "Perks & Credits", href: "/perks/" },
+      { label: "Startup Perks", href: "/perks/" },
+      { label: "Startup Credits", href: "/startup-credits/" },
       { label: "Connect your AI", href: "/connect/" },
       { label: "Colympus", href: "/colympus/" },
       { label: "Colympus App Guide", href: "/colympus/app/" },

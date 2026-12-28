@@ -36,7 +36,7 @@ old_path,new_path,reason
 /celebrate-wins,/community/,Old Squarespace page; celebrating wins now lives in the community hub (#394)
 /favicon.ico,/art/brand/favicon.ico,Brand v3 favicon (brand decision 54); browsers and feed readers still ask for /favicon.ico
 /linken-pro,/linken-app/,Legacy product route redirects to the current Linken App page
-/guides/startup-credits,/perks/,Consolidated startup credits catalog under /perks/ (Master Plan 2026-12-10)
+/guides/startup-credits,/startup-credits/,Dedicated startup credits catalog under /startup-credits/
 /ai,/connect/,Site contract /ai/ path (sites/contract.json)
 /colympus,/colympus/,Kept path; one 301 to the slash form instead of html_handling's 307
 /colympus/app,/colympus/app/,Kept path; one 301 to the slash form instead of html_handling's 307

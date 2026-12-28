@@ -25,13 +25,13 @@ interface Props {
   checked: string;
   /** Heading tag for the calculator title when embedded under a section heading. */
   headingLevel?: "h2" | "h3" | "h4";
-  /** Optional page prefix for #individual-offers and #p-<id> anchor links (e.g. "/perks/"). */
+  /** Optional page prefix for #individual-offers and #p-<id> anchor links (e.g. "/startup-credits/"). */
   baseHref?: string;
 }
 
 const { programs, checked, headingLevel = "h2", baseHref = "" } = Astro.props;
 const HeadingTag = headingLevel;
-const whereLabel = baseHref ? "on the perks page" : "below";
+const whereLabel = baseHref ? "on the startup credits page" : "below";
 const byId = new Map(programs.map((p) => [p.id, p]));
 const calcPrograms: CalcProgram[] = programs.map((p) => ({
   id: p.id,

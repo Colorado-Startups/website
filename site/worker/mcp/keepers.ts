@@ -42,6 +42,7 @@ import {
 } from "@cs/shared";
 import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextprotocol/server";
 import * as z from "zod";
+import { perkCatalogUrl } from "../../src/lib/perks/perk-views";
 
 import type { OpenData } from "./data";
 import { errText } from "../lib/errors";
@@ -501,7 +502,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
         const needFit = perkNeedsMatch(perk, needs);
         const uncertain = perk.traps.overage === "unknown" || perk.traps.card_required === null || perk.traps.trains_on_data === null;
         const status: "yes" | "check" | "no" = !eligible || !needFit ? "no" : uncertain ? "check" : "yes";
-        return { status, id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, url: perk.url, why: !eligible ? "status does not fit" : !needFit ? "needs do not fit" : uncertain ? "program facts need checking" : "status fits" };
+        return { status, id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, url: perkCatalogUrl(perk), why: !eligible ? "status does not fit" : !needFit ? "needs do not fit" : uncertain ? "program facts need checking" : "status fits" };
       });
       const order = { yes: 0, check: 1, no: 2 } as const;
       return result(matches.sort((a, b) => order[a.status] - order[b.status] || a.program.localeCompare(b.program, "en")).slice(0, MAX_RESULTS));
@@ -529,7 +530,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
         .filter(({ rank }) => rank > 0)
         .sort((a, b) => b.rank - a.rank || a.perk.program.localeCompare(b.perk.program, "en"))
         .slice(0, MAX_RESULTS)
-        .map(({ perk }) => perk);
+        .map(({ perk }) => ({ ...perk, url: perkCatalogUrl(perk) }));
       return result(rows);
     },
   );
@@ -550,7 +551,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
       const rows = data.perks
         .filter((perk) => (!input.ids || input.ids.includes(perk.id)) && (!input.category || perk.category === input.category))
         .slice(0, input.limit)
-        .map((perk) => ({ id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, amount_note: perk.amount_note, requirements: perk.requirements, term: perk.term, traps: perk.traps, url: perk.url }));
+        .map((perk) => ({ id: perk.id, program: perk.program, provider: perk.provider, credit_first: perk.credit_first, credit_max: perk.credit_max, amount_note: perk.amount_note, requirements: perk.requirements, term: perk.term, traps: perk.traps, url: perkCatalogUrl(perk) }));
       return result(rows);
     },
   );
@@ -585,7 +586,7 @@ function buildPerkules(data: OpenData, _origin: string, _now: () => Date): McpSe
     },
     async ({ id }) => {
       const perk = data.perks.find((p) => p.id === id);
-      return perk ? result(perk) : errorResult({ error: `No perk with id ${id}. Use search_perks to find one.` });
+      return perk ? result({ ...perk, url: perkCatalogUrl(perk) }) : errorResult({ error: `No perk with id ${id}. Use search_perks to find one.` });
     },
   );
 
