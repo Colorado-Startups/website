@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-12-26",
+  "recorded": "2026-12-28",
   "sites": {
     "main": {
       "site": "main",
@@ -73,11 +73,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -89,7 +89,7 @@
             "href": "/mentors/"
           },
           {
-            "label": "Economic Dev & SBDC",
+            "label": "Agencies",
             "href": "/economic-development/"
           },
           {
@@ -101,8 +101,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "/startup-credits/"
           },
           {
             "label": "Guides",
@@ -153,20 +157,16 @@
             "href": "/ask/"
           },
           {
-            "label": "Connect MCP",
+            "label": "Connect your AI",
             "href": "/connect/"
+          },
+          {
+            "label": "Manage paired AI apps",
+            "href": "/account/#ai-apps"
           },
           {
             "label": "Full setup guide",
             "href": "/connect/"
-          },
-          {
-            "label": "Pick your region",
-            "href": "/regions/"
-          },
-          {
-            "label": "Your region:",
-            "href": "/regions/"
           },
           {
             "label": "Log in",
@@ -259,11 +259,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -273,6 +273,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -287,8 +291,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -429,11 +437,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -443,6 +451,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -457,8 +469,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -599,11 +615,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -613,6 +629,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -627,8 +647,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -769,11 +793,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -783,6 +807,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -797,8 +825,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -939,11 +971,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -953,6 +985,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -967,8 +1003,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -1109,11 +1149,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -1123,6 +1163,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -1137,8 +1181,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",
@@ -1279,11 +1327,11 @@
             "href": "/startups/"
           },
           {
-            "label": "Investment Firms",
+            "label": "Investors",
             "href": "/investors/"
           },
           {
-            "label": "Angel Investors",
+            "label": "Angels",
             "href": "/angel-investors/"
           },
           {
@@ -1293,6 +1341,10 @@
           {
             "label": "Mentors",
             "href": "/mentors/"
+          },
+          {
+            "label": "Agencies",
+            "href": "https://coloradostartups.org/economic-development/"
           },
           {
             "label": "Contributors",
@@ -1307,8 +1359,12 @@
             "href": "/resources/"
           },
           {
-            "label": "Perks & Credits",
+            "label": "Perks",
             "href": "https://coloradostartups.org/perks/"
+          },
+          {
+            "label": "Credits",
+            "href": "https://coloradostartups.org/startup-credits/"
           },
           {
             "label": "Guides",

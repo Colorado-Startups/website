@@ -70,9 +70,12 @@ test("checkConfigDrift catches drifted wrangler.jsonc and missing requiredNavLin
   assert.match(joined, /region\/src\/nav\.ts missing label "Agencies"/);
 });
 
-test("checkLiveDrift flags missing Agencies on all 7 regional sites in pre-rollout observations", () => {
+test("checkLiveDrift flags missing Agencies on all 7 regional sites and missing main feeds/paths", () => {
   const { contract, sites } = load();
   const recorded = JSON.parse(readFileSync(RECORDED, "utf8")).sites;
+  for (const site of sites.filter((s) => s.region !== null)) {
+    recorded[site.id].home.nav = recorded[site.id].home.nav.filter((n) => n.label !== "Agencies");
+  }
   const res = checkLiveDrift(contract, sites, recorded);
   const econMissing = res.issues.filter(
     (i) => i.site !== "main" && i.kind === "nav" && i.id === "economic-development" && i.detail.includes("missing nav link"),
