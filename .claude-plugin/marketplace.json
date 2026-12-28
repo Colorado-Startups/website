@@ -15,7 +15,7 @@
     {
       "name": "leaderbeard",
       "source": "./plugins/leaderbeard",
-      "description": "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools across all 7 leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors."
+      "description": "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools across all 7 leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors."
     },
     {
       "name": "resourzeus",

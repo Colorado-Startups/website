@@ -149,7 +149,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
     links: [{ label: "Event Calendar", href: "/event-calendar/" }],
   },
   leaderbeard: {
-    summary: "Tracks Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Econ Dev & SBDC, and Contributors.",
+    summary: "Tracks Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
     links: [{ label: "All 7 Leaderboards", href: "/leaderboards/" }],
   },
 };

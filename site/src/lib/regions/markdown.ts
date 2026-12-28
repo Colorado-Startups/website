@@ -55,7 +55,7 @@ export function regionsMarkdown(
     "",
     `${ACTIVITY_FORMULA}. Activity reflects current open-data listings across coloradostartups.org, not intrinsic regional worth.`,
     "",
-    "| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |",
+    "| Rank | Region | Score | Startups | Investors | Angels | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |",
     "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |",
     ...ranked.map((row) => {
       const geo = geoFor(row.id);

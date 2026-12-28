@@ -42,7 +42,7 @@
     {
       "id": "explore_leaderboards",
       "title": "Explore Colorado Leaderboards",
-      "description": "Review startups, investment firms, angel investors, sponsors, mentors, economic dev orgs, and contributors across Colorado.",
+      "description": "Review startups, investors, angels, sponsors, mentors, agencies, and contributors across Colorado.",
       "category": "general",
       "keeper": "Leaderbeard",
       "keeperSlug": "leaderbeard",
@@ -145,7 +145,7 @@
     {
       "id": "claim_profile",
       "title": "Claim Your Profile",
-      "description": "Claim your startuper, startup, investor/angel, mentor, sponsor, or economic development profile.",
+      "description": "Claim your startuper, startup, investor, angel, mentor, sponsor, or agency profile.",
       "category": "general",
       "keeper": "Leaderbeard",
       "keeperSlug": "leaderbeard",
@@ -170,8 +170,8 @@
     },
     {
       "id": "karma_investors",
-      "title": "Rate an Investment Firm",
-      "description": "Share founder feedback on an active Colorado investment firm.",
+      "title": "Rate a Colorado Investor",
+      "description": "Share founder feedback on an active Colorado investment firm or fund.",
       "category": "general",
       "keeper": "Leaderbeard",
       "keeperSlug": "leaderbeard",
@@ -183,7 +183,7 @@
     },
     {
       "id": "karma_angel_investors",
-      "title": "Rate a Colorado Angel Investor",
+      "title": "Rate a Colorado Angel",
       "description": "Share founder feedback on an individual Colorado angel investor writing personal checks.",
       "category": "general",
       "keeper": "Leaderbeard",
@@ -235,8 +235,8 @@
     },
     {
       "id": "karma_economic_development",
-      "title": "Rate an Economic Dev / SBDC Org",
-      "description": "Recognize a Colorado SBDC center or economic development organization supporting founders.",
+      "title": "Rate a Colorado Agency",
+      "description": "Recognize a Colorado SBDC center, state program, or economic development agency supporting founders.",
       "category": "general",
       "keeper": "Leaderbeard",
       "keeperSlug": "leaderbeard",

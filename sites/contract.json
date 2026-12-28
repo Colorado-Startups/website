@@ -22,7 +22,7 @@
     },
     {
       "id": "investors",
-      "label": "Investment Firms",
+      "label": "Investors",
       "kind": "tab",
       "paths": [
         "/investors/"
@@ -30,7 +30,7 @@
     },
     {
       "id": "angel-investors",
-      "label": "Angel Investors",
+      "label": "Angels",
       "kind": "tab",
       "paths": [
         "/angel-investors/"
@@ -105,7 +105,7 @@
   "requiredNavLinks": [
     {
       "id": "economic-development",
-      "label": "Economic Dev & SBDC",
+      "label": "Agencies",
       "mainHref": "/economic-development/",
       "regionHref": "https://coloradostartups.org/economic-development/"
     },

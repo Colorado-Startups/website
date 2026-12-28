@@ -380,7 +380,7 @@ describe("activity math", () => {
     const link = (p: string) => `https://coloradostartups.org${p}`;
     const indexMd = regionsMarkdown(REGIONS, ranked, () => ({ area_sq_mi: 100, span_mi: 10, vs_silicon_valley: 0.5, roads: ["I-25"] }), link);
     expect(indexMd).toContain(ACTIVITY_FORMULA);
-    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investment Firms | Angel Investors | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
+    expect(indexMd).toContain("| Rank | Region | Score | Startups | Investors | Angels | Sponsors | Mentors | Contributors | Events | Resources | vs Silicon Valley |");
     expect(indexMd).toContain("Photon Mountain");
     expect(indexMd).toContain("Neuron Basin");
     const singleMd = regionMarkdown(REGIONS[0]!, ranked[0]!, undefined, link);

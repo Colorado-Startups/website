@@ -83,7 +83,7 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "ItemList",
-      name: edition?.title ?? "2026 Colorado Angel Investor Directory",
+      name: edition?.title ?? "2026 Colorado Angels Directory",
       numberOfItems: rows.length,
       itemListElement: rows.map((angel, index) => ({
         "@type": "ListItem",
@@ -114,16 +114,16 @@ const jsonLd = {
 ---
 
 <BaseLayout
-  title="Colorado Angel Investors"
+  title="Colorado Angels"
   description={`${rows.length} publicly self-disclosed individual Colorado angel investors writing personal checks, with stages, sectors, first-party sources, and two community tracks.`}
   jsonLd={jsonLd}
 >
   <section class="section section--band">
     <div class="wrap stack">
-      <h1>Colorado Angel Investors</h1>
+      <h1>Colorado Angels</h1>
       <p class="lede">
         Alphabetical directory of publicly self-disclosed individual Colorado angel investors writing personal checks.
-        Looking for venture capital firms or funds? Browse <a href="/investors/">Investment Firms</a>.
+        Looking for venture capital firms or funds? Browse <a href="/investors/">Investors</a>.
       </p>
       <dl class="kpis">
         <div class="panel"><dt>Listed angels</dt><dd>{rows.length}</dd></div>
@@ -139,12 +139,12 @@ const jsonLd = {
           and publish as ranges only; unclaimed nomination records purge after 180 days.
         </p>
         <p class="btn-row">
-          <a class="btn btn--gold" href="/angel-investors/nominate/">Nominate as an Angel Investor</a>
-          <a class="btn btn--stone" href="/investors/">Browse Investment Firms</a>
+          <a class="btn btn--gold" href="/angel-investors/nominate/">Nominate as an Angel</a>
+          <a class="btn btn--stone" href="/investors/">Browse Investors</a>
         </p>
       </div>
       <p class="btn-row" id="rate-karma">
-        <a class="btn btn--gold" href="/angel-investors/rate/">Rate an Angel Investor</a>
+        <a class="btn btn--gold" href="/angel-investors/rate/">Rate an Angel</a>
         <ClaimProfileCta directoryType="investor" entityKind="individual" label="Claim Angel Profile" />
         <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
         <a class="btn btn--quiet" href="/leaderboards/">All 7 Leaderboards</a>
@@ -281,14 +281,14 @@ const jsonLd = {
       </div>
       <p class="meta">
         Open data: <a href={ANGEL_INVESTORS_JSON_PATH}>angel-investors.json</a>. Also see{" "}
-        <a href="/investors/">Investment Firms</a> and <a href="/regions/#leaderboard-title">Region Games</a>.
+        <a href="/investors/">Investors</a> and <a href="/regions/#leaderboard-title">Region Games</a>.
       </p>
     </div>
   </section>
 
   <section class="section section--band" aria-labelledby="angel-fan-favorites">
     <div class="wrap stack">
-      <h2 id="angel-fan-favorites">Angel Investor World Impact Karma (7 Criteria)</h2>
+      <h2 id="angel-fan-favorites">Angel World Impact Karma (7 Criteria)</h2>
       <p>
         Verified raters score every criterion from 1 to 5 with a {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month half-life
         recency decay. Public tiers open once an individual reaches {INVESTOR_RATING_MIN_PUBLIC} verified ratings, and
@@ -331,8 +331,8 @@ const jsonLd = {
         </table>
       </div>
       <p class="btn-row">
-        <a class="btn btn--gold" href="/angel-investors/rate/">Rate an Angel Investor</a>
-        <a class="btn btn--stone" href="/angel-investors/nominate/">Nominate as an Angel Investor</a>
+        <a class="btn btn--gold" href="/angel-investors/rate/">Rate an Angel</a>
+        <a class="btn btn--stone" href="/angel-investors/nominate/">Nominate as an Angel</a>
       </p>
     </div>
   </section>

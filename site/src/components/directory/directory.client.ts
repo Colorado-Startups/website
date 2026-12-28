@@ -27,10 +27,10 @@ interface DirectoryMember {
 const BADGE_LABELS: Record<string, string> = {
   startuper: "Certified Startuper",
   startup: "Startup Steward",
-  investor: "Investment Firm / Angel Steward",
+  investor: "Investor / Angel Steward",
   mentor: "Mentor Steward",
   sponsor: "Sponsor Steward",
-  "economic-development": "Econ Dev / SBDC Steward",
+  "economic-development": "Agency Steward",
 };
 
 function parseLabelMap(raw: string | undefined): Record<string, string> {

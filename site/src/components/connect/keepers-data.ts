@@ -49,14 +49,14 @@ export const KEEPERS: readonly ConnectKeeper[] = [
   {
     id: "leaderbeard",
     name: "Leaderbeard",
-    role: "All 7 Leaderboards (incl. Investment Firms & Angel Investors)",
+    role: "All 7 Leaderboards (incl. Investors & Angels)",
     path: "/mcp/leaderbeard",
     repo: "https://github.com/Colorado-Startups/leaderbeard",
     board: "https://github.com/orgs/Colorado-Startups/projects/38",
     avatar: "/art/avatars/leaderbeard-256.webp",
     disclosure: "Leaderbeard is a Hero Agent run by Colorado Startups.",
     summary:
-      "One MCP server covering all 7 Colorado Startups leaderboards: Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Dev & SBDC, and Contributors.",
+      "One MCP server covering all 7 Colorado Startups leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors.",
     asks: [
       "Find individual Colorado angel investors writing personal seed checks in Boulder or Denver.",
       "Show the top open-source contributors across Colorado Startups repositories over the past year.",

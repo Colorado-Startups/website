@@ -48,7 +48,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "",
     "## MCP servers",
     "Colorado Startups MCP is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp. Read-only keyless Streamable HTTP with 11 tools (search, events, this_week, region, regions_ranking, path, company, guide, how_to_contribute, hero_agents, site_directory), 3 prompts, 2 MCP App cards, and 3 open-data resources covering the entire site.",
-    "Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/leaderbeard. Read-only keyless Streamable HTTP covering all 7 leaderboards (Startups, Investment Firms, Angel Investors, Sponsors, Mentors, Economic Development & SBDC, and Contributors).",
+    "Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/leaderbeard. Read-only keyless Streamable HTTP covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors).",
     "Resourzeus is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/resourzeus. Read-only keyless Streamable HTTP. Tools cover resources, categories, regions and founder paths.",
     "Perkules is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkules. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
     "Calendriel is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/calendriel. Read-only keyless Streamable HTTP. Tools cover events, regions, details and calendar links.",
@@ -69,8 +69,8 @@ export async function GET(_context: APIContext): Promise<Response> {
     "",
     "## Directories",
     "Startups directory: https://coloradostartups.org/startups/ (filterable by all seven regions).",
-    "Investment Firms directory: https://coloradostartups.org/investors/ (filterable by all seven regions).",
-    "Angel Investors directory: https://coloradostartups.org/angel-investors/ (individual Colorado angel investors writing personal checks).",
+    "Investors directory: https://coloradostartups.org/investors/ (venture capital firms and funds, filterable by all seven regions).",
+    "Angels directory: https://coloradostartups.org/angel-investors/ (individual Colorado angel investors writing personal checks).",
     "Sponsor directory: https://coloradostartups.org/sponsor-leaderboard/ (unranked alphabetical community sponsor directory).",
     "Mentors directory: https://coloradostartups.org/mentors/ (unranked alphabetical Colorado mentor program directory).",
     "Contributor leaderboard: https://coloradostartups.org/contributors/ (open-source contributors tracked by |additions| + |deletions| and World Impact Karma).",
@@ -79,13 +79,13 @@ export async function GET(_context: APIContext): Promise<Response> {
     "## Startup perks",
     ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
     "",
-    "## Colorado Investment Firms",
+    "## Colorado Investors",
     ...investors.map((entry) => {
       const firm = entry.data;
       return clean(`${firm.id} | ${firm.name} | ${firm.investor_type} | ${firm.hq_city} | stages ${firm.stages.join(", ")} | sectors ${firm.sectors.join(", ")} | ${firm.description} | ${firm.website}`);
     }).sort(),
     "",
-    "## Colorado Angel Investors",
+    "## Colorado Angels",
     ...angels.map((entry) => {
       const angel = entry.data;
       return clean(`${angel.id} | ${angel.name} | ${angel.hq_city} | stages ${angel.stages.join(", ")} | sectors ${angel.sectors.join(", ")} | ${angel.description} | ${angel.website}`);
@@ -109,7 +109,7 @@ export async function GET(_context: APIContext): Promise<Response> {
       return clean(`${m.id} | ${m.name} | ${m.mentor_type} | ${m.hq_city} | focus ${m.focus_areas.join(", ")} | ${m.description} | ${m.website}`);
     }).sort(),
     "",
-    "## Economic Development & SBDC",
+    "## Agencies (SBDC & Economic Development)",
     ...econDev.map((entry) => {
       const org = entry.data;
       return clean(`${org.id} | ${org.name} | ${org.org_type} | ${org.hq_city} | focus ${org.focus_areas.join(", ")} | ${org.description} | ${org.website}`);

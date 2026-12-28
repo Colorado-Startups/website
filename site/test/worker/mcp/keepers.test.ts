@@ -229,14 +229,15 @@ describe("/mcp/<keeper>", () => {
     expect(perks.every((p: { status: string }) => p.status === "no")).toBe(true);
   });
 
-  it("serves unified /mcp/leaderbeard across all 7 leaderboards including Angel Investors", async () => {
+  it("serves unified /mcp/leaderbeard across all 7 leaderboards including Angels", async () => {
     const init = await rpcBody(await post("/mcp/leaderbeard", "initialize", INIT));
     expect(init.result.serverInfo.name).toBe("leaderbeard");
     expect(init.result.serverInfo.title).toBe("Leaderbeard by Colorado Startups");
     expect(init.result.serverInfo.version).toBe("1.0.1");
     expect(init.result.instructions).toContain("Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.");
-    expect(init.result.instructions).toContain("Angel Investors");
-    expect(init.result.instructions).toContain("Investment Firms");
+    expect(init.result.instructions).toContain("Angels");
+    expect(init.result.instructions).toContain("Investors");
+    expect(init.result.instructions).toContain("Agencies");
 
     const listed = await rpcBody(await post("/mcp/leaderbeard", "tools/list"));
     expect(listed.result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
