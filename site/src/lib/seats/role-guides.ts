@@ -248,9 +248,9 @@ export function peerSeatsFor(current: Seat, allSeats: readonly Seat[], positions
   }
   if (current.kind === "city") {
     const regionId = currentPos?.region;
-    const sameRegion = positions
-      .filter((p) => p.region === regionId && p.id !== current.id)
-      .map((p) => p.id);
+    const sameRegion = regionId
+      ? positions.filter((p) => p.region === regionId && p.id !== current.id).map((p) => p.id)
+      : [];
     return pick([...sameRegion, "community-organizer", "slack-community-lead"]).slice(0, 6);
   }
   // project (Repo Maintainers)

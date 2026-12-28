@@ -1,6 +1,7 @@
 ---
 import { WAYS_IN } from "@cs/shared";
 
+import { joinAttrs } from "../../lib/track-attrs";
 import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
 import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
 import { SPONSORS_URL } from "../../lib/sponsors";
@@ -11,9 +12,10 @@ const FIVE_MIN_ACTIONS = [
   { step: "1", action: "Join the Slack workspace", detail: "Create a verified account, pass Turnstile, and agree to the Code of Conduct.", href: WAYS_IN.slack, label: "Join Slack" },
   { step: "2", action: "Subscribe to Startupers", detail: "Colorado wins, builder lessons, and upcoming events every other Tuesday.", href: WAYS_IN.newsletter, label: "Subscribe" },
   { step: "3", action: "Follow on LinkedIn", detail: "Meet founders in the LinkedIn Group and catch highlights on the Page.", href: "/community/", label: "Open channels" },
-  { step: "4", action: "Subscribe to the calendar", detail: "Add Colorado startup events straight to Google, Apple, or Outlook Calendar.", href: "/event-calendar/", label: "Event calendar" },
-  { step: "5", action: "Rate or nominate on a leaderboard", detail: "Share 7-criterion World Impact Karma or submit a past-year nomination.", href: "/leaderboards/", label: "All 7 leaderboards" },
-  { step: "6", action: "Back us on GitHub Sponsors", detail: "Keep our open-source infrastructure free and community-owned.", href: SPONSORS_URL, label: "GitHub Sponsors" },
+  { step: "4", action: "Create a Community Account & Directory profile", detail: "Optional sign-in and opt-in Startupers Directory (private by default, zero raw emails exposed).", href: "/login/", label: "Sign in" },
+  { step: "5", action: "Subscribe to the calendar", detail: "Add Colorado startup events straight to Google, Apple, or Outlook Calendar.", href: "/event-calendar/", label: "Event calendar" },
+  { step: "6", action: "Rate or nominate on a leaderboard", detail: "Share 7-criterion World Impact Karma or submit a past-year nomination.", href: "/leaderboards/", label: "All 7 leaderboards" },
+  { step: "7", action: "Back us on GitHub Sponsors", detail: "Keep our open-source infrastructure free and community-owned.", href: SPONSORS_URL, label: "GitHub Sponsors" },
 ] as const;
 
 const LEADERBOARDS = [
@@ -32,7 +34,7 @@ const LEADERBOARDS = [
   lede="Pick a five-minute action, join the community channels, explore all seven leaderboards, or step into a volunteer leadership seat."
 >
   <div slot="hero-actions" class="btn-row">
-    <a class="btn btn--gold" href="/join/slack/">Join the Slack</a>
+    <a class="btn btn--gold" href="/join/slack/" {...joinAttrs("guide-get-involved")}>Join the Slack</a>
     <a class="btn btn--stone" href="/founders/">Founders Guild</a>
     <a class="btn btn--stone" href="/guides/how-to-help-build/">How to help build</a>
     <a class="btn btn--quiet" href="/guides/volunteer-leadership-playbook/">33 open seats</a>
@@ -50,7 +52,7 @@ const LEADERBOARDS = [
               <h3>{item.action}</h3>
               <p class="meta">{item.detail}</p>
               <p>
-                <a class="tap-target" href={item.href}>{item.label}</a>
+                <a class="tap-target" href={item.href} {...(item.href === WAYS_IN.slack ? joinAttrs("guide-get-involved") : {})}>{item.label}</a>
               </p>
             </li>
           ))
@@ -75,7 +77,7 @@ const LEADERBOARDS = [
             <tr>
               <th scope="row">Colorado Startups Slack</th>
               <td>Weekly threads (Monday Welcome, Wednesday Asks and Offers, Friday Colorado Wins) where Guildalf, a Hero Agent, greets newcomers.</td>
-              <td><a href="/join/slack/">Join Slack</a></td>
+              <td><a href="/join/slack/" {...joinAttrs("guide-get-involved")}>Join Slack</a></td>
             </tr>
             <tr>
               <th scope="row">LinkedIn Group &amp; Page</th>

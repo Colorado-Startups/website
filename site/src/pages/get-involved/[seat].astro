@@ -51,11 +51,13 @@ export const getStaticPaths = (async () => {
     if (!hasLayout(id)) throw new Error(`seat "${id}" has no layout in lib/seats/layouts.ts`);
     if (!positions.some((p) => p.id === id)) throw new Error(`seat "${id}" names no seat in data/team/positions.yaml`);
   }
-  // Every open seat that takes applications gets a role guide page, in /get-involved/'s order.
-  const seats = positions.filter((p) => takesApplications(p) && seatMap.has(p.id)).map((p) => ({ position: p, seat: seatMap.get(p.id)! }));
+  // Only seats that take applications get a role guide page, in /get-involved/'s order.
+  const activePositions = positions.filter((p) => takesApplications(p) && seatMap.has(p.id));
+  const seats = activePositions.map((p) => ({ position: p, seat: seatMap.get(p.id)! }));
+  const activeSeats = seats.map((s) => s.seat);
   return seats.map(({ position, seat }) => ({
     params: { seat: seat.id },
-    props: { position, seat, others: peerSeatsFor(seat, allSeats, positions) },
+    props: { position, seat, others: peerSeatsFor(seat, activeSeats, activePositions) },
   }));
 }) satisfies GetStaticPaths;
 

@@ -596,7 +596,37 @@ export function regionsRanking(data: OpenData, origin: string) {
 export const CONTRIBUTION_AREAS = ["all", "community", "github", "leaderboards", "resources", "events", "colympus"] as const;
 export type ContributionArea = (typeof CONTRIBUTION_AREAS)[number];
 
-const COMMUNITY_AND_ECOSYSTEM_REPOS = ALL_PUBLIC_REPOS.filter((r) => !r.regionId || !Object.hasOwn(REGION_META, r.name)).map((r) => r.name);
+const LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS = [
+  "guild",
+  "guildalf",
+  "resources",
+  "events",
+  "perks",
+  "leaderbeard",
+  "startup-leaderboard",
+  "investor-leaderboard",
+  "sponsor-leaderboard",
+  "mentor-leaderboard",
+  "colympus",
+  "brand",
+  "webseidon",
+  "resourzeus",
+  "calendriel",
+  "perkules",
+] as const;
+
+const REGIONAL_MCP_NOTE =
+  "Each of the 7 Colorado regions runs its own standalone .co website and keyless read-only /mcp server listed below.";
+
+const COMMUNITY_GUIDE_LINKS = [
+  { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", path: "/guides/how-to-get-involved/" },
+  { slug: "how-to-help-build", title: "How to help build Colorado Startups", path: "/guides/how-to-help-build/" },
+  { slug: "volunteer-leadership-playbook", title: "Volunteer leadership playbook", path: "/guides/volunteer-leadership-playbook/" },
+] as const;
+
+const COMMUNITY_AND_ECOSYSTEM_REPOS = LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS.filter((name) =>
+  ALL_PUBLIC_REPOS.some((r) => r.name === name),
+);
 
 /**
  * Full map of available Colorado Startups information and how to contribute
@@ -761,13 +791,8 @@ export function siteDirectory(data: OpenData, origin: string) {
         abs("/angel-investors/index.md"),
       ],
     },
-    guides: [
-      { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", url: abs("/guides/how-to-get-involved/") },
-      { slug: "how-to-help-build", title: "How to help build Colorado Startups", url: abs("/guides/how-to-help-build/") },
-      { slug: "volunteer-leadership-playbook", title: "Volunteer leadership playbook", url: abs("/guides/volunteer-leadership-playbook/") },
-    ],
-    regional_mcp_note:
-      "Each of the 7 Colorado regions runs its own standalone .co website and keyless read-only /mcp server listed below.",
+    guides: COMMUNITY_GUIDE_LINKS.map((g) => ({ slug: g.slug, title: g.title, url: abs(g.path) })),
+    regional_mcp_note: REGIONAL_MCP_NOTE,
     regions: Object.entries(REGION_META).map(([id, meta]) => ({
       id,
       page_url: abs(`/regions/${id}/`),
@@ -821,13 +846,8 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
       { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
       { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],
-    guides: [
-      { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", url: abs("/guides/how-to-get-involved/") },
-      { slug: "how-to-help-build", title: "How to help build Colorado Startups", url: abs("/guides/how-to-help-build/") },
-      { slug: "volunteer-leadership-playbook", title: "Volunteer leadership playbook", url: abs("/guides/volunteer-leadership-playbook/") },
-    ],
-    regional_mcp_note:
-      "Each of the 7 Colorado regions runs its own standalone .co website and keyless read-only /mcp server listed below.",
+    guides: COMMUNITY_GUIDE_LINKS.map((g) => ({ slug: g.slug, title: g.title, url: abs(g.path) })),
+    regional_mcp_note: REGIONAL_MCP_NOTE,
     regions: Object.entries(REGION_META).map(([id, meta]) => ({
       id,
       page_url: abs(`/regions/${id}/`),

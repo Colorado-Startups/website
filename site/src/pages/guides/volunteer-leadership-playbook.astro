@@ -4,7 +4,7 @@ import { getCollection } from "astro:content";
 
 import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
 import { COURSE_MINUTES, courseLength, totalLength } from "../../components/positions/courses";
-import { applyHref, groupByArea, UNPAID_VOLUNTEER_LINE } from "../../components/positions/positions";
+import { applyHref, groupByArea, RAISE_HAND_EMAIL, raiseHandHref, takesApplications, UNPAID_VOLUNTEER_LINE } from "../../components/positions/positions";
 import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
 import { REGIONS } from "../../lib/regions/match";
 import { loadCommon } from "../../lib/seats/load";
@@ -12,7 +12,8 @@ import { seatPagePath } from "../../lib/seats/page";
 
 const guide = COMMUNITY_GUIDE_BY_SLUG["volunteer-leadership-playbook"];
 const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions([...REGIONS]));
-const groups = groupByArea(positions);
+const openPositions = positions.filter((p) => p.status === "open");
+const groups = groupByArea(openPositions);
 const common = loadCommon();
 
 const courses = COURSE_IDS.map((id) => ({
@@ -21,7 +22,7 @@ const courses = COURSE_IDS.map((id) => ({
   href: courseUrl(id),
   length: courseLength(COURSE_MINUTES[id]),
 }));
-const totalSeats = positions.length;
+const totalSeats = openPositions.length;
 const totalCourseTime = totalLength(COURSE_IDS);
 ---
 
@@ -133,8 +134,16 @@ const totalCourseTime = totalLength(COURSE_IDS);
                     <tr>
                       <th scope="row">{pos.title}</th>
                       <td>{pos.summary}</td>
-                      <td><a href={seatPagePath(pos.id)}>Read role</a></td>
-                      <td><a href={applyHref(pos)}>Apply</a></td>
+                      <td>
+                        {takesApplications(pos) ? <a href={seatPagePath(pos.id)}>Read role</a> : <span>Email only</span>}
+                      </td>
+                      <td>
+                        {takesApplications(pos) ? (
+                          <a href={applyHref(pos)}>Apply</a>
+                        ) : (
+                          <a href={raiseHandHref(pos)}>Email {RAISE_HAND_EMAIL}</a>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

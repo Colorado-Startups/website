@@ -29,7 +29,8 @@ const regions = [...REGIONS];
 const positions = (await getCollection("positions")).map((e) => e.data).sort(comparePositions(regions));
 const people = (await getCollection("people")).map((e) => e.data);
 const groups = groupByArea(positions);
-const areaCount = (area: string) => positions.filter((p) => p.area === area).length;
+const openPositions = positions.filter((p) => p.status === "open");
+const areaCount = (area: string) => openPositions.filter((p) => p.area === area).length;
 const seatSummary = `${areaCount("community")} Community Captains, ${areaCount("region")} Regional Connectors, ${areaCount("city")} City Hosts, and ${areaCount("project")} Public Repo Maintainers`;
 const pageDescription = `Open seats at Colorado Startups: ${seatSummary}. Finish four free courses and apply online.`;
 // "See open seats" lands on the first group, where the seat list starts (#229).

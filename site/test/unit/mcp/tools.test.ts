@@ -301,6 +301,7 @@ describe("howToContribute", () => {
     expect(c.github.region_games_opt_in.regions).toHaveLength(7);
     expect(c.github.region_repos).toHaveLength(7);
     expect(c.github.summary).toContain("Guildalf, a Hero Agent");
+    expect(c.github.community_and_ecosystem_repos).toHaveLength(16);
     expect(c.github.community_and_ecosystem_repos.map((r: { name: string }) => r.name)).toContain("colympus");
     expect(res.available_information.guides).toHaveLength(3);
 

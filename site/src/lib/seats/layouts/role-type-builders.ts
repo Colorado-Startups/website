@@ -68,7 +68,14 @@ export function buildCommunityCaptainLayout(id: "linkedin-network-captain" | "co
           { kind: "perks" },
           {
             kind: "split",
-            left: [{ kind: "map", region: "all", caption: "One connected founder network across Colorado." }],
+            left: [
+              {
+                kind: "map",
+                region: "all",
+                roleNeutral: true,
+                caption: "Front Range view highlighting Photon Mountain, Plasma Prairie and Fluxon Ridge; this role serves founders statewide.",
+              },
+            ],
             right: [{ kind: "stats", facts: ["deloitte-hiring"] }],
           },
         ],
@@ -167,7 +174,14 @@ export function buildRepoMaintainerLayout(
           { kind: "perks" },
           {
             kind: "split",
-            left: [{ kind: "map", region: "all", caption: "Shared public data serving every Colorado region." }],
+            left: [
+              {
+                kind: "map",
+                region: "all",
+                roleNeutral: true,
+                caption: "Front Range view highlighting Photon Mountain, Plasma Prairie and Fluxon Ridge; shared public data serves every region.",
+              },
+            ],
             right: [
               {
                 kind: "bars",

@@ -1,6 +1,7 @@
 ---
 import { REGION_META } from "@cs/shared";
 
+import { REGION_GAMES_OPT_IN_SNIPPET } from "../../components/info/contribute";
 import CommunityGuideShell from "../../components/guides/CommunityGuideShell.astro";
 import { COMMUNITY_GUIDE_BY_SLUG } from "../../lib/guides/community-guides";
 import { ACTIVE_PUBLIC_REPO_COUNT, ALL_PUBLIC_REPOS_GROUPS } from "../../lib/open-source/repos";
@@ -35,12 +36,6 @@ const WORKFLOWS = [
     label: "Developer quickstart",
   },
 ] as const;
-
-const REGION_OPT_IN_SNIPPET = `contributors:
-  - id: your-github-handle
-    login: your-github-handle
-    region: photon-mountain
-    note: "Optional short public note."`;
 
 const MCP_SERVERS = [
   { name: "Colorado Startups (umbrella)", url: "/mcp", note: "Searches resources, perks, all 7 leaderboards, 10 Hero Agents, guides, events, and regions." },
@@ -123,7 +118,7 @@ const MCP_SERVERS = [
           <code>data/contributor-leaderboard/regions.yaml</code>
         </a>.
       </p>
-      <pre class="cg-code"><code>{REGION_OPT_IN_SNIPPET}</code></pre>
+      <pre class="cg-code"><code>{REGION_GAMES_OPT_IN_SNIPPET}</code></pre>
       <div class="cg-table-wrap">
         <table class="cg-table">
           <thead>
