@@ -28,19 +28,27 @@ function applyBandState(band: HTMLElement, state: BandVisualState, noteText?: st
   const questId = band.dataset.homeQuestBand ?? "";
   band.dataset.questState = state;
 
+  const startBtn = band.querySelector(`[data-home-quest-start="${questId}"]`);
   const badge = band.querySelector(`[data-home-quest-status="${questId}"]`);
   const btn = band.querySelector(`[data-home-quest-complete="${questId}"]`);
   const note = band.querySelector(`[data-home-quest-note="${questId}"]`);
 
+  if (startBtn instanceof HTMLElement) {
+    startBtn.hidden = state !== "pending";
+  }
+
   if (badge instanceof HTMLElement) {
     if (state === "completed") {
+      badge.hidden = false;
       badge.textContent = "Completed";
       badge.className = "hall-badge hall-badge--pine";
     } else if (state === "saved-local") {
+      badge.hidden = false;
       badge.textContent = "Saved on device";
       badge.className = "hall-badge hall-badge--gold";
     } else {
-      badge.textContent = "Pending";
+      badge.hidden = true;
+      badge.textContent = "";
       badge.className = "hall-badge";
     }
   }

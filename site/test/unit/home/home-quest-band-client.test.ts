@@ -34,7 +34,8 @@ const BAND_IDS = [
 function makeBandsDom(): Document {
   const html = BAND_IDS.map(
     (id) => `<section data-home-quest-band="${id}" data-quest-state="pending">
-      <span class="hall-badge" data-home-quest-status="${id}">Pending</span>
+      <a class="btn btn--gold hq-band__quest-btn" href="/example/" data-home-quest-start="${id}" aria-label="Start Quest: ${id}">Start Quest</a>
+      <span class="hall-badge" data-home-quest-status="${id}" hidden></span>
       <button type="button" data-home-quest-complete="${id}" data-default-label="Complete Quest" aria-pressed="false">Complete Quest</button>
       <p data-home-quest-note="${id}" role="status"></p>
     </section>`,
@@ -340,7 +341,10 @@ describe("initHomeQuestBands", () => {
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc1.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+    expect(doc1.querySelector<HTMLElement>('[data-home-quest-start="explore_perks"]')?.hidden).toBe(true);
+    expect(doc1.querySelector<HTMLElement>('[data-home-quest-status="explore_perks"]')?.hidden).toBe(false);
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
+    expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.className).toBe("hall-badge hall-badge--gold");
     expect(btn.disabled).toBe(true);
     expect(btn.getAttribute("aria-pressed")).toBe("true");
 
@@ -411,7 +415,10 @@ describe("initHomeQuestBands", () => {
     expect(readGuestQuests(store)).toEqual([]);
     expect(doc.querySelector('[data-home-quest-band="explore_resources"]')?.getAttribute("data-quest-state")).toBe("completed");
     expect(doc.querySelector('[data-home-quest-band="join_linkedin_group"]')?.getAttribute("data-quest-state")).toBe("completed");
+    expect(doc.querySelector<HTMLElement>('[data-home-quest-start="join_linkedin_group"]')?.hidden).toBe(true);
+    expect(doc.querySelector<HTMLElement>('[data-home-quest-status="join_linkedin_group"]')?.hidden).toBe(false);
     expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.textContent).toBe("Completed");
+    expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.className).toBe("hall-badge hall-badge--pine");
 
     // 429 transient error re-enables button for retry.
     const eventsBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
@@ -456,7 +463,10 @@ describe("initHomeQuestBands", () => {
     eventsBtn.click();
     await Promise.resolve();
     expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
-    expect(guestDoc.querySelector('[data-home-quest-status="explore_events"]')?.textContent).toBe("Pending");
+    expect(guestDoc.querySelector<HTMLElement>('[data-home-quest-start="explore_events"]')?.hidden).toBe(false);
+    expect(guestDoc.querySelector('[data-home-quest-start="explore_events"]')?.textContent).toBe("Start Quest");
+    expect(guestDoc.querySelector('[data-home-quest-start="explore_events"]')?.getAttribute("aria-label")).toBe("Start Quest: explore_events");
+    expect(guestDoc.querySelector<HTMLElement>('[data-home-quest-status="explore_events"]')?.hidden).toBe(true);
     expect(eventsBtn.disabled).toBe(false);
     expect(guestDoc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("not saved");
     guestCleanup();

@@ -58,12 +58,17 @@ export async function initLeaderbeardKarma(
   for (const q of KARMA_QUESTS) {
     const done = completed.has(q.id);
     const card = section.querySelector(`[data-karma-quest-card="${q.id}"]`);
+    const startBtn = section.querySelector(`[data-karma-quest-start="${q.id}"]`);
     const badge = section.querySelector(`[data-karma-quest-status="${q.id}"]`);
     if (card instanceof HTMLElement) {
       card.dataset.questState = done ? "completed" : "pending";
     }
+    if (startBtn instanceof HTMLElement) {
+      startBtn.hidden = done;
+    }
     if (badge instanceof HTMLElement) {
-      badge.textContent = done ? "Completed" : "Pending";
+      badge.hidden = !done;
+      badge.textContent = done ? "Completed" : "";
       badge.className = done ? "hall-badge hall-badge--pine" : "hall-badge";
     }
   }

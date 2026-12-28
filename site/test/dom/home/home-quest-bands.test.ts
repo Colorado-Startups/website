@@ -161,6 +161,11 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     expect(text(mcpBand)).toContain("https://coloradostartups.org/mcp");
     expect(mcpBand.querySelector('code')?.textContent?.trim()).toBe("https://coloradostartups.org/mcp");
 
+    const mcpQuestBtn = mcpBand.querySelector<HTMLAnchorElement>('a[data-home-quest-start="connect_mcp"]')!;
+    expect(mcpQuestBtn.getAttribute("data-track")).toBe("connect_click");
+    expect(mcpQuestBtn.getAttribute("data-track-where")).toBe("home-mcp");
+    expect(mcpQuestBtn.getAttribute("data-track-target")).toBe("connect-page");
+
     const connectCta = mcpBand.querySelector<HTMLAnchorElement>('.hq-band__actions a.btn--gold[href="/connect/"]')!;
     expect(connectCta.getAttribute("data-track")).toBe("connect_click");
     expect(connectCta.getAttribute("data-track-where")).toBe("home-mcp");
@@ -184,7 +189,23 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
     for (const spec of EXPECTED_BANDS) {
       const band = main.querySelector<HTMLElement>(`section[data-home-quest-band="${spec.questId}"]`)!;
       expect(band.dataset.questState).toBe("pending");
-      expect(text(band.querySelector(`[data-home-quest-status="${spec.questId}"]`))).toBe("Pending");
+      const questBtn = band.querySelector<HTMLAnchorElement>(`[data-home-quest-start="${spec.questId}"]`);
+      expect(questBtn?.tagName, spec.questId).toBe("A");
+      expect(questBtn?.hidden, spec.questId).toBe(false);
+      expect(questBtn?.getAttribute("href"), spec.questId).toBe(spec.primaryHref);
+      expect(questBtn?.classList.contains("btn"), spec.questId).toBe(true);
+      expect(questBtn?.classList.contains("btn--gold"), spec.questId).toBe(true);
+      expect(text(questBtn), spec.questId).toBe("Start Quest");
+      expect(questBtn?.getAttribute("aria-label"), spec.questId).toMatch(/^Start Quest: .+$/);
+      if (spec.external) {
+        expect(questBtn?.getAttribute("target"), spec.questId).toBe("_blank");
+        expect(questBtn?.getAttribute("rel"), spec.questId).toContain("noopener");
+        expect(questBtn?.getAttribute("rel"), spec.questId).toContain("noreferrer");
+        expect(questBtn?.getAttribute("aria-label"), spec.questId).toContain("(opens in new tab)");
+      }
+      const statusBadge = band.querySelector<HTMLElement>(`[data-home-quest-status="${spec.questId}"]`);
+      expect(statusBadge?.tagName, spec.questId).toBe("SPAN");
+      expect(statusBadge?.hidden, spec.questId).toBe(true);
 
       const npc = band.querySelector<HTMLElement>(
         `[data-character-npc="${spec.slug}"][data-npc-instance="${spec.instanceId}"]`,
