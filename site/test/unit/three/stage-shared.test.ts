@@ -96,7 +96,7 @@ vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
   },
 }));
 
-import { PerspectiveCamera, Scene } from "three";
+import { PerspectiveCamera, Scene, TextureLoader } from "three";
 
 import {
   addSunlitLightingRig,
@@ -230,20 +230,32 @@ describe("stage-shared helpers", () => {
 
     const factory = registerPluginMock.mock.calls[0]![0] as (parser: {
       options: { manager: unknown };
-      json: { textures?: Array<{ source?: number }> };
+      textureLoader?: unknown;
+      json: { textures?: Array<{ source?: number; extensions?: Record<string, { source?: number }> }> };
       loadTextureImage: (idx: number, src: number, loader: unknown) => string;
     }) => { name: string; loadTexture: (idx: number) => string | null };
 
     const loadTextureImage = vi.fn(() => "loaded-texture");
-    const plugin = factory({
+    const parser = {
       options: { manager: {} },
-      json: { textures: [{ source: 2 }, {}] },
+      json: {
+        textures: [
+          { source: 2 },
+          { extensions: { EXT_texture_webp: { source: 4 } } },
+          {},
+        ],
+      },
       loadTextureImage,
-    });
+    };
+    const plugin = factory(parser);
+    expect(parser.textureLoader).toBeInstanceOf(TextureLoader);
     expect(plugin.name).toBe("cs-csp-texture");
     expect(plugin.loadTexture(0)).toBe("loaded-texture");
-    expect(loadTextureImage).toHaveBeenCalledTimes(1);
-    expect(plugin.loadTexture(1)).toBeNull();
+    expect(loadTextureImage).toHaveBeenCalledWith(0, 2, parser.textureLoader);
+    expect(plugin.loadTexture(1)).toBe("loaded-texture");
+    expect(loadTextureImage).toHaveBeenCalledWith(1, 4, parser.textureLoader);
+    expect(loadTextureImage).toHaveBeenCalledTimes(2);
+    expect(plugin.loadTexture(2)).toBeNull();
     expect(plugin.loadTexture(9)).toBeNull();
   });
 

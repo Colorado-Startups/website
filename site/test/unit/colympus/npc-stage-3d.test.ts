@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const disposeMock = vi.fn();
 const renderMock = vi.fn();
+const mixerPlayMock = vi.fn();
+const mixerUpdateMock = vi.fn();
+const propAttachMock = vi.fn(() => false);
 let mockContextLost = false;
+let mockAnimations: Array<{ name: string }> = [];
 
 vi.mock("three", () => {
   class Vec3 {
@@ -88,9 +92,9 @@ vi.mock("three", () => {
   }
   class AnimationMixer {
     clipAction() {
-      return { play() {} };
+      return { play: mixerPlayMock };
     }
-    update() {}
+    update = mixerUpdateMock;
     stopAllAction() {}
   }
   return {
@@ -132,15 +136,15 @@ vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
         updateMatrixWorld() {},
         traverse() {},
       };
-      return { scene, animations: [] };
+      return { scene, animations: mockAnimations };
     }
   },
 }));
 
 vi.mock("../../../src/components/colympus/npc-props", () => ({
-  isNpcPropId: () => false,
+  isNpcPropId: (v: string | undefined) => v === "scroll",
   createNpcPropRig: () => ({
-    attach: () => false,
+    attach: propAttachMock,
     update: () => {},
     dispose: () => {},
   }),
@@ -158,8 +162,12 @@ describe("mountNpcStage3D lifecycle guards", () => {
     rafCallbacks = new Map();
     hiddenValue = false;
     mockContextLost = false;
+    mockAnimations = [];
     disposeMock.mockClear();
     renderMock.mockClear();
+    mixerPlayMock.mockClear();
+    mixerUpdateMock.mockClear();
+    propAttachMock.mockClear();
 
     Object.defineProperty(document, "hidden", {
       configurable: true,
@@ -253,5 +261,27 @@ describe("mountNpcStage3D lifecycle guards", () => {
     expect(docRemoveSpy).toHaveBeenCalledWith("visibilitychange", visHandler);
     expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextlost", lostHandler);
     expect(canvasRemoveSpy).toHaveBeenCalledWith("webglcontextrestored", restoredHandler);
+  });
+
+  it("prioritizes embedded AnimationMixer dance clips even when data-npc-prop is set", async () => {
+    mockAnimations = [{ name: "All_Night_Dance" }];
+    const { container, canvas } = makeElements();
+    container.dataset.npcProp = "scroll";
+
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/quests/resourzeus.glb");
+
+    expect(container.dataset.npc3dReady).toBe("true");
+    expect(mixerPlayMock).toHaveBeenCalledTimes(1);
+    expect(mixerUpdateMock).toHaveBeenCalledWith(0);
+    expect(propAttachMock).not.toHaveBeenCalled();
+
+    // Advance one animation frame and confirm the mixer advances.
+    const nextCb = [...rafCallbacks.values()][0];
+    expect(nextCb).toBeDefined();
+    nextCb?.(16);
+    nextCb?.(32);
+    expect(mixerUpdateMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+    ctrl.dispose();
   });
 });

@@ -18,6 +18,9 @@ export const HOME_QUEST_BAND_IDS = [
 
 export type HomeQuestBandId = (typeof HOME_QUEST_BAND_IDS)[number];
 
+export type QuestBriefWhatIcon = "compass" | "gift" | "calendar" | "network" | "cloud" | "plug";
+export type QuestBriefWhyIcon = "shield" | "sparkles" | "clock" | "handshake" | "rocket" | "zap";
+
 export interface HomeQuestBandItem {
   questId: HomeQuestBandId;
   slug: string;
@@ -34,8 +37,14 @@ export interface HomeQuestBandItem {
   flip: boolean;
   kicker: string;
   heading: string;
-  lede: string;
-  highlights: readonly string[];
+  whatIcon: QuestBriefWhatIcon;
+  whyIcon: QuestBriefWhyIcon;
+  statValue: string;
+  statLabel: string;
+  whatHeadline: string;
+  whatText: string;
+  whyHeadline: string;
+  whyText: string;
   dialogAvatarAlt: string;
   questTitle: string;
   questBadge: string;
@@ -47,12 +56,8 @@ export interface HomeQuestBandItem {
   primaryHref: string;
   primaryLabel: string;
   primaryExternal?: boolean;
-  secondaryHref: string;
-  secondaryLabel: string;
   codeSnippet?: string;
   codeLabel?: string;
-  extraLinkHref?: string;
-  extraLinkLabel?: string;
 }
 
 export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
@@ -72,12 +77,14 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: false,
       kicker: "Resourzeus's Resources Quest",
       heading: "Startup Resources",
-      lede: "Browse active Colorado founder programs, workspaces, and practical guides filtered by stage and region.",
-      highlights: [
-        `${counts.resources} verified resources across Colorado`,
-        `${counts.guides} topic and city guides`,
-        "Filter by stage, region, and category",
-      ],
+      whatIcon: "compass",
+      whyIcon: "shield",
+      statValue: `${counts.resources} verified`,
+      statLabel: `resources & ${counts.guides} guides`,
+      whatHeadline: "Filter programs by stage",
+      whatText: "Browse active Colorado founder programs, workspaces, and guides by region.",
+      whyHeadline: "Skip stale lists & guesswork",
+      whyText: "Verified listings show real eligibility rules and local options fast.",
       dialogAvatarAlt: "Resourzeus, a Hero Agent guiding Colorado Startup Resources in a sunlit crest frame.",
       questTitle: "Explore Startup Resources",
       questBadge: "Resources Quest",
@@ -88,8 +95,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       plateHint: "Quest: Startup Resources",
       primaryHref: "/ecosystem-canvas/",
       primaryLabel: "Explore Startup Resources",
-      secondaryHref: "/resourzeus-app/",
-      secondaryLabel: "Meet Resourzeus",
     },
     {
       questId: "explore_perks",
@@ -106,12 +111,14 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: true,
       kicker: "Perkules's Perks Quest",
       heading: "Startup Perks",
-      lede: "Compare verified dev-tool, design, banking, and incorporation perks from first-party sources before you sign up.",
-      highlights: [
-        `${counts.perksTools} verified partner perks and tool deals`,
-        `${counts.perksToolsCap} stated caps (first-party sources)`,
-        "Dev tools, design, finance, and legal perks",
-      ],
+      whatIcon: "gift",
+      whyIcon: "sparkles",
+      statValue: `${counts.perksTools} perks`,
+      statLabel: `${counts.perksToolsCap} caps`,
+      whatHeadline: "Compare founder tool perks",
+      whatText: "Review verified dev-tool, design, banking, and incorporation deals side by side.",
+      whyHeadline: "Avoid surprise billing traps",
+      whyText: "First-party checks flag card requirements and billing rules up front.",
       dialogAvatarAlt: "Perkules, a Hero Agent guiding Colorado Startup Perks in a sunlit crest frame.",
       questTitle: "Explore Startup Perks",
       questBadge: "Perks Quest",
@@ -122,8 +129,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       plateHint: "Quest: Startup Perks",
       primaryHref: "/perks/?view=perks",
       primaryLabel: "Browse Startup Perks",
-      secondaryHref: "/perkules-app/",
-      secondaryLabel: "Meet Perkules",
     },
     {
       questId: "explore_events",
@@ -140,12 +145,14 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: false,
       kicker: "Calendriel's Events Quest",
       heading: "Startup Events",
-      lede: "Follow upcoming founder meetups, pitch nights, and demo days across Colorado from one shared calendar.",
-      highlights: [
-        `${counts.events} upcoming events on the live snapshot`,
-        "7 Colorado regions in one view",
-        "Free ICS feed and event submission form",
-      ],
+      whatIcon: "calendar",
+      whyIcon: "clock",
+      statValue: `${counts.events} upcoming`,
+      statLabel: "across 7 regions",
+      whatHeadline: "Follow one shared calendar",
+      whatText: "Track founder meetups, pitch nights, and demo days with a free ICS feed.",
+      whyHeadline: "Never miss a local meetup",
+      whyText: "One statewide view helps you meet peer founders across every region.",
       dialogAvatarAlt: "Calendriel, a Hero Agent guiding Colorado Startup Events in a sunlit crest frame.",
       questTitle: "Explore Colorado Startup Events",
       questBadge: "Events Quest",
@@ -156,8 +163,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       plateHint: "Quest: Startup Events",
       primaryHref: "/event-calendar/",
       primaryLabel: "View Event Calendar",
-      secondaryHref: "/calendriel-app/",
-      secondaryLabel: "Meet Calendriel",
     },
     {
       questId: "join_linkedin_group",
@@ -175,12 +180,14 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: true,
       kicker: "Linken's Community Quest",
       heading: "Colorado Startups on LinkedIn",
-      lede: "Share milestones, ask peers for warm introductions, and follow ecosystem updates in the LinkedIn Group.",
-      highlights: [
-        "Open statewide LinkedIn Group",
-        "Direct peer posts and launch milestones",
-        "Human-moderated community rules",
-      ],
+      whatIcon: "network",
+      whyIcon: "handshake",
+      statValue: "Open group",
+      statLabel: "statewide founders",
+      whatHeadline: "Connect in the founder group",
+      whatText: "Share launches, post milestones, and follow human-moderated ecosystem updates.",
+      whyHeadline: "Get warm peer intros fast",
+      whyText: "Stay visible to Colorado founders between in-person meetups and events.",
       dialogAvatarAlt: "Linken, a Hero Agent guiding the Colorado Startups LinkedIn Group quest in a sunlit crest frame.",
       questTitle: "Join the LinkedIn Group",
       questBadge: "Community Quest",
@@ -192,8 +199,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       primaryHref: WAYS_IN["linkedin-group"],
       primaryExternal: true,
       primaryLabel: "Join the LinkedIn Group",
-      secondaryHref: "/linken-app/",
-      secondaryLabel: "Meet Linken",
     },
     {
       questId: "explore_credit_programs",
@@ -210,12 +215,14 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: false,
       kicker: "Perkules's Programs Quest",
       heading: "Startup Credit Programs",
-      lede: "Compare trap-checked cloud, GPU, and AI inference credit programs from AWS, NVIDIA, Microsoft, and more.",
-      highlights: [
-        `${counts.creditPrograms} verified cloud, GPU, and AI programs`,
-        `${counts.creditProgramsCap} stated caps (first-party sources)`,
-        "Card traps and overage rules flagged up front",
-      ],
+      whatIcon: "cloud",
+      whyIcon: "rocket",
+      statValue: `${counts.creditPrograms} programs`,
+      statLabel: `${counts.creditProgramsCap} caps`,
+      whatHeadline: "Compare cloud & AI credits",
+      whatText: "Explore trap-checked AWS, NVIDIA, Microsoft, and inference credit programs.",
+      whyHeadline: "Extend your compute runway",
+      whyText: "Apply to the right tier with overage and card rules flagged up front.",
       dialogAvatarAlt: "Perkules, a Hero Agent guiding Colorado Startup Credit Programs in a sunlit crest frame.",
       questTitle: "Explore Startup Credit Programs",
       questBadge: "Programs Quest",
@@ -226,8 +233,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       plateHint: "Quest: Credit Programs",
       primaryHref: "/perks/?view=programs",
       primaryLabel: "Browse Credit Programs",
-      secondaryHref: "/perkules-app/",
-      secondaryLabel: "Meet Perkules",
     },
     {
       questId: "connect_mcp",
@@ -244,14 +249,16 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       flip: true,
       kicker: "Webseidon's MCP Quest",
       heading: "Connect Your AI via MCP",
-      lede: "Connect your favorite MCP-compatible AI app to the keyless Colorado Startups endpoint so it can search live Colorado resources, events, perks, and leaderboards.",
+      whatIcon: "plug",
+      whyIcon: "zap",
+      statValue: "Free · No key",
+      statLabel: "remote MCP server",
+      whatHeadline: "Plug in live Colorado data",
+      whatText: "Add this remote endpoint to Hermes, Zed, OpenCode, Devin, and more.",
+      whyHeadline: "Query live data in your AI",
+      whyText: "Search Colorado resources, events, perks, and leaderboards from your tools.",
       codeLabel: "Remote MCP endpoint",
       codeSnippet: "https://coloradostartups.org/mcp",
-      highlights: [
-        "Free keyless remote MCP server",
-        "Works with Hermes, Zed, OpenCode, Devin, and more",
-        "Save your preferred AI tool in Account Preferences",
-      ],
       dialogAvatarAlt: "Webseidon, a Hero Agent guiding the Colorado Startups MCP Quest in a sunlit crest frame.",
       questTitle: "Connect Your AI via MCP",
       questBadge: "AI Setup Quest",
@@ -262,10 +269,6 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       plateHint: "Quest: Connect Your AI",
       primaryHref: "/connect/",
       primaryLabel: "Connect Your AI",
-      secondaryHref: "/webseidon-app/",
-      secondaryLabel: "Meet Webseidon",
-      extraLinkHref: "/account/#preferences",
-      extraLinkLabel: "Manage MCP preference",
     },
   ];
 }

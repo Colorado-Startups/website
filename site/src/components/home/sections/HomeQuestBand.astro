@@ -2,8 +2,9 @@
 // Reusable full-size 3D homepage quest band (Resourzeus, Perkules for Perks,
 // Calendriel, Linken, Perkules for Credit Programs, and Webseidon MCP). Reuses
 // CharacterNpcStage so shared webgl-pool.ts caps live WebGL contexts at <= 3,
-// reduced-motion falls back to lazy -256.webp medallions, and guests track
-// completions in localStorage with zero Worker calls until login.
+// reduced-motion falls back to lazy -256.webp medallions, and clicking the
+// single primary CTA records quest completion automatically (localStorage for
+// guests with zero Worker calls; keepalive POST when signed in).
 import { joinAttrs, trackAttrs } from "../../../lib/track-attrs";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import type { HomeQuestBandItem } from "../home-quest-bands";
@@ -22,9 +23,18 @@ const ctaTrackProps = isLinkedIn
   : isMcp
     ? trackAttrs("connect_click", { where: "home-mcp", target: "connect-page" })
     : undefined;
-const externalAttrs = band.primaryExternal ? { target: "_blank", rel: "noopener noreferrer" } : undefined;
-const ctaAttrs =
-  ctaTrackProps || externalAttrs ? { ...ctaTrackProps, ...externalAttrs } : undefined;
+const externalAttrs = band.primaryExternal
+  ? {
+      target: "_blank",
+      rel: "noopener noreferrer",
+      "aria-label": `${band.primaryLabel} (opens in new tab)`,
+    }
+  : undefined;
+const ctaAttrs = {
+  "data-home-quest-cta": band.questId,
+  ...ctaTrackProps,
+  ...externalAttrs,
+};
 ---
 
 <section
@@ -66,70 +76,141 @@ const ctaAttrs =
     <div class="hq-band__body">
       <div class="hq-band__eyebrow">
         <p class="kicker hq-band__kicker">{band.kicker}</p>
-        <a
-          class="btn btn--gold hq-band__quest-btn"
-          href={band.primaryHref}
-          {...ctaAttrs}
-          data-home-quest-start={band.questId}
-          aria-label={`Start Quest: ${band.heading}${band.primaryExternal ? " (opens in new tab)" : ""}`}
-        >
-          Start Quest
-        </a>
         <span class="hall-badge" data-home-quest-status={band.questId} hidden></span>
       </div>
 
       <h2 id={band.headingId}>{band.heading}</h2>
-      <p class="hq-band__lede">{band.lede}</p>
 
-      {
-        band.codeSnippet && (
-          <div class="hq-band__endpoint">
-            {band.codeLabel && <span class="meta hq-band__endpoint-label">{band.codeLabel}</span>}
-            <code class="hq-band__code">{band.codeSnippet}</code>
+      <div class="hq-band__brief">
+        <article class="panel hq-brief-card hq-brief-card--what">
+          <div class="hq-brief-card__top">
+            <span class="hq-brief-card__icon hq-brief-card__icon--what" aria-hidden="true">
+              {band.whatIcon === "compass" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="9" />
+                  <polygon points="16 8 14 14 8 16 10 10 16 8" />
+                </svg>
+              )}
+              {band.whatIcon === "gift" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="3" y="8" width="18" height="4" rx="1" />
+                  <path d="M12 8v13" />
+                  <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                  <path d="M12 8a2.5 2.5 0 0 1-2.5-2.5C9.5 4 10.6 3 12 3c1.4 0 2.5 1 2.5 2.5A2.5 2.5 0 0 1 12 8Z" />
+                </svg>
+              )}
+              {band.whatIcon === "calendar" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <rect x="3" y="5" width="18" height="16" rx="2" />
+                  <path d="M16 3v4M8 3v4M3 10h18" />
+                </svg>
+              )}
+              {band.whatIcon === "network" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="6" cy="18" r="3" />
+                  <circle cx="18" cy="18" r="3" />
+                  <circle cx="12" cy="6" r="3" />
+                  <path d="M10.5 8.5 7.5 15.5M13.5 8.5l3 7M9 18h6" />
+                </svg>
+              )}
+              {band.whatIcon === "cloud" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M17.5 19H7a4 4 0 0 1-.8-7.9A5.5 5.5 0 0 1 16.8 9a4.5 4.5 0 0 1 .7 10Z" />
+                </svg>
+              )}
+              {band.whatIcon === "plug" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M9 3v5M15 3v5" />
+                  <path d="M6 8h12v4a6 6 0 0 1-6 6v3" />
+                </svg>
+              )}
+            </span>
+            <p class="hq-brief-card__label hq-brief-card__label--what">The Quest</p>
           </div>
-        )
-      }
 
-      <ul class="hq-band__highlights" role="list">
-        {
-          band.highlights.map((item) => (
-            <li class="panel hq-band__highlight">{item}</li>
-          ))
-        }
-      </ul>
+          <p class="hq-brief-card__stat">
+            <strong>{band.statValue}</strong>
+            <span>{band.statLabel}</span>
+          </p>
+
+          <h3 class="hq-brief-card__headline">{band.whatHeadline}</h3>
+          <p class="hq-brief-card__text">{band.whatText}</p>
+
+          {
+            band.codeSnippet && (
+              <div class="hq-band__endpoint">
+                {band.codeLabel && <span class="hq-band__endpoint-label">{band.codeLabel}</span>}
+                <code class="hq-band__code">{band.codeSnippet}</code>
+              </div>
+            )
+          }
+        </article>
+
+        <article class="panel hq-brief-card hq-brief-card--why">
+          <div class="hq-brief-card__top">
+            <span class="hq-brief-card__icon hq-brief-card__icon--why" aria-hidden="true">
+              {band.whyIcon === "shield" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M12 3 5 6v6c0 5 3.5 8 7 9 3.5-1 7-4 7-9V6l-7-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              )}
+              {band.whyIcon === "sparkles" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2L12 3Z" />
+                </svg>
+              )}
+              {band.whyIcon === "clock" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+              )}
+              {band.whyIcon === "handshake" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="m11 17 2 2a2 2 0 0 0 2.8 0l3.7-3.7a2 2 0 0 0 0-2.8L16 9" />
+                  <path d="m8 11-3.5 3.5a2 2 0 0 0 0 2.8L6 19a2 2 0 0 0 2.8 0L12 16" />
+                  <path d="m7 9 3-3a2 2 0 0 1 2.8 0L16 9" />
+                </svg>
+              )}
+              {band.whyIcon === "rocket" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M12 3c4 2.5 5 7 5 11H7c0-4 1-8.5 5-11Z" />
+                  <path d="M9 14v5l3-2 3 2v-5" />
+                  <circle cx="12" cy="9" r="1.5" />
+                </svg>
+              )}
+              {band.whyIcon === "zap" && (
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <polygon points="13 2 4 14 11 14 10 22 20 10 13 10 13 2" />
+                </svg>
+              )}
+            </span>
+            <p class="hq-brief-card__label hq-brief-card__label--why">Your Benefit</p>
+          </div>
+
+          <h3 class="hq-brief-card__headline">{band.whyHeadline}</h3>
+          <p class="hq-brief-card__text">{band.whyText}</p>
+
+          <p class="hq-brief-card__reward">
+            <span class="hq-brief-card__reward-star" aria-hidden="true">★</span>
+            <span>{band.questReward}</span>
+          </p>
+        </article>
+      </div>
 
       <div class="hq-band__actions">
         <a
-          class="btn btn--gold"
+          class="btn btn--gold hq-band__cta"
           href={band.primaryHref}
           {...ctaAttrs}
         >
-          {band.primaryLabel}
+          <span>{band.primaryLabel}</span>
+          <span class="hq-band__cta-arrow" aria-hidden="true">→</span>
         </a>
-        <button
-          type="button"
-          class="btn btn--bronze"
-          data-home-quest-complete={band.questId}
-          data-default-label="Complete Quest"
-          aria-pressed="false"
-        >
-          Complete Quest
-        </button>
-        <a class="btn btn--quiet" href={band.secondaryHref}>{band.secondaryLabel}</a>
       </div>
 
       <p class="meta hq-band__note" data-home-quest-note={band.questId} role="status" aria-live="polite"></p>
-      <p class="meta hq-band__links">
-        Tracked in <a href="/account/#quests">Account Quests</a>
-        {
-          band.extraLinkHref && band.extraLinkLabel && (
-            <>
-              {" "}· <a href={band.extraLinkHref}>{band.extraLinkLabel}</a>
-            </>
-          )
-        }
-        {" "}· <a href="/login/?mode=signup">Create free account</a>
-      </p>
     </div>
   </div>
 </section>
@@ -188,60 +269,145 @@ const ctaAttrs =
   .hq-band__eyebrow [hidden] {
     display: none;
   }
-  .hq-band__eyebrow a.btn.btn--gold.hq-band__quest-btn {
-    min-height: var(--size-tap);
-    padding: var(--s-1) var(--s-3);
-    font-size: var(--t-step--1);
-    white-space: nowrap;
-  }
   .hq-band__kicker {
     margin: 0;
   }
   .hq-band__body h2 {
     margin: calc(-1 * var(--s-2)) 0 0;
   }
-  .hq-band__lede {
+  .hq-band__brief {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s-3);
+    align-items: stretch;
+  }
+  .hq-brief-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+    border-top: var(--size-ledge) solid var(--c-link);
+    border-radius: var(--r-card);
+    min-width: 0;
+  }
+  .hq-brief-card--why {
+    border-top-color: var(--c-accent);
+    background: linear-gradient(180deg, var(--c-ground) 0%, color-mix(in oklab, var(--c-molten) 55%, var(--c-ground)) 100%);
+  }
+  .hq-brief-card__top {
+    display: flex;
+    align-items: center;
+    gap: var(--s-2);
+  }
+  .hq-brief-card__icon {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    flex-shrink: 0;
+    border-radius: var(--r-bevel-sm);
+  }
+  .hq-brief-card__icon--what {
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-link) 25%, transparent);
+  }
+  .hq-brief-card__icon--why {
+    background: var(--c-molten);
+    color: var(--c-on-accent);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-accent-ledge) 35%, transparent);
+  }
+  .hq-brief-card__label {
     margin: 0;
-    max-width: 60ch;
+    font-family: var(--font-display);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .hq-brief-card__label--what {
+    color: var(--c-link);
+  }
+  .hq-brief-card__label--why {
+    color: var(--c-on-accent);
+  }
+  .hq-brief-card__stat {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem;
+    margin: 0;
+    padding: 0.25rem var(--s-2);
+    align-self: flex-start;
+    border-radius: var(--r-chisel);
+    background: var(--c-copper-wash);
     color: var(--c-text);
+    font-size: var(--t-step--1);
+    line-height: 1.25;
+  }
+  .hq-brief-card__stat strong {
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .hq-brief-card__stat span {
+    color: var(--c-text-dim);
+  }
+  .hq-brief-card__headline {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--t-step-0);
+    font-weight: 800;
+    line-height: 1.25;
+    color: var(--c-text);
+  }
+  .hq-brief-card__text {
+    margin: 0;
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+    color: var(--c-text-dim);
+  }
+  .hq-brief-card__reward {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin: auto 0 0;
+    padding: 0.3rem var(--s-3);
+    align-self: flex-start;
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-radius: 999px;
+    background: var(--c-molten);
+    font-size: 0.8125rem;
+    font-weight: 800;
+    color: var(--c-on-accent);
+  }
+  .hq-brief-card__reward-star {
+    color: var(--c-gold-on-night);
   }
   .hq-band__endpoint {
     display: grid;
     gap: var(--s-1);
     justify-items: start;
     max-width: 100%;
+    margin-top: var(--s-1);
   }
   .hq-band__endpoint-label {
+    font-size: 0.75rem;
     font-weight: 700;
     color: var(--c-text-dim);
   }
   .hq-band__code {
     display: block;
     max-width: 100%;
-    padding: var(--s-2) var(--s-3);
+    padding: var(--s-1) var(--s-2);
     border: var(--line-hair) solid var(--c-border);
     border-radius: var(--r-chisel);
-    background: var(--c-ground);
+    background: var(--c-surface);
     color: var(--c-text);
+    font-size: 0.8125rem;
     overflow-wrap: anywhere;
     word-break: break-word;
-  }
-  .hq-band__highlights {
-    max-width: none;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--s-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  .hq-band__highlight {
-    padding: var(--s-3) var(--s-4);
-    background: var(--c-ground);
-    font-size: var(--t-step--1);
-    font-weight: 700;
-    line-height: 1.35;
-    color: var(--c-text);
   }
   .hq-band__actions {
     display: flex;
@@ -249,8 +415,20 @@ const ctaAttrs =
     align-items: center;
     gap: var(--s-3);
   }
-  .hq-band__actions .btn {
+  .hq-band__cta {
     min-block-size: var(--size-tap);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-2);
+    padding-inline: var(--s-5);
+  }
+  .hq-band__cta-arrow {
+    font-weight: 800;
+    transition: transform 160ms ease-out;
+  }
+  .hq-band__cta:hover .hq-band__cta-arrow {
+    transform: translateX(3px);
   }
   .hq-band__note {
     margin: calc(-1 * var(--s-2)) 0 0;
@@ -260,10 +438,6 @@ const ctaAttrs =
   }
   .hq-band__note:empty {
     display: none;
-  }
-  .hq-band__links {
-    margin: calc(-1 * var(--s-2)) 0 0;
-    color: var(--c-text-dim);
   }
   @media (max-width: 56rem) {
     .hq-band__grid,
@@ -276,14 +450,19 @@ const ctaAttrs =
       grid-column: 1;
       grid-row: auto;
     }
-    .hq-band__highlights {
+    .hq-band__brief {
       grid-template-columns: minmax(0, 1fr);
     }
     .hq-band__stage :global(.npc-stage__viewport) {
-      block-size: 16rem;
+      block-size: 18rem;
     }
-    .hq-band__actions .btn--gold,
-    .hq-band__actions .btn--bronze {
+    .hq-band__stage :global(.npc-stage__quest-mark) {
+      margin-bottom: -0.5rem;
+    }
+    .hq-band__stage :global(.npc-stage__plate) {
+      margin-top: 0;
+    }
+    .hq-band__cta {
       inline-size: 100%;
     }
   }

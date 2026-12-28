@@ -34,13 +34,18 @@ const BAND_IDS = [
 function makeBandsDom(): Document {
   const html = BAND_IDS.map(
     (id) => `<section data-home-quest-band="${id}" data-quest-state="pending">
-      <a class="btn btn--gold hq-band__quest-btn" href="/example/" data-home-quest-start="${id}" aria-label="Start Quest: ${id}">Start Quest</a>
+      <dialog><a href="/example/${id}/" class="btn btn--gold npc-parchment__accept" data-home-quest-cta="${id}">Accept Quest</a></dialog>
       <span class="hall-badge" data-home-quest-status="${id}" hidden></span>
-      <button type="button" data-home-quest-complete="${id}" data-default-label="Complete Quest" aria-pressed="false">Complete Quest</button>
+      <a href="/example/${id}/" class="btn btn--gold hq-band__cta" data-home-quest-cta="${id}">Start Quest</a>
       <p data-home-quest-note="${id}" role="status"></p>
     </section>`,
   ).join("");
-  return new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+  const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");
+  // Prevent jsdom "Not implemented: navigation" noise during synthetic anchor clicks.
+  for (const a of doc.querySelectorAll<HTMLAnchorElement>("a[data-home-quest-cta]")) {
+    a.addEventListener("click", (event) => event.preventDefault());
+  }
+  return doc;
 }
 
 function makeMemoryStorage(): Storage {
@@ -330,31 +335,27 @@ describe("initHomeQuestBands", () => {
       fetchImpl: fetchImpl as typeof fetch,
     });
 
-    const btn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
-    btn.click();
+    const cta = doc1.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_perks"]')!;
+    cta.click();
     await Promise.resolve();
 
-    const progBtn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_credit_programs"]')!;
-    expect(progBtn.disabled).toBe(false);
     expect(doc1.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("pending");
 
     expect(fetchImpl).not.toHaveBeenCalled();
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc1.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
-    expect(doc1.querySelector<HTMLElement>('[data-home-quest-start="explore_perks"]')?.hidden).toBe(true);
     expect(doc1.querySelector<HTMLElement>('[data-home-quest-status="explore_perks"]')?.hidden).toBe(false);
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.textContent).toBe("Saved on device");
     expect(doc1.querySelector('[data-home-quest-status="explore_perks"]')?.className).toBe("hall-badge hall-badge--gold");
-    expect(btn.disabled).toBe(true);
-    expect(btn.getAttribute("aria-pressed")).toBe("true");
 
-    progBtn.click();
+    const progCta = doc1.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_credit_programs"]')!;
+    progCta.click();
     await Promise.resolve();
     expect(readGuestQuests(store)).toEqual(["explore_perks", "explore_credit_programs"]);
     expect(doc1.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("saved-local");
 
-    const mcpBtn = doc1.querySelector<HTMLButtonElement>('[data-home-quest-complete="connect_mcp"]')!;
-    mcpBtn.click();
+    const mcpCta = doc1.querySelector<HTMLAnchorElement>('[data-home-quest-cta="connect_mcp"]')!;
+    mcpCta.click();
     await Promise.resolve();
 
     expect(fetchImpl).not.toHaveBeenCalled();
@@ -415,37 +416,47 @@ describe("initHomeQuestBands", () => {
     expect(readGuestQuests(store)).toEqual([]);
     expect(doc.querySelector('[data-home-quest-band="explore_resources"]')?.getAttribute("data-quest-state")).toBe("completed");
     expect(doc.querySelector('[data-home-quest-band="join_linkedin_group"]')?.getAttribute("data-quest-state")).toBe("completed");
-    expect(doc.querySelector<HTMLElement>('[data-home-quest-start="join_linkedin_group"]')?.hidden).toBe(true);
     expect(doc.querySelector<HTMLElement>('[data-home-quest-status="join_linkedin_group"]')?.hidden).toBe(false);
     expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.textContent).toBe("Completed");
     expect(doc.querySelector('[data-home-quest-status="join_linkedin_group"]')?.className).toBe("hall-badge hall-badge--pine");
 
-    // 429 transient error re-enables button for retry.
-    const eventsBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
-    eventsBtn.click();
+    // 429 transient error shows retry note and leaves band pending.
+    const eventsCta = doc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_events"]')!;
+    eventsCta.click();
     await new Promise((r) => setTimeout(r, 0));
-    expect(eventsBtn.disabled).toBe(false);
+    expect(doc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
     expect(doc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("Too many attempts");
 
+    const eventsPost = fetchImpl.mock.calls.find(
+      ([u, init]) => u === "/api/quests/complete" && String(init?.body ?? "").includes("explore_events"),
+    );
+    expect(eventsPost?.[1]?.keepalive).toBe(true);
+
     // 401 falls back to localStorage saved-local.
-    const perksBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
-    perksBtn.click();
+    const perksCta = doc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_perks"]')!;
+    perksCta.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(readGuestQuests(store)).toEqual(["explore_perks"]);
     expect(doc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("saved-local");
 
     // connect_mcp completes cleanly via /api/quests/complete when signed in.
-    const mcpBtn = doc.querySelector<HTMLButtonElement>('[data-home-quest-complete="connect_mcp"]')!;
-    mcpBtn.click();
+    const mcpCta = doc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="connect_mcp"]')!;
+    mcpCta.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(completed.has("connect_mcp")).toBe(true);
     expect(doc.querySelector('[data-home-quest-band="connect_mcp"]')?.getAttribute("data-quest-state")).toBe("completed");
     expect(doc.querySelector('[data-home-quest-status="connect_mcp"]')?.textContent).toBe("Completed");
 
+    // Clicking an already-completed CTA sends no duplicate request.
+    const callsBefore = fetchImpl.mock.calls.filter(([u]) => u === "/api/quests/complete").length;
+    mcpCta.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fetchImpl.mock.calls.filter(([u]) => u === "/api/quests/complete").length).toBe(callsBefore);
+
     cleanup();
   });
 
-  it("keeps band pending and button enabled when browser storage is blocked on guest click or 401 fallback", async () => {
+  it("keeps band pending when browser storage is blocked on guest click or 401 fallback", async () => {
     const blockedStore: Storage = {
       ...makeMemoryStorage(),
       setItem() {
@@ -459,15 +470,11 @@ describe("initHomeQuestBands", () => {
       storage: blockedStore,
       fetchImpl: vi.fn() as typeof fetch,
     });
-    const eventsBtn = guestDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_events"]')!;
-    eventsBtn.click();
+    const eventsCta = guestDoc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_events"]')!;
+    eventsCta.click();
     await Promise.resolve();
     expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("pending");
-    expect(guestDoc.querySelector<HTMLElement>('[data-home-quest-start="explore_events"]')?.hidden).toBe(false);
-    expect(guestDoc.querySelector('[data-home-quest-start="explore_events"]')?.textContent).toBe("Start Quest");
-    expect(guestDoc.querySelector('[data-home-quest-start="explore_events"]')?.getAttribute("aria-label")).toBe("Start Quest: explore_events");
     expect(guestDoc.querySelector<HTMLElement>('[data-home-quest-status="explore_events"]')?.hidden).toBe(true);
-    expect(eventsBtn.disabled).toBe(false);
     expect(guestDoc.querySelector('[data-home-quest-note="explore_events"]')?.textContent).toContain("not saved");
     guestCleanup();
 
@@ -480,13 +487,89 @@ describe("initHomeQuestBands", () => {
           ? new Response(JSON.stringify({ quests: [] }), { status: 200 })
           : new Response("{}", { status: 401 })) as typeof fetch,
     });
-    const perksBtn = expiredDoc.querySelector<HTMLButtonElement>('[data-home-quest-complete="explore_perks"]')!;
-    perksBtn.click();
+    const perksCta = expiredDoc.querySelector<HTMLAnchorElement>('[data-home-quest-cta="explore_perks"]')!;
+    perksCta.click();
     await new Promise((r) => setTimeout(r, 0));
     expect(expiredDoc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("pending");
-    expect(perksBtn.disabled).toBe(false);
     expect(expiredDoc.querySelector('[data-home-quest-note="explore_perks"]')?.textContent).toContain("not saved");
     expiredCleanup();
+  });
+
+  it("records quest progress from dialog CTA clicks, shares the in-flight guard, and tracks middle-click only", async () => {
+    // Guest dialog CTA click records locally.
+    const guestStore = makeMemoryStorage();
+    const guestDoc = makeBandsDom();
+    const guestCleanup = await initHomeQuestBands(guestDoc, {
+      cookie: "",
+      storage: guestStore,
+      fetchImpl: vi.fn() as typeof fetch,
+    });
+    const dialogCta = guestDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="explore_events"] dialog [data-home-quest-cta="explore_events"]',
+    )!;
+    dialogCta.click();
+    await Promise.resolve();
+    expect(readGuestQuests(guestStore)).toEqual(["explore_events"]);
+    expect(guestDoc.querySelector('[data-home-quest-band="explore_events"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+
+    // Right-click auxclick (button: 2) does not record progress.
+    const rightClickCta = guestDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="explore_perks"] .hq-band__cta',
+    )!;
+    rightClickCta.dispatchEvent(new MouseEvent("auxclick", { button: 2, bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    expect(readGuestQuests(guestStore)).toEqual(["explore_events"]);
+    expect(guestDoc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("pending");
+
+    // Middle-click auxclick (button: 1) records progress.
+    const middleClickCta = guestDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="explore_credit_programs"] .hq-band__cta',
+    )!;
+    middleClickCta.dispatchEvent(new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    expect(readGuestQuests(guestStore)).toEqual(["explore_events", "explore_credit_programs"]);
+    expect(guestDoc.querySelector('[data-home-quest-band="explore_credit_programs"]')?.getAttribute("data-quest-state")).toBe("saved-local");
+
+    guestCleanup();
+
+    // After cleanup, middle-clicking does not fire handlers.
+    const afterCleanupCta = guestDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="connect_mcp"] .hq-band__cta',
+    )!;
+    afterCleanupCta.dispatchEvent(new MouseEvent("auxclick", { button: 1, bubbles: true, cancelable: true }));
+    await Promise.resolve();
+    expect(readGuestQuests(guestStore)).toEqual(["explore_events", "explore_credit_programs"]);
+
+    // Signed-in dialog CTA + band CTA share one in-flight guard per band.
+    const signedStore = makeMemoryStorage();
+    let resolveComplete!: (res: Response) => void;
+    const fetchImpl = vi.fn(async (url: string) => {
+      if (url === "/api/quests/list") {
+        return new Response(JSON.stringify({ quests: [] }), { status: 200 });
+      }
+      return await new Promise<Response>((resolve) => {
+        resolveComplete = resolve;
+      });
+    });
+    const signedDoc = makeBandsDom();
+    const signedCleanup = await initHomeQuestBands(signedDoc, {
+      cookie: "cs_logged_in=1",
+      storage: signedStore,
+      fetchImpl: fetchImpl as typeof fetch,
+    });
+    const signedDialogCta = signedDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="explore_perks"] dialog [data-home-quest-cta="explore_perks"]',
+    )!;
+    const signedBandCta = signedDoc.querySelector<HTMLAnchorElement>(
+      '[data-home-quest-band="explore_perks"] .hq-band__cta',
+    )!;
+    signedDialogCta.click();
+    signedBandCta.click();
+    expect(fetchImpl.mock.calls.filter(([u]) => u === "/api/quests/complete")).toHaveLength(1);
+    resolveComplete(new Response(JSON.stringify({ ok: true, quest_id: "explore_perks" }), { status: 200 }));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(signedDoc.querySelector('[data-home-quest-band="explore_perks"]')?.getAttribute("data-quest-state")).toBe("completed");
+    signedCleanup();
   });
 });
 
