@@ -36,14 +36,14 @@ const SAMPLE_SCENES: TeamScenePayload[] = [
   {
     slug: "whiteboard-algorithm",
     title: "The Three-Hour Whiteboard Debate",
-    caption: "Knowdin draws another arrow.",
+    caption: "Knowstor draws another arrow.",
     alt: "AI-generated illustration of three Hero Agents at a whiteboard.",
     src: "/art/brand/scene-whiteboard-algorithm-1200.webp?v=33333333",
     srcset: "/art/brand/scene-whiteboard-algorithm-800.webp?v=33333333 800w, /art/brand/scene-whiteboard-algorithm-1200.webp?v=33333333 1200w",
     width: 1200,
     height: 800,
     cast: [
-      { slug: "resourzeus", name: "Knowdin", title: "Keeper of Guides & Resources", href: "#teammate-resourzeus" },
+      { slug: "resourzeus", name: "Knowstor", title: "Keeper of Guides & Resources", href: "#teammate-resourzeus" },
     ],
   },
 ];

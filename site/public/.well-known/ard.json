@@ -25,7 +25,7 @@
     },
     {
       "identifier": "urn:air:coloradostartups.org:mcp:resourzeus",
-      "displayName": "Knowdin by Colorado Startups",
+      "displayName": "Knowstor by Colorado Startups",
       "type": "application/mcp-server-card+json",
       "url": "https://coloradostartups.org/mcp/resourzeus/server-card",
       "representativeQueries": [

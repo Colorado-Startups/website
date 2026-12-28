@@ -36,8 +36,8 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
     slug: "incubator-standup",
     title: "Morning Standup at the Foothills House",
     caption:
-      "Guildalf promised a 15-minute standup. Gameia floated a playable 3D prism, Knowdin brought four binders of playbooks, and Webseidon is still negotiating with a knot of Ethernet cables.",
-    alt: "AI-generated illustration of four Colympus Hero Agents (Guildalf, Gameia, Webseidon, and Knowdin) gathered in a sunlit Colorado foothills house living room with the Flatirons outside, sticky notes, a floating golden prism, tangled cables, and towering playbook binders.",
+      "Guildalf promised a 15-minute standup. Gameia floated a playable 3D prism, Knowstor brought four binders of playbooks, and Webseidon is still negotiating with a knot of Ethernet cables.",
+    alt: "AI-generated illustration of four Colympus Hero Agents (Guildalf, Gameia, Webseidon, and Knowstor) gathered in a sunlit Colorado foothills house living room with the Flatirons outside, sticky notes, a floating golden prism, tangled cables, and towering playbook binders.",
     cast: ["guildalf", "gameia", "webseidon", "resourzeus"],
   },
   {
@@ -52,8 +52,8 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
     slug: "whiteboard-algorithm",
     title: "The Three-Hour Whiteboard Debate",
     caption:
-      "Three hours, four markers, and one spiral flowchart later, Knowdin insists the extra loop unlocks synergy, Leaderbeard points to a single arrow going up, and Legallas circles the assumptions in red.",
-    alt: "AI-generated illustration of Knowdin, Leaderbeard, and Legallas debating an elaborate spiral flowchart on a sunlit glass whiteboard in a Colorado co-working studio overlooking golden autumn aspens and snowy mountain peaks.",
+      "Three hours, four markers, and one spiral flowchart later, Knowstor insists the extra loop unlocks synergy, Leaderbeard points to a single arrow going up, and Legallas circles the assumptions in red.",
+    alt: "AI-generated illustration of Knowstor, Leaderbeard, and Legallas debating an elaborate spiral flowchart on a sunlit glass whiteboard in a Colorado co-working studio overlooking golden autumn aspens and snowy mountain peaks.",
     cast: ["resourzeus", "leaderbeard", "legallas"],
   },
   {
@@ -77,7 +77,7 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
     title: "All Ten Hero Agents on One Incubator Couch",
     caption:
       "One undersized sofa, ten Hero Agents, too many coffee mugs, and zero regrets. Somehow everyone fits long enough to ship the sprint and smile for the team photo.",
-    alt: "AI-generated illustration of all ten Colympus Hero Agents (Assistwen, Calendriel, Gameia, Guildalf, Leaderbeard, Legallas, Linken, Perkules, Knowdin, and Webseidon) joyfully crammed onto one cozy undersized sofa in a sunlit Colorado living room with snow-capped peaks outside.",
+    alt: "AI-generated illustration of all ten Colympus Hero Agents (Assistwen, Calendriel, Gameia, Guildalf, Leaderbeard, Legallas, Linken, Perkules, Knowstor, and Webseidon) joyfully crammed onto one cozy undersized sofa in a sunlit Colorado living room with snow-capped peaks outside.",
     cast: [
       "assistwen",
       "calendriel",

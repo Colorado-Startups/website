@@ -82,7 +82,7 @@ export const KEEPER_STAGE_SPECS: Readonly<Record<string, KeeperStageSpec>> = {
   },
   resourzeus: {
     slug: "resourzeus",
-    name: "Knowdin",
+    name: "Knowstor",
     title: "Keeper of Guides & Resources",
     prop: "scroll",
     modelUrl: "/art/quests/resourzeus.glb",

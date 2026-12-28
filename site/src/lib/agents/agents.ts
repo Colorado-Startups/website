@@ -126,10 +126,10 @@ export const CHARACTER_DISPLAY_OVERRIDES: Readonly<
   Record<string, { name: string; what: string; disclosure: string }>
 > = {
   "Colorado-Startups/resourzeus": {
-    name: "Knowdin",
+    name: "Knowstor",
     what: "A blue-robed alpine wisdom sage of guides and startup resources",
     disclosure:
-      "Knowdin is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
+      "Knowstor is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
   },
 };
 
@@ -245,11 +245,11 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   "Colorado-Startups/resourzeus": {
     what: "Runs an open-source AI-searchable guides, playbooks, and verified resource directory engine with Atlas Mastery, static CDN output, and stateless /mcp on $0 Cloudflare Workers.",
     note: "Apache-2.0 engine and free Linux desktop installer; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
-    appPage: { href: "/resourzeus-app/", label: "Knowdin App" },
+    appPage: { href: "/resourzeus-app/", label: "Knowstor App" },
     install: [
       {
         app: "Hermes",
-        // Live Colorado Startups MCP endpoint for Knowdin (internal slug: resourzeus).
+        // Live Colorado Startups MCP endpoint for Knowstor (internal slug: resourzeus).
         commands: ["hermes mcp add resourzeus --url https://coloradostartups.org/mcp/resourzeus"],
         steps: "https://github.com/Colorado-Startups/resourzeus#architecture",
       },

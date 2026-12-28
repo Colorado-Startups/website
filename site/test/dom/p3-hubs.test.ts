@@ -219,7 +219,7 @@ describe("P3 hubs", () => {
     const page = doc("agents/index.html");
     for (const [keeper, slug] of [
       ["Leaderbeard", "leaderbeard"],
-      ["Knowdin", "resourzeus"],
+      ["Knowstor", "resourzeus"],
       ["Perkules", "perkules"],
       ["Calendriel", "calendriel"],
     ] as const) {

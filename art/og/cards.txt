@@ -96,7 +96,7 @@ title: Perkules App
 art: avatars/perkules
 
 id: resourzeus-app
-title: Knowdin App
+title: Knowstor App
 art: avatars/resourzeus
 
 id: legallas-app

@@ -35,10 +35,10 @@ export const SOURCE_KEEPERS: readonly SourceKeeper[] = YAML.parse(
 // (matching Communitas -> Guildalf in Brand Decision 134).
 const CHARACTER_DISPLAY_OVERRIDES: Readonly<Record<string, Pick<SourceCharacter, "name" | "what" | "disclosure">>> = {
   "Colorado-Startups/resourzeus": {
-    name: "Knowdin",
+    name: "Knowstor",
     what: "A blue-robed alpine wisdom sage of guides and startup resources",
     disclosure:
-      "Knowdin is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
+      "Knowstor is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
   },
 };
 

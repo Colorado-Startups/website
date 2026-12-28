@@ -165,7 +165,7 @@ export function buildLlmsTxt(
     `- [Ask](${link("/ask/")}): Search the whole site by type, ask Resourcus, a Hero Agent, or connect any MCP-compatible AI app.`,
     `- [MCP server](${link("/mcp")}): A free, read-only, keyless MCP server (Streamable HTTP). Its tools search, events, this_week, region, regions_ranking, path, company, guide, how_to_contribute, hero_agents and site_directory expose all /data/ files, Hero Agents and contribution guides (at most ${MAX_RESULTS} results per data query), plus open-data MCP resources coloradostartups://overview, coloradostartups://agents and coloradostartups://regions.`,
     `- [Leaderbeard MCP](${link("/mcp/leaderbeard")}): Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors).`,
-    `- [Knowdin MCP](${link("/mcp/resourzeus")}): Knowdin is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup resources and guides.`,
+    `- [Knowstor MCP](${link("/mcp/resourzeus")}): Knowstor is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup resources and guides.`,
     `- [Perkules MCP](${link("/mcp/perkules")}): Perkules is a Hero Agent powered by AI and run by Colorado Startups for startup credits and perk traps.`,
     `- [Calendriel MCP](${link("/mcp/calendriel")}): Calendriel is a Hero Agent powered by AI and run by Colorado Startups for Colorado startup events and calendar links.`,
     `- [Hero Agents Markdown](${link("/agents/index.md")}): Clean Markdown digest of all 10 open-source Hero Agents and all 5 live MCP servers.`,

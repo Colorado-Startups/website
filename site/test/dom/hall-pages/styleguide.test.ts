@@ -134,6 +134,6 @@ describe("/styleguide/ Phase 3 gate entries (Z3)", () => {
     for (const href of ["/perks/", "/startup-credits/", "/leaderboards/", "/event-calendar/", "/connect/", "/agents/", "/credits/"]) {
       expect(phase3!.querySelector(`a[href="${href}"]`), href).toBeTruthy();
     }
-    expect(phase3!.textContent).toContain("Perkules, Calendriel, Knowdin, and Leaderbeard are Colorado Startups Hero Agents");
+    expect(phase3!.textContent).toContain("Perkules, Calendriel, Knowstor, and Leaderbeard are Colorado Startups Hero Agents");
   });
 });

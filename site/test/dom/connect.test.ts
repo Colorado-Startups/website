@@ -146,7 +146,7 @@ describe("/connect/", () => {
     expect(npc?.querySelector('[data-npc-model="/art/quests/resourzeus.glb"]')).not.toBeNull();
     expect(page.querySelector(".connect-hero__disclosure")).toBeNull();
     expect(page.querySelector(".connect-hero [data-disclosure]")).toBeNull();
-    expect(npc?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Knowdin · Hero Agent");
+    expect(npc?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Knowstor · Hero Agent");
     expect(page.querySelector("[data-connect-quest]")).not.toBeNull();
     expect(page.querySelector("[data-quest-claim]")).toBeNull();
     expect(page.querySelector("[data-keeper-avatar]")).not.toBeNull();

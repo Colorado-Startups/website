@@ -259,7 +259,7 @@ export const TEAMMATES: readonly Teammate[] = [
   },
   {
     slug: "resourzeus",
-    name: "Knowdin",
+    name: "Knowstor",
     title: "Keeper of Guides & Resources",
     role: "AI-Searchable Guides & Resource Hubs",
     focus: "Curated guides, verified directories, link freshness, and keyless /mcp.",
