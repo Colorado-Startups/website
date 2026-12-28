@@ -33,9 +33,11 @@ import {
   refreshAiClientGrant,
   revokeMemberAiGrant,
   revokeTokenByValue,
+  type AiClientMeta,
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import * as z from "zod";
 
+import { isOAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../lib/auth";
 import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
@@ -135,9 +137,21 @@ async function readFormOrJson(request: Request): Promise<Record<string, unknown>
   return body.data as Record<string, unknown>;
 }
 
+/** Filters upstream OSS OAuth provider hints through the site's active $0 allowlist. */
+export function listSiteAiClients(): AiClientMeta[] {
+  return listAiClients().map((client) => ({
+    ...client,
+    recommendedOAuthProvider:
+      client.recommendedOAuthProvider && isOAuthProviderId(client.recommendedOAuthProvider)
+        ? client.recommendedOAuthProvider
+        : null,
+    fallbackOAuthProviders: client.fallbackOAuthProviders.filter((id) => isOAuthProviderId(id)),
+  }));
+}
+
 /** GET /api/auth/ai-apps/catalog */
 export async function handleCatalog(): Promise<Response> {
-  return new Response(JSON.stringify({ apps: listAiClients() }), {
+  return new Response(JSON.stringify({ apps: listSiteAiClients() }), {
     status: 200,
     headers: {
       "Content-Type": "application/json; charset=utf-8",

@@ -143,10 +143,22 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     const res = await handleCatalog();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("public");
-    const data = (await res.json()) as { apps: Array<{ id: string; oss: boolean }> };
+    const data = (await res.json()) as {
+      apps: Array<{
+        id: string;
+        oss: boolean;
+        recommendedOAuthProvider: string | null;
+        fallbackOAuthProviders: string[];
+      }>;
+    };
     expect(data.apps).toHaveLength(23);
     expect(data.apps.map((a) => a.id)).toEqual([...AI_CLIENT_IDS]);
     expect(data.apps.slice(0, 12).every((a) => a.oss)).toBe(true);
+    expect(data.apps.find((a) => a.id === "grok")?.recommendedOAuthProvider).toBeNull();
+    for (const app of data.apps) {
+      expect(app.recommendedOAuthProvider).not.toBe("x");
+      expect(app.fallbackOAuthProviders).not.toContain("x");
+    }
   });
 
   it("enforces authentication, email verification, CSRF, and rate limiting", async () => {

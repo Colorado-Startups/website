@@ -21,6 +21,7 @@ import {
   resolveAiClientId,
   STANDARD_IDENTITY_PROVIDER_IDS,
 } from "../../../src/lib/auth/oauth-catalog";
+import { listSiteAiClients } from "../../../worker/routes/auth/ai-apps";
 
 const REPO_ROOT = new URL("../../../../", import.meta.url);
 
@@ -116,8 +117,15 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("github-copilot-desktop")).toBe("github-copilot");
     expect(resolveAiClientId("bogus-client")).toBeNull();
 
-    // Removed pay-per-use X OAuth must not remain as grok's recommended provider.
-    expect(AI_CLIENTS.grok.recommendedOAuthProvider).toBeNull();
+    // Removed pay-per-use X OAuth must not remain in coloradostartups.org's catalog output
+    // even when generic upstream OSS @colorado-startups/ai-application-connectors keeps it.
+    expect(isOAuthProviderId(AI_CLIENTS.grok.recommendedOAuthProvider ?? "")).toBe(false);
+    const siteApps = listSiteAiClients();
+    expect(siteApps.find((app) => app.id === "grok")?.recommendedOAuthProvider).toBeNull();
+    for (const app of siteApps) {
+      expect(app.recommendedOAuthProvider).not.toBe("x");
+      expect(app.fallbackOAuthProviders).not.toContain("x");
+    }
   });
 
   it("maps every canonical AI client, companion surface, and OAuth provider to a valid local logo (.svg/.png/.webp)", () => {
