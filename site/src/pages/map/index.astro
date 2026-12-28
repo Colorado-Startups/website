@@ -177,7 +177,7 @@ const surroundingTotal = payload.counts
         <script type="application/json" data-map3d-payload set:html={payloadJson} />
       </div>
 
-      <section class="regions-grid" aria-label="Seven startup regions">
+      <section class="regions-grid" id="regional-sites" aria-label="Seven startup regions">
         <h2>Regional Sites</h2>
         <ul>
           {payload.regions.map((r) => {

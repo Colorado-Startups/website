@@ -16,6 +16,7 @@ import { FIELD_LIMITS } from "../../lib/config";
 import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { singleLine } from "../../lib/validate";
+import { recordVerifiedQuest } from "../quests";
 
 const ROUTE_PATH = "/api/account/profile";
 const COLORADO_REGION_SET: ReadonlySet<string> = new Set(REGION_IDS);
@@ -141,12 +142,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   if (finalMember.region && COLORADO_REGION_SET.has(finalMember.region)) {
     try {
-      await env.DB.prepare(
-        `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
-         VALUES (?, 'explore_regions', ?)`,
-      )
-        .bind(finalMember.id, nowIso)
-        .run();
+      await recordVerifiedQuest(env.DB, finalMember.id, "explore_regions", nowIso);
     } catch (err) {
       console.error("profile region quest completion failed:", err instanceof Error ? err.message : err);
     }

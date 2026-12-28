@@ -19,7 +19,7 @@ import { json } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 
 const COMPLETE_PATH = "/api/quests/complete";
-const SESSION_COOKIE_RE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=`);
+const SESSION_COOKIE_RE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=[^;\\s]`);
 
 const CompleteQuestSchema = z.object({
   quest_id: z.string().min(1).max(64),

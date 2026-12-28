@@ -61,7 +61,7 @@ describe(PERKS_PATH, () => {
     for (const p of perkItems) {
       const card = perksMain.querySelector(`#p-${p.id}`);
       expect(card, p.id).not.toBeNull();
-      expect(card?.querySelector(`a[href='${p.link}']`), p.id).not.toBeNull();
+      expect(card?.querySelector(`a[href='/api/quests/go/explore_perks?target=${p.id}']`), p.id).not.toBeNull();
       expect(card?.querySelector(`a[href='${p.source}']`), p.id).not.toBeNull();
     }
     expect(perksMain.querySelector('a[href="/startup-credits/"]')).not.toBeNull();
@@ -138,7 +138,7 @@ describe(CREDITS_GUIDE.path, () => {
     for (const p of creditItems) {
       const card = creditsMain.querySelector(`#p-${p.id}`);
       expect(card, p.id).not.toBeNull();
-      expect(card?.querySelector(`a[href='${p.link}']`), p.id).not.toBeNull();
+      expect(card?.querySelector(`a[href='/api/quests/go/explore_credit_programs?target=${p.id}']`), p.id).not.toBeNull();
       expect(card?.querySelector(`a[href='${p.source}']`), p.id).not.toBeNull();
     }
     expect(creditsMain.querySelector('a[href="/perks/"]')).not.toBeNull();

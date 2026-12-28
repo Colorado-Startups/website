@@ -79,7 +79,7 @@ export function buildServer(
   // Keep initialize, tools/list, and non-event tools at 0 D1 reads on anonymous /mcp.
   const liveEventsData = () => (db ? withLiveEvents(data, db, now()) : Promise.resolve(data));
   const instructions = auth
-    ? `${INSTRUCTIONS} Authenticated member session active: member-scoped tools (my_quests, my_account_summary under mcp:read; complete_quest under mcp:write) are enabled according to the granted token scopes.`
+    ? `${INSTRUCTIONS} Authenticated member session active: read-only member-scoped tools (my_quests, my_account_summary under mcp:read) are enabled according to the granted token scopes.`
     : INSTRUCTIONS;
   const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions });
 

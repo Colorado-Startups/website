@@ -393,12 +393,12 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questTitle: "Gameia's 3D Colorado Map Quest",
       promptLine: "Spin the interactive statewide map to spot hubs across all seven regions.",
       questTask:
-        "Launch the 3D terrain map of Colorado and explore startups, resources, and events across all seven startup regions.",
+        "Explore the 3D terrain map of Colorado and open a regional site to view local startups, resources, and events.",
       questWhy:
         "Seeing real hubs across the state helps you connect with builders and programs close to your city.",
       reward: "3D Cartographer Badge",
-      ctaLabel: "Explore 3D Map",
-      ctaHref: "#map-stage",
+      ctaLabel: "Explore a Region",
+      ctaHref: "/api/quests/go/explore_map?target=photon-mountain",
     });
   }
 
@@ -408,7 +408,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: pathname === "/ecosystem-canvas/",
       questId: "explore_resources",
       verification: "server_action",
-      ctaLabel: "Ask Resourcus",
+      ctaLabel: "Ask Resourzeus",
       ctaHref: "/ask/",
     });
   }

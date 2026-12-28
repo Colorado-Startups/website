@@ -81,7 +81,7 @@ export function resolveQuestGoDestination(
   }
 }
 
-function isVerifiableSameOriginNavigation(request: Request): boolean {
+export function isVerifiableSameOriginNavigation(request: Request): boolean {
   const purpose = (request.headers.get("Purpose") ?? "").toLowerCase();
   const secPurpose = (request.headers.get("Sec-Purpose") ?? "").toLowerCase();
   if (
@@ -99,8 +99,8 @@ function isVerifiableSameOriginNavigation(request: Request): boolean {
   }
 
   const fetchSite = request.headers.get("Sec-Fetch-Site");
-  if (fetchSite === "same-origin") {
-    return true;
+  if (fetchSite !== null) {
+    return fetchSite === "same-origin";
   }
 
   const referer = request.headers.get("Referer");

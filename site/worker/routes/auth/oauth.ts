@@ -28,6 +28,14 @@ import {
 } from "../../../src/components/account/account-tabs";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 import { recordVerifiedQuest } from "../quests";
+
+async function recordLinkedInQuestSafe(db: D1Database, memberId: string, nowIso: string): Promise<void> {
+  try {
+    await recordVerifiedQuest(db, memberId, "join_linkedin_group", nowIso);
+  } catch (err) {
+    console.error("oauth linkedin quest backfill failed:", errText(err));
+  }
+}
 import { resolveAiClientId, type OAuthProviderId } from "../../../src/lib/auth/oauth-catalog";
 import {
   buildSessionCookieHeaders,
@@ -416,7 +424,7 @@ export async function handleCallback(
         .bind(profile.username, profile.email, profile.emailVerified ? 1 : 0, aiClient, nowIso, nowIso, existingLink.id)
         .run();
       if (provider === "linkedin") {
-        await recordVerifiedQuest(env.DB, existingLink.member_id, "join_linkedin_group", nowIso);
+        await recordLinkedInQuestSafe(env.DB, existingLink.member_id, nowIso);
       }
       return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
     }
@@ -432,7 +440,7 @@ export async function handleCallback(
       ),
     ]);
     if (provider === "linkedin") {
-      await recordVerifiedQuest(env.DB, existingLink.member_id, "join_linkedin_group", nowIso);
+      await recordLinkedInQuestSafe(env.DB, existingLink.member_id, nowIso);
     }
     const session = await createMemberSession(env.DB, existingLink.member_id, now);
     const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
@@ -484,7 +492,7 @@ export async function handleCallback(
       return oauthErrorRedirect(provider, "exchange_failed", "link", [clearState]);
     }
     if (provider === "linkedin") {
-      await recordVerifiedQuest(env.DB, targetMember.id, "join_linkedin_group", nowIso);
+      await recordLinkedInQuestSafe(env.DB, targetMember.id, nowIso);
     }
     return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
   }
@@ -620,7 +628,7 @@ export async function handleCallback(
       }
 
       if (provider === "linkedin") {
-        await recordVerifiedQuest(env.DB, existingMember.id, "join_linkedin_group", nowIso);
+        await recordLinkedInQuestSafe(env.DB, existingMember.id, nowIso);
       }
       const session = await createMemberSession(env.DB, existingMember.id, now);
       const dest = buildOAuthAccountRedirect(statePayload, { ai_client: aiClient });
@@ -674,7 +682,7 @@ export async function handleCallback(
     }
 
     if (provider === "linkedin") {
-      await recordVerifiedQuest(env.DB, memberId, "join_linkedin_group", nowIso);
+      await recordLinkedInQuestSafe(env.DB, memberId, nowIso);
     }
     const session = await createMemberSession(env.DB, memberId, now);
     const dest = buildOAuthAccountRedirect(statePayload, {

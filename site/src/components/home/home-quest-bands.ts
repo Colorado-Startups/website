@@ -261,7 +261,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       questTitle: "Connect Your AI via MCP",
       questBadge: "AI Setup Quest",
       questDialogue: "Plug your AI app into Colorado Startups once and ask it about local resources, perks, events, and leaderboards anytime.",
-      questTask: "Open the /connect/ guide and add https://coloradostartups.org/mcp to your MCP-compatible AI app.",
+      questTask: "Open /connect/ and pair your AI app via OAuth 2.1 or a member token in Account Settings to earn the Connect your AI quest badge.",
       questWhy: "Query live Colorado startup data directly inside the AI tools you already use, free with no API key.",
       questReward: "MCP Quest Badge",
       plateHint: "Quest: Connect Your AI",

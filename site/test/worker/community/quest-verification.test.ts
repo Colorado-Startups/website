@@ -68,6 +68,8 @@ describe("server-verified quest action gateway (/api/quests/go/:questId)", () =>
     expect(resolveQuestGoDestination("explore_leaderboards", "startups")).toBe("/startups/");
     expect(resolveQuestGoDestination("explore_resources", "guides")).toBe("/guides/");
     expect(resolveQuestGoDestination("explore_resources", "funding")).toBe("/ecosystem-canvas/category/funding/");
+    expect(resolveQuestGoDestination("explore_perks", "notion-startups")).toMatch(/^https:\/\//);
+    expect(resolveQuestGoDestination("explore_credit_programs", "aws-activate")).toMatch(/^https:\/\//);
     expect(resolveQuestGoDestination("explore_perks", "https://evil.example")).toBeNull();
     expect(resolveQuestGoDestination("explore_events", "evil")).toBeNull();
     expect(resolveQuestGoDestination("unknown_quest", "anything")).toBeNull();
@@ -98,12 +100,23 @@ describe("server-verified quest action gateway (/api/quests/go/:questId)", () =>
     const helperRes = await recordVerifiedQuestFromSession(req, env.DB, "explore_events");
     expect(helperRes).toBe(false);
     expect(prepareSpy).not.toHaveBeenCalled();
+
+    const emptyCookieReq = new Request(`${ORIGIN}/api/quests/go/join_linkedin_group`, {
+      headers: {
+        Cookie: `${SESSION_COOKIE_NAME}=`,
+        "Sec-Fetch-Site": "same-origin",
+        "Sec-Fetch-Mode": "navigate",
+      },
+    });
+    const emptyCookieRes = await recordVerifiedQuestFromSession(emptyCookieReq, env.DB, "explore_events");
+    expect(emptyCookieRes).toBe(false);
+    expect(prepareSpy).not.toHaveBeenCalled();
   });
 
   it("records completion only for signed-in same-origin navigate requests, never prefetch or cross-site", async () => {
     const member = await seedMember();
 
-    // Cross-site request redirects but does not record completion.
+    // Cross-site request redirects but does not record completion, even with a spoofed same-origin Referer.
     const crossSite = await handleQuestGo(
       "join_linkedin_group",
       new Request(`${ORIGIN}/api/quests/go/join_linkedin_group`, {
@@ -111,6 +124,7 @@ describe("server-verified quest action gateway (/api/quests/go/:questId)", () =>
           Cookie: member.cookie,
           "Sec-Fetch-Site": "cross-site",
           "Sec-Fetch-Mode": "navigate",
+          Referer: `${ORIGIN}/links/`,
         },
       }),
       env,
@@ -168,17 +182,46 @@ describe("server-verified quest action gateway (/api/quests/go/:questId)", () =>
 });
 
 describe("real Worker hooks verify quests automatically", () => {
-  it("records explore_events on GET /calendar.ics for signed-in members but not HEAD", async () => {
+  it("records explore_events on same-origin GET /calendar.ics for signed-in members but not HEAD or cross-site GET", async () => {
     const member = await seedMember();
     const headRes = await handleCalendarIcs(
-      new Request(`${ORIGIN}/calendar.ics`, { method: "HEAD", headers: { Cookie: member.cookie } }),
+      new Request(`${ORIGIN}/calendar.ics`, {
+        method: "HEAD",
+        headers: {
+          Cookie: member.cookie,
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "navigate",
+        },
+      }),
       env,
     );
     expect(headRes.status).toBe(200);
     expect((await completedQuestIds(member.id)).has("explore_events")).toBe(false);
 
+    const crossSiteRes = await handleCalendarIcs(
+      new Request(`${ORIGIN}/calendar.ics`, {
+        method: "GET",
+        headers: {
+          Cookie: member.cookie,
+          "Sec-Fetch-Site": "cross-site",
+          "Sec-Fetch-Mode": "navigate",
+          Referer: `${ORIGIN}/event-calendar/`,
+        },
+      }),
+      env,
+    );
+    expect(crossSiteRes.status).toBe(200);
+    expect((await completedQuestIds(member.id)).has("explore_events")).toBe(false);
+
     const getRes = await handleCalendarIcs(
-      new Request(`${ORIGIN}/calendar.ics`, { method: "GET", headers: { Cookie: member.cookie } }),
+      new Request(`${ORIGIN}/calendar.ics`, {
+        method: "GET",
+        headers: {
+          Cookie: member.cookie,
+          "Sec-Fetch-Site": "same-origin",
+          "Sec-Fetch-Mode": "navigate",
+        },
+      }),
       env,
     );
     expect(getRes.status).toBe(200);
