@@ -153,6 +153,9 @@ const questKeepersText =
             : undefined;
           const ctaAttrs =
             linkAttrs || externalAttrs ? { ...linkAttrs, ...externalAttrs } : undefined;
+          const dialogCtaHref = item.quest.href.startsWith("/account/#")
+            ? item.quest.href.slice("/account/".length)
+            : item.quest.href;
           return (
             <li
               id={`quest-card-${item.quest.id}`}
@@ -187,9 +190,10 @@ const questKeepersText =
                       questTask={item.quest.description}
                       questWhy="Track your Colorado Startups milestones and unlock this custom badge on your account."
                       questReward={`${item.badge.badgeTitle} Badge`}
-                      ctaHref={item.quest.href}
+                      ctaHref={dialogCtaHref}
                       ctaLabel="Go to quest"
                       ctaAttrs={ctaAttrs}
+                      actorAttrs={linkAttrs}
                       plateHint={item.badge.plateHint}
                       compact
                       hidePauseButton

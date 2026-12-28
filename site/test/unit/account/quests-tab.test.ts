@@ -152,9 +152,16 @@ describe("initQuestsTab", () => {
     targetCard.scrollIntoView = scrollSpy;
 
     const promoted: string[] = [];
+    const lastPaused = new Map<string, boolean>();
     for (const npc of root.querySelectorAll<HTMLElement>("[data-character-npc]")) {
       npc.addEventListener("npc-stage:promote", () => {
         promoted.push(npc.dataset.npcInstance ?? "");
+      });
+      npc.addEventListener("npc-stage:set-paused", (ev) => {
+        lastPaused.set(
+          npc.dataset.npcInstance ?? "",
+          Boolean((ev as CustomEvent<{ paused?: boolean }>).detail?.paused),
+        );
       });
     }
 
@@ -166,8 +173,11 @@ describe("initQuestsTab", () => {
     expect(emptyEl.hidden).toBe(false);
     expect(emptyEl.textContent).toContain("No completed quests yet");
     expect(root.querySelectorAll(".acct-quest-grid [data-quest-card]:not([hidden])")).toHaveLength(0);
+    expect(lastPaused.get("acct-quest-join_community")).toBe(true);
+    expect(lastPaused.get("acct-quest-explore_perks")).toBe(true);
 
-    // Clicking a shelf badge resets filter to All, scrolls & highlights target card, and promotes its NPC.
+    // Clicking a shelf badge resets filter to All, unpauses newly visible quests,
+    // scrolls & highlights target card, and promotes its NPC.
     promoted.length = 0;
     root.querySelector<HTMLButtonElement>('[data-shelf-badge="explore_perks"]')?.click();
     expect(root.querySelector('[data-quest-filter="all"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -175,6 +185,8 @@ describe("initQuestsTab", () => {
     expect(targetCard.dataset.questHighlight).toBe("true");
     expect(scrollSpy).toHaveBeenCalledTimes(1);
     expect(promoted).toContain("acct-quest-explore_perks");
+    expect(lastPaused.get("acct-quest-join_community")).toBe(false);
+    expect(lastPaused.get("acct-quest-explore_perks")).toBe(false);
 
     // Apply 1 completed quest, switch to Available filter, and verify only top 3 incomplete promote.
     promoted.length = 0;
@@ -236,8 +248,15 @@ describe("initQuestsTab", () => {
     expect(toggle.getAttribute("aria-pressed")).toBe("false");
     expect(states.get("acct-quest-join_community")).toBe(false);
 
+    const openDialog = document.createElement("dialog");
+    openDialog.setAttribute("data-npc-dialog", "");
+    openDialog.setAttribute("open", "");
+    root.querySelector("#panel-quests")?.appendChild(openDialog);
+
     ctrl.setActive(false);
     expect(states.get("acct-quest-join_community")).toBe(true);
+    expect(openDialog.hasAttribute("open")).toBe(false);
+    expect(openDialog.hidden).toBe(true);
 
     changeHandler?.({ matches: true });
     expect(toggle.hidden).toBe(true);

@@ -148,6 +148,16 @@ export function initQuestsTab(
     for (const npc of panel.querySelectorAll<HTMLElement>("[data-character-npc]")) {
       dispatchNpcEvent(npc, "npc-stage:set-paused", { paused: true });
     }
+    if (!panelActive) {
+      for (const dialog of panel.querySelectorAll<HTMLDialogElement>("dialog[data-npc-dialog]")) {
+        if (typeof dialog.close === "function" && dialog.open) {
+          dialog.close();
+        } else {
+          dialog.removeAttribute("open");
+        }
+        dialog.hidden = true;
+      }
+    }
   };
 
   const syncNpcStatesAndPromote = () => {
@@ -333,7 +343,7 @@ export function initQuestsTab(
       const card = cardById.get(questId);
       if (!card) return;
       if (card.hidden && questId !== FOUNDERS_GUILD_QUEST.id) {
-        applyFilter("all", false);
+        applyFilter("all", true);
       }
       card.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "center" });
       card.dataset.questHighlight = "true";
