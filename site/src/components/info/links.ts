@@ -59,7 +59,7 @@ export const LUMA_CS = "https://luma.com/coloradostartups";
 /** Startup Hikes and Startup Ski Days live here now (the Oct 6 dispatch). */
 export const LUMA_SCP = "https://luma.com/startup-community-project";
 
-/** Colorado Startups' three regional Meetup chapters (none currently have scheduled events). */
+/** Colorado Startups' three regional Meetup chapters. */
 export const MEETUP_GROUPS = [
   { name: "Boulder Startups", city: "Boulder", url: "https://www.meetup.com/boulderstartups/" },
   { name: "Louisville Startups", city: "Louisville", url: "https://www.meetup.com/louisvillestartups/" },

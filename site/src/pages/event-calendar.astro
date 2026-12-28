@@ -16,8 +16,8 @@
 // the header holds the title and the two actions, and the next events follow
 // at once. The Denver painting closes the page under "Add your event", lazily.
 //
-// Each way out to Luma or Google Calendar counts as event_out (step M1c):
-// "event-calendar-top" in the header, "event-calendar-more" in More ways.
+// Each way out to Luma, Meetup, or calendar apps counts as event_out (step M1c):
+// "event-calendar-widget" in the calendar switcher, "event-calendar-more" in More ways.
 import AskAi from "../components/ai/AskAi.astro";
 import ArtImage from "../components/art/ArtImage.astro";
 import { PLACE_ART_ALT } from "../components/art/keepers";
@@ -109,8 +109,8 @@ const out = (where: string, href: string | null, source?: string) =>
         <article class="panel" id="meetup-groups">
           <h3>Colorado Startups on Meetup</h3>
           <p>
-            View our three regional Meetup chapters. None have upcoming events scheduled on Meetup right now, so join a
-            group to hear when new gatherings post.
+            View our three regional Meetup chapters to check for upcoming gatherings or join a group to hear when new
+            events post.
           </p>
           <ul class="meetup-list">
             {MEETUP_GROUPS.map((group) => (

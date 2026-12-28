@@ -133,7 +133,6 @@ describe("/event-calendar/", () => {
   it("links Luma, the three regional Meetup chapters, and points Hikes and Ski Days to the Startup Community Project", () => {
     expect(hrefs).toContain(LUMA_CS);
     const meetups = d.getElementById("meetup-groups")!;
-    expect(text(meetups)).toMatch(/None have upcoming events scheduled on Meetup right now/i);
     for (const group of MEETUP_GROUPS) {
       const link = meetups.querySelector(`a[href="${group.url}"]`);
       expect(text(link)).toBe(group.name);
