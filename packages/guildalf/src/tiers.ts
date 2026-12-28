@@ -96,12 +96,15 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
 ];
 
+// Note: plasma-prairie, fluxon-ridge, neuron-basin, and graviton-upland keep their
+// live guild.coloradostartups.org hallUrl slugs until Colorado-Startups/guild renames them.
+// therma-mesa already returns HTTP 200 live; zeolite-plateau awaits guild rollout.
 export const REGIONAL_HALLS: readonly RegionalHall[] = [
   { regionId: "photon-mountain", name: "Photon Mountain Hall", corridor: "Boulder, Denver, US-36", hallUrl: `${GUILD_URL}/halls/photon-mountain` },
-  { regionId: "plasma-prairie", name: "Plasma Prairie Hall", corridor: "Fort Collins, Greeley, Loveland", hallUrl: `${GUILD_URL}/halls/plasma-prairie` },
-  { regionId: "fluxon-ridge", name: "Fluxon Ridge Hall", corridor: "Colorado Springs, Fountain", hallUrl: `${GUILD_URL}/halls/fluxon-ridge` },
-  { regionId: "neuron-basin", name: "Neuron Basin Hall", corridor: "Aurora, Fitzsimons, DTC", hallUrl: `${GUILD_URL}/halls/neuron-basin` },
-  { regionId: "graviton-upland", name: "Graviton Upland Hall", corridor: "DIA, Pena Blvd, E-470", hallUrl: `${GUILD_URL}/halls/graviton-upland` },
+  { regionId: "plasma-prairie", name: "Plasma Prairie Hall", corridor: "Fort Collins, Greeley, Loveland", hallUrl: `${GUILD_URL}/halls/fusion-canyon` },
+  { regionId: "fluxon-ridge", name: "Fluxon Ridge Hall", corridor: "Colorado Springs, Fountain", hallUrl: `${GUILD_URL}/halls/space-peak` },
+  { regionId: "neuron-basin", name: "Neuron Basin Hall", corridor: "Aurora, Fitzsimons, DTC", hallUrl: `${GUILD_URL}/halls/genome-basin` },
+  { regionId: "graviton-upland", name: "Graviton Upland Hall", corridor: "DIA, Pena Blvd, E-470", hallUrl: `${GUILD_URL}/halls/aero-plateau` },
   { regionId: "therma-mesa", name: "Therma Mesa Hall", corridor: "Durango, Bayfield, Ignacio", hallUrl: `${GUILD_URL}/halls/therma-mesa` },
   { regionId: "zeolite-plateau", name: "Zeolite Plateau Hall", corridor: "Grand Junction, Fruita, Palisade", hallUrl: `${GUILD_URL}/halls/zeolite-plateau` },
 ];
