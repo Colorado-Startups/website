@@ -1,0 +1,244 @@
+// @vitest-environment jsdom
+import { existsSync } from "node:fs";
+import path from "node:path";
+
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import {
+  ACCOUNT_FOUNDERS_GUILD_QUEST,
+  ACCOUNT_GENERAL_QUESTS,
+} from "../../../src/components/account/account-quests-data";
+import { initQuestsTab } from "../../../src/components/account/quests-tab.client";
+import { QUEST_CATALOG } from "../../../src/lib/community/quests-catalog";
+
+const PUBLIC_DIR = path.resolve(import.meta.dirname, "../../../public");
+
+afterEach(() => {
+  document.body.innerHTML = "";
+  vi.restoreAllMocks();
+});
+
+function buildQuestsFixture(panelHidden = false): HTMLElement {
+  const root = document.createElement("div");
+  const generalShelf = ACCOUNT_GENERAL_QUESTS.map(
+    (item) =>
+      `<button type="button" data-shelf-badge="${item.quest.id}" data-badge-earned="false" data-badge-title="${item.badge.badgeTitle}" aria-label="${item.badge.badgeTitle}: ${item.quest.title} (Available)"></button>`,
+  ).join("");
+  const generalCards = ACCOUNT_GENERAL_QUESTS.map(
+    (item) => `
+      <li id="quest-card-${item.quest.id}" data-quest-card="${item.quest.id}" data-quest-state="available">
+        <span class="hall-badge" data-quest-badge="${item.quest.id}">Available</span>
+        <div data-quest-stage="${item.quest.id}">
+          <div data-character-npc="${item.keeper.slug}" data-npc-instance="acct-quest-${item.quest.id}"></div>
+        </div>
+        <div data-quest-earned="${item.quest.id}" hidden></div>
+        <p data-quest-date="${item.quest.id}" hidden></p>
+        <button type="button" data-complete-quest="${item.quest.id}">Mark complete</button>
+      </li>`,
+  ).join("");
+
+  const guild = ACCOUNT_FOUNDERS_GUILD_QUEST;
+  root.innerHTML = `
+    <div id="panel-preferences">
+      <button type="button" data-complete-quest="connect_mcp">Mark MCP complete</button>
+    </div>
+    <section id="panel-quests"${panelHidden ? " hidden" : ""}>
+      <strong data-quests-summary>0 of 19 general community quests completed</strong>
+      <span data-quests-pct>0%</span>
+      <div data-quests-bar aria-valuenow="0"></div>
+      <div data-quests-fill style="width: 0%;"></div>
+      <span data-badges-earned-count>0 of 19 badges earned</span>
+      <div class="acct-badge-shelf">
+        ${generalShelf}
+        <button type="button" data-shelf-badge="${guild.quest.id}" data-badge-earned="false" data-optional="true" data-badge-title="${guild.badge.badgeTitle}" aria-label="${guild.badge.badgeTitle}: ${guild.quest.title} (Available)"></button>
+      </div>
+      <button type="button" data-quest-filter="all" aria-pressed="true">All (<span data-quest-count="all">19</span>)</button>
+      <button type="button" data-quest-filter="available" aria-pressed="false">Available (<span data-quest-count="available">19</span>)</button>
+      <button type="button" data-quest-filter="completed" aria-pressed="false">Completed (<span data-quest-count="completed">0</span>)</button>
+      <button type="button" data-quests-motion-toggle aria-pressed="false">Pause 3D motion</button>
+      <ul class="acct-quest-grid">${generalCards}</ul>
+      <p data-quests-empty hidden></p>
+      <div id="quest-card-${guild.quest.id}" data-quest-card="${guild.quest.id}" data-quest-state="available">
+        <span class="hall-badge" data-quest-badge="${guild.quest.id}">Not completed</span>
+        <div data-quest-stage="${guild.quest.id}">
+          <div data-character-npc="${guild.keeper.slug}" data-npc-instance="acct-quest-${guild.quest.id}"></div>
+        </div>
+        <div data-quest-earned="${guild.quest.id}" hidden></div>
+        <p data-quest-date="${guild.quest.id}" hidden></p>
+        <button type="button" data-complete-quest="${guild.quest.id}">Mark badge complete</button>
+      </div>
+    </section>
+  `;
+  document.body.appendChild(root);
+  return root;
+}
+
+describe("account-quests-data", () => {
+  it("maps all 20 quests with unique badge titles, icons, and real GLB/avatar assets", () => {
+    const allItems = [...ACCOUNT_GENERAL_QUESTS, ACCOUNT_FOUNDERS_GUILD_QUEST];
+    expect(ACCOUNT_GENERAL_QUESTS).toHaveLength(19);
+    expect(allItems.map((i) => i.quest.id)).toEqual(QUEST_CATALOG.map((q) => q.id));
+
+    expect(new Set(allItems.map((i) => i.badge.badgeTitle)).size).toBe(20);
+    expect(new Set(allItems.map((i) => i.badge.icon)).size).toBe(20);
+
+    for (const item of allItems) {
+      expect(existsSync(path.join(PUBLIC_DIR, item.keeper.modelUrl.replace(/^\//, ""))), item.keeper.modelUrl).toBe(true);
+      expect(existsSync(path.join(PUBLIC_DIR, item.keeper.posterSrc.replace(/^\//, ""))), item.keeper.posterSrc).toBe(true);
+      expect(existsSync(path.join(PUBLIC_DIR, item.keeper.avatarSmallSrc.replace(/^\//, ""))), item.keeper.avatarSmallSrc).toBe(true);
+    }
+  });
+});
+
+describe("initQuestsTab", () => {
+  it("swaps completed cards to earned badges, updates shelf/progress/buttons, and pauses completed NPCs", () => {
+    const root = buildQuestsFixture(false);
+    const pausedEvents: string[] = [];
+    for (const npc of root.querySelectorAll<HTMLElement>("[data-character-npc]")) {
+      npc.addEventListener("npc-stage:set-paused", (ev) => {
+        if ((ev as CustomEvent<{ paused?: boolean }>).detail?.paused) {
+          pausedEvents.push(npc.dataset.npcInstance ?? "");
+        }
+      });
+    }
+
+    const ctrl = initQuestsTab(root, { formatDate: () => "Dec 28, 2026" });
+    ctrl.applyQuests([
+      { quest_id: "join_community", completed: true, completed_at: "2026-12-28T12:00:00Z" },
+      { quest_id: "connect_mcp", completed: true, completed_at: "2026-12-28T13:00:00Z" },
+      { quest_id: "founders_guild_apply", completed: true, completed_at: "2026-12-28T14:00:00Z" },
+    ]);
+
+    expect(root.querySelector("[data-quests-summary]")?.textContent).toBe("2 of 19 general community quests completed");
+    expect(root.querySelector("[data-quests-pct]")?.textContent).toBe("11%");
+    expect(root.querySelector("[data-quests-bar]")?.getAttribute("aria-valuenow")).toBe("2");
+    expect(root.querySelector<HTMLElement>("[data-quests-fill]")?.style.width).toBe("11%");
+    expect(root.querySelector("[data-badges-earned-count]")?.textContent).toBe("2 of 19 badges earned");
+    expect(root.querySelector('[data-quest-count="available"]')?.textContent).toBe("17");
+    expect(root.querySelector('[data-quest-count="completed"]')?.textContent).toBe("2");
+
+    for (const qid of ["join_community", "connect_mcp", "founders_guild_apply"]) {
+      expect(root.querySelector<HTMLElement>(`[data-quest-card="${qid}"]`)?.dataset.questState).toBe("completed");
+      expect(root.querySelector<HTMLElement>(`[data-quest-stage="${qid}"]`)?.hidden).toBe(true);
+      expect(root.querySelector<HTMLElement>(`[data-quest-earned="${qid}"]`)?.hidden).toBe(false);
+      expect(root.querySelector(`[data-quest-badge="${qid}"]`)?.textContent).toBe("Completed");
+      expect(root.querySelector(`[data-quest-badge="${qid}"]`)?.className).toBe("hall-badge hall-badge--pine");
+      expect(root.querySelector<HTMLElement>(`[data-quest-date="${qid}"]`)?.textContent).toBe("Completed Dec 28, 2026");
+      expect(root.querySelector<HTMLElement>(`[data-shelf-badge="${qid}"]`)?.dataset.badgeEarned).toBe("true");
+      expect(root.querySelector(`[data-shelf-badge="${qid}"]`)?.getAttribute("aria-label")).toContain("(Earned)");
+      expect(pausedEvents).toContain(`acct-quest-${qid}`);
+    }
+
+    // Both Preferences tab and Quests tab complete buttons update for connect_mcp.
+    const mcpBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-complete-quest="connect_mcp"]')];
+    expect(mcpBtns).toHaveLength(2);
+    for (const btn of mcpBtns) {
+      expect(btn.disabled).toBe(true);
+      expect(btn.textContent).toBe("Badge earned");
+    }
+
+    // Incomplete quests remain available with visible stages.
+    expect(root.querySelector<HTMLElement>('[data-quest-stage="explore_regions"]')?.hidden).toBe(false);
+    expect(root.querySelector<HTMLElement>('[data-quest-earned="explore_regions"]')?.hidden).toBe(true);
+    ctrl.destroy();
+  });
+
+  it("filters general cards, renders empty state, resets filter from shelf click, and promotes up to 3 NPCs", () => {
+    const root = buildQuestsFixture(false);
+    const scrollSpy = vi.fn();
+    const targetCard = root.querySelector<HTMLElement>('[data-quest-card="explore_perks"]')!;
+    targetCard.scrollIntoView = scrollSpy;
+
+    const promoted: string[] = [];
+    for (const npc of root.querySelectorAll<HTMLElement>("[data-character-npc]")) {
+      npc.addEventListener("npc-stage:promote", () => {
+        promoted.push(npc.dataset.npcInstance ?? "");
+      });
+    }
+
+    const ctrl = initQuestsTab(root);
+
+    // Filter to completed when 0 are done shows empty state.
+    root.querySelector<HTMLButtonElement>('[data-quest-filter="completed"]')?.click();
+    const emptyEl = root.querySelector<HTMLElement>("[data-quests-empty]")!;
+    expect(emptyEl.hidden).toBe(false);
+    expect(emptyEl.textContent).toContain("No completed quests yet");
+    expect(root.querySelectorAll(".acct-quest-grid [data-quest-card]:not([hidden])")).toHaveLength(0);
+
+    // Clicking a shelf badge resets filter to All, scrolls & highlights target card, and promotes its NPC.
+    promoted.length = 0;
+    root.querySelector<HTMLButtonElement>('[data-shelf-badge="explore_perks"]')?.click();
+    expect(root.querySelector('[data-quest-filter="all"]')?.getAttribute("aria-pressed")).toBe("true");
+    expect(targetCard.hidden).toBe(false);
+    expect(targetCard.dataset.questHighlight).toBe("true");
+    expect(scrollSpy).toHaveBeenCalledTimes(1);
+    expect(promoted).toContain("acct-quest-explore_perks");
+
+    // Apply 1 completed quest, switch to Available filter, and verify only top 3 incomplete promote.
+    promoted.length = 0;
+    ctrl.applyQuests([{ quest_id: "join_community", completed: true, completed_at: "2026-12-28T12:00:00Z" }]);
+    expect(promoted).toEqual([
+      "acct-quest-explore_regions",
+      "acct-quest-explore_map",
+      "acct-quest-explore_leaderboards",
+    ]);
+
+    root.querySelector<HTMLButtonElement>('[data-quest-filter="completed"]')?.click();
+    expect(root.querySelectorAll(".acct-quest-grid [data-quest-card]:not([hidden])")).toHaveLength(1);
+    expect(emptyEl.hidden).toBe(true);
+    ctrl.destroy();
+  });
+
+  it("handles motion toggle, setActive visibility, and hides toggle under prefers-reduced-motion", () => {
+    const root = buildQuestsFixture(true);
+    const states = new Map<string, boolean>();
+    const promoted: string[] = [];
+    for (const npc of root.querySelectorAll<HTMLElement>("[data-character-npc]")) {
+      npc.addEventListener("npc-stage:set-paused", (ev) => {
+        states.set(npc.dataset.npcInstance ?? "", Boolean((ev as CustomEvent<{ paused?: boolean }>).detail?.paused));
+      });
+      npc.addEventListener("npc-stage:promote", () => {
+        promoted.push(npc.dataset.npcInstance ?? "");
+      });
+    }
+
+    let changeHandler: ((e: { matches: boolean }) => void) | null = null;
+    const ctrl = initQuestsTab(root, {
+      matchMedia: () => ({
+        matches: false,
+        addEventListener: (_type, cb) => {
+          changeHandler = cb;
+        },
+        removeEventListener: () => {
+          changeHandler = null;
+        },
+      }),
+    });
+
+    const toggle = root.querySelector<HTMLButtonElement>("[data-quests-motion-toggle]")!;
+    expect(toggle.hidden).toBe(false);
+
+    ctrl.setActive(true);
+    expect(promoted).toEqual([
+      "acct-quest-join_community",
+      "acct-quest-explore_regions",
+      "acct-quest-explore_map",
+    ]);
+
+    toggle.click();
+    expect(toggle.getAttribute("aria-pressed")).toBe("true");
+    expect(toggle.textContent).toBe("Resume 3D motion");
+    expect(states.get("acct-quest-join_community")).toBe(true);
+
+    toggle.click();
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(states.get("acct-quest-join_community")).toBe(false);
+
+    ctrl.setActive(false);
+    expect(states.get("acct-quest-join_community")).toBe(true);
+
+    changeHandler?.({ matches: true });
+    expect(toggle.hidden).toBe(true);
+    ctrl.destroy();
+  });
+});
