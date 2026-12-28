@@ -10,6 +10,7 @@ import { createMcpHandler, McpServer, type McpHttpHandler } from "@modelcontextp
 import * as z from "zod";
 
 import type { OpenData } from "./data";
+import { registerMemberTools, type McpAuthContext } from "./member-tools";
 import {
   company,
   CONTRIBUTION_AREAS,
@@ -67,8 +68,16 @@ function result(data: unknown) {
 }
 
 /** One server instance over the open data, linking to `origin`. */
-export function buildServer(data: OpenData, origin: string, now: () => Date = () => new Date()): McpServer {
-  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions: INSTRUCTIONS });
+export function buildServer(
+  data: OpenData,
+  origin: string,
+  now: () => Date = () => new Date(),
+  auth?: McpAuthContext,
+): McpServer {
+  const instructions = auth
+    ? `${INSTRUCTIONS} Authenticated member session active: member-scoped tools (my_quests, my_account_summary under mcp:read; complete_quest under mcp:write) are enabled according to the granted token scopes.`
+    : INSTRUCTIONS;
+  const server = new McpServer({ name: SERVER_NAME, title: "Colorado Startups", version: "1.0.2" }, { instructions });
 
   server.registerTool(
     "search",
@@ -412,12 +421,21 @@ export function buildServer(data: OpenData, origin: string, now: () => Date = ()
     }),
   );
 
+  if (auth) {
+    registerMemberTools(server, auth, origin);
+  }
+
   return server;
 }
 
 /** The web-standard handler for one request, over data already loaded. */
-export function mcpHandler(data: OpenData, origin: string, now?: () => Date): McpHttpHandler {
-  return createMcpHandler(() => buildServer(data, origin, now), {
+export function mcpHandler(
+  data: OpenData,
+  origin: string,
+  now?: () => Date,
+  auth?: McpAuthContext,
+): McpHttpHandler {
+  return createMcpHandler(() => buildServer(data, origin, now, auth), {
     legacy: "stateless",
     responseMode: "json",
     maxRequestBodySize: 64 * 1024,

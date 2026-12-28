@@ -1,12 +1,14 @@
 import {
   createPairingCode,
   redeemPairingCode,
+  refreshAiClientGrant,
   revokeMemberAiGrant,
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { describe, expect, it } from "vitest";
 
+import { handleMcp } from "../../../worker/mcp";
 import type { OpenData } from "../../../worker/mcp/data";
 import { mcpHandler, SERVER_NAME } from "../../../worker/mcp/server";
 import { region, thisWeek } from "../../../worker/mcp/tools";
@@ -132,6 +134,7 @@ describe("/mcp", () => {
       `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
     );
     expect(malformed.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
+    expect(malformed.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
     expect(malformed.headers.get("Cache-Control")).toContain("no-store");
 
     // 3. Unknown Bearer token returns 401.
@@ -144,6 +147,7 @@ describe("/mcp", () => {
     expect(bogus.headers.get("WWW-Authenticate")).toContain(
       `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/leaderbeard"`,
     );
+    expect(bogus.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
     // Seed member for real token tests.
     const memberId = `mcp-split-${crypto.randomUUID()}`;
@@ -175,6 +179,7 @@ describe("/mcp", () => {
     });
     expect(forbidden.status).toBe(403);
     expect(forbidden.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
+    expect(forbidden.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
     // 5. Valid mcp:read token succeeds on both /mcp and /mcp/leaderbeard with Vary: Authorization.
     const okPair = await createPairingCode(env.DB, {
@@ -196,6 +201,7 @@ describe("/mcp", () => {
     });
     expect(okRoot.status).toBe(200);
     expect(okRoot.headers.get("Vary")).toContain("Authorization");
+    expect(okRoot.headers.get("Cache-Control")).toContain("no-store");
 
     const okKeeper = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
       method: "POST",
@@ -213,8 +219,285 @@ describe("/mcp", () => {
       body: rpc("initialize", INIT),
     });
     expect(revoked.status).toBe(401);
+    expect(revoked.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
     // Cleanup synthetic member (cascades grants/codes).
+    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();
+  });
+
+  it("performs 0 D1 reads on anonymous /mcp requests", async () => {
+    let dbTouches = 0;
+    const throwingDb = new Proxy(
+      {},
+      {
+        get(_target, prop) {
+          dbTouches += 1;
+          throw new Error(`Unexpected D1 access on anonymous /mcp: ${String(prop)}`);
+        },
+      },
+    ) as unknown as D1Database;
+
+    const anonEnv = { ...env, DB: throwingDb };
+    const initRes = await handleMcp(
+      new Request(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("initialize", INIT) }),
+      anonEnv,
+    );
+    expect(initRes.status).toBe(200);
+
+    const listRes = await handleMcp(
+      new Request(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") }),
+      anonEnv,
+    );
+    expect(listRes.status).toBe(200);
+    const listBody = await rpcBody(listRes);
+    expect(listBody.result.tools).toHaveLength(11);
+
+    const searchRes = await handleMcp(
+      new Request(`${BASE}/mcp`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("tools/call", { name: "search", arguments: { words: "startup" } }),
+      }),
+      anonEnv,
+    );
+    expect(searchRes.status).toBe(200);
+    expect(dbTouches).toBe(0);
+  });
+
+  it("exposes scoped member tools (my_quests, my_account_summary, complete_quest) and enforces downscoped refresh", async () => {
+    const memberId = `mcp-member-${crypto.randomUUID()}`;
+    const email = `${memberId}@example.org`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, company, region, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, 'Peak Founder', 'Peak Labs', 'photon-mountain', ?, ?, ?)`,
+    )
+      .bind(memberId, email, nowIso, nowIso, nowIso)
+      .run();
+
+    // Read-only grant (mcp:read, mcp:tools) without mcp:write or profile:read.
+    const readPair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "hermes",
+      scopes: ["mcp:read", "mcp:tools"],
+      resource: `${BASE}/mcp`,
+    });
+    expect(readPair.ok).toBe(true);
+    if (!readPair.ok) return;
+    const readTokens = await redeemPairingCode(env.DB, { pairingCode: readPair.pairingCode });
+    expect(readTokens.ok).toBe(true);
+    if (!readTokens.ok) return;
+
+    const readAuth = { ...HEADERS, Authorization: `Bearer ${readTokens.accessToken}` };
+
+    const readList = await rpcBody(
+      await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: readAuth, body: rpc("tools/list") }),
+    );
+    const readNames = readList.result.tools.map((t: { name: string }) => t.name).sort();
+    expect(readNames).toHaveLength(13);
+    expect(readNames).toContain("my_quests");
+    expect(readNames).toContain("my_account_summary");
+    expect(readNames).not.toContain("complete_quest");
+
+    // my_quests returns backfilled connect_mcp.
+    const questsRes = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: readAuth,
+      body: rpc("tools/call", { name: "my_quests", arguments: { status: "completed" } }),
+    });
+    expect(questsRes.status).toBe(200);
+    expect(questsRes.headers.get("Cache-Control")).toContain("no-store");
+    expect(questsRes.headers.get("Vary")).toContain("Authorization");
+    const questsPayload = JSON.parse((await rpcBody(questsRes)).result.content[0].text);
+    expect(questsPayload.member_id).toBe(memberId);
+    expect(questsPayload.quests.some((q: { quest_id: string }) => q.quest_id === "connect_mcp")).toBe(true);
+
+    // my_account_summary hides email without profile:read and never leaks secrets.
+    const summaryRes = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: readAuth,
+      body: rpc("tools/call", { name: "my_account_summary", arguments: {} }),
+    });
+    expect(summaryRes.status).toBe(200);
+    const summaryText = (await rpcBody(summaryRes)).result.content[0].text;
+    expect(summaryText).not.toContain("password_hash");
+    expect(summaryText).not.toContain("access_token_hash");
+    const summaryPayload = JSON.parse(summaryText);
+    expect(summaryPayload.email).toBeUndefined();
+    expect(summaryPayload.display_name).toBe("Peak Founder");
+    expect(summaryPayload.connected_ai_apps.count).toBe(1);
+
+    // Step-up 403 when read-only token tries to call complete_quest.
+    const writeDenied = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: readAuth,
+      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+    });
+    expect(writeDenied.status).toBe(403);
+    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
+    expect(writeDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
+    expect(writeDenied.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
+
+    // Batched JSON-RPC containing a write tool also triggers step-up 403 for read-only token.
+    const batchDenied = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: readAuth,
+      body: JSON.stringify([
+        { jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "my_quests", arguments: {} } },
+        { jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "complete_quest", arguments: { quest_id: "explore_regions" } } },
+      ]),
+    });
+    expect(batchDenied.status).toBe(403);
+    expect(batchDenied.headers.get("WWW-Authenticate")).toContain('scope="mcp:read mcp:write"');
+
+    // Full grant (mcp:read, mcp:write, profile:read).
+    const writePair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "goose",
+      scopes: ["mcp:read", "mcp:write", "profile:read"],
+      resource: `${BASE}/mcp`,
+    });
+    expect(writePair.ok).toBe(true);
+    if (!writePair.ok) return;
+    const writeTokens = await redeemPairingCode(env.DB, { pairingCode: writePair.pairingCode });
+    expect(writeTokens.ok).toBe(true);
+    if (!writeTokens.ok) return;
+
+    const writeAuth = { ...HEADERS, Authorization: `Bearer ${writeTokens.accessToken}` };
+
+    const writeList = await rpcBody(
+      await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: writeAuth, body: rpc("tools/list") }),
+    );
+    expect(writeList.result.tools).toHaveLength(14);
+
+    // profile:read reveals email in my_account_summary.
+    const fullSummary = JSON.parse(
+      (
+        await rpcBody(
+          await SELF.fetch(`${BASE}/mcp`, {
+            method: "POST",
+            headers: writeAuth,
+            body: rpc("tools/call", { name: "my_account_summary", arguments: {} }),
+          }),
+        )
+      ).result.content[0].text,
+    );
+    expect(fullSummary.email).toBe(email);
+
+    // complete_quest idempotently records valid quest and rejects unknown quest.
+    const complete1 = (
+      await rpcBody(
+        await SELF.fetch(`${BASE}/mcp`, {
+          method: "POST",
+          headers: writeAuth,
+          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+        }),
+      )
+    ).result;
+    expect(JSON.parse(complete1.content[0].text)).toMatchObject({
+      ok: true,
+      quest_id: "explore_regions",
+      already_completed: false,
+    });
+
+    const complete2 = (
+      await rpcBody(
+        await SELF.fetch(`${BASE}/mcp`, {
+          method: "POST",
+          headers: writeAuth,
+          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+        }),
+      )
+    ).result;
+    expect(JSON.parse(complete2.content[0].text)).toMatchObject({
+      ok: true,
+      quest_id: "explore_regions",
+      already_completed: true,
+    });
+
+    const invalidQuest = (
+      await rpcBody(
+        await SELF.fetch(`${BASE}/mcp`, {
+          method: "POST",
+          headers: writeAuth,
+          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "fake_quest" } }),
+        }),
+      )
+    ).result;
+    expect(invalidQuest.isError).toBe(true);
+
+    // server_action quests cannot be self-completed via complete_quest.
+    const serverActionDenied = (
+      await rpcBody(
+        await SELF.fetch(`${BASE}/mcp`, {
+          method: "POST",
+          headers: writeAuth,
+          body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "complete_profile" } }),
+        }),
+      )
+    ).result;
+    expect(serverActionDenied.isError).toBe(true);
+    expect(JSON.parse(serverActionDenied.content[0].text)).toEqual({ error: "server_action_required" });
+
+    // Downscoped refresh enforces narrowed scope (403 on complete_quest), then restores write scope.
+    const downscoped = await refreshAiClientGrant(env.DB, {
+      refreshToken: writeTokens.refreshToken,
+      scopes: ["mcp:read"],
+    });
+    expect(downscoped.ok).toBe(true);
+    if (!downscoped.ok) return;
+
+    const narrowedDenied = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${downscoped.accessToken}` },
+      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_map" } }),
+    });
+    expect(narrowedDenied.status).toBe(403);
+
+    const restored = await refreshAiClientGrant(env.DB, {
+      refreshToken: downscoped.refreshToken,
+      scopes: ["mcp:read", "mcp:write"],
+    });
+    expect(restored.ok).toBe(true);
+    if (!restored.ok) return;
+
+    const restoredOk = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${restored.accessToken}` },
+      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_map" } }),
+    });
+    expect(restoredOk.status).toBe(200);
+    expect(JSON.parse((await rpcBody(restoredOk)).result.content[0].text)).toMatchObject({
+      ok: true,
+      quest_id: "explore_map",
+      already_completed: false,
+    });
+
+    // Requesting the exact advertised scope string ("mcp:read mcp:write") succeeds.
+    const advertisedScope = writeDenied.headers
+      .get("WWW-Authenticate")
+      ?.match(/scope="([^"]+)"/)?.[1]
+      ?.split(/\s+/);
+    expect(advertisedScope).toEqual(["mcp:read", "mcp:write"]);
+    const stepUpPair = await createPairingCode(env.DB, {
+      memberId,
+      aiClientId: "hermes",
+      scopes: advertisedScope,
+      resource: `${BASE}/mcp`,
+    });
+    expect(stepUpPair.ok).toBe(true);
+    if (!stepUpPair.ok) return;
+    const stepUpTokens = await redeemPairingCode(env.DB, { pairingCode: stepUpPair.pairingCode });
+    expect(stepUpTokens.ok).toBe(true);
+    if (!stepUpTokens.ok) return;
+    const stepUpOk = await SELF.fetch(`${BASE}/mcp`, {
+      method: "POST",
+      headers: { ...HEADERS, Authorization: `Bearer ${stepUpTokens.accessToken}` },
+      body: rpc("tools/call", { name: "complete_quest", arguments: { quest_id: "explore_regions" } }),
+    });
+    expect(stepUpOk.status).toBe(200);
+
+    // Cleanup.
     await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();
   });
 });
