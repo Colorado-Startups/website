@@ -1,7 +1,13 @@
 ---
-// Tab 3: Quests: general community quests completed and remaining, plus an
-// optional badge card linking to the separate Founders Guild.
-import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS, QUEST_CATALOG } from "../../lib/community/quests-catalog";
+// Tab 5: Quests: Main Storyline (1 to 10 sequential progression with Next Quest
+// highlight), Side Quests (10), and optional Founders Guild badge.
+import {
+  FOUNDERS_GUILD_QUEST,
+  GENERAL_QUESTS,
+  MAIN_QUESTS,
+  QUEST_CATALOG,
+  SIDE_QUESTS,
+} from "../../lib/community/quests-catalog";
 import { joinAttrs } from "../../lib/track-attrs";
 
 const QUEST_KEEPERS = [...new Set(QUEST_CATALOG.map((q) => q.keeper))];
@@ -21,7 +27,7 @@ const questKeepersText =
   <div class="acct-panel-body">
     <div class="acct-panel-head">
       <h2>Quests</h2>
-      <p class="meta">Track character-issued quests you have completed across Colorado Startups.</p>
+      <p class="meta">Follow the Main Storyline in order, or complete Side Quests anytime across Colorado Startups.</p>
       <p class="ai-note">
         Quest keepers ({questKeepersText}) are Hero Agents.
       </p>
@@ -30,7 +36,12 @@ const questKeepersText =
     <div class="acct-progress-card">
       <div class="acct-progress-head">
         <strong data-quests-summary>0 of {GENERAL_QUESTS.length} general community quests completed</strong>
-        <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
+        <div class="acct-quest-progress-pills">
+          <span class="hall-badge hall-badge--sky" data-main-quests-summary>
+            Main Storyline: 0 of {MAIN_QUESTS.length}
+          </span>
+          <span class="hall-badge hall-badge--gold" data-quests-pct>0%</span>
+        </div>
       </div>
       <div
         class="acct-progress-track"
@@ -46,37 +57,82 @@ const questKeepersText =
       <p class="acct-feedback" data-quests-status role="status" aria-live="polite" hidden></p>
     </div>
 
-    <ul class="acct-quest-grid" role="list">
-      {
-        GENERAL_QUESTS.map((quest) => (
-          <li class="hall-card acct-quest-card" data-quest-card={quest.id}>
-            <div class="hall-card__body">
-              <div class="acct-quest-top">
-                <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
-                <span class="meta">Keeper: {quest.keeper}</span>
+    <div class="acct-quest-section" aria-labelledby="quests-main-heading">
+      <div class="acct-quest-section-head">
+        <h3 id="quests-main-heading">Main Storyline</h3>
+        <p class="meta">10 sequential quests powering your homepage Hero companion.</p>
+      </div>
+      <ul class="acct-quest-grid" role="list">
+        {
+          MAIN_QUESTS.map((quest) => (
+            <li class="hall-card acct-quest-card" data-quest-card={quest.id} data-quest-track="main">
+              <div class="hall-card__body">
+                <div class="acct-quest-top">
+                  <span class="hall-badge hall-badge--sky">Main Quest {quest.order}</span>
+                  <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
+                </div>
+                <h4 class="acct-quest-title">{quest.title}</h4>
+                <p class="meta">{quest.description}</p>
+                <p class="meta">Keeper: {quest.keeper}</p>
+                <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
+                <div class="acct-quest-actions">
+                  <a
+                    class="btn btn--stone"
+                    href={quest.href}
+                    target={quest.href.startsWith("https://") ? "_blank" : undefined}
+                    rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
+                    {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
+                  >
+                    Go to quest
+                  </a>
+                  <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
+                    Mark complete
+                  </button>
+                </div>
               </div>
-              <h3 class="acct-quest-title">{quest.title}</h3>
-              <p class="meta">{quest.description}</p>
-              <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
-              <div class="acct-quest-actions">
-                <a
-                  class="btn btn--stone"
-                  href={quest.href}
-                  target={quest.href.startsWith("https://") ? "_blank" : undefined}
-                  rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
-                  {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
-                >
-                  Go to quest
-                </a>
-                <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
-                  Mark complete
-                </button>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+
+    <div class="acct-quest-section" aria-labelledby="quests-side-heading">
+      <div class="acct-quest-section-head">
+        <h3 id="quests-side-heading">Side Quests</h3>
+        <p class="meta">Explore maps, credits, leaderboards, and Karma ratings in any order.</p>
+      </div>
+      <ul class="acct-quest-grid" role="list">
+        {
+          SIDE_QUESTS.map((quest) => (
+            <li class="hall-card acct-quest-card" data-quest-card={quest.id} data-quest-track="side">
+              <div class="hall-card__body">
+                <div class="acct-quest-top">
+                  <span class="hall-badge" data-quest-badge={quest.id}>Available</span>
+                  <span class="meta">Keeper: {quest.keeper}</span>
+                </div>
+                <h4 class="acct-quest-title">{quest.title}</h4>
+                <p class="meta">{quest.description}</p>
+                <p class="meta acct-quest-date" data-quest-date={quest.id} hidden></p>
+                <div class="acct-quest-actions">
+                  <a
+                    class="btn btn--stone"
+                    href={quest.href}
+                    target={quest.href.startsWith("https://") ? "_blank" : undefined}
+                    rel={quest.href.startsWith("https://") ? "noopener noreferrer" : undefined}
+                    {...(quest.id === "join_linkedin_group" ? joinAttrs("account-quests", "linkedin-group") : {})}
+                  >
+                    Go to quest
+                  </a>
+                  <button type="button" class="btn btn--quiet" data-complete-quest={quest.id}>
+                    Mark complete
+                  </button>
+                </div>
               </div>
-            </div>
-          </li>
-        ))
-      }
-    </ul>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
 
     <div class="hall-card hall-card--gilded acct-guild-card" data-quest-card={FOUNDERS_GUILD_QUEST.id}>
       <div class="hall-card__body">

@@ -33,7 +33,7 @@
     flex: none;
   }
   @media (min-width: 1200px) {
-    .account-slot .account-slot__link {
+    .account-slot .account-slot__link:not([data-logged-in="true"]) {
       min-height: var(--size-tap);
       padding: 0 var(--s-2);
       gap: 0.35rem;
@@ -48,24 +48,31 @@
       white-space: nowrap;
       flex-shrink: 0;
     }
-    .account-slot .account-slot__link:hover {
+    .account-slot .account-slot__link:not([data-logged-in="true"]):hover {
       background: var(--c-surface);
       border-color: var(--c-text);
       box-shadow: none;
     }
-    .account-slot .account-slot__link:active {
+    .account-slot .account-slot__link:not([data-logged-in="true"]):active {
       background: var(--c-surface-2);
       border-color: var(--c-text);
       box-shadow: none;
       translate: none;
     }
     .account-slot .account-slot__link[data-logged-in="true"] {
-      border-color: var(--c-accent-ledge);
-      background: color-mix(in oklab, var(--c-molten) 16%, var(--c-ground));
+      margin-inline-start: var(--s-1);
+      min-height: var(--size-tap);
+      padding: var(--s-1) var(--s-3);
+      gap: 0.35rem;
+      font-size: 0.9375rem;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .account-slot .account-slot__link[data-logged-in="true"]:hover {
-      background: color-mix(in oklab, var(--c-molten) 28%, var(--c-ground));
-      border-color: var(--c-text);
+  }
+  @media (min-width: 1280px) {
+    .account-slot .account-slot__link[data-logged-in="true"] {
+      padding: var(--s-1) var(--s-4);
     }
   }
   @media (max-width: 1199px) {

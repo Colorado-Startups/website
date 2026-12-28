@@ -14,7 +14,15 @@
 // instanceof narrowing so `astro check` stays clean alongside
 // @cloudflare/workers-types global Element declarations.
 
+import {
+  fetchSessionMe,
+  fetchSessionQuests,
+  markSessionQuestsCompleted,
+  QUESTS_UPDATED_EVENT,
+  type SessionFetchOptions,
+} from "../../lib/auth/session-client";
 import { bindGuestQuestsToEmail, readGuestQuests } from "../../lib/community/guest-quests";
+import { resolveActiveHeroQuest, type ActiveHeroQuest } from "../../lib/community/quests-catalog";
 import {
   COMMUNITY_URL_MAX,
   normalizeLinkedInUrl,
@@ -22,7 +30,7 @@ import {
 } from "../../lib/community/url-normalize";
 import { track } from "../../lib/track";
 import { resetFormTurnstile } from "../forms/turnstile";
-import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
+import { AUTH_STATE_EVENT, clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 
 const ERROR_MESSAGES: Record<string, string> = {
   invalid: "Please check the highlighted fields and try again.",
@@ -176,7 +184,10 @@ function fieldMessage(form: HTMLFormElement, field: FormControl): string | null 
   return null;
 }
 
-export function initCommunityJoinForm(root: ParentNode = document): () => void {
+export function initCommunityJoinForm(
+  root: ParentNode = document,
+  deps: SessionFetchOptions = {},
+): () => void {
   const cleanups: Array<() => void> = [];
 
   // Show status banner when returning from a no-JS 303 redirect on /.
@@ -196,7 +207,26 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     }
   }
 
-  // Wire hero gold button to trigger Gameia's quest dialog and return focus to it.
+  // Capture SSR defaults for the Hero CTA & Gameia stage so auth/401 reverts stay exact.
+  const heroCtaNode = root.querySelector("[data-hero-quest-open]");
+  const heroCta = heroCtaNode instanceof HTMLAnchorElement ? heroCtaNode : null;
+  const heroNpc = asHtmlEl(root.querySelector('[data-npc-instance="home-hero"]'));
+  const heroPlateHint = asHtmlEl(heroNpc?.querySelector(".npc-stage__hint"));
+  const heroDialog = root.querySelector("#npc-quest-dialog-home-hero");
+  const heroDialogBadge = asHtmlEl(heroDialog?.querySelector(".npc-parchment__badge"));
+  const heroDialogTitle = asHtmlEl(heroDialog?.querySelector(".npc-parchment__title"));
+  const heroDialogDialogue = asHtmlEl(heroDialog?.querySelector(".npc-parchment__dialogue"));
+
+  const heroDefaults = {
+    ctaLabel: heroCta?.textContent?.trim() ?? "Join Colorado Startups",
+    ctaHref: heroCta?.getAttribute("href") ?? "/join/slack/",
+    plateHint: heroPlateHint?.textContent?.trim() ?? "Starter Quest: Join Startupers",
+    dialogBadge: heroDialogBadge?.textContent?.trim() ?? "Starter Quest",
+    dialogTitle: heroDialogTitle?.textContent?.trim() ?? "Welcome, Startuper",
+    dialogDialogue: heroDialogDialogue?.textContent?.trim() ?? "",
+  };
+
+  // Wire hero gold button to trigger Gameia's quest dialog (or navigate for Main Quests 3-10 / Champion).
   for (const ctaNode of root.querySelectorAll("[data-hero-quest-open]")) {
     if (!(ctaNode instanceof HTMLAnchorElement)) continue;
     const cta = ctaNode;
@@ -209,6 +239,9 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
         event.shiftKey ||
         event.altKey
       ) {
+        return;
+      }
+      if (cta.dataset.heroQuestMode === "navigate") {
         return;
       }
       const npcTrigger = asHtmlEl(document.querySelector('[data-npc-instance="home-hero"] [data-npc-open]'));
@@ -333,6 +366,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     const submitBtnNode = form.querySelector("[data-join-submit]");
     const submitBtn = submitBtnNode instanceof HTMLButtonElement ? submitBtnNode : null;
     const successPanel = asHtmlEl(container?.querySelector("[data-join-success]"));
+    const questBrief = asHtmlEl(container?.querySelector("[data-hero-quest-brief]"));
     const placeSelect = asSelect(form.querySelector("[data-place-type]"));
     const coWrap = asHtmlEl(form.querySelector("[data-place-wrap='colorado']"));
     const usWrap = asHtmlEl(form.querySelector("[data-place-wrap='us_state']"));
@@ -392,100 +426,252 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
     syncPlaceFields();
     syncSlackRequirement();
 
-    // Hydrate auth gate strictly when cs_logged_in=1 is set (0 Worker calls for guests).
-    if (guestGate && unverifiedGate && hasLoggedInCookie()) {
+    const doc = form.ownerDocument;
+    let activeCompletedIds = new Set<string>();
+    let activeEmailVerified = false;
+    let activeLoggedIn = false;
+
+    const renderQuestBrief = (active: ActiveHeroQuest) => {
+      if (!questBrief) return;
+      questBrief.replaceChildren();
+
+      const badge = doc.createElement("p");
+      badge.className = "cj__success-badge";
+      badge.textContent = `${active.mainCompleted} of ${active.mainTotal} main quests complete`;
+
+      const title = doc.createElement("p");
+      title.className = "cj__gate-title";
+      title.textContent = active.dialogTitle;
+
+      const text = doc.createElement("p");
+      text.className = "cj__gate-text";
+      text.textContent = active.dialogDialogue;
+
+      const primary = doc.createElement("a");
+      primary.className = "btn btn--gold btn--lg cj-submit";
+      primary.href = active.href;
+      if (active.external) {
+        primary.target = "_blank";
+        primary.rel = "noopener noreferrer";
+      }
+      primary.textContent = active.ctaLabel;
+
+      const links = doc.createElement("div");
+      links.className = "cj-gate-links";
+      const profileLink = doc.createElement("a");
+      profileLink.className = "btn btn--quiet";
+      profileLink.href = "/account/#profile";
+      profileLink.textContent = "Update onboarding profile in Account";
+      links.appendChild(profileLink);
+
+      questBrief.appendChild(badge);
+      questBrief.appendChild(title);
+      questBrief.appendChild(text);
+      questBrief.appendChild(primary);
+      questBrief.appendChild(links);
+    };
+
+    const applyHeroQuest = (active: ActiveHeroQuest, opts: { preserveSuccess?: boolean } = {}) => {
+      if (heroCta) {
+        heroCta.textContent = active.ctaLabel;
+        heroCta.href = active.kind === "guest" ? heroDefaults.ctaHref : active.href;
+        if (active.opensOnboardingDialog) {
+          delete heroCta.dataset.heroQuestMode;
+          heroCta.setAttribute("aria-haspopup", "dialog");
+          heroCta.removeAttribute("target");
+          heroCta.removeAttribute("rel");
+        } else {
+          heroCta.dataset.heroQuestMode = "navigate";
+          heroCta.removeAttribute("aria-haspopup");
+          if (active.external) {
+            heroCta.target = "_blank";
+            heroCta.rel = "noopener noreferrer";
+          } else {
+            heroCta.removeAttribute("target");
+            heroCta.removeAttribute("rel");
+          }
+        }
+        heroCta.dataset.heroQuestKind = active.kind;
+        if (active.quest) heroCta.dataset.heroQuestId = active.quest.id;
+        else delete heroCta.dataset.heroQuestId;
+      }
+
+      if (heroPlateHint) {
+        heroPlateHint.textContent = active.kind === "guest" ? heroDefaults.plateHint : active.plateHint;
+      }
+      if (heroDialogBadge) {
+        heroDialogBadge.textContent = active.kind === "guest" ? heroDefaults.dialogBadge : active.badge;
+      }
+      if (heroDialogTitle) {
+        heroDialogTitle.textContent = active.kind === "guest" ? heroDefaults.dialogTitle : active.dialogTitle;
+      }
+      if (heroDialogDialogue) {
+        heroDialogDialogue.textContent =
+          active.kind === "guest" ? heroDefaults.dialogDialogue : `\u201C${active.dialogDialogue}\u201D`;
+      }
+
+      if (opts.preserveSuccess && successPanel && !successPanel.hidden) {
+        return;
+      }
+
+      if (!guestGate || !unverifiedGate) return;
+      if (active.kind === "guest") {
+        guestGate.hidden = false;
+        unverifiedGate.hidden = true;
+        form.hidden = true;
+        if (successPanel) successPanel.hidden = true;
+        if (questBrief) questBrief.hidden = true;
+      } else if (active.kind === "unverified") {
+        guestGate.hidden = true;
+        unverifiedGate.hidden = false;
+        form.hidden = true;
+        if (successPanel) successPanel.hidden = true;
+        if (questBrief) questBrief.hidden = true;
+      } else if (active.kind === "onboarding") {
+        guestGate.hidden = true;
+        unverifiedGate.hidden = true;
+        form.hidden = false;
+        if (successPanel) successPanel.hidden = true;
+        if (questBrief) questBrief.hidden = true;
+        if (verifiedBanner && verifiedMemberEmail) {
+          verifiedBanner.textContent =
+            `Membership Badge unlocked! Signed in as ${verifiedMemberEmail}. Complete your onboarding below to pick your region, role, newsletter, and Slack.`;
+        }
+      } else {
+        guestGate.hidden = true;
+        unverifiedGate.hidden = true;
+        form.hidden = true;
+        if (successPanel) successPanel.hidden = true;
+        if (questBrief) {
+          renderQuestBrief(active);
+          questBrief.hidden = false;
+        }
+      }
+    };
+
+    const onAuthState = (event: Event) => {
+      const detail = (event as CustomEvent<{ loggedIn?: boolean }>).detail;
+      if (detail?.loggedIn === false) {
+        activeLoggedIn = false;
+        activeEmailVerified = false;
+        activeCompletedIds = new Set<string>();
+        verifiedMemberEmail = "";
+        applyHeroQuest(resolveActiveHeroQuest(activeCompletedIds, { loggedIn: false, emailVerified: false }));
+      }
+    };
+
+    const onQuestsUpdated = (event: Event) => {
+      if (!activeLoggedIn || !activeEmailVerified) return;
+      const detail = (event as CustomEvent<{ questIds?: readonly string[] }>).detail;
+      if (Array.isArray(detail?.questIds)) {
+        for (const id of detail.questIds) {
+          if (typeof id === "string" && id.length > 0) activeCompletedIds.add(id);
+        }
+      }
+      applyHeroQuest(
+        resolveActiveHeroQuest(activeCompletedIds, { loggedIn: true, emailVerified: true }),
+        { preserveSuccess: true },
+      );
+    };
+
+    window.addEventListener(AUTH_STATE_EVENT, onAuthState);
+    window.addEventListener(QUESTS_UPDATED_EVENT, onQuestsUpdated);
+    cleanups.push(() => {
+      window.removeEventListener(AUTH_STATE_EVENT, onAuthState);
+      window.removeEventListener(QUESTS_UPDATED_EVENT, onQuestsUpdated);
+    });
+
+    // Hydrate auth gate & Hero quest progression strictly when cs_logged_in=1 (0 Worker calls for guests).
+    if (guestGate && unverifiedGate && hasLoggedInCookie(deps.cookie)) {
       void (async () => {
-        try {
-          const meRes = await fetch("/api/auth/me", {
-            credentials: "same-origin",
-            headers: { Accept: "application/json" },
-          });
-          if (meRes.status === 401) {
-            clearLoggedInCookie();
-            return;
-          }
-          if (!meRes.ok) return;
-          const meData = (await meRes.json()) as {
-            member?: {
-              email?: string;
-              email_verified?: boolean;
-              display_name?: string | null;
-              company?: string | null;
-              website_url?: string | null;
-              linkedin_url?: string | null;
-              role?: string | null;
-              region?: string | null;
-            };
-          };
-          const member = meData?.member;
-          if (!member || member.email_verified !== true) {
-            guestGate.hidden = true;
-            unverifiedGate.hidden = false;
-            form.hidden = true;
-            return;
-          }
+        const [meRes, questsRes] = await Promise.all([
+          fetchSessionMe(deps),
+          fetchSessionQuests(deps),
+        ]);
+        if (meRes.status === 401 || questsRes.status === 401) {
+          if (deps.cookie === undefined) clearLoggedInCookie();
+          applyHeroQuest(resolveActiveHeroQuest(new Set(), { loggedIn: false, emailVerified: false }));
+          return;
+        }
+        const member = meRes.ok ? meRes.member : null;
+        if (!member) return;
 
-          guestGate.hidden = true;
-          unverifiedGate.hidden = true;
-          form.hidden = false;
+        activeLoggedIn = true;
+        activeEmailVerified = member.email_verified === true;
+        activeCompletedIds = new Set<string>();
+        if (questsRes.ok) {
+          for (const entry of questsRes.quests) {
+            if (entry && entry.completed === true) activeCompletedIds.add(entry.quest_id);
+          }
+        }
 
-          verifiedMemberEmail = typeof member.email === "string" ? member.email.trim() : "";
-          const emailInput = asInput(form.elements.namedItem("email"));
-          if (emailInput && verifiedMemberEmail) {
-            emailInput.value = verifiedMemberEmail;
-            emailInput.readOnly = true;
-          }
-          if (verifiedBanner && verifiedMemberEmail) {
-            verifiedBanner.textContent = `Signed in as ${verifiedMemberEmail} (verified community account).`;
-          }
+        if (!activeEmailVerified) {
+          applyHeroQuest(resolveActiveHeroQuest(activeCompletedIds, { loggedIn: true, emailVerified: false }));
+          return;
+        }
 
-          if (typeof member.display_name === "string" && member.display_name.trim()) {
-            const parts = member.display_name.trim().split(/\s+/);
-            const firstInput = asInput(form.elements.namedItem("first_name"));
-            const lastInput = asInput(form.elements.namedItem("last_name"));
-            if (firstInput && !firstInput.value) firstInput.value = parts[0] ?? "";
-            if (lastInput && !lastInput.value && parts.length > 1) lastInput.value = parts.slice(1).join(" ");
-          }
-          const companyInput = asInput(form.elements.namedItem("company"));
-          if (companyInput && !companyInput.value && member.company) companyInput.value = member.company;
-          const webInput = asInput(form.elements.namedItem("website_url"));
-          if (webInput && !webInput.value && member.website_url) webInput.value = member.website_url;
-          if (linkedinField && !linkedinField.value && member.linkedin_url) {
-            linkedinField.value = member.linkedin_url;
-          }
-          const roleSelect = asSelect(form.elements.namedItem("role"));
-          if (
-            roleSelect &&
-            !roleSelect.value &&
-            member.role &&
-            [...roleSelect.options].some((opt) => opt.value === member.role)
-          ) {
-            roleSelect.value = member.role;
-          }
-          if (placeSelect && !placeSelect.value && member.region) {
-            if (CO_REGION_IDS.has(member.region)) {
-              placeSelect.value = "colorado";
+        verifiedMemberEmail = typeof member.email === "string" ? member.email.trim() : "";
+        const emailInput = asInput(form.elements.namedItem("email"));
+        if (emailInput && verifiedMemberEmail) {
+          emailInput.value = verifiedMemberEmail;
+          emailInput.readOnly = true;
+        }
+        if (verifiedBanner && verifiedMemberEmail) {
+          verifiedBanner.textContent =
+            `Membership Badge unlocked! Signed in as ${verifiedMemberEmail}. Complete your onboarding below to pick your region, role, newsletter, and Slack.`;
+        }
+
+        if (typeof member.display_name === "string" && member.display_name.trim()) {
+          const parts = member.display_name.trim().split(/\s+/);
+          const firstInput = asInput(form.elements.namedItem("first_name"));
+          const lastInput = asInput(form.elements.namedItem("last_name"));
+          if (firstInput && !firstInput.value) firstInput.value = parts[0] ?? "";
+          if (lastInput && !lastInput.value && parts.length > 1) lastInput.value = parts.slice(1).join(" ");
+        }
+        const companyInput = asInput(form.elements.namedItem("company"));
+        if (companyInput && !companyInput.value && member.company) companyInput.value = member.company;
+        const webInput = asInput(form.elements.namedItem("website_url"));
+        if (webInput && !webInput.value && member.website_url) webInput.value = member.website_url;
+        if (linkedinField && !linkedinField.value && member.linkedin_url) {
+          linkedinField.value = member.linkedin_url;
+        }
+        const roleSelect = asSelect(form.elements.namedItem("role"));
+        if (
+          roleSelect &&
+          !roleSelect.value &&
+          member.role &&
+          [...roleSelect.options].some((opt) => opt.value === member.role)
+        ) {
+          roleSelect.value = member.role;
+        }
+        if (placeSelect && !placeSelect.value && member.region) {
+          if (CO_REGION_IDS.has(member.region)) {
+            placeSelect.value = "colorado";
+            syncPlaceFields();
+            if (coField) coField.value = member.region;
+          } else if (member.region.startsWith("us:")) {
+            const code = member.region.slice(3).toUpperCase();
+            if (US_STATE_CODES.has(code)) {
+              placeSelect.value = "us_state";
               syncPlaceFields();
-              if (coField) coField.value = member.region;
-            } else if (member.region.startsWith("us:")) {
-              const code = member.region.slice(3).toUpperCase();
-              if (US_STATE_CODES.has(code)) {
-                placeSelect.value = "us_state";
-                syncPlaceFields();
-                if (usField) usField.value = code;
-              }
-            } else if (member.region.startsWith("intl:")) {
-              const country = member.region.slice(5).trim();
-              if (country) {
-                placeSelect.value = "international";
-                syncPlaceFields();
-                if (intlField) intlField.value = country;
-              }
+              if (usField) usField.value = code;
+            }
+          } else if (member.region.startsWith("intl:")) {
+            const country = member.region.slice(5).trim();
+            if (country) {
+              placeSelect.value = "international";
+              syncPlaceFields();
+              if (intlField) intlField.value = country;
             }
           }
+        }
 
+        const active = resolveActiveHeroQuest(activeCompletedIds, { loggedIn: true, emailVerified: true });
+        applyHeroQuest(active);
+
+        if (active.kind === "onboarding") {
           try {
-            const prefsRes = await fetch("/api/account/preferences", {
+            const prefsRes = await (deps.fetchImpl ?? fetch)("/api/account/preferences", {
               credentials: "same-origin",
               headers: { Accept: "application/json" },
             });
@@ -499,8 +685,6 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
           } catch {
             // Keep checkbox usable if preferences read fails.
           }
-        } catch {
-          // Leave guest gate visible on transient network failure.
         }
       })();
     }
@@ -615,7 +799,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
       };
 
       try {
-        const res = await fetch(form.getAttribute("action") ?? "/api/community/join", {
+        const res = await (deps.fetchImpl ?? fetch)(form.getAttribute("action") ?? "/api/community/join", {
           method: "POST",
           headers: { "Content-Type": "application/json", Accept: "application/json" },
           body: JSON.stringify(payload),
@@ -649,6 +833,7 @@ export function initCommunityJoinForm(root: ParentNode = document): () => void {
             successPanel.hidden = false;
             successPanel.focus();
           }
+          markSessionQuestsCompleted(["join_community", "complete_profile"]);
           track("join_submit", { where: "home", ok: true });
           return;
         }

@@ -5,7 +5,7 @@
 
 import { getProviderLabel, resolveAiClientId } from "../../lib/auth/oauth-catalog";
 import { syncGuestQuestsToAccount } from "../../lib/community/guest-quests";
-import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS } from "../../lib/community/quests-catalog";
+import { FOUNDERS_GUILD_QUEST, GENERAL_QUESTS, MAIN_QUESTS } from "../../lib/community/quests-catalog";
 import { normalizeLinkedInUrl, normalizeWebsiteUrl } from "../../lib/community/url-normalize";
 import { fanRatePathFor } from "../../lib/leaderboard/fan-rating-paths";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
@@ -530,18 +530,32 @@ export function initAccountPortal(): void {
     const map = new Map<string, QuestEntry>();
     for (const q of quests) map.set(q.quest_id, q);
 
+    const completedSet = new Set(quests.filter((q) => q.completed).map((q) => q.quest_id));
+    const mainDone = MAIN_QUESTS.filter((q) => completedSet.has(q.id)).length;
+    const nextMainQuestId = MAIN_QUESTS.find((q) => !completedSet.has(q.id))?.id ?? null;
+
     let generalDone = 0;
     for (const q of quests) {
       if (q.completed && q.quest_id !== FOUNDERS_GUILD_QUEST.id) generalDone += 1;
 
+      const card = asHtml(root.querySelector(`[data-quest-card="${q.quest_id}"]`));
       const badge = asHtml(root.querySelector(`[data-quest-badge="${q.quest_id}"]`));
       const dateEl = asHtml(root.querySelector(`[data-quest-date="${q.quest_id}"]`));
       const btn = asButton(root.querySelector(`[data-complete-quest="${q.quest_id}"]`));
+      const isNextMain = q.quest_id === nextMainQuestId;
+
+      if (card) {
+        if (isNextMain) card.dataset.questNext = "true";
+        else delete card.dataset.questNext;
+      }
 
       if (badge) {
         if (q.completed) {
           badge.textContent = "Completed";
           badge.className = "hall-badge hall-badge--pine";
+        } else if (isNextMain) {
+          badge.textContent = "Next Quest";
+          badge.className = "hall-badge hall-badge--gold";
         } else {
           badge.textContent = q.quest_id === FOUNDERS_GUILD_QUEST.id ? "Not completed" : "Available";
           badge.className = "hall-badge";
@@ -562,12 +576,14 @@ export function initAccountPortal(): void {
     }
 
     const summary = asHtml(root.querySelector("[data-quests-summary]"));
+    const mainSummary = asHtml(root.querySelector("[data-main-quests-summary]"));
     const pctEl = asHtml(root.querySelector("[data-quests-pct]"));
     const bar = asHtml(root.querySelector("[data-quests-bar]"));
     const fill = asHtml(root.querySelector("[data-quests-fill]"));
     const pct = Math.round((generalDone / GENERAL_QUEST_TOTAL) * 100);
 
     if (summary) summary.textContent = `${generalDone} of ${GENERAL_QUEST_TOTAL} general community quests completed`;
+    if (mainSummary) mainSummary.textContent = `Main Storyline: ${mainDone} of ${MAIN_QUESTS.length}`;
     if (pctEl) pctEl.textContent = `${pct}%`;
     if (bar) bar.setAttribute("aria-valuenow", String(generalDone));
     if (fill) fill.style.width = `${pct}%`;
