@@ -1,0 +1,148 @@
+---
+import snapshotRaw from "../../../data/credits/startup-programs.json?raw";
+import perks from "../../../data/perks/open-perks.json";
+
+import ResourcesSwitcher from "../components/canvas/ResourcesSwitcher.astro";
+import ColympusQuestBanner from "../components/colympus/ColympusQuestBanner.astro";
+import Calculator from "../components/credits/Calculator.astro";
+import PerkCard from "../components/perks/PerkCard.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { parseCredits, PERKS_REPO_URL, PYLON_CREDITS_URL, PYLON_REPO_URL, shownPrograms, snapshotDate } from "../lib/guides/credits";
+import { partitionPerks, PERKS_PATH, summarizePerkViews } from "../lib/perks/perk-views";
+
+const { programs: creditItems } = partitionPerks(perks);
+const creditIds = new Set(creditItems.map((p) => p.id));
+const viewSummary = summarizePerkViews(perks);
+
+const calcSnapshot = parseCredits(snapshotRaw);
+const calcPrograms = shownPrograms(calcSnapshot).filter((p) => creditIds.has(p.id));
+const calcDate = snapshotDate(calcSnapshot);
+
+const categories = ["all", "cloud-gpu", "ai-inference"] as const;
+const buckets = ["all", "incorporated", "funded_or_partner"] as const;
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "OfferCatalog",
+  name: "Colorado startup credit programs",
+  numberOfItems: creditItems.length,
+  itemListElement: creditItems.map((p, i) => ({ "@type": "Offer", position: i + 1, name: p.program, url: p.link, seller: { name: p.provider } })),
+};
+---
+
+<BaseLayout title="Startup credits" description={`${creditItems.length} verified cloud, GPU, and AI inference credit programs for Colorado founders, with eligibility, traps, requirements and first-party sources.`} jsonLd={jsonLd}>
+  <span data-pagefind-filter="type:Guides"></span>
+  <ResourcesSwitcher active="credits" />
+  <section class="section section--band">
+    <div class="wrap stack">
+      <h1>Startup credits</h1>
+      <p class="lede">Verified cloud, GPU, and AI inference credit programs for Colorado startups, with the traps called out before you apply.</p>
+      <dl class="kpis">
+        <div class="panel"><dt>Programs</dt><dd>{creditItems.length}</dd></div>
+        <div class="panel"><dt>Incorporated only</dt><dd>{creditItems.filter((p) => p.bucket === "incorporated").length}</dd></div>
+        <div class="panel"><dt>Funded or partner</dt><dd>{creditItems.filter((p) => p.bucket === "funded_or_partner").length}</dd></div>
+        <div class="panel"><dt>Catalog stated caps</dt><dd>{viewSummary.programsCapLabel}</dd></div>
+      </dl>
+      <p class="meta">Caps total ${viewSummary.programsCap.toLocaleString("en-US")} from first-party sources checked 2026-12-12.</p>
+      <p class="meta" data-credits-notice>Terms change, so check each provider's own page first. Colorado Startups is not affiliated with these programs. Nothing here is legal, tax or financial advice.</p>
+      <p class="btn-row">
+        <a class="btn btn--gold" href={PERKS_PATH}>Startup Perks ({viewSummary.perksCapLabel})</a>
+        <a class="btn btn--stone" href="/connect/#perkules">Connect Perkules MCP</a>
+        <a class="btn btn--stone" href="/ecosystem-canvas/">Startup Resources</a>
+        <a class="btn btn--quiet" href="/perkules-app/">Powered by Perkules</a>
+        <a class="btn btn--quiet" href={PERKS_REPO_URL}>GitHub</a>
+        <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/16">Project Board #16</a>
+      </p>
+      <p class="meta">Perkules is a Colorado Startups Hero Agent.</p>
+    </div>
+  </section>
+
+  <section class="section section--lit">
+    <div class="wrap stack">
+      <ColympusQuestBanner hub="startup-credits" />
+      <Calculator programs={calcPrograms} checked={calcDate.label} />
+      <aside class="hall-callout hall-callout--parchment" id="individual-offers" aria-labelledby="individual-title" data-pylon-callout>
+        <p class="hall-callout__title" id="individual-title">No company yet? Individual free tiers live on Pylon</p>
+        <p>
+          These programs cover startup companies. If you are prototyping without a company, browse individual cloud, GPU,
+          CI and AI free tiers in <a href={PYLON_CREDITS_URL} rel="noopener">Pylon's Credits Explorer</a> (open source
+          in <a href={PYLON_REPO_URL} rel="noopener">SoulCraft-Org/pylon</a>).
+        </p>
+      </aside>
+      <div class="filters" id="credits-catalog" aria-label="Credit program filters">
+        <div><strong>Category</strong><div class="pills">{categories.map((c) => <button type="button" data-category-filter={c} aria-pressed={c === "all" ? "true" : "false"}>{c.replaceAll("-", " ")}</button>)}</div></div>
+        <div><strong>Eligibility</strong><div class="pills">{buckets.map((b) => <button type="button" data-bucket-filter={b} aria-pressed={b === "all" ? "true" : "false"}>{b.replaceAll("_", " ")}</button>)}</div></div>
+      </div>
+      <p class="meta" data-perk-count>{creditItems.length} Credit Programs shown</p>
+      <div class="perk-grid">
+        {creditItems.map((p) => <PerkCard perk={p} />)}
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<script>
+  let category = "all";
+  let bucket = "all";
+  const cards = [...document.querySelectorAll<HTMLElement>(".perk-card")];
+  const count = document.querySelector<HTMLElement>("[data-perk-count]");
+  const apply = () => {
+    let shown = 0;
+    for (const card of cards) {
+      const ok =
+        (category === "all" || card.dataset.category === category) &&
+        (bucket === "all" || card.dataset.bucket === bucket);
+      card.hidden = !ok;
+      if (ok) shown += 1;
+    }
+    if (count) count.textContent = `${shown} Credit Programs shown`;
+  };
+  const activate = (name: "category" | "bucket", value: string) => {
+    for (const b of document.querySelectorAll<HTMLElement>(`[data-${name}-filter]`)) {
+      const key = b.getAttribute(`data-${name}-filter`);
+      b.setAttribute("aria-pressed", String(key === value));
+    }
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-category-filter]")) {
+    button.addEventListener("click", () => {
+      category = button.dataset.categoryFilter ?? "all";
+      activate("category", category);
+      apply();
+    });
+  }
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-bucket-filter]")) {
+    button.addEventListener("click", () => {
+      bucket = button.dataset.bucketFilter ?? "all";
+      activate("bucket", bucket);
+      apply();
+    });
+  }
+  const revealTarget = (id: string) => {
+    const target = id ? document.getElementById(id) : null;
+    if (!target || !target.classList.contains("perk-card")) return;
+    if (target.hidden) {
+      category = "all";
+      bucket = "all";
+      activate("category", "all");
+      activate("bucket", "all");
+      apply();
+    }
+  };
+  document.querySelector<HTMLElement>("[data-calc-list]")?.addEventListener("click", (e) => {
+    const a = (e.target as Element | null)?.closest<HTMLAnchorElement>('a[href^="#p-"]');
+    if (a) revealTarget((a.getAttribute("href") ?? "").slice(1));
+  });
+  window.addEventListener("hashchange", () => revealTarget(window.location.hash.slice(1)));
+  if (window.location.hash.startsWith("#p-")) revealTarget(window.location.hash.slice(1));
+</script>
+
+<style>
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); margin: 0; }
+  .kpis div { padding: var(--s-4); }
+  .kpis dt { color: var(--c-text-dim); font-size: var(--t-step--1); }
+  .kpis dd { margin: 0; font-size: var(--t-step-3); font-weight: 800; }
+  .filters { display: grid; gap: var(--s-4); }
+  .pills { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-1); }
+  .pills button { min-height: var(--size-tap); border: var(--line-hair) solid var(--c-border); border-radius: 999px; padding: var(--s-1) var(--s-3); background: white; font-weight: 700; }
+  .pills button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-text); }
+  .perk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s-4); }
+</style>

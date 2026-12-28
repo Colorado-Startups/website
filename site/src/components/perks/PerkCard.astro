@@ -1,0 +1,70 @@
+---
+interface TrapInfo {
+  card_required: boolean | null;
+  overage: string;
+  trains_on_data: boolean | null;
+}
+
+export interface PerkCardItem {
+  id: string;
+  program: string;
+  provider: string;
+  category: string;
+  bucket: string;
+  credit_max: number | null;
+  amount_note: string;
+  traps: TrapInfo;
+  requirements: readonly string[];
+  link: string;
+  source: string;
+  checked: string;
+}
+
+interface Props {
+  perk: PerkCardItem;
+}
+
+const { perk } = Astro.props;
+const money = (n: number | null) =>
+  n === null ? "Varies" : n >= 1_000_000 ? `$${(n / 1_000_000).toFixed(n % 1_000_000 ? 2 : 0)}M` : `$${n.toLocaleString("en-US")}`;
+---
+
+<article class="panel perk-card" id={`p-${perk.id}`} data-category={perk.category} data-bucket={perk.bucket}>
+  <div class="perk-top">
+    <div>
+      <h2>{perk.program}</h2>
+      <p class="meta">{perk.provider}</p>
+    </div>
+    <strong class="amount">{money(perk.credit_max)}</strong>
+  </div>
+  <p>{perk.amount_note}</p>
+  <div class="trap-row" aria-label="Traps">
+    {perk.traps.card_required === true && <span class="trap">card required</span>}
+    {perk.traps.overage === "bills" && <span class="trap">overage bills</span>}
+    {perk.traps.trains_on_data === true && <span class="trap">trains on data</span>}
+    {perk.traps.card_required !== true && perk.traps.overage !== "bills" && perk.traps.trains_on_data !== true && (
+      <span class="trap trap--ok">no major trap stated</span>
+    )}
+  </div>
+  <details>
+    <summary>Requirements</summary>
+    <ul>{perk.requirements.map((r) => <li>{r}</li>)}</ul>
+  </details>
+  <p class="btn-row">
+    <a class="btn btn--gold" href={perk.link}>Apply</a>
+    <a class="btn btn--quiet" href={`/perks/${perk.id}/`}>Details</a>
+    <a class="btn btn--quiet" href={perk.source}>First-party source</a>
+  </p>
+  <p class="meta">Checked <time datetime={perk.checked}>{perk.checked}</time> · {perk.bucket.replaceAll("_", " ")}</p>
+</article>
+
+<style>
+  .perk-card { display: grid; gap: var(--s-3); padding: var(--s-4); scroll-margin-top: var(--s-6); }
+  .perk-card[hidden] { display: none; }
+  .perk-card h2 { font-size: var(--t-step-1); margin-bottom: 0; }
+  .perk-top { display: flex; justify-content: space-between; gap: var(--s-3); }
+  .amount { color: var(--c-link); font-size: var(--t-step-2); white-space: nowrap; }
+  .trap-row { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  .trap { padding: 2px var(--s-2); border-radius: var(--r-chisel); background: #fff1f1; color: #8a1c1c; font-size: var(--t-step--1); font-weight: 800; }
+  .trap--ok { background: #eef9ee; color: #175d2a; }
+</style>

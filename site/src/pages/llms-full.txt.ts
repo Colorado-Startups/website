@@ -11,6 +11,7 @@ import { HERO_AGENT_CARDS } from "../lib/agents/agents-view";
 import { COMMUNITY_GUIDES } from "../lib/guides/community-guides";
 import { GUIDE_GROUPS, GUIDES, guidePath } from "../lib/guides/core";
 import { CONTRIBUTORS_SNAPSHOT } from "../lib/leaderboard/contributors";
+import { partitionPerks } from "../lib/perks/perk-views";
 import { REGIONS } from "../lib/regions/match";
 
 const clean = (value: unknown) => String(value ?? "").replace(/[\r\n]+/g, " ").replace(/\s+/g, " ").trim();
@@ -31,6 +32,7 @@ export async function GET(_context: APIContext): Promise<Response> {
   const topContributors = [...CONTRIBUTORS_SNAPSHOT.contributors]
     .sort((a, b) => b.lines_changed - a.lines_changed)
     .slice(0, 25);
+  const { perks: perkItems, programs: creditItems } = partitionPerks(perks);
   const typeCounts = new Map<string, number>();
   for (const resource of resources) typeCounts.set(resource.data.type, (typeCounts.get(resource.data.type) ?? 0) + 1);
   const editionByCompany = new Map<string, string[]>();
@@ -78,7 +80,10 @@ export async function GET(_context: APIContext): Promise<Response> {
     "Startupers Directory: https://coloradostartups.org/directory/ (opt-in community member directory for signed-in, email-verified members; accounts default to Private until opted in to Community visibility; zero raw emails are ever exposed).",
     "",
     "## Startup perks",
-    ...perks.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
+    ...perkItems.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
+    "",
+    "## Startup credits",
+    ...creditItems.map((p) => clean(`${p.id} | ${p.program} | provider ${p.provider} | category ${p.category} | eligibility ${p.bucket} | maximum ${p.credit_max ?? "varies"} | card required ${yn(p.traps.card_required)} | overage ${p.traps.overage} | trains on data ${yn(p.traps.trains_on_data)} | checked ${p.checked} | ${p.link}`)),
     "",
     "## Colorado Investors",
     ...investors.map((entry) => {

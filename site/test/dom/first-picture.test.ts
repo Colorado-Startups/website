@@ -75,7 +75,12 @@ const EXEMPT: Readonly<Record<string, Exemption>> = {
   "/perks/": {
     widest: 128,
     reason:
-      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and perks catalog, disclosed as a Hero Agent.",
+      "Owner-approved RPG quest framing (2026-12-24): Perkules's 112 px interactive quest giver introduces the hub above the perks catalog, disclosed as a Hero Agent.",
+  },
+  "/startup-credits/": {
+    widest: 128,
+    reason:
+      "Owner-approved RPG quest framing (2026-12-28): Perkules's 112 px interactive quest giver introduces the hub above the credits calculator and startup credits catalog, disclosed as a Hero Agent.",
   },
   "/event-calendar/": {
     widest: 128,

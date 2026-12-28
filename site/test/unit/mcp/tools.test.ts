@@ -403,6 +403,7 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
       type: "perk",
       id: "cloud-perk",
       url: `${ORIGIN}/perks/cloud-perk/`,
+      website: "/startup-credits/#p-cloud-perk",
     });
     expect(search(RICH, { words: "perkules", type: "agent" }, ORIGIN)[0]).toMatchObject({
       type: "agent",

@@ -16,6 +16,7 @@ const PAGES = [
   "/guides/",
   "/guides/start-a-company-in-colorado/",
   "/perks/",
+  "/startup-credits/",
   "/leaderboard/nominate/thanks/",
   "/linken-app/",
   "/assistwen-app/",
