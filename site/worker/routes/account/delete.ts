@@ -68,35 +68,41 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   const nowIso = new Date().toISOString();
   const emailHash = await sha256Hex(normalizeEmail(member.email));
-  const syncRow = await env.DB.prepare(
-    "SELECT resend_synced FROM community_members WHERE id = ?",
-  )
-    .bind(member.id)
-    .first<{ resend_synced: number }>();
+  const isVerified = member.email_verified_at !== null;
   const existingSlot = await env.DB.prepare(
     "SELECT status FROM resend_contact_slots WHERE email_sha256 = ?",
   )
     .bind(emailHash)
     .first<{ status: string }>();
 
-  const releaseOrRetainSlot = async (): Promise<void> => {
-    // Only take ownership when this member is synced or the slot is already
-    // 'synced'. Never clobber an active legacy 'reserving' lease (status =
-    // 'reserving'), which would race with an in-flight POST /contacts.
-    await env.DB.prepare(
+  // Atomically transfer any member-owned Resend slot into the hash-only
+  // resend_contact_slots ledger and delete the community_members row in one
+  // D1 batch. This eliminates both:
+  //   1. Transient double-counting while the Resend DELETE request is in flight.
+  //   2. Concurrent syncResendContactGuarded() deleting the retained slot row.
+  // Never clobber an active legacy 'reserving' lease (status = 'reserving').
+  const [transferResult] = await env.DB.batch([
+    env.DB.prepare(
       `INSERT INTO resend_contact_slots
          (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at)
-       VALUES (?, 'synced', NULL, NULL, ?, ?)
+       SELECT ?, 'synced', NULL, NULL, ?, ?
+       WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ? AND resend_synced = 1)
        ON CONFLICT(email_sha256) DO UPDATE SET
          status = 'synced',
          claim_token = NULL,
          claim_expires_at = NULL,
          updated_at = excluded.updated_at
        WHERE resend_contact_slots.status = 'synced'`,
-    )
-      .bind(emailHash, nowIso, nowIso)
-      .run();
+    ).bind(emailHash, nowIso, nowIso, member.id),
+    env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id),
+  ]);
 
+  const transferredSlot = (transferResult?.meta.changes ?? 0) > 0;
+  // Only verified email owners may delete or unsubscribe a matching Resend
+  // contact; unverified sessions leave any transferred or legacy slot retained
+  // so an attacker cannot delete another subscriber's contact.
+  const shouldRemoveRemote = isVerified && (transferredSlot || existingSlot?.status === "synced");
+  if (shouldRemoveRemote) {
     let removeOutcome = await deleteResendEmail(env, member.email);
     if (removeOutcome === "delivery") {
       removeOutcome = await deleteResendEmail(env, member.email);
@@ -110,30 +116,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     } else if (removeOutcome !== "skipped") {
       await unsubscribeResendEmail(env, member.email);
       console.warn(`account delete resend removal incomplete: outcome=${removeOutcome}`);
-    }
-  };
-
-  const holdsResendSlot = syncRow?.resend_synced === 1 || existingSlot?.status === "synced";
-  if (holdsResendSlot) {
-    await releaseOrRetainSlot();
-    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();
-  } else {
-    // Conditional delete closes TOCTOU if a concurrent sync flipped resend_synced = 1.
-    const delRes = await env.DB.prepare(
-      "DELETE FROM community_members WHERE id = ? AND resend_synced = 0",
-    )
-      .bind(member.id)
-      .run();
-    if ((delRes.meta.changes ?? 0) === 0) {
-      const stillThere = await env.DB.prepare(
-        "SELECT resend_synced FROM community_members WHERE id = ?",
-      )
-        .bind(member.id)
-        .first<{ resend_synced: number }>();
-      if (stillThere?.resend_synced === 1) {
-        await releaseOrRetainSlot();
-      }
-      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();
     }
   }
 

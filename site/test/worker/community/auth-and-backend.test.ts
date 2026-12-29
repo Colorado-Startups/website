@@ -1338,17 +1338,32 @@ describe("unified community member backend", () => {
     const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     try {
-      // 1. Confirmed remote delete (200) releases capacity slot.
-      const resendOk = resendHandlers({ deleteStatus: 200 });
-      server.use(...resendOk.handlers);
+      // 1. Confirmed remote delete (200) for verified member atomically transfers
+      // ownership (no double-count during DELETE) and releases capacity slot.
+      server.use(...resendHandlers().handlers);
       const emailOk = "del-confirmed@example.org";
+      let deletesDuringOk = 0;
+      let countDuringDelete = -1;
+      server.use(
+        http.delete("https://api.resend.com/contacts/:target", async () => {
+          deletesDuringOk += 1;
+          const row = await env.DB.prepare(
+            "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
+          ).first<{ n: number }>();
+          countDuringDelete = row?.n ?? -1;
+          return HttpResponse.json({ object: "contact", id: "cnt_test_1", deleted: true }, { status: 200 });
+        }),
+      );
       const { cookie: cookieOk } = await signupMember(emailOk, "StrongPassword123!");
-      await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
-        .bind(emailOk)
+      await env.DB.prepare(
+        "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?",
+      )
+        .bind(new Date().toISOString(), emailOk)
         .run();
       const resOk = await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieOk! }), env);
       expect(resOk.status).toBe(200);
-      expect(resendOk.deletes).toHaveLength(1);
+      expect(deletesDuringOk).toBe(1);
+      expect(countDuringDelete).toBe(1);
       expect(
         await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
           .bind(await sha256Hex(normalizeEmail(emailOk)))
@@ -1362,8 +1377,10 @@ describe("unified community member backend", () => {
         );
         const emailCase = `del-${label}@example.org`;
         const { cookie: cookieCase } = await signupMember(emailCase, "StrongPassword123!");
-        await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
-          .bind(emailCase)
+        await env.DB.prepare(
+          "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?",
+        )
+          .bind(new Date().toISOString(), emailCase)
           .run();
         const resCase = await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieCase! }), env);
         expect(resCase.status).toBe(200);
@@ -1390,8 +1407,10 @@ describe("unified community member backend", () => {
       const emailFalse = "del-false@example.org";
       const falseHash = await sha256Hex(normalizeEmail(emailFalse));
       const { cookie: cookieFalse } = await signupMember(emailFalse, "StrongPassword123!");
-      await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
-        .bind(emailFalse)
+      await env.DB.prepare(
+        "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?",
+      )
+        .bind(new Date().toISOString(), emailFalse)
         .run();
       expect((await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieFalse! }), env)).status).toBe(200);
       expect(delFalseCalls).toBe(2);
@@ -1408,8 +1427,10 @@ describe("unified community member backend", () => {
       const emailFail = "del-failed@example.org";
       const failHash = await sha256Hex(normalizeEmail(emailFail));
       const { cookie: cookieFail } = await signupMember(emailFail, "StrongPassword123!");
-      await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
-        .bind(emailFail)
+      await env.DB.prepare(
+        "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?",
+      )
+        .bind(new Date().toISOString(), emailFail)
         .run();
       expect((await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieFail! }), env)).status).toBe(200);
       expect(resendFail.deletes).toHaveLength(2);
@@ -1424,8 +1445,10 @@ describe("unified community member backend", () => {
       const emailSkip = "del-skipped@example.org";
       const skipHash = await sha256Hex(normalizeEmail(emailSkip));
       const { cookie: cookieSkip } = await signupMember(emailSkip, "StrongPassword123!");
-      await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
-        .bind(emailSkip)
+      await env.DB.prepare(
+        "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?",
+      )
+        .bind(new Date().toISOString(), emailSkip)
         .run();
       const resSkip = await handleDelete(
         makeReq("/api/account/delete", "POST", { cookie: cookieSkip! }),
@@ -1458,8 +1481,26 @@ describe("unified community member backend", () => {
           .first<{ status: string; claim_token: string | null }>(),
       ).toEqual({ status: "reserving", claim_token: "tok_live" });
 
+      // 7. Unverified account CANNOT delete or unsubscribe a matching legacy subscriber slot.
+      const emailUnverified = "del-unverified@example.org";
+      const unverifiedHash = await sha256Hex(normalizeEmail(emailUnverified));
+      await env.DB.prepare(
+        "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, ?, ?)",
+      )
+        .bind(unverifiedHash, new Date().toISOString(), new Date().toISOString())
+        .run();
+      const { cookie: cookieUnverified } = await signupMember(emailUnverified, "StrongPassword123!");
+      expect((await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieUnverified! }), env)).status).toBe(200);
+      expect(resendFail.deletes).toHaveLength(2);
+      expect(resendFail.unsubscribes).toHaveLength(1);
+      expect(
+        await env.DB.prepare("SELECT status FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(unverifiedHash)
+          .first<{ status: string }>(),
+      ).toEqual({ status: "synced" });
+
       const logged = [...errSpy.mock.calls, ...warnSpy.mock.calls].flat().map(String).join(" ");
-      for (const e of [emailOk, emailFalse, emailFail, emailSkip, emailReserving]) {
+      for (const e of [emailOk, emailFalse, emailFail, emailSkip, emailReserving, emailUnverified]) {
         expect(logged).not.toContain(e);
       }
     } finally {
