@@ -33,7 +33,8 @@ export function footerDisclosureProblems(html: string, names: readonly string[])
   }
   const footerText = (doc.querySelector(".site-footer")?.textContent ?? "").replace(/\s+/g, " ").trim();
   for (const name of names) {
-    if (footerText.includes(name)) problems.push(`unexpected keeper name in footer: ${name}`);
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`).test(footerText)) problems.push(`unexpected keeper name in footer: ${name}`);
   }
   if (footerText.includes(FORBIDDEN_LINE)) problems.push(`unexpected "${FORBIDDEN_LINE}" in footer`);
   return problems;
@@ -100,5 +101,17 @@ describe("pages mentioning keepers disclose them outside the footer", () => {
 
   it("labels Guildalf inline on /links/", () => {
     expect(mainText("links/index.html")).toContain("via Guildalf, a Hero Agent");
+  });
+
+  it("labels Resourcus inline on /", () => {
+    expect(mainText("index.html")).toMatch(/ask Resourcus\s*\(a Hero Agent\)/i);
+  });
+
+  it("labels Resourcus inline on /community/", () => {
+    expect(mainText("community/index.html")).toMatch(/Ask Resourcus in Startup Resources\s*\(a Hero Agent\)/);
+  });
+
+  it("labels Resourcus inline on /get-involved/", () => {
+    expect(mainText("get-involved/index.html")).toContain("coordinate with Resourcus, a Hero Agent");
   });
 });
