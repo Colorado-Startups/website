@@ -74,16 +74,15 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     .bind(member.id)
     .first<{ resend_synced: number }>();
   const existingSlot = await env.DB.prepare(
-    "SELECT 1 AS hit FROM resend_contact_slots WHERE email_sha256 = ?",
+    "SELECT status FROM resend_contact_slots WHERE email_sha256 = ?",
   )
     .bind(emailHash)
-    .first<{ hit: number }>();
-  const holdsResendSlot = syncRow?.resend_synced === 1 || Boolean(existingSlot);
+    .first<{ status: string }>();
 
-  if (holdsResendSlot) {
-    // Persist a hash-only slot row before calling Resend or deleting the
-    // member row so free-tier capacity never drops unless remote deletion is
-    // confirmed (matches CFG-12 lifecycle-independent ledger contract).
+  const releaseOrRetainSlot = async (): Promise<void> => {
+    // Only take ownership when this member is synced or the slot is already
+    // 'synced'. Never clobber an active legacy 'reserving' lease (status =
+    // 'reserving'), which would race with an in-flight POST /contacts.
     await env.DB.prepare(
       `INSERT INTO resend_contact_slots
          (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at)
@@ -92,7 +91,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
          status = 'synced',
          claim_token = NULL,
          claim_expires_at = NULL,
-         updated_at = excluded.updated_at`,
+         updated_at = excluded.updated_at
+       WHERE resend_contact_slots.status = 'synced'`,
     )
       .bind(emailHash, nowIso, nowIso)
       .run();
@@ -102,16 +102,40 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       removeOutcome = await deleteResendEmail(env, member.email);
     }
     if (removeOutcome === "ok") {
-      await env.DB.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?")
+      await env.DB.prepare(
+        "DELETE FROM resend_contact_slots WHERE email_sha256 = ? AND status = 'synced'",
+      )
         .bind(emailHash)
         .run();
     } else if (removeOutcome !== "skipped") {
       await unsubscribeResendEmail(env, member.email);
       console.warn(`account delete resend removal incomplete: outcome=${removeOutcome}`);
     }
-  }
+  };
 
-  await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();
+  const holdsResendSlot = syncRow?.resend_synced === 1 || existingSlot?.status === "synced";
+  if (holdsResendSlot) {
+    await releaseOrRetainSlot();
+    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();
+  } else {
+    // Conditional delete closes TOCTOU if a concurrent sync flipped resend_synced = 1.
+    const delRes = await env.DB.prepare(
+      "DELETE FROM community_members WHERE id = ? AND resend_synced = 0",
+    )
+      .bind(member.id)
+      .run();
+    if ((delRes.meta.changes ?? 0) === 0) {
+      const stillThere = await env.DB.prepare(
+        "SELECT resend_synced FROM community_members WHERE id = ?",
+      )
+        .bind(member.id)
+        .first<{ resend_synced: number }>();
+      if (stillThere?.resend_synced === 1) {
+        await releaseOrRetainSlot();
+      }
+      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();
+    }
+  }
 
   return jsonWithCookies({ ok: true, deleted: true }, 200, buildClearSessionCookieHeaders());
 }

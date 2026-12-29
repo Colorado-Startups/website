@@ -1088,17 +1088,19 @@ export async function deleteResendEmail(
       return "ok";
     }
     if (res.status >= 200 && res.status < 300) {
-      try {
-        const text = await res.text();
-        if (text.trim().length > 0) {
+      const text = await res.text();
+      if (text.trim().length > 0) {
+        try {
           const parsed = JSON.parse(text) as { deleted?: unknown };
-          if (parsed && typeof parsed === "object" && parsed.deleted === false) {
-            console.error("resend contact delete unconfirmed: deleted=false");
+          if (parsed && typeof parsed === "object" && "deleted" in parsed && parsed.deleted !== true) {
+            console.error("resend contact delete unconfirmed: deleted!=true");
             return "delivery";
           }
+        } catch {
+          // Non-JSON 2xx body fails closed so proxy error pages cannot drop capacity.
+          console.error("resend contact delete unconfirmed: invalid-json");
+          return "delivery";
         }
-      } catch {
-        // Non-JSON or empty 2xx response confirms HTTP deletion success.
       }
       return "ok";
     }
