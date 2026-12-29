@@ -318,7 +318,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Cline Desktop chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}", preserving existing servers. Then verify the connection.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}": { "type": "streamableHttp", "url": "{url}" }, preserving existing servers. Then verify the connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.cline.bot/mcp/configuring-mcp-servers",
       },
