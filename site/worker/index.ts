@@ -138,7 +138,7 @@ export default {
           try {
             const seeded = await seedResendInventory(env.DB, env);
             console.log(
-              `resend inventory seed: outcome=${seeded.outcome} remote=${seeded.remoteContacts} inserted=${seeded.slotsInserted} updated=${seeded.slotsUpdated} tracked=${seeded.totalTrackedSlots}`,
+              `resend inventory seed: outcome=${seeded.outcome} complete=${seeded.complete} remote=${seeded.remoteContacts} inserted=${seeded.slotsInserted} updated=${seeded.slotsUpdated} tracked=${seeded.totalTrackedSlots}`,
             );
           } catch (err) {
             console.error("resend inventory seed failed:", errText(err));

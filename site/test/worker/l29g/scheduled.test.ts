@@ -394,7 +394,7 @@ describe("the weekly scheduled() handler", () => {
     const hasResend = Boolean(env.RESEND_API_KEY);
     if (hasResend) {
       expect(
-        logged.filter((l) => /^resend inventory seed: outcome=\w+ remote=\d+ inserted=\d+ updated=\d+ tracked=\d+$/.test(l)),
+        logged.filter((l) => /^resend inventory seed: outcome=\w+ complete=(?:true|false) remote=\d+ inserted=\d+ updated=\d+ tracked=\d+$/.test(l)),
       ).toHaveLength(1);
       expect(
         logged.filter((l) => /^resend preferences reconcile: synced=\d+ unsubscribed=\d+ deferred=\d+ failed=\d+$/.test(l)),
