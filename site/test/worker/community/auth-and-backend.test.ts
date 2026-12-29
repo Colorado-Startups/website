@@ -1729,7 +1729,7 @@ describe("unified community member backend", () => {
       await worker.scheduled!(createScheduledController({ cron: "17 9 * * SUN,TUE-SAT" }), env, ctx);
       await waitOnExecutionContext(ctx);
       const logs = logSpy.mock.calls.flat().map(String);
-      expect(logs.some((l) => l.startsWith("resend inventory seed: outcome=ok"))).toBe(true);
+      expect(logs.some((l) => l.startsWith("resend inventory seed: outcome=ok complete=true "))).toBe(true);
       expect(logs.some((l) => l.startsWith("resend preferences reconcile:"))).toBe(true);
       expect(logs.some((l) => l.startsWith("csp_reports purge:"))).toBe(false);
       expect(
