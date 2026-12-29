@@ -122,17 +122,6 @@ export const KEEPER_HOMES: Readonly<Partial<Record<KeeperId, { href: string; lab
  * `repo` for that character (brand v4.5.0 moved Linken's to
  * Colorado-Startups/linken); the tests tie the key and each `steps` URL to it.
  */
-export const CHARACTER_DISPLAY_OVERRIDES: Readonly<
-  Record<string, { name: string; what: string; disclosure: string }>
-> = {
-  "Colorado-Startups/resourzeus": {
-    name: "Knowstor",
-    what: "A blue-robed alpine wisdom sage of guides and startup resources",
-    disclosure:
-      "Knowstor is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
-  },
-};
-
 export const PROJECT_README: Readonly<Record<string, { what: string; note: string; appPage?: { href: string; label: string }; install: readonly InstallPath[] }>> = {
   "Colorado-Startups/linken": {
     // README's "Clean up" row, then its second tagline sentence.
@@ -317,25 +306,22 @@ export function projectAgents(
     .map((c) => {
       const extra = readme[c.repo];
       if (!extra) throw new Error(`/agents/: ${c.name} is on the page (agents_page: true) but PROJECT_README has no entry for ${c.repo}`);
-      const override = CHARACTER_DISPLAY_OVERRIDES[c.repo];
-      const displayName = override?.name ?? c.name;
-      const displayWhat = override?.what ?? c.what;
-      const displayDisclosure = override?.disclosure ?? c.disclosure;
+      const repoSlug = c.repo.split("/")[1]!.toLowerCase();
       const card = cardKey(c.card);
-      if (!hasArt(card)) throw new Error(`/agents/: ${displayName}'s card ${c.card} is not pulled (brand.lock.json)`);
+      if (!hasArt(card)) throw new Error(`/agents/: ${c.name}'s card ${c.card} is not pulled (brand.lock.json)`);
       return {
         group: "project",
-        id: c.name.toLowerCase(),
-        name: displayName,
+        id: repoSlug,
+        name: c.name,
         what: extra.what,
         note: extra.note,
         repo: c.repo,
         repoUrl: `https://github.com/${c.repo}`,
         card,
-        cardAlt: cardAlt({ name: displayName, what: displayWhat }),
+        cardAlt: cardAlt(c),
         install: extra.install,
         ...(extra.appPage ? { appPage: extra.appPage } : {}),
-        disclosure: displayDisclosure,
+        disclosure: c.disclosure,
       };
     });
 }

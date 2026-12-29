@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v6.0.0 (Decisions 151, 152, and 153). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand release v6.1.0 (Decisions 151, 152, 153, and 154). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "v6.0.0",
+  "tag": "v6.1.0",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "9bbfba31ec9995f2d286b2f215cd353d39fc5b7ef75ec0be2354b1355645b613",
+    "dist/brand.json": "90e118444b28e0e8dc8b3daed869531f9c924da0a98197a4e8604503db20b81b",
     "dist/crests/neuron-basin-512.png": "0d24685d74910af193dc0e7b93a2a964145e0b275af8a643935cd6a9233dcb1f",
     "dist/crests/graviton-upland-512.png": "d7cefa473ddf0052a4c4330036ec3f974d4bdaef21152c1480efe5cc71e7b368",
     "dist/crests/therma-mesa-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
