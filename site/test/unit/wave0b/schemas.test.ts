@@ -3,7 +3,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
-import { DwarfSchema, PositionSchema, REGION_IDS, RegionSchema } from "@cs/shared";
+import { DwarfSchema, MoonshotProjectSchema, PositionSchema, REGION_IDS, RegionSchema } from "@cs/shared";
 
 const DATA = new URL("../../../../data/", import.meta.url);
 const read = (rel: string) => parse(readFileSync(new URL(rel, DATA), "utf8")) as unknown;
@@ -106,5 +106,37 @@ describe("regions", () => {
     const pp = regions.find((r) => r.id === "plasma-prairie");
     expect(pp?.summary).toMatch(/shortgrass prairie/i);
     expect(pp?.note).toBeUndefined();
+  });
+
+  it("maps every region to its unique joint OSS moonshot project", () => {
+    const expectedSlugs = {
+      "photon-mountain": "photonic-computer",
+      "neuron-basin": "neural-halo",
+      "plasma-prairie": "fusion-reactor",
+      "therma-mesa": "geothermal-reactor",
+      "zeolite-plateau": "water-harvester",
+      "fluxon-ridge": "satellite-sling",
+      "graviton-upland": "antigravity-craft",
+    };
+    const byId = Object.fromEntries(regions.map((r) => [r.id, r.project]));
+    expect(Object.fromEntries(REGION_IDS.map((id) => [id, byId[id]?.slug]))).toEqual(expectedSlugs);
+    expect(new Set(regions.map((r) => r.project.slug)).size).toBe(REGION_IDS.length);
+    expect(new Set(regions.map((r) => r.project.repo)).size).toBe(REGION_IDS.length);
+    expect(new Set(regions.map((r) => r.project.board_number)).size).toBe(REGION_IDS.length);
+    for (const r of regions) {
+      expect(r.project.repo).toBe(`Colorado-Startups/${r.project.slug}`);
+      expect(r.project.discussions_url).toBe(`https://github.com/${r.project.repo}/discussions`);
+      expect(r.project.board_number).toBeGreaterThan(0);
+    }
+    expect(
+      MoonshotProjectSchema.safeParse({
+        slug: "Bad Slug",
+        name: "Bad",
+        summary: "Invalid slug test.",
+        repo: "OtherOrg/bad",
+        board_number: 0,
+        discussions_url: "not-a-url",
+      }).success,
+    ).toBe(false);
   });
 });

@@ -3,33 +3,34 @@
 // the endpoint files under src/pages/data/ load the collections and pass them
 // in, and test/unit/mcp/open-data.test.ts runs these in plain Node. The /mcp
 // Worker reads the files back (worker/mcp/data.ts).
-import type {
-  AngelInvestorEdition,
-  AngelInvestorEntry,
-  Company,
-  ContributorEntry,
-  ContributorRegionOptIn,
-  EconDevEdition,
-  EconDevEntry,
-  Investor,
-  InvestorEdition,
-  MentorEdition,
-  MentorEntry,
-  OpenAngelInvestor,
-  OpenCompany,
-  OpenEconDev,
-  OpenEvent,
-  OpenGuide,
-  OpenInvestor,
-  OpenMentor,
-  OpenRegion,
-  OpenResourceCard,
-  OpenSponsor,
-  PlaceRegion,
-  Region,
-  RegionId,
-  SponsorEdition,
-  SponsorEntry,
+import {
+  moonshotProjectLinks,
+  type AngelInvestorEdition,
+  type AngelInvestorEntry,
+  type Company,
+  type ContributorEntry,
+  type ContributorRegionOptIn,
+  type EconDevEdition,
+  type EconDevEntry,
+  type Investor,
+  type InvestorEdition,
+  type MentorEdition,
+  type MentorEntry,
+  type OpenAngelInvestor,
+  type OpenCompany,
+  type OpenEconDev,
+  type OpenEvent,
+  type OpenGuide,
+  type OpenInvestor,
+  type OpenMentor,
+  type OpenRegion,
+  type OpenResourceCard,
+  type OpenSponsor,
+  type PlaceRegion,
+  type Region,
+  type RegionId,
+  type SponsorEdition,
+  type SponsorEntry,
 } from "@cs/shared";
 
 import type { CalendarEvent } from "../../components/events/events";
@@ -364,6 +365,17 @@ export function openRegions(regions: readonly Region[], cards: readonly OpenReso
         .filter((c) => placementForRecord({ id: c.id, city: c.city, lat: c.lat, lon: c.lon }, regions).region === r.id)
         .map((c) => c.id)
         .sort(),
+      ...(r.project
+        ? {
+            project: {
+              slug: r.project.slug,
+              name: r.project.name,
+              summary: r.project.summary,
+              license: r.project.license,
+              ...moonshotProjectLinks(r.project),
+            },
+          }
+        : {}),
     };
     if (!activity) return base;
     const row = rankBy.get(r.id)!;

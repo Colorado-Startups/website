@@ -173,6 +173,18 @@ export const OpenRegionSchema = z.object({
   repoUrl: z.string().optional(),
   boardUrl: z.string().optional(),
   mcpUrl: z.string().optional(),
+  project: z
+    .object({
+      slug: z.string(),
+      name: z.string(),
+      summary: z.string(),
+      license: z.string(),
+      repoUrl: z.string().url(),
+      boardUrl: z.string().url(),
+      discussionsUrl: z.string().url(),
+      viewerUrl: z.string().url().optional(),
+    })
+    .optional(),
   counts: OpenRegionCountsSchema.optional(),
   activity: z
     .object({

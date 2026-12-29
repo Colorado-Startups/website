@@ -21,4 +21,12 @@ hotspots:
   - { x: 53, y: 73, kind: event, label: Next event }
   - { x: 86, y: 46, kind: resources, label: Where to get help }
   - { x: 31, y: 49, kind: seat, label: The organizer seat }
+project:
+  slug: neural-halo
+  name: Neural Halo
+  summary: Open-science and hardware-design concept for non-invasive optical and quantum brain-body interfaces (Halo Band, Halo Crown, Halo Rig) and an Open Neural Simulator. Educational research only, not medical advice.
+  repo: Colorado-Startups/neural-halo
+  board_number: 68
+  discussions_url: https://github.com/Colorado-Startups/neural-halo/discussions
+  license: CC0 1.0
 order: 4

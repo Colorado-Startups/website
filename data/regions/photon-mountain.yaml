@@ -27,4 +27,14 @@ hotspots:
   - { x: 46, y: 77, kind: event, label: Next event }
   - { x: 75, y: 66, kind: resources, label: Where to get help }
   - { x: 54, y: 27, kind: seat, label: The organizer seat }
+project:
+  slug: photonic-computer
+  name: Photonic Computer
+  summary: Open-source community project designing next-generation light-based computing across Personal, Stack and Rack form factors.
+  repo: Colorado-Startups/photonic-computer
+  board_number: 65
+  discussions_url: https://github.com/Colorado-Startups/photonic-computer/discussions
+  viewer_url: https://colorado-startups.github.io/photonic-computer/
+  viewer_label: Live 3D explorer
+  license: CC0 1.0
 order: 1

@@ -22,4 +22,12 @@ hotspots:
   - { x: 50, y: 72, kind: event, label: Next event }
   - { x: 80, y: 45, kind: resources, label: Where to get help }
   - { x: 52, y: 26, kind: seat, label: The organizer seat }
+project:
+  slug: antigravity-craft
+  name: Antigravity Craft
+  summary: Open-source community research and hardware blueprints exploring silent, solid-state field-propulsion craft under strict Three-Clock and Null-Test scientific honesty.
+  repo: Colorado-Startups/antigravity-craft
+  board_number: 67
+  discussions_url: https://github.com/Colorado-Startups/antigravity-craft/discussions
+  license: CC0 1.0
 order: 5

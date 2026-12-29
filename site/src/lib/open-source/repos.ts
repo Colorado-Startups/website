@@ -98,13 +98,13 @@ export const ALL_PUBLIC_REPOS_GROUPS: readonly PublicRepoGroup[] = [
   {
     group: "7 Regional Moonshot Projects",
     repos: [
-      { name: "photonic-computer", repoUrl: org("photonic-computer"), regionId: "photon-mountain", role: "Photon Mountain open-source light-based computing project (CC0 1.0)" },
-      { name: "satellite-sling", repoUrl: org("satellite-sling"), regionId: "fluxon-ridge", role: "Fluxon Ridge open-source propellantless launch project (CC0 1.0)" },
-      { name: "fusion-reactor", repoUrl: org("fusion-reactor"), regionId: "plasma-prairie", role: "Plasma Prairie open-source community fusion reactor blueprints and CAD" },
-      { name: "neural-halo", repoUrl: org("neural-halo"), regionId: "neuron-basin", role: "Neuron Basin open-source non-invasive neural interface project (CC0 1.0)" },
-      { name: "antigravity-craft", repoUrl: org("antigravity-craft"), regionId: "graviton-upland", role: "Graviton Upland open-source field-propulsion craft research" },
-      { name: "geothermal-reactor", repoUrl: org("geothermal-reactor"), regionId: "therma-mesa", role: "Therma Mesa open-source planetary-heat power reactor (CC0 1.0)" },
-      { name: "water-harvester", repoUrl: org("water-harvester"), regionId: "zeolite-plateau", role: "Zeolite Plateau open-source solar atmospheric water harvester (CC0 1.0)" },
+      { name: "photonic-computer", repoUrl: org("photonic-computer"), boardUrl: board(65), regionId: "photon-mountain", role: "Photon Mountain open-source light-based computing project (CC0 1.0)" },
+      { name: "satellite-sling", repoUrl: org("satellite-sling"), boardUrl: board(72), regionId: "fluxon-ridge", role: "Fluxon Ridge open-source propellantless launch project (CC0 1.0)" },
+      { name: "fusion-reactor", repoUrl: org("fusion-reactor"), boardUrl: board(66), regionId: "plasma-prairie", role: "Plasma Prairie open-source community fusion reactor blueprints and CAD" },
+      { name: "neural-halo", repoUrl: org("neural-halo"), boardUrl: board(68), regionId: "neuron-basin", role: "Neuron Basin open-source non-invasive neural interface project (CC0 1.0)" },
+      { name: "antigravity-craft", repoUrl: org("antigravity-craft"), boardUrl: board(67), regionId: "graviton-upland", role: "Graviton Upland open-source field-propulsion craft research" },
+      { name: "geothermal-reactor", repoUrl: org("geothermal-reactor"), boardUrl: board(70), regionId: "therma-mesa", role: "Therma Mesa open-source planetary-heat power reactor (CC0 1.0)" },
+      { name: "water-harvester", repoUrl: org("water-harvester"), boardUrl: board(71), regionId: "zeolite-plateau", role: "Zeolite Plateau open-source solar atmospheric water harvester (CC0 1.0)" },
     ],
   },
 ];
