@@ -1,4 +1,4 @@
-import { AI_CLIENTS } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { listSiteAiClients } from "../../../worker/routes/auth/ai-apps";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -118,8 +118,16 @@ describe("oauth-catalog", () => {
 
     // Upstream generic registry may carry optional X OAuth metadata for external adopters,
     // but coloradostartups.org excludes pay-per-use X OAuth from its supported providers.
-    if (AI_CLIENTS.grok.recommendedOAuthProvider !== null) {
-      expect(isOAuthProviderId(AI_CLIENTS.grok.recommendedOAuthProvider)).toBe(false);
+    const siteClients = listSiteAiClients();
+    const grok = siteClients.find((client) => client.id === "grok");
+    expect(grok?.recommendedOAuthProvider).toBeNull();
+    for (const client of siteClients) {
+      if (client.recommendedOAuthProvider !== null) {
+        expect(isOAuthProviderId(client.recommendedOAuthProvider), client.id).toBe(true);
+      }
+      for (const fallback of client.fallbackOAuthProviders) {
+        expect(isOAuthProviderId(fallback), `${client.id}:${fallback}`).toBe(true);
+      }
     }
   });
 

@@ -42,6 +42,7 @@ import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../li
 import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
 import { guardAuthMutation, guardMemberRateLimit } from "../../lib/mfa";
+import { OAUTH_USER_AGENT } from "../../lib/oauth";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { isKeeperId } from "../../mcp/keepers";
 import { recordConnectMcpQuest } from "../quests";
@@ -386,6 +387,7 @@ async function handleAuthorizePreview(request: Request, env: Env): Promise<Respo
   const resolved = await resolveOAuthClient(env.DB, clientId, {
     allowedScopes: DEFAULT_AI_CONNECTOR_SCOPES,
     maxClients: DEFAULT_MAX_DCR_CLIENTS,
+    userAgent: OAUTH_USER_AGENT,
   });
   if (!resolved.ok) {
     return jsonNoStore({ error: resolved.code }, mapClientResolveStatus(resolved.code));
@@ -455,6 +457,7 @@ async function handleAuthorizeApprove(request: Request, env: Env): Promise<Respo
   const resolved = await resolveOAuthClient(env.DB, parsed.data.client_id, {
     allowedScopes: DEFAULT_AI_CONNECTOR_SCOPES,
     maxClients: DEFAULT_MAX_DCR_CLIENTS,
+    userAgent: OAUTH_USER_AGENT,
   });
   if (!resolved.ok) {
     return jsonNoStore({ error: resolved.code }, mapClientResolveStatus(resolved.code));
