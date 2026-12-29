@@ -1658,7 +1658,7 @@ export async function listResendContacts(
 /**
  * Backfills `community_members.email_normalized` using JS Unicode case-folding
  * (`normalizeContactEmail`) for rows where it is `NULL`. Uses cursor pagination
- * on `id` and batched D1 writes so concurrent updates cannot skip rows.
+ * on `id` and batched D1 writes so concurrent updates cannot cause an early exit.
  */
 export async function backfillMemberNormalizedEmails(
   db: D1Database,
@@ -1807,6 +1807,7 @@ export async function seedResendInventory(
       .prepare(
         `SELECT id, email_normalized FROM community_members
          WHERE email_normalized IN (${placeholders})
+           AND email_verified_at IS NOT NULL
          ORDER BY resend_synced DESC, id ASC`,
       )
       .bind(...chunk)
@@ -1840,8 +1841,8 @@ export async function seedResendInventory(
                status = 'synced',
                claim_token = NULL,
                claim_expires_at = NULL,
-               member_id = COALESCE(excluded.member_id, resend_contact_slots.member_id),
-               updated_at = excluded.updated_at`,
+               member_id = excluded.member_id,
+               updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
           )
           .bind(contact.emailSha256, matchedMemberId, seedStartedAtIso, seedStartedAtIso),
       );
@@ -1854,7 +1855,7 @@ export async function seedResendInventory(
              SET status = 'synced',
                  claim_token = NULL,
                  claim_expires_at = NULL,
-                 member_id = COALESCE(?, member_id),
+                 member_id = ?,
                  updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
              WHERE email_sha256 = ?`,
           )
@@ -1894,8 +1895,19 @@ export async function seedResendInventory(
       pruneCandidates.push({ hash, memberId: info.memberId });
     }
 
-    const memberNormalizedById = new Map<string, string>();
-    const pruneMemberIds = [...new Set(pruneCandidates.map((c) => c.memberId).filter((id): id is string => id !== null))];
+    const expectedHashesByMemberId = new Map<string, Set<string>>();
+    for (const candidate of pruneCandidates) {
+      if (!candidate.memberId) continue;
+      let hashes = expectedHashesByMemberId.get(candidate.memberId);
+      if (!hashes) {
+        hashes = new Set<string>();
+        expectedHashesByMemberId.set(candidate.memberId, hashes);
+      }
+      hashes.add(candidate.hash);
+    }
+
+    const memberNormalizedByPair = new Map<string, string>();
+    const pruneMemberIds = [...expectedHashesByMemberId.keys()];
     for (let i = 0; i < pruneMemberIds.length; i += D1_IN_QUERY_CHUNK_SIZE) {
       const chunk = pruneMemberIds.slice(i, i + D1_IN_QUERY_CHUNK_SIZE);
       const placeholders = chunk.map(() => "?").join(", ");
@@ -1904,7 +1916,11 @@ export async function seedResendInventory(
         .bind(...chunk)
         .all<{ id: string; email_normalized: string | null }>();
       for (const row of rows.results ?? []) {
-        if (row.email_normalized) memberNormalizedById.set(row.id, row.email_normalized);
+        if (!row.email_normalized) continue;
+        const rowHash = await emailSha256Hex(row.email_normalized);
+        if (expectedHashesByMemberId.get(row.id)?.has(rowHash)) {
+          memberNormalizedByPair.set(`${row.id}\0${rowHash}`, row.email_normalized);
+        }
       }
     }
 
@@ -1922,7 +1938,9 @@ export async function seedResendInventory(
     };
 
     for (const candidate of pruneCandidates) {
-      const matchedNormalized = candidate.memberId ? memberNormalizedById.get(candidate.memberId) : undefined;
+      const matchedNormalized = candidate.memberId
+        ? memberNormalizedByPair.get(`${candidate.memberId}\0${candidate.hash}`)
+        : undefined;
       const needed = candidate.memberId && matchedNormalized ? 2 : 1;
       if (currentStmts.length > 0 && currentStmts.length + needed > D1_BATCH_CHUNK_SIZE) {
         await flushPruneBatch();

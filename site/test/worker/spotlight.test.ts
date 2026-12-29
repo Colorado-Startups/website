@@ -442,7 +442,7 @@ describe("the weekly spotlight_requests purge", () => {
     await insert(new Date(Date.now() - 200 * DAY).toISOString(), "Purge Scheduled");
     const log = vi.spyOn(console, "log");
     const ctx = createExecutionContext();
-    await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), { ...env, RESEND_API_KEY: undefined }, ctx);
+    await worker.scheduled!(createScheduledController({ cron: "17 9 * * MON" }), { ...env, RESEND_API_KEY: undefined }, ctx);
     await waitOnExecutionContext(ctx);
     const lines = log.mock.calls.map((c) => c.map(String).join(" ")).filter((l) => l.startsWith("spotlight_requests purge"));
     expect(lines).toEqual(["spotlight_requests purge: 1 deleted"]);

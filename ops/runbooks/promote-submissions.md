@@ -135,7 +135,7 @@ Expected confirmation result: `remaining = 0`.
 
 ### Step 7: Manual Fallback for the 180-Day Unclaimed Weekly Sweep
 
-The Worker cron (`17 9 * * 1`, Mondays 09:17 UTC) runs `sweepNominations` automatically. If a scheduled run ever fails, run the exact same statement manually:
+The Worker cron (`17 9 * * MON`, Mondays 09:17 UTC) runs `sweepNominations` automatically. If a scheduled run ever fails, run the exact same statement manually:
 
 ```bash
 node scripts/leaderboard/review-submissions.mjs sweep-unclaimed --dry-run

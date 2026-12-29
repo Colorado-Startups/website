@@ -117,12 +117,12 @@ export default {
     }
   },
 
-  // Runs every RETENTION job on Mondays (17 9 * * 1), and Resend inventory
+  // Runs every RETENTION job on Mondays (17 9 * * MON), and Resend inventory
   // seeding + preference reconciliation on every scheduled trigger. Each logs
   // a count only and has its own waitUntil and rejection handler, so one
   // failing never stops another.
   async scheduled(controller, env, ctx): Promise<void> {
-    if (!controller.cron || controller.cron === "17 9 * * 1") {
+    if (!controller.cron || controller.cron === "17 9 * * MON") {
       for (const [label, job] of RETENTION) {
         ctx.waitUntil(
           job(env.DB).then(

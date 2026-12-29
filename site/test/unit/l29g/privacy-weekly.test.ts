@@ -87,7 +87,7 @@ describe("the weekly job", () => {
     expect(lists.length).toBeGreaterThanOrEqual(1);
     for (const crons of lists) {
       // minute hour day-of-month month day-of-week: a fixed time on one weekday.
-      expect(crons.some((c) => /^\d+ \d+ \* \* [0-6]$/.test(c)), crons.join(", ")).toBe(true);
+      expect(crons.some((c) => /^\d+ \d+ \* \* (?:[1-7]|SUN|MON|TUE|WED|THU|FRI|SAT)$/i.test(c)), crons.join(", ")).toBe(true);
     }
   });
 

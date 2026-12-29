@@ -351,7 +351,7 @@ describe("the weekly applications sweep", () => {
     await insert(recent, "Sweep Recent Applicant");
 
     const ctx = createExecutionContext();
-    await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), { ...env, RESEND_API_KEY: undefined }, ctx);
+    await worker.scheduled!(createScheduledController({ cron: "17 9 * * MON" }), { ...env, RESEND_API_KEY: undefined }, ctx);
     await waitOnExecutionContext(ctx);
 
     const swept = await env.DB.prepare("SELECT * FROM applications WHERE created_at = ? AND role = 'plasma-prairie-connector'")

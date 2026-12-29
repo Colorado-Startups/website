@@ -1614,9 +1614,16 @@ describe("unified community member backend", () => {
       const m1Id = "mem-cfg12-1";
       const nowIso = "2026-12-28T12:00:00.000Z";
       await env.DB.prepare(
-        "INSERT INTO community_members (id, email, email_normalized, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 1, 'synced', ?, ?)",
+        "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 'synced', ?, ?)",
       )
-        .bind(m1Id, m1Email, normalizeEmail(m1Email), nowIso, nowIso)
+        .bind(m1Id, m1Email, normalizeEmail(m1Email), nowIso, nowIso, nowIso)
+        .run();
+      // Unverified member matching legacyEmail must NOT be linked by seedResendInventory.
+      const legacyEmail = "legacy-drift@example.org";
+      await env.DB.prepare(
+        "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, NULL, 0, 'pending', ?, ?)",
+      )
+        .bind("mem-cfg12-unver", legacyEmail, normalizeEmail(legacyEmail), nowIso, nowIso)
         .run();
       await env.DB.prepare("UPDATE community_members SET email = ? WHERE id = ?").bind(m1NewEmail, m1Id).run();
       expect(
@@ -1633,8 +1640,7 @@ describe("unified community member backend", () => {
           .first<{ email_normalized: string | null }>(),
       ).toEqual({ email_normalized: m1Norm });
 
-      // Seed paginated remote contacts: 1 matching synced member, 1 untracked legacy contact, 1 unsubscribed contact.
-      const legacyEmail = "legacy-drift@example.org";
+      // Seed paginated remote contacts: 1 matching verified synced member, 1 untracked legacy contact, 1 unsubscribed contact.
       const unsubEmail = "remote-unsub@example.org";
       const mock = resendHandlers({
         listPageSize: 2,
@@ -1680,10 +1686,30 @@ describe("unified community member backend", () => {
           .first<{ member_id: string | null }>(),
       ).toEqual({ member_id: m1Id });
       expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(legacyEmail)))
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: null });
+      expect(
         await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
           .bind(await sha256Hex(normalizeEmail(unsubEmail)))
           .first<{ reason: string }>(),
       ).toEqual({ reason: "resend_inventory_unsubscribed" });
+
+      // Stale member_id link on a re-seeded remote contact is cleared if the member is no longer verified at that email.
+      const legacyHash = await sha256Hex(normalizeEmail(legacyEmail));
+      await env.DB.prepare("UPDATE resend_contact_slots SET member_id = 'stale-mem-id' WHERE email_sha256 = ?")
+        .bind(legacyHash)
+        .run();
+      await seedResendInventory(env.DB, env, {
+        pageSize: 2,
+        now: new Date("2026-12-28T13:05:00.000Z"),
+      });
+      expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(legacyHash)
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: null });
 
       // Fails closed on remote 500 error without pruning existing slots.
       server.use(...resendHandlers({ listStatus: 500 }).handlers);
@@ -1700,7 +1726,7 @@ describe("unified community member backend", () => {
       ).run();
       logSpy.mockClear();
       const ctx = createExecutionContext();
-      await worker.scheduled!(createScheduledController({ cron: "17 9 * * 0,2-6" }), env, ctx);
+      await worker.scheduled!(createScheduledController({ cron: "17 9 * * SUN,TUE-SAT" }), env, ctx);
       await waitOnExecutionContext(ctx);
       const logs = logSpy.mock.calls.flat().map(String);
       expect(logs.some((l) => l.startsWith("resend inventory seed: outcome=ok"))).toBe(true);
@@ -1710,13 +1736,278 @@ describe("unified community member backend", () => {
         await env.DB.prepare("SELECT COUNT(*) AS n FROM csp_reports WHERE signature = 'old-sig'").first<{ n: number }>(),
       ).toEqual({ n: 1 });
 
+      // pruneMissing on a complete listing resets a member whose slot email hash matches,
+      // and NEVER resets a member referenced by a stale member_id whose email changed.
+      const pruneMatchEmail = "prune-match@example.org";
+      const pruneStaleOldEmail = "prune-stale-old@example.org";
+      const pruneStaleNewEmail = "prune-stale-new@example.org";
+      const pruneMatchHash = await sha256Hex(normalizeEmail(pruneMatchEmail));
+      const pruneStaleOldHash = await sha256Hex(normalizeEmail(pruneStaleOldEmail));
+      const pruneTime = "2026-12-28T13:10:00.000Z";
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_contact_id, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 'cnt_match', 'synced', ?, ?)",
+        ).bind("mem-prune-match", pruneMatchEmail, normalizeEmail(pruneMatchEmail), pruneTime, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-prune-match', ?, ?)",
+        ).bind(pruneMatchHash, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_contact_id, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, ?, 1, 'cnt_new', 'synced', ?, ?)",
+        ).bind("mem-prune-stale", pruneStaleNewEmail, normalizeEmail(pruneStaleNewEmail), pruneTime, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-prune-stale', ?, ?)",
+        ).bind(pruneStaleOldHash, pruneTime, pruneTime),
+      ]);
+      server.use(...resendHandlers({ listContacts: [{ id: "cnt_1", email: m1NewEmail }] }).handlers);
+      const prunedSeed = await seedResendInventory(env.DB, env, {
+        pruneMissing: true,
+        now: new Date("2026-12-28T13:20:00.000Z"),
+      });
+      expect(prunedSeed.outcome).toBe("ok");
+      expect(prunedSeed.complete).toBe(true);
+      expect(prunedSeed.slotsPruned).toBeGreaterThanOrEqual(2);
+      expect(
+        await env.DB.prepare("SELECT resend_synced, resend_contact_id, resend_sync_status FROM community_members WHERE id = 'mem-prune-match'")
+          .first<{ resend_synced: number; resend_contact_id: string | null; resend_sync_status: string }>(),
+      ).toEqual({ resend_synced: 0, resend_contact_id: null, resend_sync_status: "pending" });
+      expect(
+        await env.DB.prepare("SELECT resend_synced, resend_contact_id, resend_sync_status FROM community_members WHERE id = 'mem-prune-stale'")
+          .first<{ resend_synced: number; resend_contact_id: string | null; resend_sync_status: string }>(),
+      ).toEqual({ resend_synced: 1, resend_contact_id: "cnt_new", resend_sync_status: "synced" });
+      expect(
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(pruneStaleOldHash)
+          .first<{ n: number }>(),
+      ).toEqual({ n: 0 });
+
       const allOutput = [...logSpy.mock.calls, ...errSpy.mock.calls].flat().map(String).join(" ");
-      for (const e of [m1Email, m1NewEmail, legacyEmail, unsubEmail]) {
+      for (const e of [m1Email, m1NewEmail, legacyEmail, unsubEmail, pruneMatchEmail, pruneStaleOldEmail, pruneStaleNewEmail]) {
         expect(allOutput).not.toContain(e);
       }
     } finally {
       logSpy.mockRestore();
       errSpy.mockRestore();
+    }
+  });
+
+  it("handles listResendContacts fail-closed errors, migration 2500 backfill, delete member_id retention, deduplicated cap, and email-change slot detachment", async () => {
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    try {
+      // 1. listResendContacts fails closed on stalled cursor, malformed item, and maxPages truncation.
+      server.use(
+        http.get("https://api.resend.com/contacts", () =>
+          HttpResponse.json({
+            object: "list",
+            has_more: true,
+            data: [{ id: "cnt_loop", email: "loop@example.org", unsubscribed: false }],
+          }),
+        ),
+      );
+      const stalled = await listResendContacts(env.RESEND_API_KEY, { pageSize: 1, maxPages: 3 });
+      expect(stalled.outcome).toBe("delivery");
+      expect(stalled.complete).toBe(false);
+
+      server.use(
+        http.get("https://api.resend.com/contacts", () =>
+          HttpResponse.json({
+            object: "list",
+            has_more: false,
+            data: [{ id: "", email: "bad@example.org" }],
+          }),
+        ),
+      );
+      const malformed = await listResendContacts(env.RESEND_API_KEY);
+      expect(malformed.outcome).toBe("delivery");
+      expect(malformed.complete).toBe(false);
+
+      server.use(
+        ...resendHandlers({
+          listPageSize: 1,
+          listContacts: [
+            { id: "cnt_p1", email: "p1@example.org" },
+            { id: "cnt_p2", email: "p2@example.org" },
+          ],
+        }).handlers,
+      );
+      const truncated = await listResendContacts(env.RESEND_API_KEY, { pageSize: 1, maxPages: 1 });
+      expect(truncated.outcome).toBe("ok");
+      expect(truncated.complete).toBe(false);
+      expect(truncated.totalContacts).toBe(1);
+
+      // 2. Migration 2500 SQL backfill updates pure-ASCII rows and leaves non-ASCII / control-whitespace NULL for JS backfill.
+      const nowIso = "2026-12-28T14:00:00.000Z";
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, created_at, updated_at) VALUES ('bf-ascii', '  ASCII-Mix@Example.ORG ', NULL, ?, ?)",
+        ).bind(nowIso, nowIso),
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, created_at, updated_at) VALUES ('bf-uni', 'Üser@example.org', NULL, ?, ?)",
+        ).bind(nowIso, nowIso),
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, created_at, updated_at) VALUES ('bf-ctrl', 'ctrl\t@example.org', NULL, ?, ?)",
+        ).bind(nowIso, nowIso),
+      ]);
+      await env.DB.prepare(
+        `UPDATE community_members
+         SET email_normalized = LOWER(TRIM(email))
+         WHERE email_normalized IS NULL
+           AND LENGTH(CAST(email AS BLOB)) = LENGTH(email)
+           AND email NOT GLOB '*[' || CHAR(9) || CHAR(10) || CHAR(11) || CHAR(12) || CHAR(13) || ']*'`,
+      ).run();
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = 'bf-ascii'").first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: "ascii-mix@example.org" });
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = 'bf-uni'").first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: null });
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = 'bf-ctrl'").first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: null });
+      expect(await backfillMemberNormalizedEmails(env.DB, 10)).toBe(2);
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = 'bf-uni'").first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: "üser@example.org" });
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = 'bf-ctrl'").first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: "ctrl\t@example.org" });
+
+      // 3. account/delete HTTP 500 retains resend_contact_slots.member_id.
+      const delEmail = "del-500-mid@example.org";
+      const delHash = await sha256Hex(normalizeEmail(delEmail));
+      server.use(...resendHandlers({ deleteStatus: 500 }).handlers);
+      const { cookie: delCookie } = await signupMember(delEmail, "StrongPassword123!");
+      const delMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+        .bind(delEmail)
+        .first<{ id: string }>();
+      await env.DB.prepare("UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?")
+        .bind(nowIso, delMember!.id)
+        .run();
+      expect((await handleDelete(makeReq("/api/account/delete", "POST", { cookie: delCookie! }), env)).status).toBe(200);
+      expect(
+        await env.DB.prepare("SELECT status, member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(delHash)
+          .first<{ status: string; member_id: string | null }>(),
+      ).toEqual({ status: "synced", member_id: delMember!.id });
+
+      // 4. Deduplicated cap enforcement: a linked (member.resend_synced = 1, slot.member_id = member.id) pair counts as 1.
+      const fillerStmts: D1PreparedStatement[] = [];
+      for (let i = 0; i < RESEND_FREE_CONTACT_CAP - 3; i += 1) {
+        fillerStmts.push(
+          env.DB.prepare(
+            "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, NULL, ?, ?)",
+          ).bind(`fill_${String(i).padStart(4, "0")}`, nowIso, nowIso),
+        );
+      }
+      // Run in chunks of 100 for D1 batch limits.
+      for (let i = 0; i < fillerStmts.length; i += 100) {
+        await env.DB.batch(fillerStmts.slice(i, i + 100));
+      }
+      const linkedEmail = "linked-cap@example.org";
+      const linkedHash = await sha256Hex(normalizeEmail(linkedEmail));
+      const newMemberEmail = "admit-950@example.org";
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('mem-linked', ?, ?, ?, 1, 'synced', ?, ?)",
+        ).bind(linkedEmail, normalizeEmail(linkedEmail), nowIso, nowIso, nowIso),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-linked', ?, ?)",
+        ).bind(linkedHash, nowIso, nowIso),
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('mem-admit', ?, ?, ?, 0, 'pending', ?, ?)",
+        ).bind(newMemberEmail, normalizeEmail(newMemberEmail), nowIso, nowIso, nowIso),
+      ]);
+      // Before admitting mem-admit, count should be 949 (947 fillers + 1 del-500 slot + 1 linked pair).
+      const beforeSnap = await getResendCapacitySnapshot(env.DB);
+      expect(beforeSnap.trackedSlots).toBe(RESEND_FREE_CONTACT_CAP - 1);
+      server.use(...resendHandlers().handlers);
+      const admitRes = await syncResendContactGuarded(env.DB, env, {
+        memberId: "mem-admit",
+        email: newMemberEmail,
+        optedIn: true,
+      });
+      expect(admitRes).toBe("synced");
+      expect((await getResendCapacitySnapshot(env.DB)).trackedSlots).toBe(RESEND_FREE_CONTACT_CAP);
+      // At 950, legacy sync must defer.
+      const legacyDeferred = await syncLegacyResendContactGuarded(env.DB, env, { email: "overcap@example.org" });
+      expect(legacyDeferred.status).toBe("cap_deferred");
+
+      // 5. Email change on an unverified member atomically detaches stale member_id links so both contacts count.
+      await env.DB.prepare("DELETE FROM resend_contact_slots").run();
+      await env.DB.prepare("DELETE FROM community_members").run();
+      const oldSubEmail = "old-sub-unver@example.org";
+      const oldSubHash = await sha256Hex(normalizeEmail(oldSubEmail));
+      const newSubEmail = "new-verified-email@example.org";
+      const { cookie: chCookie } = await signupMember(oldSubEmail, "StrongPassword123!", { newsletter_opt_in: true });
+      const chMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+        .bind(oldSubEmail)
+        .first<{ id: string }>();
+      // Simulate a pre-existing legacy slot linked to this member_id.
+      await env.DB.prepare(
+        "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, ?, ?, ?)",
+      )
+        .bind(oldSubHash, chMember!.id, nowIso, nowIso)
+        .run();
+      const { EMAIL_CHANGE_TOKEN_PREFIX, signEmailChange } = await import("../../../worker/lib/auth");
+      const rawTok = "emailchange_token_test_1234567890";
+      const tokenHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${rawTok}`);
+      const expiresIso = new Date(Date.now() + 3600_000).toISOString();
+      await env.DB.prepare(
+        "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'verify_email', ?, ?)",
+      )
+        .bind(tokenHash, chMember!.id, expiresIso, nowIso)
+        .run();
+      const sig = await signEmailChange(env.PASSWORD_PEPPER!, chMember!.id, newSubEmail, tokenHash);
+      server.use(...resendHandlers({ listContacts: [{ id: "cnt_old", email: oldSubEmail }, { id: "cnt_new", email: newSubEmail }] }).handlers);
+      const changeRes = await handleVerify(
+        makeReq("/api/auth/verify", "POST", {
+          cookie: chCookie!,
+          body: {
+            token: rawTok,
+            purpose: "verify_email",
+            new_email: newSubEmail,
+            sig,
+          },
+        }),
+        env,
+      );
+      expect(changeRes.status).toBe(200);
+      expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(oldSubHash)
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: null });
+      const afterChangeSnap = await getResendCapacitySnapshot(env.DB);
+      expect(afterChangeSnap.trackedSlots).toBe(2);
+      // Re-seeding keeps member_id: null on the old legacy contact and links the new verified email.
+      await seedResendInventory(env.DB, env, { now: new Date("2026-12-28T15:00:00.000Z") });
+      expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(oldSubHash)
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: null });
+      expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(newSubEmail)))
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: chMember!.id });
+      expect((await getResendCapacitySnapshot(env.DB)).trackedSlots).toBe(2);
+      // Legacy sync respects the detached slot count (fills up to cap cleanly without overshoot).
+      const fillForLegacy: D1PreparedStatement[] = [];
+      for (let i = 0; i < RESEND_FREE_CONTACT_CAP - 2; i += 1) {
+        fillForLegacy.push(
+          env.DB.prepare(
+            "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, NULL, ?, ?)",
+          ).bind(`leg_${String(i).padStart(4, "0")}`, nowIso, nowIso),
+        );
+      }
+      for (let i = 0; i < fillForLegacy.length; i += 100) {
+        await env.DB.batch(fillForLegacy.slice(i, i + 100));
+      }
+      expect((await syncLegacyResendContactGuarded(env.DB, env, { email: "blocked-after-change@example.org" })).status).toBe("cap_deferred");
+    } finally {
+      errSpy.mockRestore();
+      warnSpy.mockRestore();
     }
   });
 

@@ -149,23 +149,41 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       hadVerifiedOldEmail && previous?.resend_synced === 1 && Boolean(env.RESEND_API_KEY);
     const suppressed = await isEmailSuppressed(env.DB, targetEmail);
     const syncStatus = suppressed ? "suppressed" : "pending";
+    const targetEmailHash = await sha256Hex(targetEmail);
     try {
-      await env.DB.prepare(
-        `UPDATE community_members
-         SET email = ?,
-             email_verified_at = ?,
-             resend_contact_id = NULL,
-             resend_synced = ?,
-             resend_sync_status = ?,
-             resend_claim_token = NULL,
-             resend_claim_expires_at = NULL,
-             resend_slot_owner = NULL,
-             last_login_at = ?,
-             updated_at = ?
-         WHERE id = ?`,
-      )
-        .bind(targetEmail, nowIso, keepSlotUntilRemoved ? 1 : 0, syncStatus, nowIso, nowIso, consumed.memberId)
-        .run();
+      await env.DB.batch([
+        env.DB.prepare(
+          `UPDATE community_members
+           SET email = ?,
+               email_normalized = ?,
+               email_verified_at = ?,
+               resend_contact_id = NULL,
+               resend_synced = ?,
+               resend_sync_status = ?,
+               resend_claim_token = NULL,
+               resend_claim_expires_at = NULL,
+               resend_slot_owner = NULL,
+               last_login_at = ?,
+               updated_at = ?
+           WHERE id = ?`,
+        ).bind(
+          targetEmail,
+          targetEmail,
+          nowIso,
+          keepSlotUntilRemoved ? 1 : 0,
+          syncStatus,
+          nowIso,
+          nowIso,
+          consumed.memberId,
+        ),
+        env.DB.prepare(
+          `UPDATE resend_contact_slots
+           SET member_id = NULL,
+               updated_at = ?
+           WHERE member_id = ?
+             AND email_sha256 != ?`,
+        ).bind(nowIso, consumed.memberId, targetEmailHash),
+      ]);
     } catch (err) {
       if (/UNIQUE constraint/i.test(errText(err))) {
         return json({ error: "conflict" }, 409);

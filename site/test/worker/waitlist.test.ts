@@ -347,7 +347,7 @@ describe("the weekly founders_waitlist purge", () => {
     await insert(new Date(Date.now() - 400 * DAY).toISOString(), "purge-scheduled@example.org");
     const log = vi.spyOn(console, "log");
     const ctx = createExecutionContext();
-    await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), { ...env, RESEND_API_KEY: undefined }, ctx);
+    await worker.scheduled!(createScheduledController({ cron: "17 9 * * MON" }), { ...env, RESEND_API_KEY: undefined }, ctx);
     await waitOnExecutionContext(ctx);
     const lines = log.mock.calls.map((c) => c.map(String).join(" ")).filter((l) => l.startsWith("founders_waitlist purge"));
     expect(lines).toEqual(["founders_waitlist purge: 1 deleted"]);

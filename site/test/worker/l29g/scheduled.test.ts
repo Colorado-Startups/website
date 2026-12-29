@@ -334,7 +334,7 @@ function failingOn(table: string): D1Database {
 
 async function runScheduled(db: D1Database = env.DB) {
   const ctx = createExecutionContext();
-  await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), { ...env, DB: db }, ctx);
+  await worker.scheduled!(createScheduledController({ cron: "17 9 * * MON" }), { ...env, DB: db }, ctx);
   await waitOnExecutionContext(ctx);
 }
 
