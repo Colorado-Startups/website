@@ -6,7 +6,7 @@
   "main": "../../region/worker/index.ts",
   "routes": [
     {
-      "pattern": "heliosmesa.co",
+      "pattern": "zeolite-plateau.coloradostartups.org",
       "custom_domain": true
     }
   ],
@@ -19,7 +19,7 @@
   },
   "vars": {
     "CS_REGION": "zeolite-plateau",
-    "CS_SITE_DOMAIN": "heliosmesa.co"
+    "CS_SITE_DOMAIN": "zeolite-plateau.coloradostartups.org"
   },
   "assets": {
     "directory": "../../region/dist",

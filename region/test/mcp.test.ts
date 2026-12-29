@@ -26,7 +26,7 @@ const FIXTURES: Record<string, unknown> = {
 function makeEnv(csRegion = "neuron-basin"): Env {
   return {
     CS_REGION: csRegion,
-    CS_SITE_DOMAIN: "genomebasin.co",
+    CS_SITE_DOMAIN: "neuron-basin.coloradostartups.org",
     ASSETS: {
       async fetch(input: Request | string): Promise<Response> {
         const url = typeof input === "string" ? new URL(input) : new URL(input.url);
@@ -42,7 +42,7 @@ function makeEnv(csRegion = "neuron-basin"): Env {
   };
 }
 
-function mcpPost(body: unknown, origin = "https://genomebasin.co", url = "https://genomebasin.co/mcp"): Request {
+function mcpPost(body: unknown, origin = "https://neuron-basin.coloradostartups.org", url = "https://neuron-basin.coloradostartups.org/mcp"): Request {
   return new Request(url, {
     method: "POST",
     headers: { "Content-Type": "application/json", Origin: origin },
@@ -231,20 +231,20 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
   assert.equal(badOrigin.status, 403);
 
   const badContentType = await worker.fetch(
-    new Request("https://genomebasin.co/mcp", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" }),
+    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" }),
     env,
   );
   assert.equal(badContentType.status, 415);
 
   const browserGet = await worker.fetch(
-    new Request("https://genomebasin.co/mcp", { method: "GET", headers: { Accept: "text/html" } }),
+    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "GET", headers: { Accept: "text/html" } }),
     env,
   );
   assert.equal(browserGet.status, 303);
-  assert.equal(browserGet.headers.get("Location"), "https://genomebasin.co/ai/");
+  assert.equal(browserGet.headers.get("Location"), "https://neuron-basin.coloradostartups.org/ai/");
 
   const clientGet = await worker.fetch(
-    new Request("https://genomebasin.co/mcp", { method: "GET", headers: { Accept: "application/json, text/event-stream" } }),
+    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "GET", headers: { Accept: "application/json, text/event-stream" } }),
     env,
   );
   assert.equal(clientGet.status, 405);
@@ -256,7 +256,7 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
   const notif = await worker.fetch(mcpPost({ jsonrpc: "2.0", method: "notifications/initialized" }), env);
   assert.equal(notif.status, 202);
 
-  const assetFallback = await worker.fetch(new Request("https://genomebasin.co/map/"), env);
+  const assetFallback = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/map/"), env);
   assert.equal(await assetFallback.text(), "static-asset");
 });
 
@@ -265,7 +265,7 @@ test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD,
   const badHostCard = await worker.fetch(new Request("https://evil.example/mcp/server-card"), env);
   assert.equal(badHostCard.status, 403);
 
-  const cardRes = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card"), env);
+  const cardRes = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/mcp/server-card"), env);
   assert.equal(cardRes.status, 200);
   assert.equal(cardRes.headers.get("Content-Type"), "application/mcp-server-card+json; charset=utf-8");
   assert.equal(cardRes.headers.get("Access-Control-Allow-Origin"), "*");
@@ -274,18 +274,18 @@ test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD,
   const card = (await cardRes.json()) as { name: string; title: string; remotes: Array<{ type: string; url: string }> };
   assert.equal(card.name, "io.github.Colorado-Startups/neuron-basin");
   assert.equal(card.title, "Neuron Basin by Colorado Startups");
-  assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://genomebasin.co/mcp" }]);
+  assert.deepEqual(card.remotes, [{ type: "streamable-http", url: "https://neuron-basin.coloradostartups.org/mcp" }]);
 
   const cond = await worker.fetch(
-    new Request("https://genomebasin.co/mcp/server-card", { headers: { "If-None-Match": etag! } }),
+    new Request("https://neuron-basin.coloradostartups.org/mcp/server-card", { headers: { "If-None-Match": etag! } }),
     env,
   );
   assert.equal(cond.status, 304);
 
-  const head = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card", { method: "HEAD" }), env);
+  const head = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/mcp/server-card", { method: "HEAD" }), env);
   assert.equal(head.status, 200);
   assert.equal(await head.text(), "");
 
-  const opt = await worker.fetch(new Request("https://genomebasin.co/mcp/server-card", { method: "OPTIONS" }), env);
+  const opt = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/mcp/server-card", { method: "OPTIONS" }), env);
   assert.equal(opt.status, 204);
 });

@@ -6,7 +6,7 @@
   "main": "../../region/worker/index.ts",
   "routes": [
     {
-      "pattern": "genomebasin.co",
+      "pattern": "neuron-basin.coloradostartups.org",
       "custom_domain": true
     }
   ],
@@ -19,7 +19,7 @@
   },
   "vars": {
     "CS_REGION": "neuron-basin",
-    "CS_SITE_DOMAIN": "genomebasin.co"
+    "CS_SITE_DOMAIN": "neuron-basin.coloradostartups.org"
   },
   "assets": {
     "directory": "../../region/dist",

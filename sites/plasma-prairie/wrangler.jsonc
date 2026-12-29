@@ -6,7 +6,7 @@
   "main": "../../region/worker/index.ts",
   "routes": [
     {
-      "pattern": "fusioncanyon.co",
+      "pattern": "plasma-prairie.coloradostartups.org",
       "custom_domain": true
     }
   ],
@@ -19,7 +19,7 @@
   },
   "vars": {
     "CS_REGION": "plasma-prairie",
-    "CS_SITE_DOMAIN": "fusioncanyon.co"
+    "CS_SITE_DOMAIN": "plasma-prairie.coloradostartups.org"
   },
   "assets": {
     "directory": "../../region/dist",

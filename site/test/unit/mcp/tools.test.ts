@@ -86,8 +86,8 @@ const DATA: OpenData = {
       resources: ["springs-space", "springs-ventures"],
       counts: { startups: 7, investors: 2, events: 5, resources: 36 },
       activity: { score: 50, rank: 2, totalRegions: 6, formula: "Score", asOf: "2026-12-09" },
-      siteUrl: "https://spacepeak.co",
-      mcpUrl: "https://spacepeak.co/mcp",
+      siteUrl: "https://fluxon-ridge.coloradostartups.org",
+      mcpUrl: "https://fluxon-ridge.coloradostartups.org/mcp",
     } as never,
     {
       id: "photon-mountain",
@@ -164,8 +164,8 @@ describe("regionsRanking", () => {
     expect(peak.rank).toBe(2);
     expect(peak.score).toBe(50);
     expect(peak.counts).toEqual({ startups: 7, investors: 2, events: 5, resources: 36 });
-    expect(peak.siteUrl).toBe("https://spacepeak.co");
-    expect(peak.mcpUrl).toBe("https://spacepeak.co/mcp");
+    expect(peak.siteUrl).toBe("https://fluxon-ridge.coloradostartups.org");
+    expect(peak.mcpUrl).toBe("https://fluxon-ridge.coloradostartups.org/mcp");
     expect(peak.url).toBe(`${ORIGIN}/regions/fluxon-ridge/`);
     expect(out.formula).toBe("Score = Startups + Investors + Angels + Sponsors + Mentors + Contributors + Upcoming Events + Non-Investor Resources");
   });

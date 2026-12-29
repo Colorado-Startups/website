@@ -12,13 +12,13 @@ const REGION_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(REGION_DIR, "..");
 
 const EXPECTED_WORKERS: Record<string, { name: string; domain: string }> = {
-  "neuron-basin": { name: "genome-basin-site", domain: "genomebasin.co" },
-  "graviton-upland": { name: "aero-plateau-site", domain: "aeroplateau.co" },
+  "neuron-basin": { name: "genome-basin-site", domain: "neuron-basin.coloradostartups.org" },
+  "graviton-upland": { name: "aero-plateau-site", domain: "graviton-upland.coloradostartups.org" },
   "therma-mesa": { name: "therma-mesa-site", domain: "thermamesa.co" },
-  "plasma-prairie": { name: "fusion-canyon-site", domain: "fusioncanyon.co" },
-  "fluxon-ridge": { name: "spacepeak", domain: "spacepeak.co" },
+  "plasma-prairie": { name: "fusion-canyon-site", domain: "plasma-prairie.coloradostartups.org" },
+  "fluxon-ridge": { name: "spacepeak", domain: "fluxon-ridge.coloradostartups.org" },
   "photon-mountain": { name: "photon-mountain-site", domain: "photonmountain.co" },
-  "zeolite-plateau": { name: "helios-mesa-site", domain: "heliosmesa.co" },
+  "zeolite-plateau": { name: "helios-mesa-site", domain: "zeolite-plateau.coloradostartups.org" },
 };
 
 const REGION_IDS = Object.keys(EXPECTED_WORKERS);
@@ -110,17 +110,17 @@ test("machine-readable routes (robots.txt, llms.txt, security.txt, anchors.json)
     const anchors = await import("../src/pages/data/anchors.json.ts");
 
     const robotsText = await (await robots.GET({} as never)).text();
-    assert.match(robotsText, /Sitemap: https:\/\/genomebasin\.co\/sitemap-index\.xml/);
+    assert.match(robotsText, /Sitemap: https:\/\/neuron-basin\.coloradostartups\.org\/sitemap-index\.xml/);
 
     const llmsText = await (await llms.GET({} as never)).text();
-    assert.match(llmsText, /- \[Startups\]\(https:\/\/genomebasin\.co\/startups\/\):/);
+    assert.match(llmsText, /- \[Startups\]\(https:\/\/neuron-basin\.coloradostartups\.org\/startups\/\):/);
     assert.match(llmsText, /- \[Agencies\]\(https:\/\/coloradostartups\.org\/economic-development\/\):/);
-    assert.match(llmsText, /- \[About\]\(https:\/\/genomebasin\.co\/about\/\):/);
-    assert.match(llmsText, /- \[Anchors JSON\]\(https:\/\/genomebasin\.co\/data\/anchors\.json\):/);
-    assert.match(llmsText, /- \[Agentic Resource Discovery\]\(https:\/\/genomebasin\.co\/\.well-known\/ard\.json\):/);
+    assert.match(llmsText, /- \[About\]\(https:\/\/neuron-basin\.coloradostartups\.org\/about\/\):/);
+    assert.match(llmsText, /- \[Anchors JSON\]\(https:\/\/neuron-basin\.coloradostartups\.org\/data\/anchors\.json\):/);
+    assert.match(llmsText, /- \[Agentic Resource Discovery\]\(https:\/\/neuron-basin\.coloradostartups\.org\/\.well-known\/ard\.json\):/);
 
     const secText = await (await security.GET({} as never)).text();
-    assert.match(secText, /Canonical: https:\/\/genomebasin\.co\/\.well-known\/security\.txt/);
+    assert.match(secText, /Canonical: https:\/\/neuron-basin\.coloradostartups\.org\/\.well-known\/security\.txt/);
 
     const ardJson = JSON.parse(await (await ard.GET({} as never)).text()) as {
       specVersion: string;

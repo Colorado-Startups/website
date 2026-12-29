@@ -115,7 +115,7 @@ test("exit 2 when the --from file is not an observation file", async (t) => {
 test("one unreadable site: the rest are graded, and the exit is 3 when nothing fell", async () => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (contract, site) => {
-    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://neuron-basin.coloradostartups.org/: fetch failed");
     return data.sites[site.id];
   };
   const { out, io } = quiet();
@@ -129,7 +129,7 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   data.sites.main.paths["/community/"] = { status: 404 };
   const observe = async (contract, site) => {
-    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://neuron-basin.coloradostartups.org/: fetch failed");
     return data.sites[site.id];
   };
   const { out, io } = quiet();
@@ -141,7 +141,7 @@ test("one unreadable site and a fallen cell elsewhere: exit 1 wins", async () =>
 test("--record writes nothing while a site is unread", async (t) => {
   const data = JSON.parse(readFileSync(RECORDED, "utf8"));
   const observe = async (contract, site) => {
-    if (site.id === "neuron-basin") throw new CouldNotCheck("https://genomebasin.co/: fetch failed");
+    if (site.id === "neuron-basin") throw new CouldNotCheck("https://neuron-basin.coloradostartups.org/: fetch failed");
     return data.sites[site.id];
   };
   const file = tempFile(t, "partial.json");

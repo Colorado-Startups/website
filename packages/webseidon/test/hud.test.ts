@@ -83,11 +83,11 @@ test("CAMERA_PRESETS includes Strategic, 3D Iso, and Street views", () => {
   assert.ok((CAMERA_PRESETS[1]?.pitch ?? 0) > 45);
 });
 
-test("REGION_SITE_URLS maps all seven canonical regions to .co HTTPS origins", () => {
+test("REGION_SITE_URLS maps all seven canonical regions to HTTPS origins", () => {
   const keys = Object.keys(REGION_SITE_URLS);
   assert.equal(keys.length, 7);
   for (const url of Object.values(REGION_SITE_URLS)) {
-    assert.match(url, /^https:\/\/[a-z]+\.co$/);
+    assert.match(url, /^https:\/\/(?:[a-z]+\.co|[a-z]+(?:-[a-z]+)*\.coloradostartups\.org)$/);
   }
 });
 

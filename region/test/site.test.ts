@@ -17,7 +17,7 @@ test("every region site in sites/ loads, and the main site is refused", () => {
   for (const id of contract.sites.filter((s: string) => s !== "main")) {
     const site = loadSite(root, id);
     assert.equal(site.region, id);
-    assert.match(site.domain, /\.co$/);
+    assert.match(site.domain, /^(?:[a-z]+\.co|[a-z]+(?:-[a-z]+)*\.coloradostartups\.org)$/);
   }
   assert.throws(() => loadSite(root, "main"), /no region/);
 });
