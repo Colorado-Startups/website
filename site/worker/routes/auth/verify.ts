@@ -149,16 +149,40 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       hadVerifiedOldEmail && previous?.resend_synced === 1 && Boolean(env.RESEND_API_KEY);
     const suppressed = await isEmailSuppressed(env.DB, targetEmail);
     const syncStatus = suppressed ? "suppressed" : "pending";
+    const previousEmailHash =
+      hadVerifiedOldEmail && previous ? await sha256Hex(normalizeEmail(previous.email)) : null;
     const targetEmailHash = await sha256Hex(targetEmail);
     try {
-      await env.DB.batch([
+      const stmts: D1PreparedStatement[] = [];
+      if (keepSlotUntilRemoved && previousEmailHash) {
+        // Atomically move any old verified reservation solely into the hash-only
+        // resend_contact_slots ledger (member_id = NULL) before resetting the
+        // member's resend_synced = 0, preventing double-counting if remote
+        // DELETE fails or falls back to unsubscribe.
+        stmts.push(
+          env.DB.prepare(
+            `INSERT INTO resend_contact_slots
+               (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+             SELECT ?, 'synced', NULL, NULL, NULL, ?, ?
+             WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ? AND resend_synced = 1)
+             ON CONFLICT(email_sha256) DO UPDATE SET
+               status = 'synced',
+               claim_token = NULL,
+               claim_expires_at = NULL,
+               member_id = NULL,
+               updated_at = excluded.updated_at
+             WHERE resend_contact_slots.status = 'synced'`,
+          ).bind(previousEmailHash, nowIso, nowIso, consumed.memberId),
+        );
+      }
+      stmts.push(
         env.DB.prepare(
           `UPDATE community_members
            SET email = ?,
                email_normalized = ?,
                email_verified_at = ?,
                resend_contact_id = NULL,
-               resend_synced = ?,
+               resend_synced = 0,
                resend_sync_status = ?,
                resend_claim_token = NULL,
                resend_claim_expires_at = NULL,
@@ -170,7 +194,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
           targetEmail,
           targetEmail,
           nowIso,
-          keepSlotUntilRemoved ? 1 : 0,
           syncStatus,
           nowIso,
           nowIso,
@@ -183,7 +206,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
            WHERE member_id = ?
              AND email_sha256 != ?`,
         ).bind(nowIso, consumed.memberId, targetEmailHash),
-      ]);
+      );
+      await env.DB.batch(stmts);
     } catch (err) {
       if (/UNIQUE constraint/i.test(errText(err))) {
         return json({ error: "conflict" }, 409);
@@ -193,27 +217,17 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     }
 
     let removeOutcome: "ok" | "invalid" | "unavailable" | "delivery" | "skipped" = "skipped";
-    if (hadVerifiedOldEmail && previous) {
+    if (hadVerifiedOldEmail && previous && previousEmailHash) {
       removeOutcome = await deleteResendEmail(env, previous.email);
       if (removeOutcome === "delivery") {
         removeOutcome = await deleteResendEmail(env, previous.email);
       }
       if (removeOutcome === "ok") {
-        await env.DB.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?")
-          .bind(await sha256Hex(normalizeEmail(previous.email)))
+        await env.DB.prepare(
+          "DELETE FROM resend_contact_slots WHERE email_sha256 = ? AND status = 'synced'",
+        )
+          .bind(previousEmailHash)
           .run();
-        if (keepSlotUntilRemoved) {
-          await env.DB.prepare(
-            `UPDATE community_members
-             SET resend_synced = 0, updated_at = ?
-             WHERE id = ?
-               AND LOWER(TRIM(email)) = ?
-               AND resend_sync_status NOT IN ('synced', 'reserving')
-               AND resend_claim_token IS NULL`,
-          )
-            .bind(nowIso, consumed.memberId, targetEmail)
-            .run();
-        }
       } else if (removeOutcome !== "skipped") {
         await unsubscribeResendEmail(env, previous.email);
         console.warn(`auth verify previous email resend removal incomplete: outcome=${removeOutcome}`);

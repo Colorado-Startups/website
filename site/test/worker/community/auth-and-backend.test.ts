@@ -1992,7 +1992,7 @@ describe("unified community member backend", () => {
           .first<{ member_id: string | null }>(),
       ).toEqual({ member_id: chMember!.id });
       expect((await getResendCapacitySnapshot(env.DB)).trackedSlots).toBe(2);
-      // Legacy sync respects the detached slot count (fills up to cap cleanly without overshoot).
+      // Legacy sync AND member sync both respect the detached slot count (fills up to cap cleanly without overshoot).
       const fillForLegacy: D1PreparedStatement[] = [];
       for (let i = 0; i < RESEND_FREE_CONTACT_CAP - 2; i += 1) {
         fillForLegacy.push(
@@ -2005,6 +2005,64 @@ describe("unified community member backend", () => {
         await env.DB.batch(fillForLegacy.slice(i, i + 100));
       }
       expect((await syncLegacyResendContactGuarded(env.DB, env, { email: "blocked-after-change@example.org" })).status).toBe("cap_deferred");
+      await env.DB.prepare(
+        "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at) VALUES ('mem-blocked-change', 'blocked-mem@example.org', 'blocked-mem@example.org', ?, 0, 'pending', ?, ?)",
+      )
+        .bind(nowIso, nowIso, nowIso)
+        .run();
+      expect(
+        await syncResendContactGuarded(env.DB, env, {
+          memberId: "mem-blocked-change",
+          email: "blocked-mem@example.org",
+          optedIn: true,
+        }),
+      ).toBe("cap_deferred");
+
+      // 6. Verified email change with a linked slot and failed remote DELETE transfers
+      //    capacity solely to resend_contact_slots (no double-count!).
+      await env.DB.prepare("DELETE FROM resend_contact_slots").run();
+      await env.DB.prepare("DELETE FROM community_members").run();
+      const verOld = "ver-linked-old@example.org";
+      const verOldHash = await sha256Hex(normalizeEmail(verOld));
+      const verNew = "ver-linked-new@example.org";
+      const { cookie: vCookie } = await signupMember(verOld, "StrongPassword123!", { newsletter_opt_in: true });
+      const vMember = await env.DB.prepare("SELECT id FROM community_members WHERE email = ?")
+        .bind(verOld)
+        .first<{ id: string }>();
+      await env.DB.batch([
+        env.DB.prepare(
+          "UPDATE community_members SET email_verified_at = ?, resend_synced = 1, resend_sync_status = 'synced' WHERE id = ?",
+        ).bind(nowIso, vMember!.id),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, ?, ?, ?)",
+        ).bind(verOldHash, vMember!.id, nowIso, nowIso),
+      ]);
+      const vTok = "verchange_token_test_1234567890";
+      const vTokHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${vTok}`);
+      await env.DB.prepare(
+        "INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at) VALUES (?, ?, 'verify_email', ?, ?)",
+      )
+        .bind(vTokHash, vMember!.id, expiresIso, nowIso)
+        .run();
+      const vSig = await signEmailChange(env.PASSWORD_PEPPER!, vMember!.id, verNew, vTokHash);
+      server.use(...resendHandlers({ deleteStatus: 500 }).handlers);
+      expect(
+        (
+          await handleVerify(
+            makeReq("/api/auth/verify", "POST", {
+              cookie: vCookie!,
+              body: { token: vTok, purpose: "verify_email", new_email: verNew, sig: vSig },
+            }),
+            env,
+          )
+        ).status,
+      ).toBe(200);
+      expect(
+        await env.DB.prepare("SELECT status, member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(verOldHash)
+          .first<{ status: string; member_id: string | null }>(),
+      ).toEqual({ status: "synced", member_id: null });
+      expect((await getResendCapacitySnapshot(env.DB)).trackedSlots).toBe(1);
     } finally {
       errSpy.mockRestore();
       warnSpy.mockRestore();
@@ -3095,9 +3153,8 @@ describe("unified community member backend", () => {
     await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE id = ?")
       .bind(new Date().toISOString(), capMember!.id)
       .run();
-    const existingSynced = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
-      .first<{ n: number }>();
-    const needed = RESEND_FREE_CONTACT_CAP - (existingSynced?.n ?? 0);
+    const existingSynced = (await getResendCapacitySnapshot(env.DB)).trackedSlots;
+    const needed = RESEND_FREE_CONTACT_CAP - existingSynced;
     const nowIso = new Date().toISOString();
     const stmts: D1PreparedStatement[] = [];
     for (let i = 0; i < needed; i++) {
@@ -3304,7 +3361,12 @@ describe("unified community member backend", () => {
       )
         .bind(failMember!.id)
         .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
-      expect(failRow).toEqual({ email: failNew, resend_synced: 1, resend_sync_status: "pending" });
+      expect(failRow).toEqual({ email: failNew, resend_synced: 0, resend_sync_status: "pending" });
+      expect(
+        await env.DB.prepare("SELECT status, member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(failOld)))
+          .first<{ status: string; member_id: string | null }>(),
+      ).toEqual({ status: "synced", member_id: null });
       const warnText = warnSpy.mock.calls.map((c) => c.join(" ")).join("\n");
       expect(warnText).not.toContain(failOld);
       expect(warnText).not.toContain(failNew);
@@ -3443,9 +3505,8 @@ describe("unified community member backend", () => {
     )
       .bind(new Date().toISOString(), quotaMember!.id)
       .run();
-    const existingSynced = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
-      .first<{ n: number }>();
-    const needed = RESEND_FREE_CONTACT_CAP - (existingSynced?.n ?? 0);
+    const existingSynced = (await getResendCapacitySnapshot(env.DB)).trackedSlots;
+    const needed = RESEND_FREE_CONTACT_CAP - existingSynced;
     const nowIso = new Date().toISOString();
     const stmts: D1PreparedStatement[] = [];
     for (let i = 0; i < needed; i++) {
@@ -3473,9 +3534,8 @@ describe("unified community member backend", () => {
       .bind(quotaMember!.id)
       .first<{ email: string; resend_synced: number; resend_sync_status: string }>();
     expect(quotaRow).toEqual({ email: quotaNew, resend_synced: 1, resend_sync_status: "synced" });
-    const finalSyncedCount = await env.DB.prepare("SELECT COUNT(*) AS n FROM community_members WHERE resend_synced = 1")
-      .first<{ n: number }>();
-    expect(finalSyncedCount?.n).toBe(RESEND_FREE_CONTACT_CAP);
+    const finalSyncedCount = (await getResendCapacitySnapshot(env.DB)).trackedSlots;
+    expect(finalSyncedCount).toBe(RESEND_FREE_CONTACT_CAP);
   });
 
   it("handles expiring reservation leases, ctx.waitUntil, and slot ownership tracking for syncResendContactGuarded (#527)", async () => {

@@ -1828,39 +1828,93 @@ export async function seedResendInventory(
 
   for (const contact of listed.contacts) {
     remoteHashes.add(contact.emailSha256);
-    const matchedMemberId = memberByHash.get(contact.emailSha256)?.id ?? null;
+    const matchedMember = memberByHash.get(contact.emailSha256);
     const prev = preExisting.get(contact.emailSha256);
     if (!prev) {
-      slotStatements.push(
-        db
-          .prepare(
-            `INSERT INTO resend_contact_slots
-               (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
-             VALUES (?, 'synced', NULL, NULL, ?, ?, ?)
-             ON CONFLICT(email_sha256) DO UPDATE SET
-               status = 'synced',
-               claim_token = NULL,
-               claim_expires_at = NULL,
-               member_id = excluded.member_id,
-               updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
-          )
-          .bind(contact.emailSha256, matchedMemberId, seedStartedAtIso, seedStartedAtIso),
-      );
-      slotsInserted += 1;
-    } else {
-      slotStatements.push(
-        db
-          .prepare(
-            `UPDATE resend_contact_slots
-             SET status = 'synced',
+      if (matchedMember) {
+        slotStatements.push(
+          db
+            .prepare(
+              `INSERT INTO resend_contact_slots
+                 (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+               VALUES (
+                 ?,
+                 'synced',
+                 NULL,
+                 NULL,
+                 (SELECT id FROM community_members WHERE id = ? AND email_normalized = ? AND email_verified_at IS NOT NULL),
+                 ?,
+                 ?
+               )
+               ON CONFLICT(email_sha256) DO UPDATE SET
+                 status = 'synced',
                  claim_token = NULL,
                  claim_expires_at = NULL,
-                 member_id = ?,
-                 updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
-             WHERE email_sha256 = ?`,
-          )
-          .bind(matchedMemberId, seedStartedAtIso, seedStartedAtIso, contact.emailSha256),
-      );
+                 member_id = excluded.member_id,
+                 updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
+            )
+            .bind(
+              contact.emailSha256,
+              matchedMember.id,
+              matchedMember.emailNormalized,
+              seedStartedAtIso,
+              seedStartedAtIso,
+            ),
+        );
+      } else {
+        slotStatements.push(
+          db
+            .prepare(
+              `INSERT INTO resend_contact_slots
+                 (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+               VALUES (?, 'synced', NULL, NULL, NULL, ?, ?)
+               ON CONFLICT(email_sha256) DO UPDATE SET
+                 status = 'synced',
+                 claim_token = NULL,
+                 claim_expires_at = NULL,
+                 member_id = NULL,
+                 updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
+            )
+            .bind(contact.emailSha256, seedStartedAtIso, seedStartedAtIso),
+        );
+      }
+      slotsInserted += 1;
+    } else {
+      if (matchedMember) {
+        slotStatements.push(
+          db
+            .prepare(
+              `UPDATE resend_contact_slots
+               SET status = 'synced',
+                   claim_token = NULL,
+                   claim_expires_at = NULL,
+                   member_id = (SELECT id FROM community_members WHERE id = ? AND email_normalized = ? AND email_verified_at IS NOT NULL),
+                   updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
+               WHERE email_sha256 = ?`,
+            )
+            .bind(
+              matchedMember.id,
+              matchedMember.emailNormalized,
+              seedStartedAtIso,
+              seedStartedAtIso,
+              contact.emailSha256,
+            ),
+        );
+      } else {
+        slotStatements.push(
+          db
+            .prepare(
+              `UPDATE resend_contact_slots
+               SET status = 'synced',
+                   claim_token = NULL,
+                   claim_expires_at = NULL,
+                   member_id = NULL,
+                   updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
+               WHERE email_sha256 = ?`,
+            )
+            .bind(seedStartedAtIso, seedStartedAtIso, contact.emailSha256),
+        );
+      }
       slotsUpdated += 1;
     }
 
@@ -1960,6 +2014,8 @@ export async function seedResendInventory(
                WHERE id = ?
                  AND email_normalized = ?
                  AND resend_synced = 1
+                 AND resend_sync_status != 'reserving'
+                 AND resend_claim_token IS NULL
                  AND EXISTS (
                    SELECT 1 FROM resend_contact_slots
                    WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?
@@ -1967,15 +2023,31 @@ export async function seedResendInventory(
             )
             .bind(seedStartedAtIso, candidate.memberId, matchedNormalized, candidate.hash, seedStartedAtIso),
         );
+        deleteResultIndices.push(currentStmts.length);
+        currentStmts.push(
+          db
+            .prepare(
+              `DELETE FROM resend_contact_slots
+               WHERE email_sha256 = ?
+                 AND status = 'synced'
+                 AND updated_at <= ?
+                 AND NOT EXISTS (
+                   SELECT 1 FROM community_members
+                   WHERE id = ? AND email_normalized = ? AND resend_sync_status = 'reserving'
+                 )`,
+            )
+            .bind(candidate.hash, seedStartedAtIso, candidate.memberId, matchedNormalized),
+        );
+      } else {
+        deleteResultIndices.push(currentStmts.length);
+        currentStmts.push(
+          db
+            .prepare(
+              "DELETE FROM resend_contact_slots WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?",
+            )
+            .bind(candidate.hash, seedStartedAtIso),
+        );
       }
-      deleteResultIndices.push(currentStmts.length);
-      currentStmts.push(
-        db
-          .prepare(
-            "DELETE FROM resend_contact_slots WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?",
-          )
-          .bind(candidate.hash, seedStartedAtIso),
-      );
     }
     await flushPruneBatch();
   }
