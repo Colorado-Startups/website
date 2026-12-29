@@ -562,7 +562,7 @@
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/resources repository on GitHub.
     - Review suggested founder programs, accelerators, grants, and workspaces using AI desktop tools.
-    - Flag broken links or missing local resources and coordinate with Resourcus.
+    - Flag broken links or missing local resources and coordinate with Resourcus, a Hero Agent.
   status: open
   apply:
     open: true

@@ -1,17 +1,12 @@
 ---
-// Site footer. Orchestrator-owned; L12 owns its look. The Hero Agent disclosure
-// and the art credit live here so they appear on every page. The keepers'
-// names come from data/team/dwarves.yaml, so the disclosure never drifts.
-import { getCollection } from "astro:content";
-
-import { andList } from "../../lib/text";
+// Site footer. Orchestrator-owned; L12 owns its look. The colophon carries
+// the LTX-2.5 AI-art notice so it appears on every page; Hero Agents are
+// disclosed on the surfaces where they appear.
 import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
 import { POSTAL_ADDRESS } from "../info/links";
 import { FOOTER_GROUPS, FOOTER_LEGAL, FOOTER_SOCIAL, isFooterCurrent } from "./footer";
 
-const keepers = (await getCollection("dwarves")).map((entry) => entry.data.name);
-const keeperList = andList(keepers);
 const emblem = brandArt("brand/emblem-512")!;
 const here = Astro.url.pathname;
 ---
@@ -73,11 +68,8 @@ const here = Astro.url.pathname;
     }
   </div>
   <div class="wrap notes">
-    <p class="ai-note">
-      {keeperList} are Colorado Startups Hero Agents. The art is AI-generated.
-    </p>
     <div class="colophon">
-      <p class="meta copyright">© Colorado Startups, Ltd.</p>
+      <p class="meta copyright">© Colorado Startups, Ltd. · Site art is AI-generated.</p>
       <nav class="legal-nav" aria-label="Legal">
         <ul>
           {
@@ -264,16 +256,12 @@ const here = Astro.url.pathname;
     padding-top: var(--s-5);
     border-top: var(--line-hair) solid color-mix(in oklab, var(--c-on-night) 16%, transparent);
   }
-  .notes .ai-note {
-    margin: 0;
-  }
   .colophon {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--s-3) var(--s-5);
-    margin-top: var(--s-4);
   }
   .copyright {
     margin: 0;
