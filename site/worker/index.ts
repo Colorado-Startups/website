@@ -11,7 +11,7 @@ import { purgeDeliveryCheckouts } from "./delivery/store";
 import { purgeExpiredMemberSessions } from "./lib/auth";
 import { errText } from "./lib/errors";
 import { json } from "./lib/forms";
-import { reconcilePendingResendPreferences } from "./lib/resend";
+import { reconcilePendingResendPreferences, seedResendInventory } from "./lib/resend";
 import { applySecurityHeaders } from "./lib/security-headers";
 import { handleMcp, MCP_PATH } from "./mcp";
 import { purgeResourcusData } from "./resourcus/logs";
@@ -117,27 +117,41 @@ export default {
     }
   },
 
-  // Runs every RETENTION job. Each logs a count only. Each has its own
-  // waitUntil and its own rejection handler, so one failing never stops
-  // another.
-  async scheduled(_controller, env, ctx): Promise<void> {
-    for (const [label, job] of RETENTION) {
-      ctx.waitUntil(
-        job(env.DB).then(
-          (counts) => console.log(`${label}: ${counts}`),
-          (err) => console.error(`${label} failed:`, errText(err)),
-        ),
-      );
+  // Runs every RETENTION job on Mondays (17 9 * * MON), and Resend inventory
+  // seeding + preference reconciliation on every scheduled trigger. Each logs
+  // a count only and has its own waitUntil and rejection handler, so one
+  // failing never stops another.
+  async scheduled(controller, env, ctx): Promise<void> {
+    if (!controller.cron || controller.cron === "17 9 * * MON") {
+      for (const [label, job] of RETENTION) {
+        ctx.waitUntil(
+          job(env.DB).then(
+            (counts) => console.log(`${label}: ${counts}`),
+            (err) => console.error(`${label} failed:`, errText(err)),
+          ),
+        );
+      }
     }
     if (env.RESEND_API_KEY) {
       ctx.waitUntil(
-        reconcilePendingResendPreferences(env.DB, env).then(
-          (c) =>
+        (async () => {
+          try {
+            const seeded = await seedResendInventory(env.DB, env);
+            console.log(
+              `resend inventory seed: outcome=${seeded.outcome} remote=${seeded.remoteContacts} inserted=${seeded.slotsInserted} updated=${seeded.slotsUpdated} tracked=${seeded.totalTrackedSlots}`,
+            );
+          } catch (err) {
+            console.error("resend inventory seed failed:", errText(err));
+          }
+          try {
+            const c = await reconcilePendingResendPreferences(env.DB, env);
             console.log(
               `resend preferences reconcile: synced=${c.synced} unsubscribed=${c.unsubscribed} deferred=${c.deferred} failed=${c.failed}`,
-            ),
-          (err) => console.error("resend preferences reconcile failed:", errText(err)),
-        ),
+            );
+          } catch (err) {
+            console.error("resend preferences reconcile failed:", errText(err));
+          }
+        })(),
       );
     }
   },

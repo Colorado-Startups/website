@@ -7,6 +7,8 @@ import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../../../worker/index";
+import { resendHandlers } from "../l6/resend-handlers";
+import { server } from "../server";
 
 const HOUR = 3_600_000;
 const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
@@ -332,7 +334,7 @@ function failingOn(table: string): D1Database {
 
 async function runScheduled(db: D1Database = env.DB) {
   const ctx = createExecutionContext();
-  await worker.scheduled!(createScheduledController({ cron: "17 9 * * 1" }), { ...env, DB: db }, ctx);
+  await worker.scheduled!(createScheduledController({ cron: "17 9 * * MON" }), { ...env, DB: db }, ctx);
   await waitOnExecutionContext(ctx);
 }
 
@@ -340,6 +342,7 @@ const lines = (spy: { mock: { calls: unknown[][] } }) => spy.mock.calls.map((arg
 
 describe("the weekly scheduled() handler", () => {
   beforeEach(async () => {
+    server.use(...resendHandlers().handlers);
     for (const table of [
       "ask_logs",
       "ask_sessions",
@@ -391,10 +394,13 @@ describe("the weekly scheduled() handler", () => {
     const hasResend = Boolean(env.RESEND_API_KEY);
     if (hasResend) {
       expect(
+        logged.filter((l) => /^resend inventory seed: outcome=\w+ remote=\d+ inserted=\d+ updated=\d+ tracked=\d+$/.test(l)),
+      ).toHaveLength(1);
+      expect(
         logged.filter((l) => /^resend preferences reconcile: synced=\d+ unsubscribed=\d+ deferred=\d+ failed=\d+$/.test(l)),
       ).toHaveLength(1);
     }
-    expect(logged).toHaveLength(JOBS.length + (hasResend ? 1 : 0));
+    expect(logged).toHaveLength(JOBS.length + (hasResend ? 2 : 0));
     expect(logged.join("\n")).not.toContain("example.org");
     expect(lines(error)).toEqual([]);
   });

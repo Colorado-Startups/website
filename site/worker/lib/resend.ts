@@ -291,7 +291,7 @@ export async function syncResendContactGuarded(
              WHERE id = ?
                AND resend_synced = 0
                AND LOWER(TRIM(email)) = ?
-               AND ((SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots WHERE email_sha256 != ?)) < ?
+               AND ((SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) + (SELECT COUNT(*) FROM resend_contact_slots WHERE email_sha256 != ?)) < ?
                AND EXISTS (
                  SELECT 1 FROM member_preferences
                  WHERE member_id = ? AND newsletter_opt_in = 1
@@ -321,7 +321,7 @@ export async function syncResendContactGuarded(
              WHERE id = ?
                AND resend_synced = 0
                AND LOWER(TRIM(email)) = ?
-               AND ((SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots WHERE email_sha256 != ?)) < ?`,
+               AND ((SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) + (SELECT COUNT(*) FROM resend_contact_slots WHERE email_sha256 != ?)) < ?`,
           )
           .bind(
             claimToken,
@@ -363,7 +363,7 @@ export async function syncResendContactGuarded(
         .run();
       const countRow = await db
         .prepare(
-          "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
+          "SELECT (SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
         )
         .first<{ n: number }>();
       const syncedCount = countRow?.n ?? RESEND_FREE_CONTACT_CAP;
@@ -786,7 +786,7 @@ export async function syncLegacyResendContactGuarded(
   // subscribed when the free-tier cap is exhausted.
   const capRow = await db
     .prepare(
-      "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
+      "SELECT (SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
     )
     .first<{ n: number }>();
   const currentTotal = capRow?.n ?? 0;
@@ -922,7 +922,7 @@ export async function syncLegacyResendContactGuarded(
            SELECT 1 FROM community_members WHERE LOWER(TRIM(email)) = ? AND resend_synced = 1
          )
          AND (
-           (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) +
+           (SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) +
            (SELECT COUNT(*) FROM resend_contact_slots)
          ) < ?`,
     )
@@ -976,7 +976,7 @@ export async function syncLegacyResendContactGuarded(
     }
     const countRow = await db
       .prepare(
-        "SELECT (SELECT COUNT(*) FROM community_members WHERE resend_synced = 1) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
+        "SELECT (SELECT COUNT(*) FROM community_members m WHERE m.resend_synced = 1 AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)) + (SELECT COUNT(*) FROM resend_contact_slots) AS n",
       )
       .first<{ n: number }>();
     const syncedCount = countRow?.n ?? RESEND_FREE_CONTACT_CAP;
@@ -1358,4 +1358,716 @@ export async function syncVerifiedNewsletterIfPending(
     { memberId, email: normalizeContactEmail(member.email), firstName, optedIn: true },
     now,
   );
+}
+
+const D1_BATCH_CHUNK_SIZE = 100;
+const D1_IN_QUERY_CHUNK_SIZE = 50;
+
+const UNLINKED_SYNCED_MEMBERS_SQL =
+  "SELECT COUNT(*) AS n FROM community_members m " +
+  "WHERE m.resend_synced = 1 " +
+  "AND NOT EXISTS (SELECT 1 FROM resend_contact_slots s WHERE s.member_id = m.id)";
+
+async function runStatementsBatched(
+  db: D1Database,
+  statements: readonly D1PreparedStatement[],
+): Promise<D1Result[]> {
+  if (statements.length === 0) return [];
+  const results: D1Result[] = [];
+  for (let i = 0; i < statements.length; i += D1_BATCH_CHUNK_SIZE) {
+    const chunk = statements.slice(i, i + D1_BATCH_CHUNK_SIZE);
+    const batchRes = await db.batch(chunk);
+    results.push(...batchRes);
+  }
+  return results;
+}
+
+export interface ResendRemoteContactSummary {
+  readonly id: string;
+  readonly emailSha256: string;
+  readonly unsubscribed: boolean;
+  readonly createdAt: string | null;
+}
+
+export interface ListResendContactsOptions {
+  readonly segmentId?: string;
+  readonly pageSize?: number;
+  readonly maxPages?: number;
+}
+
+export interface ListResendContactsResult {
+  readonly outcome: ResendOutcome | "skipped";
+  readonly status: number | null;
+  readonly complete: boolean;
+  readonly pagesFetched: number;
+  readonly totalContacts: number;
+  readonly unsubscribedCount: number;
+  readonly contacts: readonly ResendRemoteContactSummary[];
+}
+
+export interface ResendCapacitySnapshot {
+  readonly trackedSlots: number;
+  readonly slotTableSynced: number;
+  readonly slotTableReserving: number;
+  readonly unlinkedSyncedMembers: number;
+  readonly suppressionCount: number;
+  readonly contactCap: number;
+  readonly remainingBeforeCap: number;
+}
+
+export interface SeedResendInventoryOptions extends ListResendContactsOptions {
+  readonly now?: Date;
+  readonly recordUnsubscribedSuppressions?: boolean;
+  readonly pruneMissing?: boolean;
+}
+
+export interface SeedResendInventoryResult {
+  readonly outcome: ResendOutcome | "skipped";
+  readonly status: number | null;
+  readonly complete: boolean;
+  readonly pagesFetched: number;
+  readonly remoteContacts: number;
+  readonly remoteUnsubscribed: number;
+  readonly slotsInserted: number;
+  readonly slotsUpdated: number;
+  readonly slotsPruned: number;
+  readonly suppressionsRecorded: number;
+  readonly totalTrackedSlots: number;
+  readonly remainingBeforeCap: number;
+}
+
+interface EphemeralRemoteContact extends ResendRemoteContactSummary {
+  readonly emailNormalized: string;
+}
+
+async function fetchResendContactsInternal(
+  apiKey: string | undefined,
+  options: ListResendContactsOptions = {},
+): Promise<Omit<ListResendContactsResult, "contacts"> & { contacts: EphemeralRemoteContact[] }> {
+  const pageSize = options.pageSize ?? 100;
+  const maxPages = options.maxPages ?? 100;
+  if (!Number.isSafeInteger(pageSize) || pageSize < 1 || pageSize > 100) {
+    throw new RangeError("pageSize must be an integer between 1 and 100");
+  }
+  if (!Number.isSafeInteger(maxPages) || maxPages <= 0) {
+    throw new RangeError("maxPages must be a positive safe integer");
+  }
+  if (!apiKey) {
+    return {
+      outcome: "skipped",
+      status: null,
+      complete: false,
+      pagesFetched: 0,
+      totalContacts: 0,
+      unsubscribedCount: 0,
+      contacts: [],
+    };
+  }
+
+  const contacts: EphemeralRemoteContact[] = [];
+  const seenHashes = new Set<string>();
+  const seenCursors = new Set<string>();
+  let unsubscribedCount = 0;
+  let pagesFetched = 0;
+  let after: string | null = null;
+  let lastStatus: number | null = null;
+
+  while (pagesFetched < maxPages) {
+    const params = new URLSearchParams({ limit: String(pageSize) });
+    if (options.segmentId) params.set("segment_id", options.segmentId);
+    if (after) params.set("after", after);
+
+    let res: Response;
+    try {
+      res = await fetch(`${RESEND_API}/contacts?${params.toString()}`, {
+        method: "GET",
+        headers: resendHeaders(apiKey),
+        signal: AbortSignal.timeout(RESEND_TIMEOUT_MS),
+      });
+    } catch (err) {
+      console.error("resend contacts list unreachable:", err instanceof Error ? err.name : "error");
+      return {
+        outcome: "delivery",
+        status: null,
+        complete: false,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+
+    lastStatus = res.status;
+    pagesFetched += 1;
+    const outcome = resendStatusOutcome(res.status);
+    if (outcome !== "ok") {
+      console.error(`resend contacts list failed: HTTP ${res.status}`);
+      return {
+        outcome,
+        status: res.status,
+        complete: false,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+
+    let payload: { data?: unknown; has_more?: unknown };
+    try {
+      payload = (await res.json()) as { data?: unknown; has_more?: unknown };
+    } catch {
+      console.error("resend contacts list invalid json");
+      return {
+        outcome: "delivery",
+        status: res.status,
+        complete: false,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+
+    if (!payload || !Array.isArray(payload.data) || typeof payload.has_more !== "boolean") {
+      console.error("resend contacts list malformed payload");
+      return {
+        outcome: "delivery",
+        status: res.status,
+        complete: false,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+
+    let lastId: string | null = null;
+    for (const rawItem of payload.data) {
+      if (!rawItem || typeof rawItem !== "object") {
+        console.error("resend contacts list malformed item");
+        return {
+          outcome: "delivery",
+          status: res.status,
+          complete: false,
+          pagesFetched,
+          totalContacts: contacts.length,
+          unsubscribedCount,
+          contacts,
+        };
+      }
+      const item = rawItem as {
+        id?: unknown;
+        email?: unknown;
+        unsubscribed?: unknown;
+        created_at?: unknown;
+      };
+      const id = typeof item.id === "string" && item.id.length > 0 && item.id.length <= 128 ? item.id : null;
+      const emailNormalized = typeof item.email === "string" ? normalizeContactEmail(item.email) : "";
+      if (!id || !emailNormalized) {
+        console.error("resend contacts list missing id or email");
+        return {
+          outcome: "delivery",
+          status: res.status,
+          complete: false,
+          pagesFetched,
+          totalContacts: contacts.length,
+          unsubscribedCount,
+          contacts,
+        };
+      }
+      lastId = id;
+      const emailSha256 = await emailSha256Hex(emailNormalized);
+      if (seenHashes.has(emailSha256)) continue;
+      seenHashes.add(emailSha256);
+      const unsubscribed = item.unsubscribed === true;
+      if (unsubscribed) unsubscribedCount += 1;
+      contacts.push({
+        id,
+        emailSha256,
+        emailNormalized,
+        unsubscribed,
+        createdAt: typeof item.created_at === "string" ? item.created_at : null,
+      });
+    }
+
+    if (!payload.has_more) {
+      return {
+        outcome: "ok",
+        status: res.status,
+        complete: true,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+
+    if (!lastId || seenCursors.has(lastId)) {
+      console.error("resend contacts list stalled cursor");
+      return {
+        outcome: "delivery",
+        status: res.status,
+        complete: false,
+        pagesFetched,
+        totalContacts: contacts.length,
+        unsubscribedCount,
+        contacts,
+      };
+    }
+    seenCursors.add(lastId);
+    after = lastId;
+  }
+
+  return {
+    outcome: "ok",
+    status: lastStatus,
+    complete: false,
+    pagesFetched,
+    totalContacts: contacts.length,
+    unsubscribedCount,
+    contacts,
+  };
+}
+
+/**
+ * Cursor-paginated, fail-closed listing of Resend Contacts returning SHA-256
+ * hashes and counts only (zero raw email addresses returned or logged).
+ */
+export async function listResendContacts(
+  apiKey: string | undefined,
+  options: ListResendContactsOptions = {},
+): Promise<ListResendContactsResult> {
+  const result = await fetchResendContactsInternal(apiKey, options);
+  return {
+    outcome: result.outcome,
+    status: result.status,
+    complete: result.complete,
+    pagesFetched: result.pagesFetched,
+    totalContacts: result.totalContacts,
+    unsubscribedCount: result.unsubscribedCount,
+    contacts: result.contacts.map(({ id, emailSha256, unsubscribed, createdAt }) => ({
+      id,
+      emailSha256,
+      unsubscribed,
+      createdAt,
+    })),
+  };
+}
+
+/**
+ * Backfills `community_members.email_normalized` using JS Unicode case-folding
+ * (`normalizeContactEmail`) for rows where it is `NULL`. Uses cursor pagination
+ * on `id` and batched D1 writes so concurrent updates cannot cause an early exit.
+ */
+export async function backfillMemberNormalizedEmails(
+  db: D1Database,
+  batchSize = 100,
+): Promise<number> {
+  if (!Number.isSafeInteger(batchSize) || batchSize <= 0) {
+    throw new RangeError("batchSize must be a positive safe integer");
+  }
+  let total = 0;
+  let lastId: string | null = null;
+  for (;;) {
+    const batch: D1Result<{ id: string; email: string }> =
+      lastId === null
+        ? await db
+            .prepare("SELECT id, email FROM community_members WHERE email_normalized IS NULL ORDER BY id LIMIT ?")
+            .bind(batchSize)
+            .all<{ id: string; email: string }>()
+        : await db
+            .prepare(
+              "SELECT id, email FROM community_members WHERE email_normalized IS NULL AND id > ? ORDER BY id LIMIT ?",
+            )
+            .bind(lastId, batchSize)
+            .all<{ id: string; email: string }>();
+    const rows = batch.results ?? [];
+    if (rows.length === 0) break;
+    const stmts: D1PreparedStatement[] = [];
+    for (const row of rows) {
+      stmts.push(
+        db
+          .prepare(
+            "UPDATE community_members SET email_normalized = ? WHERE id = ? AND email = ? AND email_normalized IS NULL",
+          )
+          .bind(normalizeContactEmail(row.email), row.id, row.email),
+      );
+      lastId = row.id;
+    }
+    const results = await runStatementsBatched(db, stmts);
+    for (const res of results) {
+      if ((res.meta?.changes ?? 0) > 0) total += 1;
+    }
+    if (rows.length < batchSize) break;
+  }
+  return total;
+}
+
+/**
+ * Returns a PII-free capacity snapshot across `resend_contact_slots` and any
+ * unlinked `community_members` rows with `resend_synced = 1` (never
+ * double-counting members already linked via `resend_contact_slots.member_id`).
+ */
+export async function getResendCapacitySnapshot(db: D1Database): Promise<ResendCapacitySnapshot> {
+  const [slotSyncedRow, slotReservingRow, unlinkedRow, suppressionRow] = await Promise.all([
+    db.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE status = 'synced'").first<{ n: number }>(),
+    db.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE status = 'reserving'").first<{ n: number }>(),
+    db.prepare(UNLINKED_SYNCED_MEMBERS_SQL).first<{ n: number }>(),
+    db.prepare("SELECT COUNT(*) AS n FROM email_suppressions").first<{ n: number }>(),
+  ]);
+
+  const slotTableSynced = slotSyncedRow?.n ?? 0;
+  const slotTableReserving = slotReservingRow?.n ?? 0;
+  const unlinkedSyncedMembers = unlinkedRow?.n ?? 0;
+  const suppressionCount = suppressionRow?.n ?? 0;
+  const trackedSlots = slotTableSynced + slotTableReserving + unlinkedSyncedMembers;
+  const remainingBeforeCap = trackedSlots >= RESEND_FREE_CONTACT_CAP ? 0 : RESEND_FREE_CONTACT_CAP - trackedSlots;
+
+  return {
+    trackedSlots,
+    slotTableSynced,
+    slotTableReserving,
+    unlinkedSyncedMembers,
+    suppressionCount,
+    contactCap: RESEND_FREE_CONTACT_CAP,
+    remainingBeforeCap,
+  };
+}
+
+/**
+ * Seeds the member-lifecycle-independent `resend_contact_slots` ledger from
+ * existing remote Resend Contacts (CFG-12). Stores SHA-256 hashes only (zero
+ * raw emails persisted, returned, or logged), links matching `community_members`
+ * IDs via indexed `email_normalized` lookups, records unsubscribed contacts in
+ * `email_suppressions`, and prunes missing `synced` rows only when
+ * `pruneMissing` is true on a complete global (non-segmented) listing using a
+ * pre-listing snapshot watermark.
+ */
+export async function seedResendInventory(
+  db: D1Database,
+  env: Pick<Env, "RESEND_API_KEY">,
+  opts: SeedResendInventoryOptions = {},
+): Promise<SeedResendInventoryResult> {
+  const now = opts.now ?? new Date();
+  const seedStartedAtIso = now.toISOString();
+  const recordUnsubscribed = opts.recordUnsubscribedSuppressions !== false;
+
+  // Snapshot existing rows BEFORE listing Resend so rows created or promoted
+  // while pagination is in flight are never erroneously pruned.
+  const preExistingRows = await db
+    .prepare("SELECT email_sha256, status, member_id, updated_at FROM resend_contact_slots")
+    .all<{ email_sha256: string; status: string; member_id: string | null; updated_at: string }>();
+  const preExisting = new Map<string, { status: string; memberId: string | null; updatedAt: string }>();
+  for (const row of preExistingRows.results ?? []) {
+    preExisting.set(row.email_sha256, {
+      status: row.status,
+      memberId: row.member_id,
+      updatedAt: row.updated_at,
+    });
+  }
+
+  const listed = await fetchResendContactsInternal(env.RESEND_API_KEY, opts);
+  if (listed.outcome !== "ok") {
+    const snapshot = await getResendCapacitySnapshot(db);
+    return {
+      outcome: listed.outcome,
+      status: listed.status,
+      complete: false,
+      pagesFetched: listed.pagesFetched,
+      remoteContacts: listed.totalContacts,
+      remoteUnsubscribed: listed.unsubscribedCount,
+      slotsInserted: 0,
+      slotsUpdated: 0,
+      slotsPruned: 0,
+      suppressionsRecorded: 0,
+      totalTrackedSlots: snapshot.trackedSlots,
+      remainingBeforeCap: snapshot.remainingBeforeCap,
+    };
+  }
+
+  await backfillMemberNormalizedEmails(db);
+
+  // Match remote contacts strictly via indexed email_normalized IN (...) chunks
+  // so 13k+ D1 rows are never full-scanned. Normalized emails stay strictly
+  // ephemeral in local memory.
+  const memberByHash = new Map<string, { id: string; emailNormalized: string }>();
+  const hashByNormalized = new Map<string, string>();
+  const normalizedKeys: string[] = [];
+  for (const contact of listed.contacts) {
+    if (!hashByNormalized.has(contact.emailNormalized)) {
+      hashByNormalized.set(contact.emailNormalized, contact.emailSha256);
+      normalizedKeys.push(contact.emailNormalized);
+    }
+  }
+  for (let i = 0; i < normalizedKeys.length; i += D1_IN_QUERY_CHUNK_SIZE) {
+    const chunk = normalizedKeys.slice(i, i + D1_IN_QUERY_CHUNK_SIZE);
+    const placeholders = chunk.map(() => "?").join(", ");
+    const matched = await db
+      .prepare(
+        `SELECT id, email_normalized FROM community_members
+         WHERE email_normalized IN (${placeholders})
+           AND email_verified_at IS NOT NULL
+         ORDER BY resend_synced DESC, id ASC`,
+      )
+      .bind(...chunk)
+      .all<{ id: string; email_normalized: string }>();
+    for (const row of matched.results ?? []) {
+      const hash = hashByNormalized.get(row.email_normalized);
+      if (hash && !memberByHash.has(hash)) {
+        memberByHash.set(hash, { id: row.id, emailNormalized: row.email_normalized });
+      }
+    }
+  }
+
+  const remoteHashes = new Set<string>();
+  const slotStatements: D1PreparedStatement[] = [];
+  const suppressionStatements: D1PreparedStatement[] = [];
+  let slotsInserted = 0;
+  let slotsUpdated = 0;
+
+  for (const contact of listed.contacts) {
+    remoteHashes.add(contact.emailSha256);
+    const matchedMember = memberByHash.get(contact.emailSha256);
+    const prev = preExisting.get(contact.emailSha256);
+    if (!prev) {
+      if (matchedMember) {
+        slotStatements.push(
+          db
+            .prepare(
+              `INSERT INTO resend_contact_slots
+                 (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+               VALUES (
+                 ?,
+                 'synced',
+                 NULL,
+                 NULL,
+                 (SELECT id FROM community_members WHERE id = ? AND email_normalized = ? AND email_verified_at IS NOT NULL),
+                 ?,
+                 ?
+               )
+               ON CONFLICT(email_sha256) DO UPDATE SET
+                 status = 'synced',
+                 claim_token = NULL,
+                 claim_expires_at = NULL,
+                 member_id = excluded.member_id,
+                 updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
+            )
+            .bind(
+              contact.emailSha256,
+              matchedMember.id,
+              matchedMember.emailNormalized,
+              seedStartedAtIso,
+              seedStartedAtIso,
+            ),
+        );
+      } else {
+        slotStatements.push(
+          db
+            .prepare(
+              `INSERT INTO resend_contact_slots
+                 (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+               VALUES (?, 'synced', NULL, NULL, NULL, ?, ?)
+               ON CONFLICT(email_sha256) DO UPDATE SET
+                 status = 'synced',
+                 claim_token = NULL,
+                 claim_expires_at = NULL,
+                 member_id = NULL,
+                 updated_at = CASE WHEN resend_contact_slots.updated_at < excluded.updated_at THEN excluded.updated_at ELSE resend_contact_slots.updated_at END`,
+            )
+            .bind(contact.emailSha256, seedStartedAtIso, seedStartedAtIso),
+        );
+      }
+      slotsInserted += 1;
+    } else {
+      if (matchedMember) {
+        slotStatements.push(
+          db
+            .prepare(
+              `UPDATE resend_contact_slots
+               SET status = 'synced',
+                   claim_token = NULL,
+                   claim_expires_at = NULL,
+                   member_id = (SELECT id FROM community_members WHERE id = ? AND email_normalized = ? AND email_verified_at IS NOT NULL),
+                   updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
+               WHERE email_sha256 = ?`,
+            )
+            .bind(
+              matchedMember.id,
+              matchedMember.emailNormalized,
+              seedStartedAtIso,
+              seedStartedAtIso,
+              contact.emailSha256,
+            ),
+        );
+      } else {
+        slotStatements.push(
+          db
+            .prepare(
+              `UPDATE resend_contact_slots
+               SET status = 'synced',
+                   claim_token = NULL,
+                   claim_expires_at = NULL,
+                   member_id = NULL,
+                   updated_at = CASE WHEN updated_at < ? THEN ? ELSE updated_at END
+               WHERE email_sha256 = ?`,
+            )
+            .bind(seedStartedAtIso, seedStartedAtIso, contact.emailSha256),
+        );
+      }
+      slotsUpdated += 1;
+    }
+
+    if (contact.unsubscribed && recordUnsubscribed) {
+      suppressionStatements.push(
+        db
+          .prepare(
+            "INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'resend_inventory_unsubscribed', ?) " +
+              "ON CONFLICT(email_sha256) DO NOTHING",
+          )
+          .bind(contact.emailSha256, seedStartedAtIso),
+      );
+    }
+  }
+
+  await runStatementsBatched(db, slotStatements);
+  const supResults = await runStatementsBatched(db, suppressionStatements);
+  let suppressionsRecorded = 0;
+  for (const supRes of supResults) {
+    if ((supRes.meta?.changes ?? 0) > 0) suppressionsRecorded += 1;
+  }
+
+  let slotsPruned = 0;
+  if (opts.pruneMissing === true && listed.complete === true && !opts.segmentId) {
+    // Only look up member_id links for candidate prune rows so we avoid
+    // scanning community_members.
+    const pruneCandidates: Array<{ hash: string; memberId: string | null }> = [];
+    for (const [hash, info] of preExisting.entries()) {
+      if (info.status !== "synced" || info.updatedAt > seedStartedAtIso || remoteHashes.has(hash)) {
+        continue;
+      }
+      pruneCandidates.push({ hash, memberId: info.memberId });
+    }
+
+    const expectedHashesByMemberId = new Map<string, Set<string>>();
+    for (const candidate of pruneCandidates) {
+      if (!candidate.memberId) continue;
+      let hashes = expectedHashesByMemberId.get(candidate.memberId);
+      if (!hashes) {
+        hashes = new Set<string>();
+        expectedHashesByMemberId.set(candidate.memberId, hashes);
+      }
+      hashes.add(candidate.hash);
+    }
+
+    const memberNormalizedByPair = new Map<string, string>();
+    const pruneMemberIds = [...expectedHashesByMemberId.keys()];
+    for (let i = 0; i < pruneMemberIds.length; i += D1_IN_QUERY_CHUNK_SIZE) {
+      const chunk = pruneMemberIds.slice(i, i + D1_IN_QUERY_CHUNK_SIZE);
+      const placeholders = chunk.map(() => "?").join(", ");
+      const rows = await db
+        .prepare(`SELECT id, email_normalized FROM community_members WHERE id IN (${placeholders})`)
+        .bind(...chunk)
+        .all<{ id: string; email_normalized: string | null }>();
+      for (const row of rows.results ?? []) {
+        if (!row.email_normalized) continue;
+        const rowHash = await emailSha256Hex(row.email_normalized);
+        if (expectedHashesByMemberId.get(row.id)?.has(rowHash)) {
+          memberNormalizedByPair.set(`${row.id}\0${rowHash}`, row.email_normalized);
+        }
+      }
+    }
+
+    let currentStmts: D1PreparedStatement[] = [];
+    const deleteResultIndices: number[] = [];
+
+    const flushPruneBatch = async (): Promise<void> => {
+      if (currentStmts.length === 0) return;
+      const results = await runStatementsBatched(db, currentStmts);
+      for (const idx of deleteResultIndices) {
+        if ((results[idx]?.meta?.changes ?? 0) > 0) slotsPruned += 1;
+      }
+      currentStmts = [];
+      deleteResultIndices.length = 0;
+    };
+
+    for (const candidate of pruneCandidates) {
+      const matchedNormalized = candidate.memberId
+        ? memberNormalizedByPair.get(`${candidate.memberId}\0${candidate.hash}`)
+        : undefined;
+      const needed = candidate.memberId && matchedNormalized ? 2 : 1;
+      if (currentStmts.length > 0 && currentStmts.length + needed > D1_BATCH_CHUNK_SIZE) {
+        await flushPruneBatch();
+      }
+      if (candidate.memberId && matchedNormalized) {
+        currentStmts.push(
+          db
+            .prepare(
+              `UPDATE community_members
+               SET resend_synced = 0,
+                   resend_contact_id = NULL,
+                   resend_claim_token = NULL,
+                   resend_claim_expires_at = NULL,
+                   resend_slot_owner = NULL,
+                   resend_sync_status = CASE WHEN resend_sync_status = 'suppressed' THEN 'suppressed' ELSE 'pending' END,
+                   updated_at = ?
+               WHERE id = ?
+                 AND email_normalized = ?
+                 AND resend_synced = 1
+                 AND resend_sync_status != 'reserving'
+                 AND resend_claim_token IS NULL
+                 AND (resend_synced_at IS NULL OR resend_synced_at <= ?)
+                 AND EXISTS (
+                   SELECT 1 FROM resend_contact_slots
+                   WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?
+                 )`,
+            )
+            .bind(seedStartedAtIso, candidate.memberId, matchedNormalized, seedStartedAtIso, candidate.hash, seedStartedAtIso),
+        );
+        deleteResultIndices.push(currentStmts.length);
+        currentStmts.push(
+          db
+            .prepare(
+              `DELETE FROM resend_contact_slots
+               WHERE email_sha256 = ?
+                 AND status = 'synced'
+                 AND updated_at <= ?
+                 AND NOT EXISTS (
+                   SELECT 1 FROM community_members
+                   WHERE id = ?
+                     AND email_normalized = ?
+                     AND (resend_sync_status = 'reserving' OR resend_claim_token IS NOT NULL OR resend_synced_at > ?)
+                 )`,
+            )
+            .bind(candidate.hash, seedStartedAtIso, candidate.memberId, matchedNormalized, seedStartedAtIso),
+        );
+      } else {
+        deleteResultIndices.push(currentStmts.length);
+        currentStmts.push(
+          db
+            .prepare(
+              "DELETE FROM resend_contact_slots WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?",
+            )
+            .bind(candidate.hash, seedStartedAtIso),
+        );
+      }
+    }
+    await flushPruneBatch();
+  }
+
+  const snapshot = await getResendCapacitySnapshot(db);
+  return {
+    outcome: "ok",
+    status: listed.status,
+    complete: listed.complete,
+    pagesFetched: listed.pagesFetched,
+    remoteContacts: listed.totalContacts,
+    remoteUnsubscribed: listed.unsubscribedCount,
+    slotsInserted,
+    slotsUpdated,
+    slotsPruned,
+    suppressionsRecorded,
+    totalTrackedSlots: snapshot.trackedSlots,
+    remainingBeforeCap: snapshot.remainingBeforeCap,
+  };
 }
