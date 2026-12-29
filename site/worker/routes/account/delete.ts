@@ -1,7 +1,8 @@
 // POST /api/account/delete: deletes the authenticated member's account.
-// Records or preserves the SHA-256 hash in email_suppressions when opted out
-// or requested, deletes the community_members row (cascading sessions, auth
-// tokens, preferences, sources, and quests), and clears dual auth cookies.
+// Records or preserves the SHA-256 hash in email_suppressions for verified
+// email owners (email_verified_at !== null) when opted out or requested,
+// deletes the community_members row (cascading sessions, auth tokens,
+// preferences, sources, and quests), and clears dual auth cookies.
 
 import * as z from "zod";
 
@@ -62,13 +63,13 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     .first<{ newsletter_opt_in: number }>();
   const wasOptedOut = prefs !== null && prefs.newsletter_opt_in === 0;
 
-  if (suppressRequested || wasOptedOut) {
+  const isVerified = member.email_verified_at !== null;
+  if (isVerified && (suppressRequested || wasOptedOut)) {
     await recordEmailSuppression(env.DB, member.email, "account_deleted");
   }
 
   const nowIso = new Date().toISOString();
   const emailHash = await sha256Hex(normalizeEmail(member.email));
-  const isVerified = member.email_verified_at !== null;
   const existingSlot = await env.DB.prepare(
     "SELECT status FROM resend_contact_slots WHERE email_sha256 = ?",
   )
@@ -88,16 +89,17 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     const [transferResult] = await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO resend_contact_slots
-           (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at)
-         SELECT ?, 'synced', NULL, NULL, ?, ?
+           (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at)
+         SELECT ?, 'synced', NULL, NULL, ?, ?, ?
          WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ? AND resend_synced = 1)
          ON CONFLICT(email_sha256) DO UPDATE SET
            status = 'synced',
            claim_token = NULL,
            claim_expires_at = NULL,
+           member_id = COALESCE(resend_contact_slots.member_id, excluded.member_id),
            updated_at = excluded.updated_at
          WHERE resend_contact_slots.status = 'synced'`,
-      ).bind(emailHash, nowIso, nowIso, member.id),
+      ).bind(emailHash, member.id, nowIso, nowIso, member.id),
       env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id),
     ]);
 

@@ -18,13 +18,30 @@ export interface SeenResendEmail {
   body: Record<string, unknown>;
 }
 
+export interface MockResendListContact {
+  id: string;
+  email: string;
+  unsubscribed?: boolean;
+  created_at?: string;
+}
+
 export function resendHandlers(
-  opts: { contactStatus?: number; emailStatus?: number; unsubscribeStatus?: number; deleteStatus?: number; network?: boolean } = {},
+  opts: {
+    contactStatus?: number;
+    emailStatus?: number;
+    unsubscribeStatus?: number;
+    deleteStatus?: number;
+    listStatus?: number;
+    listContacts?: readonly MockResendListContact[];
+    listPageSize?: number;
+    network?: boolean;
+  } = {},
 ) {
   const contacts: SeenResendContact[] = [];
   const emails: SeenResendEmail[] = [];
   const unsubscribes: SeenResendContact[] = [];
   const deletes: SeenResendContact[] = [];
+  const listRequests: string[] = [];
 
   const reply = (status: number, okBody: Record<string, unknown>) =>
     status >= 400
@@ -32,6 +49,31 @@ export function resendHandlers(
       : HttpResponse.json(okBody, { status });
 
   const handlers = [
+    http.get("https://api.resend.com/contacts", ({ request }) => {
+      const url = new URL(request.url);
+      listRequests.push(url.search);
+      if (opts.network) return HttpResponse.error();
+      if ((opts.listStatus ?? 200) >= 400) {
+        return reply(opts.listStatus!, {});
+      }
+      const all = opts.listContacts ?? [];
+      const limitParam = Number(url.searchParams.get("limit") ?? opts.listPageSize ?? 100);
+      const pageSize = Math.max(1, Math.min(opts.listPageSize ?? limitParam, limitParam || 100));
+      const after = url.searchParams.get("after");
+      const start = after ? Math.max(0, all.findIndex((c) => c.id === after) + 1) : 0;
+      const slice = all.slice(start, start + pageSize);
+      const hasMore = start + pageSize < all.length;
+      return HttpResponse.json({
+        object: "list",
+        has_more: hasMore,
+        data: slice.map((c) => ({
+          id: c.id,
+          email: c.email,
+          unsubscribed: c.unsubscribed ?? false,
+          created_at: c.created_at ?? "2026-12-01T00:00:00.000Z",
+        })),
+      });
+    }),
     http.post("https://api.resend.com/contacts", async ({ request }) => {
       contacts.push({
         path: new URL(request.url).pathname,
@@ -73,7 +115,7 @@ export function resendHandlers(
       return reply(opts.emailStatus ?? 200, { id: "em_test_1" });
     }),
   ];
-  return { handlers, contacts, emails, unsubscribes, deletes };
+  return { handlers, contacts, emails, unsubscribes, deletes, listRequests };
 }
 
 export function turnstileHandler(success: boolean) {

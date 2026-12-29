@@ -1,4 +1,4 @@
-import { createExecutionContext, waitOnExecutionContext } from "cloudflare:test";
+import { createExecutionContext, createScheduledController, waitOnExecutionContext } from "cloudflare:test";
 import { http, HttpResponse } from "msw";
 import { env } from "cloudflare:workers";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,12 +19,17 @@ import {
   verifyPassword,
 } from "../../../worker/lib/auth";
 import {
+  backfillMemberNormalizedEmails,
+  getResendCapacitySnapshot,
+  listResendContacts,
   reconcilePendingResendPreferences,
   RESEND_CLAIM_LEASE_MS,
   RESEND_FREE_CONTACT_CAP,
+  seedResendInventory,
   syncLegacyResendContactGuarded,
   syncResendContactGuarded,
 } from "../../../worker/lib/resend";
+import worker from "../../../worker/index";
 import { handle as handleActivity } from "../../../worker/routes/account/activity";
 import { handle as handleDelete } from "../../../worker/routes/account/delete";
 import { handle as handleExport } from "../../../worker/routes/account/export";
@@ -1506,6 +1511,212 @@ describe("unified community member backend", () => {
     } finally {
       errSpy.mockRestore();
       warnSpy.mockRestore();
+    }
+  });
+
+  it("gates email_suppressions writes on email_verified_at !== null during account delete while preserving pre-existing rows", async () => {
+    server.use(...resendHandlers().handlers);
+
+    // 1. Unverified account with newsletter_opt_in = 1 and suppress_email: true does NOT suppress.
+    const unverifiedOptIn = "del-unver-optin@example.org";
+    const { cookie: c1 } = await signupMember(unverifiedOptIn, "StrongPassword123!", { newsletter_opt_in: true });
+    const r1 = await handleDelete(
+      makeReq("/api/account/delete", "POST", { cookie: c1!, body: { suppress_email: true } }),
+      env,
+    );
+    expect(r1.status).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT COUNT(*) AS n FROM email_suppressions WHERE email_sha256 = ?")
+        .bind(await sha256Hex(normalizeEmail(unverifiedOptIn)))
+        .first<{ n: number }>(),
+    ).toEqual({ n: 0 });
+
+    // 2. Unverified account with default newsletter_opt_in = 0 and suppress_email: true (or omitted) does NOT suppress.
+    for (const [label, body] of [["explicit", { suppress_email: true }], ["omitted", {}]] as const) {
+      const email = `del-unver-optout-${label}@example.org`;
+      const { cookie } = await signupMember(email, "StrongPassword123!", { newsletter_opt_in: false });
+      const res = await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookie!, body }), env);
+      expect(res.status).toBe(200);
+      expect(
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM email_suppressions WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(email)))
+          .first<{ n: number }>(),
+      ).toEqual({ n: 0 });
+    }
+
+    // 3. Unverified account whose email already exists in email_suppressions preserves the row.
+    const preSupEmail = "del-unver-presup@example.org";
+    const preSupHash = await sha256Hex(normalizeEmail(preSupEmail));
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', ?)")
+      .bind(preSupHash, "2026-12-01T00:00:00.000Z")
+      .run();
+    const { cookie: cPre } = await signupMember(preSupEmail, "StrongPassword123!");
+    expect(
+      (await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cPre!, body: { suppress_email: true } }), env)).status,
+    ).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
+        .bind(preSupHash)
+        .first<{ reason: string }>(),
+    ).toEqual({ reason: "user_opt_out" });
+
+    // 4. Verified account with newsletter_opt_in = 1 and suppress_email: true records account_deleted.
+    const verSuppressEmail = "del-ver-suppress@example.org";
+    const verSuppressHash = await sha256Hex(normalizeEmail(verSuppressEmail));
+    const { cookie: cVerSup } = await signupMember(verSuppressEmail, "StrongPassword123!", { newsletter_opt_in: true });
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(new Date().toISOString(), verSuppressEmail)
+      .run();
+    expect(
+      (await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cVerSup!, body: { suppress_email: true } }), env)).status,
+    ).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
+        .bind(verSuppressHash)
+        .first<{ reason: string }>(),
+    ).toEqual({ reason: "account_deleted" });
+
+    // 5. Verified account with newsletter_opt_in = 0 and suppress_email: false still records account_deleted.
+    const verOptOutEmail = "del-ver-optout@example.org";
+    const verOptOutHash = await sha256Hex(normalizeEmail(verOptOutEmail));
+    const { cookie: cVerOut } = await signupMember(verOptOutEmail, "StrongPassword123!", { newsletter_opt_in: false });
+    await env.DB.prepare("UPDATE community_members SET email_verified_at = ? WHERE email = ?")
+      .bind(new Date().toISOString(), verOptOutEmail)
+      .run();
+    expect(
+      (await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cVerOut!, body: { suppress_email: false } }), env)).status,
+    ).toBe(200);
+    expect(
+      await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
+        .bind(verOptOutHash)
+        .first<{ reason: string }>(),
+    ).toEqual({ reason: "account_deleted" });
+  });
+
+  it("applies CFG-12 schema/trigger, seeds remote Resend inventory without double-counting, and runs daily scheduled seed", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+    const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      // Schema columns and indexes exist from migration 2500.
+      const slotCols = await env.DB.prepare("PRAGMA table_info(resend_contact_slots)").all<{ name: string }>();
+      expect((slotCols.results ?? []).map((c) => c.name)).toContain("member_id");
+      const memberCols = await env.DB.prepare("PRAGMA table_info(community_members)").all<{ name: string }>();
+      expect((memberCols.results ?? []).map((c) => c.name)).toContain("email_normalized");
+      const triggerRow = await env.DB.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'trigger' AND name = 'trg_community_members_email_changed'",
+      ).first<{ name: string }>();
+      expect(triggerRow?.name).toBe("trg_community_members_email_changed");
+
+      // Trigger invalidates email_normalized when email changes, and backfill restores it.
+      const m1Email = "CFG12-Member@example.org";
+      const m1NewEmail = "CFG12-Updated@example.org";
+      const m1Norm = normalizeEmail(m1NewEmail);
+      const m1Id = "mem-cfg12-1";
+      const nowIso = "2026-12-28T12:00:00.000Z";
+      await env.DB.prepare(
+        "INSERT INTO community_members (id, email, email_normalized, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 1, 'synced', ?, ?)",
+      )
+        .bind(m1Id, m1Email, normalizeEmail(m1Email), nowIso, nowIso)
+        .run();
+      await env.DB.prepare("UPDATE community_members SET email = ? WHERE id = ?").bind(m1NewEmail, m1Id).run();
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = ?")
+          .bind(m1Id)
+          .first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: null });
+
+      const backfilled = await backfillMemberNormalizedEmails(env.DB, 1);
+      expect(backfilled).toBe(1);
+      expect(
+        await env.DB.prepare("SELECT email_normalized FROM community_members WHERE id = ?")
+          .bind(m1Id)
+          .first<{ email_normalized: string | null }>(),
+      ).toEqual({ email_normalized: m1Norm });
+
+      // Seed paginated remote contacts: 1 matching synced member, 1 untracked legacy contact, 1 unsubscribed contact.
+      const legacyEmail = "legacy-drift@example.org";
+      const unsubEmail = "remote-unsub@example.org";
+      const mock = resendHandlers({
+        listPageSize: 2,
+        listContacts: [
+          { id: "cnt_1", email: m1NewEmail, unsubscribed: false },
+          { id: "cnt_2", email: legacyEmail, unsubscribed: false },
+          { id: "cnt_3", email: unsubEmail, unsubscribed: true },
+        ],
+      });
+      server.use(...mock.handlers);
+
+      const listOnly = await listResendContacts(env.RESEND_API_KEY, { pageSize: 2 });
+      expect(listOnly.outcome).toBe("ok");
+      expect(listOnly.complete).toBe(true);
+      expect(listOnly.pagesFetched).toBe(2);
+      expect(listOnly.totalContacts).toBe(3);
+      expect(listOnly.unsubscribedCount).toBe(1);
+      expect(JSON.stringify(listOnly)).not.toContain(legacyEmail);
+      expect(JSON.stringify(listOnly)).not.toContain(m1Norm);
+
+      const seeded = await seedResendInventory(env.DB, env, {
+        pageSize: 2,
+        now: new Date("2026-12-28T13:00:00.000Z"),
+      });
+      expect(seeded.outcome).toBe("ok");
+      expect(seeded.complete).toBe(true);
+      expect(seeded.remoteContacts).toBe(3);
+      expect(seeded.remoteUnsubscribed).toBe(1);
+      expect(seeded.slotsInserted).toBe(3);
+      expect(seeded.suppressionsRecorded).toBe(1);
+      // Matching member is linked via member_id and NOT double-counted: 3 total, not 4.
+      expect(seeded.totalTrackedSlots).toBe(3);
+      expect(seeded.remainingBeforeCap).toBe(RESEND_FREE_CONTACT_CAP - 3);
+
+      const snap = await getResendCapacitySnapshot(env.DB);
+      expect(snap.slotTableSynced).toBe(3);
+      expect(snap.unlinkedSyncedMembers).toBe(0);
+      expect(snap.trackedSlots).toBe(3);
+
+      expect(
+        await env.DB.prepare("SELECT member_id FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(await sha256Hex(m1Norm))
+          .first<{ member_id: string | null }>(),
+      ).toEqual({ member_id: m1Id });
+      expect(
+        await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
+          .bind(await sha256Hex(normalizeEmail(unsubEmail)))
+          .first<{ reason: string }>(),
+      ).toEqual({ reason: "resend_inventory_unsubscribed" });
+
+      // Fails closed on remote 500 error without pruning existing slots.
+      server.use(...resendHandlers({ listStatus: 500 }).handlers);
+      const failedSeed = await seedResendInventory(env.DB, env, { pruneMissing: true });
+      expect(failedSeed.outcome).toBe("delivery");
+      expect(failedSeed.complete).toBe(false);
+      expect(failedSeed.slotsPruned).toBe(0);
+      expect((await getResendCapacitySnapshot(env.DB)).trackedSlots).toBe(3);
+
+      // Daily non-Monday cron runs Resend seed + reconcile ONLY (skips RETENTION jobs).
+      server.use(...resendHandlers({ listContacts: [{ id: "cnt_1", email: m1NewEmail }] }).handlers);
+      await env.DB.prepare(
+        "INSERT INTO csp_reports (signature, directive, blocked_uri, document_uri, count, first_seen, last_seen) VALUES ('old-sig', 'script-src', 'https://example.org', '/', 1, '2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z')",
+      ).run();
+      logSpy.mockClear();
+      const ctx = createExecutionContext();
+      await worker.scheduled!(createScheduledController({ cron: "17 9 * * 0,2-6" }), env, ctx);
+      await waitOnExecutionContext(ctx);
+      const logs = logSpy.mock.calls.flat().map(String);
+      expect(logs.some((l) => l.startsWith("resend inventory seed: outcome=ok"))).toBe(true);
+      expect(logs.some((l) => l.startsWith("resend preferences reconcile:"))).toBe(true);
+      expect(logs.some((l) => l.startsWith("csp_reports purge:"))).toBe(false);
+      expect(
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM csp_reports WHERE signature = 'old-sig'").first<{ n: number }>(),
+      ).toEqual({ n: 1 });
+
+      const allOutput = [...logSpy.mock.calls, ...errSpy.mock.calls].flat().map(String).join(" ");
+      for (const e of [m1Email, m1NewEmail, legacyEmail, unsubEmail]) {
+        expect(allOutput).not.toContain(e);
+      }
+    } finally {
+      logSpy.mockRestore();
+      errSpy.mockRestore();
     }
   });
 

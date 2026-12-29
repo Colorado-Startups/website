@@ -54,9 +54,9 @@
     ]
   },
   "observability": { "enabled": true },
-  // Weekly retention, Mondays 09:17 UTC (worker/index.ts scheduled): the Resourcus
-  // purge, the applications sweep, the nominations sweep and the csp_reports purge.
-  "triggers": { "crons": ["17 9 * * 1"] },
+  // Weekly retention, Mondays 09:17 UTC, and daily Resend inventory seed +
+  // preference reconciliation at 09:17 UTC (worker/index.ts scheduled).
+  "triggers": { "crons": ["17 9 * * 1", "17 9 * * 0,2-6"] },
   "workers_dev": false,
   "preview_urls": false,
   "ai": { "binding": "AI" },
@@ -109,7 +109,7 @@
       "name": "coloradostartups-site-staging",
       "workers_dev": true,
       "preview_urls": true,
-      "triggers": { "crons": ["17 9 * * 1"] },
+      "triggers": { "crons": ["17 9 * * 1", "17 9 * * 0,2-6"] },
       "ai": { "binding": "AI" },
       "ai_search": [{ "binding": "RESOURCUS_SEARCH", "instance_name": "resourcus-staging" }],
       "d1_databases": [

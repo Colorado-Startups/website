@@ -84,6 +84,7 @@ export type AuthTokenPurpose = "verify_email" | "magic_login" | "password_reset"
 export interface MemberRow {
   id: string;
   email: string;
+  email_normalized?: string | null;
   password_hash: string | null;
   display_name: string | null;
   company: string | null;
