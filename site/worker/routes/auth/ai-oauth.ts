@@ -183,6 +183,10 @@ async function readFormOrJson(request: Request): Promise<Record<string, unknown>
   return body.data as Record<string, unknown>;
 }
 
+function isAcceptedKeeperOrLegacy(slug: string): boolean {
+  return isKeeperId(slug) || slug === "resourzeus";
+}
+
 function parseCanonicalResource(raw: string | undefined, origin: string): string | null {
   if (!raw || raw.trim() === "") return `${origin}/mcp`;
   let parsed: URL;
@@ -196,7 +200,7 @@ function parseCanonicalResource(raw: string | undefined, origin: string): string
   if (path === "/mcp") return `${origin}/mcp`;
   if (path.startsWith("/mcp/")) {
     const keeper = path.slice("/mcp/".length);
-    if (!keeper.includes("/") && isKeeperId(keeper)) return `${origin}/mcp/${keeper}`;
+    if (!keeper.includes("/") && isAcceptedKeeperOrLegacy(keeper)) return `${origin}/mcp/${keeper}`;
   }
   return null;
 }
@@ -235,11 +239,11 @@ export async function handleProtectedResourceMetadata(
     resourcePath = "/mcp";
   } else if (normalized.startsWith("mcp/")) {
     const keeper = normalized.slice("mcp/".length);
-    if (keeper.includes("/") || !isKeeperId(keeper)) {
+    if (keeper.includes("/") || !isAcceptedKeeperOrLegacy(keeper)) {
       return json({ error: "not_found" }, 404, { "Access-Control-Allow-Origin": "*" });
     }
     resourcePath = `/mcp/${keeper}`;
-    resourceName = `Colorado Startups ${keeper} MCP`;
+    resourceName = keeper === "resourzeus" ? "Colorado Startups knowstor MCP" : `Colorado Startups ${keeper} MCP`;
   } else {
     return json({ error: "not_found" }, 404, { "Access-Control-Allow-Origin": "*" });
   }
@@ -253,7 +257,12 @@ export async function handleProtectedResourceMetadata(
     resourceName,
     resourceDocumentation: `${origin}/connect/`,
   });
-  return discoveryResponse(request, doc);
+  const res = discoveryResponse(request, doc);
+  if (resourcePath !== "/mcp/resourzeus") return res;
+  const headers = new Headers(res.headers);
+  headers.set("Deprecation", "true");
+  headers.set("Link", `<${origin}/mcp/knowstor>; rel="successor-version"`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
 }
 
 /** GET, HEAD, OPTIONS /.well-known/oauth-authorization-server */

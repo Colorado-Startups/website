@@ -143,13 +143,15 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
-  if (rejected) return rejected;
+  if (rejected) return isLegacyKnowstor ? withLegacyKnowstorDeprecation(rejected) : rejected;
   const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
+  const oauthResourcePath = isLegacyKnowstor ? `${MCP_PATH}/${LEGACY_KNOWSTOR_SLUG}` : canonicalPath;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
-    return Response.json(
+    const limited = Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Try again in a minute." } },
       { status: 429, headers: { "Retry-After": "60" } },
     );
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(limited) : limited;
   }
 
   // Split-auth: keep anonymous read-only /mcp* 100% keyless (0 D1 reads when no
@@ -159,26 +161,28 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const hasAuthHeader = authHeader !== null;
   let authContext: McpAuthContext | undefined;
   if (hasAuthHeader) {
-    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${canonicalPath}`;
+    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${oauthResourcePath}`;
     const trimmed = authHeader.trim();
     const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
     if (!bearerToken) {
-      return bearerErrorResponse(401, prmUrl, "invalid_token", {
+      const err = bearerErrorResponse(401, prmUrl, "invalid_token", {
         errorDescription: "Malformed Authorization Bearer header",
       });
+      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
     }
 
     const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
-      expectedResource: `${url.origin}${canonicalPath}`,
+      expectedResource: `${url.origin}${oauthResourcePath}`,
       requiredScopes: ["mcp:read"],
     });
     if (!verified.ok) {
-      if (verified.code === "insufficient_scope") {
-        return bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" });
-      }
-      return bearerErrorResponse(401, prmUrl, "invalid_token", {
-        errorDescription: "Access token is invalid, expired, or revoked",
-      });
+      const err =
+        verified.code === "insufficient_scope"
+          ? bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" })
+          : bearerErrorResponse(401, prmUrl, "invalid_token", {
+              errorDescription: "Access token is invalid, expired, or revoked",
+            });
+      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
     }
 
     if (isRoot && request.method === "POST" && !verified.scopes.includes("mcp:write")) {

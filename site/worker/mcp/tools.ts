@@ -647,9 +647,10 @@ export interface HeroAgentsInput {
 export function heroAgents(data: OpenData, input: HeroAgentsInput, origin: string) {
   const abs = (p: string) => new URL(p, origin).toString();
   const queryWords = [...new Set(words(input.words ?? ""))];
+  const lookupId = input.id === "resourzeus" ? "knowstor" : input.id;
   const all = data.agents ?? [];
   const filtered = all
-    .filter((a) => (!input.id || a.id === input.id) && (!input.track || a.track === input.track))
+    .filter((a) => (!lookupId || a.id === lookupId) && (!input.track || a.track === input.track))
     .map((a) => ({
       agent: a,
       rank:

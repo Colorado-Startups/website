@@ -84,7 +84,8 @@ export function applyKeeperSelection(
   options: { updateHash?: boolean } = {},
 ): ConnectKeeper {
   const pickerLinks = [...root.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
-  const picked = Object.hasOwn(KEEPER_BY_ID, id) ? KEEPER_BY_ID[id]! : KEEPERS[0]!;
+  const resolvedId = id === "resourzeus" ? "knowstor" : id;
+  const picked = Object.hasOwn(KEEPER_BY_ID, resolvedId) ? KEEPER_BY_ID[resolvedId]! : KEEPERS[0]!;
   const endpoint = keeperEndpoint(picked);
   const pluginId = picked.id;
 

@@ -45,6 +45,7 @@ const badges = keeper ? ["Hero Agent"] : ["Hero Agent", "Open source"];
 ---
 
 <li id={agent.id} class:list={["hall-card", keeper && "hall-card--gilded", "agent"]} data-agent={agent.id}>
+  {agent.id === "knowstor" && <span id="resourzeus" class="sr-only" aria-hidden="true"></span>}
   <div class="agent__head" data-agent-head>
     <figure class:list={["agent__pic", !keeper && "agent__pic--card"]} data-agent-pic={key}>
       <img

@@ -488,4 +488,27 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     expect(slot.querySelector("button")?.textContent).toBe("Copy command");
     expect(document.activeElement).toBe(slot.querySelector("h3"));
   });
+
+  it("maps legacy resourzeus fragment to knowstor in applyKeeperSelection", () => {
+    document.body.innerHTML = `
+      <nav>
+        <a data-keeper="coloradostartups" aria-current="true">CS</a>
+        <a data-keeper="knowstor">Knowstor</a>
+      </nav>
+      <div data-keeper-panel>
+        <span data-keeper-avatar></span>
+        <p data-keeper-role></p>
+        <h2></h2>
+        <p data-keeper-summary></p>
+        <p data-keeper-disclosure></p>
+        <a data-keeper-repo href="#">Repo</a>
+        <a data-keeper-board href="#">Board</a>
+      </div>
+      <code id="mcp-url"></code>
+      <ol data-asks></ol>
+    `;
+    const picked = applyKeeperSelection(document, "resourzeus");
+    expect(picked.id).toBe("knowstor");
+    expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/knowstor");
+  });
 });

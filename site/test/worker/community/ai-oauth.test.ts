@@ -661,4 +661,86 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(authzOpt.status).toBe(405);
     expect(authzOpt.headers.get("Access-Control-Allow-Origin")).toBeNull();
   });
+
+  it("keeps legacy /mcp/resourzeus OAuth protected-resource metadata and scoped grants working with Deprecation headers", async () => {
+    const metaRes = await handleProtectedResourceMetadata(
+      makeReq("/.well-known/oauth-protected-resource/mcp/resourzeus", "GET", { origin: null }),
+      env,
+      "mcp/resourzeus",
+    );
+    expect(metaRes.status).toBe(200);
+    expect(metaRes.headers.get("Deprecation")).toBe("true");
+    expect(metaRes.headers.get("Link")).toBe(`<${ORIGIN}/mcp/knowstor>; rel="successor-version"`);
+    const meta = (await metaRes.json()) as { resource: string };
+    expect(meta.resource).toBe(`${ORIGIN}/mcp/resourzeus`);
+
+    const member = await seedMember(env.DB, "legacy-rz-oauth@example.com");
+    const redirectUri = "http://127.0.0.1:4444/cb";
+    const regRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: { client_name: "Legacy RZ", redirect_uris: [redirectUri] },
+      }),
+      env,
+    );
+    const reg = (await regRes.json()) as { client_id: string };
+    const pkce = await makePkce();
+    const approveRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "mcp:read",
+          resource: `${ORIGIN}/mcp/resourzeus`,
+        },
+      }),
+      env,
+    );
+    expect(approveRes.status).toBe(200);
+    const approved = (await approveRes.json()) as { code: string };
+    const tokenRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code: approved.code,
+          client_id: reg.client_id,
+          redirect_uri: redirectUri,
+          code_verifier: pkce.verifier,
+          resource: `${ORIGIN}/mcp/resourzeus`,
+        },
+      }),
+      env,
+    );
+    expect(tokenRes.status).toBe(200);
+    const tokens = (await tokenRes.json()) as { access_token: string };
+
+    const okCall = await SELF.fetch(`${ORIGIN}/mcp/resourzeus`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${tokens.access_token}`,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } }),
+    });
+    expect(okCall.status).toBe(200);
+    expect(okCall.headers.get("Deprecation")).toBe("true");
+    expect(okCall.headers.get("Link")).toBe(`<${ORIGIN}/mcp/knowstor>; rel="successor-version"`);
+
+    const wrongTopic = await SELF.fetch(`${ORIGIN}/mcp/perkules`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: `Bearer ${tokens.access_token}`,
+      },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "t", version: "0" } } }),
+    });
+    expect(wrongTopic.status).toBe(401);
+  });
 });

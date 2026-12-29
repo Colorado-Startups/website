@@ -50,6 +50,7 @@ import Badge from "../ui/Badge.astro";
             data-colympus-teammate={member.slug}
             data-team-track={member.track}
           >
+            {member.slug === "knowstor" && <span id="teammate-resourzeus" class="sr-only" aria-hidden="true"></span>}
             <div class="colympus-team__head">
               <div class="colympus-team__badges">
                 {trackMeta && <Badge tone="stone">{trackMeta.label}</Badge>}
