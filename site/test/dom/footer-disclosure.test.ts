@@ -4,7 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { contentPages, SITE_DIR } from "./pages";
+import { contentPages, readDist, SITE_DIR } from "./pages";
 
 // The footer's colophon carries the LTX-2.5 AI-art notice on every page
 // (.claude/rules/ai-disclosure.md; art/licenses/duties.md). Hero Agents are
@@ -82,4 +82,23 @@ describe("the footer AI-art notice on every built page", () => {
       expect(footerDisclosureProblems(page.html, NAMES)).toEqual([]);
     });
   }
+});
+
+describe("pages mentioning keepers disclose them outside the footer", () => {
+  const mainText = (rel: string) => {
+    const doc = new DOMParser().parseFromString(readDist(rel), "text/html");
+    return (doc.querySelector("main")?.textContent ?? "").replace(/\s+/g, " ").trim();
+  };
+
+  it("labels Resourcus inline on /search/", () => {
+    expect(mainText("search/index.html")).toMatch(/ask Resourcus\s*\(a Hero Agent\)/);
+  });
+
+  it("labels Guildalf inline on /contributors/", () => {
+    expect(mainText("contributors/index.html")).toContain("via Guildalf, a Hero Agent");
+  });
+
+  it("labels Guildalf inline on /links/", () => {
+    expect(mainText("links/index.html")).toContain("via Guildalf, a Hero Agent");
+  });
 });

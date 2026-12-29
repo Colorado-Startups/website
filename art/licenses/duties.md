@@ -11,7 +11,7 @@ flowchart LR
 
 | Duty | Source | What it means here | Status |
 | --- | --- | --- | --- |
-| Label AI-made art and video. | LTX Attachment A(5) and §6; the AUP. | The footer's colophon says "Site art is AI-generated." Scenes and clips need the same plain label. §6 also asks us to follow AI laws, such as California's AI Transparency Act. | Footer: done in #663 |
+| Label AI-made art and video. | LTX Attachment A(5) and §6; the AUP. | The footer's colophon says "Site art is AI-generated." Scenes and clips need the same plain label. §6 also asks us to follow AI laws, such as California's AI Transparency Act. | Footer colophon: updated in #658 |
 | Keep provenance | LTX §6 and Attachment A(19); Bria's Terms of Use (i). | LTX: keep watermarks, provenance metadata and latent disclosures. Bria: never remove the attribution, watermarks or metadata its technology embeds. Brand releases carry each picture's provenance XMP, and the site serves those files as-is (`art-assets.ts` brandArt). `make-tiles.mjs` carries the brand stone's XMP into each texture tile. | Done: brand files and tiles carry it (read 2026-11-15) |
 | No training on outputs | LTX Attachment A(18), for commercial use; Bria's Terms of Use (f). | Never train a LoRA or model on them. | Rule |
 | Revenue under $10M (source: LTX §2.1). | LTX §2.1 and §1.6. | Paul confirms once, then each year. | [Question for Paul](#billing-question-for-paul) |
