@@ -1670,7 +1670,7 @@ export async function backfillMemberNormalizedEmails(
   let total = 0;
   let lastId: string | null = null;
   for (;;) {
-    const batch =
+    const batch: D1Result<{ id: string; email: string }> =
       lastId === null
         ? await db
             .prepare("SELECT id, email FROM community_members WHERE email_normalized IS NULL ORDER BY id LIMIT ?")
