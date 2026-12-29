@@ -268,7 +268,7 @@ describe("mountNpcStage3D lifecycle guards", () => {
     const { container, canvas } = makeElements();
     container.dataset.npcProp = "scroll";
 
-    const ctrl = await mountNpcStage3D(container, canvas, "/art/quests/resourzeus.glb");
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/quests/knowstor.glb");
 
     expect(container.dataset.npc3dReady).toBe("true");
     expect(mixerPlayMock).toHaveBeenCalledTimes(1);

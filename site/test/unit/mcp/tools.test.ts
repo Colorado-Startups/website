@@ -418,6 +418,30 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
     expect(ha.count).toBe(1);
     expect(ha.agents[0]?.mcp_url).toBe(`${ORIGIN}/mcp/perkules`);
     expect(heroAgents(RICH, { id: "missing" }, ORIGIN)).toBeNull();
+    const withKnowstor = {
+      ...RICH,
+      agents: [
+        ...RICH.agents,
+        {
+          id: "knowstor",
+          name: "Knowstor",
+          title: "Keeper of Guides & Resources",
+          role: "Guides & Resources",
+          track: "growth" as const,
+          summary: "Guides and verified resource hubs.",
+          on_site_summary: "Charts Colorado resources.",
+          url: "/agents/#knowstor",
+          mcp_url: "/mcp/knowstor",
+          repo_url: "https://github.com/Colorado-Startups/knowstor",
+          disclosure: "Knowstor is a Hero Agent.",
+          keywords: ["knowstor", "resourzeus"],
+        },
+      ],
+    };
+    const legacyLookup = heroAgents(withKnowstor, { id: "resourzeus" }, ORIGIN);
+    const canonicalLookup = heroAgents(withKnowstor, { id: "knowstor" }, ORIGIN);
+    expect(legacyLookup?.agents[0]?.id).toBe("knowstor");
+    expect(legacyLookup).toEqual(canonicalLookup);
 
     const dir = siteDirectory(RICH, ORIGIN);
     expect(dir.mcp_servers).toHaveLength(5);

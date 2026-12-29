@@ -72,6 +72,15 @@ async function detectRequiredWriteScope(request: Request): Promise<string | null
 }
 
 export const MCP_PATH = "/mcp";
+const LEGACY_KNOWSTOR_SLUG = "resourzeus";
+const LEGACY_KNOWSTOR_SUCCESSOR = "https://coloradostartups.org/mcp/knowstor";
+
+function withLegacyKnowstorDeprecation(res: Response, successorUrl = LEGACY_KNOWSTOR_SUCCESSOR): Response {
+  const headers = new Headers(res.headers);
+  headers.set("Deprecation", "true");
+  headers.set("Link", `<${successorUrl}>; rel="successor-version"`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 
 /** Where a person who opens /mcp in a browser lands: the connect steps. */
 const MCP_HUMAN_PAGE = "/connect/";
@@ -113,8 +122,12 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   }
 
   const isRoot = subpath === "";
+  const isLegacyKnowstor = subpath === LEGACY_KNOWSTOR_SLUG;
   let keeper: KeeperId | null = null;
-  if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
+  if (!isRoot && !subpath.includes("/")) {
+    if (isKeeperId(subpath)) keeper = subpath;
+    else if (isLegacyKnowstor) keeper = "knowstor";
+  }
   if (!isRoot && !keeper) return unknownServer();
 
   const accept = request.headers.get("Accept") ?? "";
@@ -122,16 +135,23 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     if (keeper === "leaderbeard") {
       return new Response(null, { status: 303, headers: { Location: "/leaderbeard-app/" } });
     }
+    if (isLegacyKnowstor) {
+      return withLegacyKnowstorDeprecation(
+        new Response(null, { status: 301, headers: { Location: `${MCP_HUMAN_PAGE}#knowstor` } }),
+      );
+    }
     return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
-  if (rejected) return rejected;
+  if (rejected) return isLegacyKnowstor ? withLegacyKnowstorDeprecation(rejected) : rejected;
   const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
+  const oauthResourcePath = isLegacyKnowstor ? `${MCP_PATH}/${LEGACY_KNOWSTOR_SLUG}` : canonicalPath;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
-    return Response.json(
+    const limited = Response.json(
       { jsonrpc: "2.0", id: null, error: { code: -32000, message: "Too many requests. Try again in a minute." } },
       { status: 429, headers: { "Retry-After": "60" } },
     );
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(limited) : limited;
   }
 
   // Split-auth: keep anonymous read-only /mcp* 100% keyless (0 D1 reads when no
@@ -141,26 +161,28 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   const hasAuthHeader = authHeader !== null;
   let authContext: McpAuthContext | undefined;
   if (hasAuthHeader) {
-    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${canonicalPath}`;
+    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${oauthResourcePath}`;
     const trimmed = authHeader.trim();
     const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
     if (!bearerToken) {
-      return bearerErrorResponse(401, prmUrl, "invalid_token", {
+      const err = bearerErrorResponse(401, prmUrl, "invalid_token", {
         errorDescription: "Malformed Authorization Bearer header",
       });
+      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
     }
 
     const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
-      expectedResource: `${url.origin}${canonicalPath}`,
+      expectedResource: `${url.origin}${oauthResourcePath}`,
       requiredScopes: ["mcp:read"],
     });
     if (!verified.ok) {
-      if (verified.code === "insufficient_scope") {
-        return bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" });
-      }
-      return bearerErrorResponse(401, prmUrl, "invalid_token", {
-        errorDescription: "Access token is invalid, expired, or revoked",
-      });
+      const err =
+        verified.code === "insufficient_scope"
+          ? bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" })
+          : bearerErrorResponse(401, prmUrl, "invalid_token", {
+              errorDescription: "Access token is invalid, expired, or revoked",
+            });
+      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
     }
 
     if (isRoot && request.method === "POST" && !verified.scopes.includes("mcp:write")) {
@@ -187,9 +209,10 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     ? mcpHandler(data, url.origin, undefined, authContext, env.DB)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
-  if (!hasAuthHeader) return res;
-  const headers = new Headers(res.headers);
+  const finalRes = isLegacyKnowstor ? withLegacyKnowstorDeprecation(res) : res;
+  if (!hasAuthHeader) return finalRes;
+  const headers = new Headers(finalRes.headers);
   headers.set("Cache-Control", "no-store");
   headers.append("Vary", "Authorization");
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  return new Response(finalRes.body, { status: finalRes.status, statusText: finalRes.statusText, headers });
 }

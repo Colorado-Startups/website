@@ -47,7 +47,7 @@ describe("the marketplace", () => {
     expect(marketplace.plugins).toEqual([
       expect.objectContaining({ name: "colorado-startups", source: "./plugins/colorado-startups" }),
       expect.objectContaining({ name: "leaderbeard", source: "./plugins/leaderbeard" }),
-      expect.objectContaining({ name: "resourzeus", source: "./plugins/resourzeus" }),
+      expect.objectContaining({ name: "knowstor", source: "./plugins/knowstor" }),
       expect.objectContaining({ name: "perkules", source: "./plugins/perkules" }),
       expect.objectContaining({ name: "calendriel", source: "./plugins/calendriel" }),
     ]);
@@ -126,7 +126,7 @@ describe("the plugin's files", () => {
     path.join(ROOT, ".claude-plugin", "marketplace.json"),
     ...filesUnder(PLUGIN),
     ...filesUnder(path.join(ROOT, "plugins", "leaderbeard")),
-    ...filesUnder(path.join(ROOT, "plugins", "resourzeus")),
+    ...filesUnder(path.join(ROOT, "plugins", "knowstor")),
     ...filesUnder(path.join(ROOT, "plugins", "perkules")),
     ...filesUnder(path.join(ROOT, "plugins", "calendriel")),
   ];

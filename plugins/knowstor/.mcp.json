@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "knowstor": {
+      "type": "http",
+      "url": "https://coloradostartups.org/mcp/knowstor"
+    }
+  }
+}

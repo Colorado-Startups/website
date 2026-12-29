@@ -35,7 +35,7 @@ flowchart LR
 | Keeper | Kind | Title and job |
 | --- | --- | --- |
 | [Guildalf](../data/team/dwarves.yaml#L11) (internal slug `communitas`) | Dwarf | Keeper of the Doors. Welcomes founders on `coloradostartups.org` and Slack |
-| [Resourcus](../data/team/dwarves.yaml#L44) | Gnome | Keeper of Startup Resources. On-site RAG search on `/resources/` and `/ask/#resourcus`; public MCP served by `Knowstor` (internal slug `resourzeus`, `/mcp/resourzeus`) |
+| [Resourcus](../data/team/dwarves.yaml#L44) | Gnome | Keeper of Startup Resources. On-site RAG search on `/resources/` and `/ask/#resourcus`; public MCP served by `Knowstor` (`/mcp/knowstor`, legacy alias `/mcp/resourzeus`) |
 | Publicus | Dwarf | Retired from the site (2026-12-26, `website#588`); retained in pinned `brand` `v5.11.0` `data/brand/brand.json` until the next upstream brand release |
 | Ascendus | Dwarf | Retired MCP alias (2026-12-26); consolidated into `Leaderbeard` (`/mcp/leaderbeard`) |
 | Venturus | Dwarf | Retired MCP alias (2026-12-26); consolidated into `Leaderbeard` (`/mcp/leaderbeard`) |
@@ -44,4 +44,4 @@ flowchart LR
 | Eventus | Dwarf | Retired duplicate MCP alias (2026-12-26); consolidated into `Calendriel` (`/mcp/calendriel`) |
 | Perkus | Dwarf | Retired MCP alias (2026-12-26); consolidated into `Perkules` (`/mcp/perkules`) |
 
-*Each is a Hero Agent powered by AI and run by Colorado Startups, and says so wherever it appears ([surfaces](../.claude/rules/ai-disclosure.md)). Helpers, not authorities: a person reviews their work and organizes each region. They point to people and resources; they never speak for the community. Open-source project characters shown on `/agents/` (such as `Linken`, `Legallas`, `Webseidon`, `Assistwen`, `Perkules`, `Calendriel`, `Knowstor` [internal slug `resourzeus`], `Leaderbeard`, and `Gameia`) live under `characters` in [brand `data/world.yaml`](https://github.com/Colorado-Startups/brand/blob/main/data/world.yaml) and run in a visitor's own AI tool.*
+*Each is a Hero Agent powered by AI and run by Colorado Startups, and says so wherever it appears ([surfaces](../.claude/rules/ai-disclosure.md)). Helpers, not authorities: a person reviews their work and organizes each region. They point to people and resources; they never speak for the community. Open-source project characters shown on `/agents/` (such as `Linken`, `Legallas`, `Webseidon`, `Assistwen`, `Perkules`, `Calendriel`, `Knowstor`, `Leaderbeard`, and `Gameia`) live under `characters` in [brand `data/world.yaml`](https://github.com/Colorado-Startups/brand/blob/main/data/world.yaml) and run in a visitor's own AI tool.*

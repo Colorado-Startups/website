@@ -95,9 +95,9 @@ id: perkules-app
 title: Perkules App
 art: avatars/perkules
 
-id: resourzeus-app
+id: knowstor-app
 title: Knowstor App
-art: avatars/resourzeus
+art: avatars/knowstor
 
 id: legallas-app
 title: Legallas App

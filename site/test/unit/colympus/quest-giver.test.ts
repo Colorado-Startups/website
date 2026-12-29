@@ -37,7 +37,7 @@ describe("HUB_QUESTS data integrity", () => {
     });
     expect(new Set(models).size).toBe(9);
     expect(HUB_QUESTS.home.model3d).toBe("/art/quests/gameia.glb");
-    expect(HUB_QUESTS["ecosystem-canvas"].model3d).toBe("/art/quests/resourzeus.glb");
+    expect(HUB_QUESTS["ecosystem-canvas"].model3d).toBe("/art/quests/knowstor.glb");
     expect(HUB_QUESTS.perks).toMatchObject({
       teammateSlug: "perkules",
       model3d: "/art/quests/perkules.glb",

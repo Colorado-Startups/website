@@ -1,4 +1,4 @@
-// /resourzeus-app/: data model and store link guard for Knowstor App (internal slug: resourzeus).
+// /knowstor-app/: data model and store link guard for Knowstor App (slug: knowstor).
 
 import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
@@ -57,11 +57,11 @@ export function storeProblem(s: Store): string | null {
     : `the ${s.store} link is not a ${s.store} listing (strip any query string): ${s.url}`;
 }
 
-export const RESOURZEUS_REPO_SLUG = "Colorado-Startups/resourzeus";
-export const RESOURZEUS_REPO = `https://github.com/${RESOURZEUS_REPO_SLUG}`;
-export const RESOURZEUS_RELEASE_LINUX = `${RESOURZEUS_REPO}/releases/tag/v1.0.0`;
-export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/wiki`;
-export const RESOURZEUS_DISCLOSURE = "Knowstor is an open-source Hero Agent from Colorado Startups.";
+export const KNOWSTOR_REPO_SLUG = "Colorado-Startups/knowstor";
+export const KNOWSTOR_REPO = `https://github.com/${KNOWSTOR_REPO_SLUG}`;
+export const KNOWSTOR_RELEASE_LINUX = `${KNOWSTOR_REPO}/releases/tag/v1.0.0`;
+export const KNOWSTOR_WIKI = `${KNOWSTOR_REPO}/wiki`;
+export const KNOWSTOR_DISCLOSURE = "Knowstor is an open-source Hero Agent from Colorado Startups.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
@@ -147,7 +147,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
           .map((s) => s.store)
           .join(", ")}`
       : null);
-  if (problem) throw new Error(`/resourzeus-app/: ${problem} (lib/resourzeus-app/resourzeus-app.ts)`);
+  if (problem) throw new Error(`/knowstor-app/: ${problem} (lib/knowstor-app/knowstor-app.ts)`);
 
   const live = c.mode === "live";
   const options = stores.map(

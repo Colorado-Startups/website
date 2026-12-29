@@ -102,7 +102,7 @@ describe("Homepage Bottom Band: 3 Full-Body 3D Quest Givers (HQ1)", () => {
     expect(allStages.map((el) => el.dataset.npcInstance)).toEqual([
       "home-hero",
       "home-leaderbeard",
-      "home-resourzeus",
+      "home-knowstor",
       "home-perkules-perks",
       "home-calendriel",
       "home-linken",

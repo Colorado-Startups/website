@@ -42,7 +42,7 @@ describe("P4 GEO and programmatic SEO", () => {
       "/llms-full.txt",
       "/connect/",
       "/mcp/leaderbeard",
-      "/mcp/resourzeus",
+      "/mcp/knowstor",
       "/mcp/perkules",
       "/mcp/calendriel",
       "Photon Mountain",
@@ -89,7 +89,7 @@ describe("P4 GEO and programmatic SEO", () => {
     const expectedUrls = new Map([
       ["urn:air:coloradostartups.org:mcp:coloradostartups", "https://coloradostartups.org/mcp/server-card"],
       ["urn:air:coloradostartups.org:mcp:leaderbeard", "https://coloradostartups.org/mcp/leaderbeard/server-card"],
-      ["urn:air:coloradostartups.org:mcp:resourzeus", "https://coloradostartups.org/mcp/resourzeus/server-card"],
+      ["urn:air:coloradostartups.org:mcp:knowstor", "https://coloradostartups.org/mcp/knowstor/server-card"],
       ["urn:air:coloradostartups.org:mcp:perkules", "https://coloradostartups.org/mcp/perkules/server-card"],
       ["urn:air:coloradostartups.org:mcp:calendriel", "https://coloradostartups.org/mcp/calendriel/server-card"],
     ]);
@@ -120,7 +120,7 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(agentCard.mcpUrl).toBe("https://coloradostartups.org/mcp");
     expect(agentCard.securitySchemes?.none?.type).toBe("none");
     expect(agentCard.skills.length).toBeGreaterThanOrEqual(5);
-    expect(agentCard.handoffTargets).toEqual(["leaderbeard", "resourzeus", "perkules", "calendriel"]);
+    expect(agentCard.handoffTargets).toEqual(["leaderbeard", "knowstor", "perkules", "calendriel"]);
     expect(agentCard.mcpServers).toHaveLength(5);
 
     const catalog = JSON.parse(readDist(".well-known/ai-catalog.json"));
@@ -176,7 +176,7 @@ describe("P4 GEO and programmatic SEO", () => {
       ["investors/access-venture-partners/index.html", "/investors/rate/", "/connect/#leaderbeard", "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups"],
       ["perks/aws-activate/index.html", "/startup-credits/#p-aws-activate", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
       ["perks/notion-startups/index.html", "/perks/#p-notion-startups", "/connect/#perkules", "Perkules is a Colorado Startups Hero Agent"],
-      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#resourzeus", "Knowstor is a Colorado Startups Hero Agent"],
+      ["ecosystem-canvas/access-mode/index.html", "/ecosystem-canvas/#r-access-mode", "/connect/#knowstor", "Knowstor is a Colorado Startups Hero Agent"],
     ] as const;
     for (const [file, action, connect, disclosure] of samples) {
       const page = doc(file);

@@ -1,12 +1,12 @@
 {
-  "name": "resourzeus",
+  "name": "knowstor",
   "version": "1.0.0",
   "description": "Knowstor is an AI-powered Hero Agent run by Colorado Startups for Colorado Startup Resources, founder paths, and the seven regions.",
   "author": {
     "name": "Colorado Startups"
   },
-  "homepage": "https://coloradostartups.org/resourzeus-app/",
-  "repository": "https://github.com/Colorado-Startups/resourzeus",
+  "homepage": "https://coloradostartups.org/knowstor-app/",
+  "repository": "https://github.com/Colorado-Startups/knowstor",
   "license": "Apache-2.0",
-  "keywords": ["colorado", "startups", "resources", "directory", "resourzeus"]
+  "keywords": ["colorado", "startups", "resources", "directory", "knowstor"]
 }

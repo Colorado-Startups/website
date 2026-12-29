@@ -12,9 +12,9 @@
       "url": "https://coloradostartups.org/mcp/leaderbeard/server-card"
     },
     {
-      "identifier": "urn:air:coloradostartups.org:mcp:resourzeus",
+      "identifier": "urn:air:coloradostartups.org:mcp:knowstor",
       "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/resourzeus/server-card"
+      "url": "https://coloradostartups.org/mcp/knowstor/server-card"
     },
     {
       "identifier": "urn:air:coloradostartups.org:mcp:perkules",

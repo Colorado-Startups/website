@@ -1,4 +1,4 @@
-// The four named Hero Agent MCP servers (/mcp/resourzeus, /mcp/perkules,
+// The four named Hero Agent MCP servers (/mcp/knowstor, /mcp/perkules,
 // /mcp/calendriel, /mcp/leaderbeard). Each is keyless, read-only and stateless,
 // and reads the same open-data files as the umbrella /mcp server. Each
 // instruction string carries the required disclosure that the server is a Hero
@@ -59,7 +59,7 @@ import {
 } from "./tools";
 import { REGION_UI, registerUiResources, THIS_WEEK_UI, uiToolMeta } from "./ui/index";
 
-export const KEEPER_IDS = ["resourzeus", "perkules", "calendriel", "leaderbeard"] as const;
+export const KEEPER_IDS = ["knowstor", "perkules", "calendriel", "leaderbeard"] as const;
 export type KeeperId = (typeof KEEPER_IDS)[number];
 
 const READ_ONLY = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false } as const;
@@ -372,8 +372,8 @@ function buildCalendriel(
   return server;
 }
 
-function buildResourzeus(data: OpenData, origin: string, now: () => Date): McpServer {
-  const server = serverFor("resourzeus", disclosure("Knowstor", "Startup Resources and Colorado Startups regions"), "Knowstor");
+function buildKnowstor(data: OpenData, origin: string, now: () => Date): McpServer {
+  const server = serverFor("knowstor", disclosure("Knowstor", "Startup Resources and Colorado Startups regions"), "Knowstor");
 
   server.registerTool(
     "search_resources",
@@ -622,7 +622,7 @@ function angelMatches(angel: OpenAngelInvestor, input: { stage?: InvestorStage; 
 }
 
 const BUILDERS = {
-  resourzeus: buildResourzeus,
+  knowstor: buildKnowstor,
   perkules: buildPerkules,
   calendriel: buildCalendriel,
   leaderbeard: buildLeaderbeard,

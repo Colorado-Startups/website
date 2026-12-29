@@ -33,7 +33,7 @@ export const AGENT_GOALS: readonly AgentGoal[] = [
     id: "runway",
     label: "Stretch Runway",
     summary: "Verified cloud credits, grants, and playbooks",
-    slugs: ["perkules", "resourzeus"],
+    slugs: ["perkules", "knowstor"],
   },
   {
     id: "audience",
@@ -114,7 +114,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
       { label: "Startup Credits", href: "/startup-credits/" },
     ],
   },
-  resourzeus: {
+  knowstor: {
     summary: "Charts 758 Colorado resources with live AI Q&A via Ask Resourcus.",
     links: [
       { label: "Startup Resources", href: "/ecosystem-canvas/" },
@@ -160,7 +160,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
 export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   webseidon: ["astro", "cloudflare", "workers", "csp", "security", "audit", "website", "harbor", "edge", "deploy"],
   perkules: ["credits", "perks", "grants", "free tier", "runway", "cloud", "aws", "gcp", "azure", "ai credits"],
-  resourzeus: ["knowstor", "resourzeus", "guides", "knowledge", "docs", "resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
+  knowstor: ["knowstor", "resourzeus", "guides", "knowledge", "docs", "resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
   linken: ["linkedin", "social", "posts", "founder updates", "trolls", "top voice", "signal", "plugin"],
   assistwen: ["inbox", "email", "calendar", "drive", "chief of staff", "triage", "follow-up", "travel", "ops"],
   legallas: ["legal", "nda", "contracts", "compliance", "license", "fundraising", "formation", "litigation", "data room"],
@@ -187,12 +187,12 @@ export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
 
 const SITE_DISCLOSURE_BY_PROJECT: Readonly<Record<string, string | undefined>> = {
   guildalf: SITE_AGENTS.find((a) => a.id === "communitas")?.disclosure,
-  resourzeus: SITE_AGENTS.find((a) => a.id === "resourcus")?.disclosure,
+  knowstor: SITE_AGENTS.find((a) => a.id === "resourcus")?.disclosure,
 };
 
 const LIVE_MCP_BY_AGENT: Readonly<Record<string, ConnectKeeperId>> = {
   perkules: "perkules",
-  resourzeus: "resourzeus",
+  knowstor: "knowstor",
   calendriel: "calendriel",
   leaderbeard: "leaderbeard",
 };
@@ -222,7 +222,7 @@ export const AGENT_COMBOS: readonly AgentCombo[] = [
   {
     id: "runway-diligence",
     title: "Runway & Diligence",
-    slugs: ["perkules", "resourzeus", "legallas"],
+    slugs: ["perkules", "knowstor", "legallas"],
     summary: "Stack trap-checked cloud credits, organize grant playbooks, and prep formation or fundraising diligence folders.",
     approvalNote: "You approve every submission and review legal items with a licensed attorney.",
   },
@@ -282,7 +282,7 @@ export const ALL_IN_ONE_MCP_PROMPT =
   'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp, Streamable HTTP, no key or sign-in required) under "coloradostartups" in my MCP configuration, preserving existing servers. Then verify the connection.';
 
 export const ROOT_MCP_KEEPER: ConnectKeeper = MCP_KEEPERS.find((k) => k.id === "coloradostartups")!;
-const PRIMARY_MCP_IDS: readonly ConnectKeeperId[] = ["leaderbeard", "resourzeus", "perkules", "calendriel"];
+const PRIMARY_MCP_IDS: readonly ConnectKeeperId[] = ["leaderbeard", "knowstor", "perkules", "calendriel"];
 
 export const PRIMARY_MCP_KEEPERS: readonly ConnectKeeper[] = PRIMARY_MCP_IDS.map((id) => {
   const found = MCP_KEEPERS.find((k) => k.id === id);

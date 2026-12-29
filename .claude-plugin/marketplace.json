@@ -18,8 +18,8 @@
       "description": "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools across all 7 leaderboards: Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors."
     },
     {
-      "name": "resourzeus",
-      "source": "./plugins/resourzeus",
+      "name": "knowstor",
+      "source": "./plugins/knowstor",
       "description": "Knowstor is an AI-powered Hero Agent run by Colorado Startups, with read-only MCP tools for Colorado Startup Resources, founder paths and the seven regions."
     },
     {

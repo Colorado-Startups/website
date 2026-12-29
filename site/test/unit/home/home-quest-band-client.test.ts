@@ -169,7 +169,7 @@ describe("shared WebGL pool cap across all 9 homepage NPCs (including both Perku
     const npcInstances = [
       ["gameia", "home-hero"],
       ["leaderbeard", "home-leaderbeard"],
-      ["resourzeus", "home-resourzeus"],
+      ["knowstor", "home-knowstor"],
       ["perkules", "home-perkules-perks"],
       ["calendriel", "home-calendriel"],
       ["linken", "home-linken"],

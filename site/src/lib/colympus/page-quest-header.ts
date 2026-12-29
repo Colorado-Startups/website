@@ -11,7 +11,7 @@ const REGION_ID_SET: ReadonlySet<string> = new Set(REGION_IDS);
 export type HeroAgentSlug =
   | "gameia"
   | "leaderbeard"
-  | "resourzeus"
+  | "knowstor"
   | "perkules"
   | "calendriel"
   | "linken"
@@ -70,14 +70,14 @@ export const HERO_AGENT_SPECS: Readonly<Record<HeroAgentSlug, HeroAgentSpec>> = 
     posterSrc: "/art/avatars/leaderbeard-256.webp",
     avatarSmallSrc: "/art/avatars/leaderbeard-128.webp",
   },
-  resourzeus: {
-    slug: "resourzeus",
+  knowstor: {
+    slug: "knowstor",
     name: "Knowstor",
     title: "Keeper of Guides & Resources",
-    appHref: "/resourzeus-app/",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
-    avatarSmallSrc: "/art/avatars/resourzeus-128.webp",
+    appHref: "/knowstor-app/",
+    modelUrl: "/art/quests/knowstor.glb",
+    posterSrc: "/art/avatars/knowstor-256.webp",
+    avatarSmallSrc: "/art/avatars/knowstor-128.webp",
   },
   perkules: {
     slug: "perkules",
@@ -415,7 +415,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
 
   // /guides/*
   if (inSection(pathname, "/guides/")) {
-    return makeSpec("guides", "resourzeus", {
+    return makeSpec("guides", "knowstor", {
       questId: "explore_resources",
       verification: "server_action",
       badge: "Guides Quest",
@@ -574,7 +574,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
     inSection(pathname, "/ask/") ||
     inSection(pathname, "/search/")
   ) {
-    return makeSpec("open-data", "resourzeus", {
+    return makeSpec("open-data", "knowstor", {
       questId: "connect_mcp",
       verification: "server_action",
       badge: "Open Data Quest",

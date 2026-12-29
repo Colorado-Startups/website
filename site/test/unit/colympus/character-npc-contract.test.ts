@@ -38,7 +38,7 @@ const CHARACTER_APP_SLUGS = [
   "legallas",
   "linken",
   "perkules",
-  "resourzeus",
+  "knowstor",
   "webseidon",
 ] as const;
 

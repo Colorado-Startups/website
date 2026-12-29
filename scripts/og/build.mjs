@@ -130,7 +130,7 @@ const AVATAR_PROVENANCE = {
   "avatars/guildalf": "brand/guildalf",
   "avatars/assistwen": "brand/assistwen",
   "avatars/perkules": "brand/perkules",
-  "avatars/resourzeus": "brand/resourzeus",
+  "avatars/knowstor": "brand/knowstor",
   "avatars/legallas": "brand/legallas",
   "avatars/calendriel": "brand/calendriel",
   "avatars/leaderbeard": "brand/leaderbeard",

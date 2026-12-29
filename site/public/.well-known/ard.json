@@ -24,10 +24,10 @@
       ]
     },
     {
-      "identifier": "urn:air:coloradostartups.org:mcp:resourzeus",
+      "identifier": "urn:air:coloradostartups.org:mcp:knowstor",
       "displayName": "Knowstor by Colorado Startups",
       "type": "application/mcp-server-card+json",
-      "url": "https://coloradostartups.org/mcp/resourzeus/server-card",
+      "url": "https://coloradostartups.org/mcp/knowstor/server-card",
       "representativeQueries": [
         "What accelerators, grants, and coworking spaces fit an idea-stage founder in Boulder?",
         "Find Colorado startup resources for fundraising and prototyping",

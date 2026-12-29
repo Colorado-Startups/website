@@ -1,4 +1,4 @@
-// Data for the 6 full-size 3D homepage quest bands: Resourzeus, Perkules
+// Data for the 6 full-size 3D homepage quest bands: Knowstor, Perkules
 // (Startup Perks), Calendriel, Linken, Perkules (Startup Credit Programs), and
 // Webseidon MCP. The two Perkules bands are intentionally separated by Calendriel
 // and Linken. Zero zod/three imports so up-front JS stays minimal.
@@ -62,15 +62,15 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
   return [
     {
       questId: "explore_resources",
-      slug: "resourzeus",
-      instanceId: "home-resourzeus",
+      slug: "knowstor",
+      instanceId: "home-knowstor",
       sectionId: "resources-quest",
       headingId: "resources-quest-title",
       name: "Knowstor",
       title: "Keeper of Guides & Resources",
       prop: "scroll",
-      modelUrl: "/art/quests/resourzeus.glb",
-      posterSrc: "/art/avatars/resourzeus-256.webp",
+      modelUrl: "/art/quests/knowstor.glb",
+      posterSrc: "/art/avatars/knowstor-256.webp",
       surface: "band",
       flip: false,
       kicker: "Knowstor's Resources Quest",

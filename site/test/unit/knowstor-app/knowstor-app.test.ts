@@ -9,14 +9,14 @@ import {
   META_DESCRIPTION,
   storeProblem,
   STORES,
-} from "../../../src/lib/resourzeus-app/resourzeus-app";
+} from "../../../src/lib/knowstor-app/knowstor-app";
 
 const GOOD_LINKS = {
-  mac: "https://apps.apple.com/us/app/resourzeus-app/id1234567890?mt=12",
+  mac: "https://apps.apple.com/us/app/knowstor-app/id1234567890?mt=12",
   windows: "https://apps.microsoft.com/detail/9NBLGGH5L9XT",
 } as const;
 
-describe("/resourzeus-app/ config", () => {
+describe("/knowstor-app/ config", () => {
   it("allows closed mode with empty Mac URL, validates Microsoft Store ID 9NC58FVRGBF2, and requires real links when live", () => {
     const closed = buyState({ mode: "closed" });
     expect(closed.noindex).toBe(false);
@@ -41,7 +41,7 @@ describe("/resourzeus-app/ config", () => {
   it("validates Mac App Store and Microsoft Store link formats strictly", () => {
     expect(storeProblem({ ...STORES[0]!, url: GOOD_LINKS.mac })).toBeNull();
     expect(storeProblem({ ...STORES[1]!, url: GOOD_LINKS.windows })).toBeNull();
-    expect(storeProblem({ ...STORES[0]!, url: "https://evil.example/us/app/resourzeus-app/id123" })).toMatch(/Mac App Store/);
+    expect(storeProblem({ ...STORES[0]!, url: "https://evil.example/us/app/knowstor-app/id123" })).toMatch(/Mac App Store/);
     expect(storeProblem({ ...STORES[1]!, url: "https://apps.microsoft.com/detail/bad" })).toMatch(/Microsoft Store/);
   });
 

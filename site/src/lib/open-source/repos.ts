@@ -69,7 +69,7 @@ export const ALL_PUBLIC_REPOS_GROUPS: readonly PublicRepoGroup[] = [
       { name: "colympus", repoUrl: org("colympus"), role: "Open-source desktop coworking space uniting the Hero Agents" },
       { name: "character-kit", repoUrl: org("character-kit"), role: "Shared UI, native shell, Worker base, and build workflows for Hero Agent apps" },
       { name: "webseidon", repoUrl: org("webseidon"), boardUrl: board(28), role: "3D map, site compiler, Astro 7 + /mcp starter, and security engine" },
-      { name: "resourzeus", repoUrl: org("resourzeus"), boardUrl: board(41), role: "Open-source resource directory engine and Hero Agent app" },
+      { name: "knowstor", repoUrl: org("knowstor"), boardUrl: board(41), role: "Open-source resource directory engine and Hero Agent app" },
       { name: "calendriel", repoUrl: org("calendriel"), boardUrl: board(36), role: "Open-source event calendar engine and Hero Agent app" },
       { name: "perkules", repoUrl: org("perkules"), boardUrl: board(32), role: "Open-source perks hub engine and Hero Agent app" },
       { name: "linken", repoUrl: org("linken"), role: "Open-source LinkedIn network Hero Agent using your own data export" },

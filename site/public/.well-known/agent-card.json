@@ -49,7 +49,7 @@
       "tags": ["leaderboards", "startups", "investors", "angels", "mentors"]
     },
     {
-      "id": "resourzeus-resources",
+      "id": "knowstor-resources",
       "name": "Knowstor Startup Resources",
       "description": "Find stage-matched Colorado programs, grants, accelerators, coworking spaces, and founder paths.",
       "tags": ["resources", "grants", "accelerators", "founders"]
@@ -67,7 +67,7 @@
       "tags": ["events", "calendar", "meetups", "colorado"]
     }
   ],
-  "handoffTargets": ["leaderbeard", "resourzeus", "perkules", "calendriel"],
+  "handoffTargets": ["leaderbeard", "knowstor", "perkules", "calendriel"],
   "mcpServers": [
     {
       "id": "coloradostartups",
@@ -80,9 +80,9 @@
       "serverCard": "https://coloradostartups.org/mcp/leaderbeard/server-card"
     },
     {
-      "id": "resourzeus",
-      "url": "https://coloradostartups.org/mcp/resourzeus",
-      "serverCard": "https://coloradostartups.org/mcp/resourzeus/server-card"
+      "id": "knowstor",
+      "url": "https://coloradostartups.org/mcp/knowstor",
+      "serverCard": "https://coloradostartups.org/mcp/knowstor/server-card"
     },
     {
       "id": "perkules",

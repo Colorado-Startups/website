@@ -128,9 +128,9 @@ const TEAM_BIO_SEEDS: Readonly<Record<string, TeamBioSeed>> = {
       "Keeping exclusive sponsor perk codes private behind safe gates",
     ],
   },
-  resourzeus: {
+  knowstor: {
     prop: "scroll",
-    modelUrl: "/art/quests/resourzeus.glb",
+    modelUrl: "/art/quests/knowstor.glb",
     catchphrase: "A messy folder slows down ten builders. One clean playbook speeds up the whole mountain.",
     intro:
       "I am Knowstor, keeper of startup guides, playbooks, and verified resource hubs. I turn scattered docs and directories into AI-searchable guides, grant packets, and verified listings so founders get honest answers fast instead of digging through stale tabs.",
