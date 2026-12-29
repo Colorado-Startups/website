@@ -156,12 +156,12 @@ describe("/login/ and /account/ built pages", () => {
       "/api/auth/oauth/orcid/start?intent=link",
       "/api/auth/oauth/bluesky/start?intent=link",
       "/api/auth/oauth/discord/start?intent=link",
-      "/api/auth/oauth/kaggle/start?intent=link",
-      "/api/auth/oauth/linkedin/start?intent=link",
-      "/api/auth/oauth/slack/start?intent=link",
-      "/api/auth/oauth/google/start?intent=link",
-      "/api/auth/oauth/microsoft/start?intent=link",
       "/api/auth/oauth/apple/start?intent=link",
+      "/api/auth/oauth/slack/start?intent=link",
+      "/api/auth/oauth/microsoft/start?intent=link",
+      "/api/auth/oauth/kaggle/start?intent=link",
+      "/api/auth/oauth/google/start?intent=link",
+      "/api/auth/oauth/linkedin/start?intent=link",
     ]);
     expect(settingsPanel.textContent).not.toContain("Link Claude");
     expect(settingsPanel.textContent).not.toContain("Link ChatGPT");
@@ -249,12 +249,12 @@ describe("/login/ and /account/ built pages", () => {
       el.getAttribute("data-provider"),
     );
     expect(standard).toEqual([
-      "kaggle",
-      "linkedin",
-      "slack",
-      "google",
-      "microsoft",
       "apple",
+      "slack",
+      "microsoft",
+      "kaggle",
+      "google",
+      "linkedin",
     ]);
 
     // AI Desktop Apps & CLIs are completely decoupled from /login/.

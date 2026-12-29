@@ -158,14 +158,15 @@ export const OPEN_CORE_PROVIDER_IDS = [
   "discord",
 ] as const satisfies readonly OAuthProviderId[];
 
-// Standard human identity providers shown below the Open Core 7.
+// Standard human identity providers shown below the Open Core 7,
+// ordered from most to least privacy-respecting.
 export const STANDARD_IDENTITY_PROVIDER_IDS = [
-  "kaggle",
-  "linkedin",
-  "slack",
-  "google",
-  "microsoft",
   "apple",
+  "slack",
+  "microsoft",
+  "kaggle",
+  "google",
+  "linkedin",
 ] as const satisfies readonly OAuthProviderId[];
 
 export const COMMUNITY_LOGIN_PROVIDER_IDS = [
