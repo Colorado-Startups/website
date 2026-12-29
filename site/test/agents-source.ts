@@ -31,23 +31,9 @@ export const SOURCE_KEEPERS: readonly SourceKeeper[] = YAML.parse(
   readFileSync(path.join(REPO, "data/team/dwarves.yaml"), "utf8"),
 ) as SourceKeeper[];
 
-// Display-name override pending the next upstream Colorado-Startups/brand release
-// (matching Communitas -> Guildalf in Brand Decision 134).
-const CHARACTER_DISPLAY_OVERRIDES: Readonly<Record<string, Pick<SourceCharacter, "name" | "what" | "disclosure">>> = {
-  "Colorado-Startups/resourzeus": {
-    name: "Knowstor",
-    what: "A blue-robed alpine wisdom sage of guides and startup resources",
-    disclosure:
-      "Knowstor is an open-source Hero Agent from Colorado Startups. It runs in your own AI tool and can make mistakes, so verify guides, listing links, categories, and coverage before publishing.",
-  },
-};
-
 export const SOURCE_CHARACTERS: readonly SourceCharacter[] = (
   JSON.parse(readFileSync(path.join(REPO, "data/brand/brand.json"), "utf8")) as { characters: SourceCharacter[] }
-).characters.map((c) => {
-  const override = CHARACTER_DISPLAY_OVERRIDES[c.repo];
-  return override ? { ...c, ...override } : c;
-});
+).characters;
 
 /** The characters the brand puts on /agents/. */
 export const SHOWN_CHARACTERS = SOURCE_CHARACTERS.filter((c) => c.agents_page);
