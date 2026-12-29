@@ -108,10 +108,10 @@ export interface RegionMeta {
 
 export const REGION_META: Record<RegionId, RegionMeta> = {
   "photon-mountain": { domain: "photonmountain.co", siteUrl: "https://photonmountain.co", repo: "Colorado-Startups/photon-mountain", boardNumber: 7 },
-  "fluxon-ridge": { domain: "spacepeak.co", siteUrl: "https://spacepeak.co", repo: "Colorado-Startups/fluxon-ridge", boardNumber: 11 },
-  "plasma-prairie": { domain: "fusioncanyon.co", siteUrl: "https://fusioncanyon.co", repo: "Colorado-Startups/plasma-prairie", boardNumber: 8 },
-  "neuron-basin": { domain: "genomebasin.co", siteUrl: "https://genomebasin.co", repo: "Colorado-Startups/neuron-basin", boardNumber: 24 },
-  "graviton-upland": { domain: "aeroplateau.co", siteUrl: "https://aeroplateau.co", repo: "Colorado-Startups/graviton-upland", boardNumber: 25 },
+  "fluxon-ridge": { domain: "fluxon-ridge.coloradostartups.org", siteUrl: "https://fluxon-ridge.coloradostartups.org", repo: "Colorado-Startups/fluxon-ridge", boardNumber: 11 },
+  "plasma-prairie": { domain: "plasma-prairie.coloradostartups.org", siteUrl: "https://plasma-prairie.coloradostartups.org", repo: "Colorado-Startups/plasma-prairie", boardNumber: 8 },
+  "neuron-basin": { domain: "neuron-basin.coloradostartups.org", siteUrl: "https://neuron-basin.coloradostartups.org", repo: "Colorado-Startups/neuron-basin", boardNumber: 24 },
+  "graviton-upland": { domain: "graviton-upland.coloradostartups.org", siteUrl: "https://graviton-upland.coloradostartups.org", repo: "Colorado-Startups/graviton-upland", boardNumber: 25 },
   "therma-mesa": { domain: "thermamesa.co", siteUrl: "https://thermamesa.co", repo: "Colorado-Startups/therma-mesa", boardNumber: 26 },
-  "zeolite-plateau": { domain: "heliosmesa.co", siteUrl: "https://heliosmesa.co", repo: "Colorado-Startups/zeolite-plateau", boardNumber: 50 },
+  "zeolite-plateau": { domain: "zeolite-plateau.coloradostartups.org", siteUrl: "https://zeolite-plateau.coloradostartups.org", repo: "Colorado-Startups/zeolite-plateau", boardNumber: 50 },
 };

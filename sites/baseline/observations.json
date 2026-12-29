@@ -368,7 +368,7 @@
     },
     "plasma-prairie": {
       "site": "plasma-prairie",
-      "origin": "https://fusioncanyon.co",
+      "origin": "https://plasma-prairie.coloradostartups.org",
       "paths": {
         "/startups/": {
           "status": 200
@@ -546,7 +546,7 @@
     },
     "fluxon-ridge": {
       "site": "fluxon-ridge",
-      "origin": "https://spacepeak.co",
+      "origin": "https://fluxon-ridge.coloradostartups.org",
       "paths": {
         "/startups/": {
           "status": 200
@@ -724,7 +724,7 @@
     },
     "neuron-basin": {
       "site": "neuron-basin",
-      "origin": "https://genomebasin.co",
+      "origin": "https://neuron-basin.coloradostartups.org",
       "paths": {
         "/startups/": {
           "status": 200
@@ -902,7 +902,7 @@
     },
     "graviton-upland": {
       "site": "graviton-upland",
-      "origin": "https://aeroplateau.co",
+      "origin": "https://graviton-upland.coloradostartups.org",
       "paths": {
         "/startups/": {
           "status": 200
@@ -1258,7 +1258,7 @@
     },
     "zeolite-plateau": {
       "site": "zeolite-plateau",
-      "origin": "https://heliosmesa.co",
+      "origin": "https://zeolite-plateau.coloradostartups.org",
       "paths": {
         "/startups/": {
           "status": 200

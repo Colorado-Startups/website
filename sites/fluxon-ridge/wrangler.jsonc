@@ -6,7 +6,7 @@
   "main": "../../region/worker/index.ts",
   "routes": [
     {
-      "pattern": "spacepeak.co",
+      "pattern": "fluxon-ridge.coloradostartups.org",
       "custom_domain": true
     }
   ],
@@ -19,7 +19,7 @@
   },
   "vars": {
     "CS_REGION": "fluxon-ridge",
-    "CS_SITE_DOMAIN": "spacepeak.co"
+    "CS_SITE_DOMAIN": "fluxon-ridge.coloradostartups.org"
   },
   "assets": {
     "directory": "../../region/dist",
