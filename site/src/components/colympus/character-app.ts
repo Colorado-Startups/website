@@ -1,8 +1,14 @@
+import type {
+  CHARACTER_NPC_SCHEMA_ID,
+  CHARACTER_NPC_SCHEMA_VERSION,
+} from "./character-npc-contract";
 import type { NpcPropId } from "./npc-props";
 
 export type CharacterTone = "gold" | "copper" | "sky" | "pine";
 
 export interface CharacterNpcConfig {
+  schema?: typeof CHARACTER_NPC_SCHEMA_ID;
+  version?: typeof CHARACTER_NPC_SCHEMA_VERSION;
   title: string;
   modelUrl: string;
   posterSrc: string;

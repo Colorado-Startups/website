@@ -24,20 +24,14 @@ import {
   Vector3,
 } from "three";
 
-export const NPC_PROP_IDS = [
-  "ocarina",
-  "ledger",
-  "astrolabe",
-  "staff",
-  "spyglass",
-  "scroll",
-  "trident",
-  "prism",
-  "scales",
-  "coin",
-] as const;
+import {
+  CORE_NPC_PROP_IDS,
+  type CoreNpcPropId,
+} from "../../lib/colympus/character-npc/character-npc";
 
-export type NpcPropId = (typeof NPC_PROP_IDS)[number];
+export const NPC_PROP_IDS = CORE_NPC_PROP_IDS;
+
+export type NpcPropId = CoreNpcPropId;
 
 export function isNpcPropId(value: string | undefined): value is NpcPropId {
   return value !== undefined && (NPC_PROP_IDS as readonly string[]).includes(value);
