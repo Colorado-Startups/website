@@ -1,4 +1,4 @@
-import { AI_CLIENTS } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { listSiteAiClients } from "../../../worker/routes/auth/ai-apps";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -117,7 +117,17 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("bogus-client")).toBeNull();
 
     // Removed pay-per-use X OAuth must not remain as grok's recommended provider.
-    expect(AI_CLIENTS.grok.recommendedOAuthProvider).toBeNull();
+    const siteClients = listSiteAiClients();
+    const grok = siteClients.find((client) => client.id === "grok");
+    expect(grok?.recommendedOAuthProvider).toBeNull();
+    for (const client of siteClients) {
+      if (client.recommendedOAuthProvider !== null) {
+        expect(isOAuthProviderId(client.recommendedOAuthProvider), client.id).toBe(true);
+      }
+      for (const fallback of client.fallbackOAuthProviders) {
+        expect(isOAuthProviderId(fallback), `${client.id}:${fallback}`).toBe(true);
+      }
+    }
   });
 
   it("maps every canonical AI client, companion surface, and OAuth provider to a valid local logo (.svg/.png/.webp)", () => {

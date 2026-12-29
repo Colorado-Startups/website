@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 
+import { isIsolatedTenantTable } from "@colorado-startups/post-quantum-encrypted-logins/cloudflare-d1";
 import {
   bytesToBase64Url,
   exportMlDsa65PrivateSeed,
   exportMlKem768PrivateSeed,
   generateMlDsa65KeyPair,
   generateMlKem768KeyPair,
+  ISOLATED_TENANT_TABLES,
 } from "@colorado-startups/post-quantum-encrypted-logins/core";
 import { describe, expect, it } from "vitest";
 
@@ -263,5 +265,11 @@ describe("2000_member_mfa_passkeys.sql schema invariants", () => {
     }
     expect(code.match(/REFERENCES community_members\(id\) ON DELETE CASCADE/g)).toHaveLength(4);
     expect(code).not.toMatch(/founders_waitlist/i);
+  });
+
+  it("keeps founders_waitlist strictly isolated in the published SDK", () => {
+    expect(ISOLATED_TENANT_TABLES).toContain("founders_waitlist");
+    expect(isIsolatedTenantTable("founders_waitlist")).toBe(true);
+    expect(isIsolatedTenantTable("community_members")).toBe(false);
   });
 });
