@@ -6,6 +6,8 @@ import {
   AI_CLIENT_IDS,
   FEATURED_CLOSED_CLIENT_IDS,
   FEATURED_OPEN_CLIENT_IDS,
+  getClient,
+  renderClientRecipe,
   resolveClientId,
   validateRegistry,
 } from "@colorado-startups/ai-application-connectors/registry";
@@ -132,5 +134,25 @@ describe("ai-application-connectors registry parity", () => {
         );
       }
     }
+  });
+
+  it("renders Gemini httpUrl and Cline streamableHttp configs from v0.1.1", () => {
+    const cfg = { slug: "demo", name: "Demo", mcpUrl: "https://demo.example.org/mcp" };
+
+    expect(getClient("gemini")?.remoteConfigKind).toBe("geminiHttpUrl");
+    const geminiConfig = JSON.parse(renderClientRecipe("gemini", cfg).remoteConfig);
+    expect(geminiConfig).toEqual({ mcpServers: { demo: { httpUrl: cfg.mcpUrl } } });
+    expect(Object.hasOwn(geminiConfig.mcpServers.demo, "url")).toBe(false);
+
+    expect(getClient("cline")?.remoteConfigKind).toBe("clineStreamableHttp");
+    const clineConfig = JSON.parse(renderClientRecipe("cline", cfg).remoteConfig);
+    expect(clineConfig).toEqual({
+      mcpServers: { demo: { type: "streamableHttp", url: cfg.mcpUrl } },
+    });
+
+    const clineDesktop = CONNECTOR_APPS.find((app) => app.id === "cline")?.surfaces.find(
+      (surface) => surface.mode === "desktop",
+    );
+    expect(clineDesktop?.template).toContain("streamableHttp");
   });
 });
