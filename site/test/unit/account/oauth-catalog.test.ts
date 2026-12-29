@@ -55,14 +55,14 @@ describe("oauth-catalog", () => {
     );
   });
 
-  it("keeps 6 standard identity providers secondary and excludes claude, chatgpt, and x from community login", () => {
+  it("keeps 6 standard identity providers secondary in privacy order and excludes claude, chatgpt, and x from community login", () => {
     expect(STANDARD_IDENTITY_PROVIDER_IDS).toEqual([
-      "kaggle",
-      "linkedin",
-      "slack",
-      "google",
-      "microsoft",
       "apple",
+      "slack",
+      "microsoft",
+      "kaggle",
+      "google",
+      "linkedin",
     ]);
     for (const id of STANDARD_IDENTITY_PROVIDER_IDS) {
       expect(OAUTH_PROVIDERS[id].tier).toBe("standard");
