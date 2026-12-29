@@ -19,4 +19,12 @@ hotspots:
   - { x: 50, y: 72, kind: event, label: Next event }
   - { x: 80, y: 45, kind: resources, label: Where to get help }
   - { x: 52, y: 26, kind: seat, label: The organizer seat }
+project:
+  slug: geothermal-reactor
+  name: Geothermal Reactor
+  summary: Open-source community blueprints designing a modular planetary-heat power and earth-battery reactor across Pod, Stack and Plant form factors.
+  repo: Colorado-Startups/geothermal-reactor
+  board_number: 70
+  discussions_url: https://github.com/Colorado-Startups/geothermal-reactor/discussions
+  license: CC0 1.0
 order: 6

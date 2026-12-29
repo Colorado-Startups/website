@@ -22,4 +22,14 @@ hotspots:
   - { x: 51, y: 79, kind: event, label: Next event }
   - { x: 56, y: 49, kind: resources, label: Where to get help }
   - { x: 68, y: 27, kind: seat, label: The organizer seat }
+project:
+  slug: satellite-sling
+  name: Satellite Sling
+  summary: Open-source community blueprints exploring propellantless and ultra-low-fuel launch across Suborbital Test Sling, Mountain Orbital Mass Driver and Orbital Skyhook concepts.
+  repo: Colorado-Startups/satellite-sling
+  board_number: 72
+  discussions_url: https://github.com/Colorado-Startups/satellite-sling/discussions
+  viewer_url: https://colorado-startups.github.io/satellite-sling/
+  viewer_label: Preview explorer
+  license: CC0 1.0
 order: 2

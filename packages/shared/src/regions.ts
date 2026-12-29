@@ -39,6 +39,37 @@ export const HotspotSchema = z
   });
 export type Hotspot = z.infer<typeof HotspotSchema>;
 
+export const MoonshotProjectSchema = z.strictObject({
+  slug: z.string().regex(/^[a-z0-9-]+$/),
+  name: z.string().min(3).max(60),
+  summary: z.string().min(10).max(280),
+  repo: z.string().regex(/^Colorado-Startups\/[a-z0-9-]+$/),
+  board_number: z.number().int().positive(),
+  discussions_url: z.string().url(),
+  viewer_url: z.string().url().optional(),
+  viewer_label: z.string().min(3).max(40).optional(),
+  license: z.string().min(2).max(40).default("CC0 1.0"),
+});
+export type MoonshotProject = z.infer<typeof MoonshotProjectSchema>;
+
+export interface MoonshotProjectLinks {
+  repoUrl: string;
+  boardUrl: string;
+  discussionsUrl: string;
+  viewerUrl?: string;
+}
+
+export function moonshotProjectLinks(
+  project: Pick<MoonshotProject, "repo" | "board_number" | "discussions_url" | "viewer_url">,
+): MoonshotProjectLinks {
+  return {
+    repoUrl: `https://github.com/${project.repo}`,
+    boardUrl: `https://github.com/orgs/Colorado-Startups/projects/${project.board_number}`,
+    discussionsUrl: project.discussions_url,
+    ...(project.viewer_url ? { viewerUrl: project.viewer_url } : {}),
+  };
+}
+
 export const RegionSchema = z.object({
   id: z.enum(REGION_IDS),
   name: z.string().min(3).max(40),
@@ -53,6 +84,7 @@ export const RegionSchema = z.object({
   art: z.string(),
   // Points on the painting that open real content (W3a data, W3b UI).
   hotspots: z.array(HotspotSchema).max(6).optional(),
+  project: MoonshotProjectSchema,
   order: z.number().int().min(1),
 });
 export type Region = z.infer<typeof RegionSchema>;

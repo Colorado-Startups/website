@@ -18,4 +18,12 @@ hotspots:
   - { x: 68, y: 74, kind: event, label: Next event }
   - { x: 78, y: 30, kind: resources, label: Where to get help }
   - { x: 30, y: 22, kind: seat, label: The organizer seat }
+project:
+  slug: water-harvester
+  name: Water Harvester
+  summary: Open-source community blueprints for solar atmospheric water harvesting and zero-waste brine cleanup across Aqua Pod, Aqua Array and Aqua Station tiers.
+  repo: Colorado-Startups/water-harvester
+  board_number: 71
+  discussions_url: https://github.com/Colorado-Startups/water-harvester/discussions
+  license: CC0 1.0
 order: 7

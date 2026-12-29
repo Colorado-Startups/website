@@ -387,6 +387,10 @@ describe("activity math", () => {
     expect(singleMd).toContain(`# ${REGIONS[0]!.name}`);
     expect(singleMd).toContain("Activity rank: #1 of 7");
     expect(singleMd).toContain("investors 0, angels 2, sponsors 1, mentors 1, contributors 0");
+    expect(singleMd).toContain(`- Open-source moonshot project (${REGIONS[0]!.project.name}): https://github.com/${REGIONS[0]!.project.repo}`);
+    expect(singleMd).toContain(`- Moonshot project board: https://github.com/orgs/Colorado-Startups/projects/${REGIONS[0]!.project.board_number}`);
+    expect(singleMd).toContain(`- Moonshot discussions: ${REGIONS[0]!.project.discussions_url}`);
+    expect(singleMd).toContain(`- Moonshot live viewer: ${REGIONS[0]!.project.viewer_url}`);
   });
 
   it("places west-slope-angels in zeolite-plateau so Region Games credits Zeolite Plateau", () => {

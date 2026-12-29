@@ -32,6 +32,7 @@ import RegionResources from "../../components/regions/RegionResources.astro";
 import Art from "../../components/regions/sections/Art.astro";
 import AskAi from "../../components/regions/sections/AskAi.astro";
 import Hero from "../../components/regions/sections/Hero.astro";
+import MoonshotProject from "../../components/regions/sections/MoonshotProject.astro";
 import Spotlights from "../../components/regions/sections/Spotlights.astro";
 import ThisWeek from "../../components/regions/sections/ThisWeek.astro";
 import WhatsHere from "../../components/regions/sections/WhatsHere.astro";
@@ -183,6 +184,8 @@ const jsonLd = {
   </section>
 
   <Spotlights region={region} />
+
+  <MoonshotProject region={region} />
 
   <section class="section section--lit" aria-labelledby="meet">
     <div class="wrap">

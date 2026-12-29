@@ -163,6 +163,7 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
       expect.stringMatching(/^H2 (?:Your|The) /),
       "H2 Startup Resources",
       "H2 Leaderboard honorees",
+      "H2 Open-source moonshot project",
       "H2 Meet founders here",
       `H2 ${region.name} as a painting`,
       "H2 Ask your AI about this page",
@@ -506,6 +507,47 @@ describe.each(REGIONS.map((r) => [r.id, r] as const))("/regions/%s/", (id, regio
     }
     // Decision 17 and the Leaderboard purpose limit.
     expect(text(section)).not.toMatch(/\binvest|\bfund(?:s|ing|raise)?\b|\bseries [a-z]\b|\bdeal flow\b/i);
+  });
+
+  describe("Open-source moonshot project", () => {
+    const section = page.querySelector<HTMLElement>(`[data-region-moonshot="${id}"]`)!;
+
+    it("renders the linked OSS repo, project board, discussions, optional viewer, and two-line footer", () => {
+      expect(section).not.toBeNull();
+      const card = section.querySelector<HTMLElement>(`[data-moonshot-card="${region.project.slug}"]`)!;
+      expect(card).not.toBeNull();
+
+      const repoLink = card.querySelector<HTMLAnchorElement>("a[data-moonshot-repo]");
+      expect(repoLink?.getAttribute("href")).toBe(`https://github.com/${region.project.repo}`);
+      expect(repoLink?.getAttribute("rel")).toBe("noopener");
+
+      const boardLink = card.querySelector<HTMLAnchorElement>("a[data-moonshot-board]");
+      expect(boardLink?.getAttribute("href")).toBe(
+        `https://github.com/orgs/Colorado-Startups/projects/${region.project.board_number}`,
+      );
+      expect(boardLink?.getAttribute("rel")).toBe("noopener");
+
+      const discussionsLink = card.querySelector<HTMLAnchorElement>("a[data-moonshot-discussions]");
+      expect(discussionsLink?.getAttribute("href")).toBe(region.project.discussions_url);
+      expect(discussionsLink?.getAttribute("rel")).toBe("noopener");
+
+      const viewerLink = card.querySelector<HTMLAnchorElement>("a[data-moonshot-viewer]");
+      if (region.project.viewer_url) {
+        expect(viewerLink?.getAttribute("href")).toBe(region.project.viewer_url);
+        expect(viewerLink?.getAttribute("rel")).toBe("noopener");
+      } else {
+        expect(viewerLink).toBeNull();
+      }
+
+      const footerLines = [...card.querySelectorAll("[data-moonshot-footer] p")].map(text);
+      expect(footerLines).toEqual(["a Colorado Startups project", "A joint effort with Colorado Compute"]);
+      expect(text(section)).not.toMatch(/—| – /);
+    });
+
+    it("passes axe (structure and ARIA; color contrast runs in the browser e2e)", async () => {
+      const results = await axe.run(section, { rules: { "color-contrast": { enabled: false } } });
+      expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    });
   });
 
   it("points to the Slack and the event calendar", () => {

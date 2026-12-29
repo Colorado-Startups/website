@@ -21,4 +21,14 @@ hotspots:
   - { x: 68, y: 72, kind: event, label: Next event }
   - { x: 15, y: 61, kind: resources, label: Where to get help }
   - { x: 50, y: 25, kind: seat, label: The organizer seat }
+project:
+  slug: fusion-reactor
+  name: Fusion Reactor
+  summary: Open-source community fusion reactor blueprints, CAD, neutronics and 3D explorer across Open Lab, Modular Block and Utility Plant design studies.
+  repo: Colorado-Startups/fusion-reactor
+  board_number: 66
+  discussions_url: https://github.com/Colorado-Startups/fusion-reactor/discussions
+  viewer_url: https://colorado-startups.github.io/fusion-reactor/
+  viewer_label: Live 3D explorer
+  license: CC0 1.0
 order: 3

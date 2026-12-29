@@ -21,10 +21,19 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
         resources: number;
       };
       activity: { score: number; rank: number; totalRegions: number };
+      project?: {
+        slug: string;
+        name: string;
+        repoUrl: string;
+        boardUrl: string;
+        discussionsUrl: string;
+        viewerUrl?: string;
+      };
     }>;
     expect(data.map((r) => r.id)).toEqual([...REGION_IDS]);
     const ranks = data.map((r) => r.activity.rank).sort((a, b) => a - b);
     expect(ranks).toEqual([1, 2, 3, 4, 5, 6, 7]);
+    const viewerRegions = new Set(["photon-mountain", "fluxon-ridge", "plasma-prairie"]);
     for (const r of data) {
       expect(r.activity.totalRegions).toBe(7);
       const sum =
@@ -37,6 +46,15 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
         r.counts.events +
         r.counts.resources;
       expect(r.activity.score).toBe(sum);
+      expect(r.project, r.id).toBeDefined();
+      expect(r.project?.repoUrl).toMatch(/^https:\/\/github\.com\/Colorado-Startups\/[a-z0-9-]+$/);
+      expect(r.project?.boardUrl).toMatch(/^https:\/\/github\.com\/orgs\/Colorado-Startups\/projects\/\d+$/);
+      expect(r.project?.discussionsUrl).toBe(`${r.project?.repoUrl}/discussions`);
+      if (viewerRegions.has(r.id)) {
+        expect(r.project?.viewerUrl, r.id).toMatch(/^https:\/\/colorado-startups\.github\.io\/[a-z0-9-]+\/$/);
+      } else {
+        expect(r.project?.viewerUrl, r.id).toBeUndefined();
+      }
     }
   });
 
@@ -75,6 +93,8 @@ describe("Wave 2 7-Place Hub, directories and open data", () => {
       expect(text(band?.querySelector(".activity-band__rank"))).toMatch(/^#[1-7] of 7$/);
       const md = readDist(`regions/${id}/index.md`);
       expect(md).toContain("Activity rank: #");
+      expect(md).toContain("- Open-source moonshot project (");
+      expect(md).toContain("- Moonshot project board: https://github.com/orgs/Colorado-Startups/projects/");
     }
   });
 

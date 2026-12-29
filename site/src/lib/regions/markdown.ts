@@ -2,7 +2,7 @@
 // facts as the HTML, in text/markdown, so an agent that asks for Markdown
 // reads one pass instead of parsing the page. Pure shaping, no Astro imports:
 // the endpoints load collections and pass data in.
-import { REGION_META, type Region } from "@cs/shared";
+import { moonshotProjectLinks, REGION_META, type Region } from "@cs/shared";
 
 import type { RegionActivity } from "./activity";
 import { ACTIVITY_FORMULA } from "./activity";
@@ -16,6 +16,7 @@ export interface MarkdownGeo {
 
 function regionMd(r: Region, row: RegionActivity | undefined, geo: MarkdownGeo | undefined, link: (path: string) => string): string {
   const meta = REGION_META[r.id];
+  const projectLinks = r.project ? moonshotProjectLinks(r.project) : undefined;
   const lines = [
     `## ${r.name}`,
     "",
@@ -33,6 +34,14 @@ function regionMd(r: Region, row: RegionActivity | undefined, geo: MarkdownGeo |
     `- GitHub repo: https://github.com/${meta.repo}`,
     `- Project board: https://github.com/orgs/Colorado-Startups/projects/${meta.boardNumber}`,
     `- MCP server: https://${meta.domain}/mcp`,
+    ...(r.project && projectLinks
+      ? [
+          `- Open-source moonshot project (${r.project.name}): ${projectLinks.repoUrl}`,
+          `- Moonshot project board: ${projectLinks.boardUrl}`,
+          `- Moonshot discussions: ${projectLinks.discussionsUrl}`,
+          ...(projectLinks.viewerUrl ? [`- Moonshot live viewer: ${projectLinks.viewerUrl}`] : []),
+        ]
+      : []),
     "",
   ];
   return lines.filter((l) => l !== "").join("\n");
