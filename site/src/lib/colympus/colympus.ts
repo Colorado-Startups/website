@@ -258,15 +258,15 @@ export const TEAMMATES: readonly Teammate[] = [
     unlockPrice: PRICING.teammateIap,
   },
   {
-    slug: "resourzeus",
+    slug: "knowstor",
     name: "Knowstor",
     title: "Keeper of Guides & Resources",
     role: "AI-Searchable Guides & Resource Hubs",
     focus: "Curated guides, verified directories, link freshness, and keyless /mcp.",
     track: "growth",
-    artKey: "resourzeus",
-    appPage: "/resourzeus-app/",
-    repoUrl: "https://github.com/Colorado-Startups/resourzeus",
+    artKey: "knowstor",
+    appPage: "/knowstor-app/",
+    repoUrl: "https://github.com/Colorado-Startups/knowstor",
     unlockPrice: PRICING.teammateIap,
   },
   {
@@ -523,7 +523,7 @@ export const COLYMPUS_HANDOFFS: readonly HandoffWorkflow[] = [
   {
     id: "runway-and-playbooks",
     title: "Runway & Playbooks",
-    slugs: ["perkules", "resourzeus", "legallas"],
+    slugs: ["perkules", "knowstor", "legallas"],
     summary: "Track cloud credits and free tiers, organize grant playbooks, and flag contract or license hygiene issues.",
     approvalNote: "You approve every submission and consult a licensed lawyer for legal advice.",
   },

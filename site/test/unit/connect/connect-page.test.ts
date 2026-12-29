@@ -124,7 +124,7 @@ describe("applyKeeperSelection", () => {
         <a data-keeper="calendriel">Calendriel</a>
       </nav>
       <div data-keeper-panel>
-        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
+        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/knowstor-256.webp")'></span>
         <p data-keeper-role>All Colorado Startups Tools</p>
         <h2>Colorado Startups MCP</h2>
         <p data-keeper-summary></p>
@@ -178,7 +178,7 @@ describe("applyKeeperSelection", () => {
         <a data-keeper="leaderbeard">Leaderbeard</a>
       </nav>
       <div data-keeper-panel>
-        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/resourzeus-256.webp")'></span>
+        <span data-keeper-avatar style='--keeper-avatar-url: url("/art/avatars/knowstor-256.webp")'></span>
         <p data-keeper-role>All Colorado Startups Tools</p>
         <h2>Colorado Startups MCP</h2>
         <p data-keeper-summary></p>

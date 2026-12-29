@@ -1,4 +1,4 @@
-// Client controller for the 6 homepage quest bands (Resourzeus, Perkules for
+// Client controller for the 6 homepage quest bands (Knowstor, Perkules for
 // Perks, Calendriel, Linken, Perkules for Credit Programs, and Webseidon MCP).
 // Hydrates server-verified quest completion badges only when signed in; zero
 // client-side self-reporting or localStorage quest persistence.

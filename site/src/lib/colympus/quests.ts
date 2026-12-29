@@ -138,7 +138,7 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
   "ecosystem-canvas": {
     hub: "ecosystem-canvas",
     route: "/ecosystem-canvas/",
-    teammateSlug: "resourzeus",
+    teammateSlug: "knowstor",
     badge: "Resources Quest",
     questTitle: "Knowstor's Startup Resources Quest",
     promptLine: "Unlock programs, spaces, and credits.",
@@ -146,8 +146,8 @@ export const HUB_QUESTS: Readonly<Record<HubQuestId, HubQuest>> = {
     whyDoIt: "Claim active grants, spaces, and cloud perks faster without missing hidden eligibility rules.",
     reward: "$2.4M+ Perks & Programs",
     ctaLabel: "Meet Knowstor in Colympus",
-    ctaHref: "/resourzeus-app/",
-    model3d: "/art/quests/resourzeus.glb",
+    ctaHref: "/knowstor-app/",
+    model3d: "/art/quests/knowstor.glb",
     prop: "scroll",
   },
   perks: {

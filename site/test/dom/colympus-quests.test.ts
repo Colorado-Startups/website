@@ -35,7 +35,7 @@ const CUSTOM_HERO_ROUTES = new Set([
   "/legallas-app/",
   "/linken-app/",
   "/perkules-app/",
-  "/resourzeus-app/",
+  "/knowstor-app/",
   "/webseidon-app/",
 ]);
 
@@ -57,7 +57,7 @@ const KEY_NON_HUB_PAGES: readonly { file: string; character: string; questId?: s
   { file: "angel-investors/index.html", character: "leaderbeard", questId: "karma_angel_investors", disclosure: "Leaderbeard · Hero Agent" },
   { file: "economic-development/index.html", character: "leaderbeard", questId: "karma_economic_development", disclosure: "Leaderbeard · Hero Agent" },
   { file: "map/index.html", character: "gameia", questId: "explore_map", disclosure: "Gameia · Hero Agent" },
-  { file: "guides/index.html", character: "resourzeus", questId: "explore_resources", disclosure: "Knowstor · Hero Agent" },
+  { file: "guides/index.html", character: "knowstor", questId: "explore_resources", disclosure: "Knowstor · Hero Agent" },
   { file: "founders/index.html", character: "guildalf", questId: "founders_guild_apply", disclosure: "Guildalf · Hero Agent" },
   { file: "account/index.html", character: "leaderbeard", questId: "claim_profile", disclosure: "Leaderbeard · Hero Agent" },
   { file: "privacy/index.html", character: "legallas", disclosure: "Legallas · Hero Agent (not a lawyer or law firm)" },

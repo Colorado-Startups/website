@@ -78,12 +78,12 @@ describe("In your own AI tool: the projects", () => {
     expect(PROJECT_AGENTS.map((a) => a.name)).toEqual(["Linken", "Legallas", "Webseidon", "Guildalf", "Assistwen", "Perkules", "Calendriel", "Knowstor", "Leaderbeard", "Gameia"]);
   });
 
-  it("keys project agent ids by repo slug so Knowstor preserves /agents/#resourzeus", () => {
+  it("keys project agent ids by repo slug so Knowstor uses /agents/#knowstor", () => {
     for (const a of PROJECT_AGENTS) {
       expect(a.id, a.name).toBe(a.repo.split("/")[1]!.toLowerCase());
     }
     const knowstor = PROJECT_AGENTS.find((a) => a.name === "Knowstor");
-    expect(knowstor?.id).toBe("resourzeus");
+    expect(knowstor?.id).toBe("knowstor");
   });
 
   it("carries each project's disclosure word for word", () => {

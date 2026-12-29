@@ -168,10 +168,10 @@
           ]
         },
         {
-          "doc": "plugins/resourzeus/skills/resourzeus/SKILL.md",
+          "doc": "plugins/knowstor/skills/knowstor/SKILL.md",
           "area": [
             "site/worker/mcp/keepers.ts",
-            "plugins/resourzeus/.mcp.json"
+            "plugins/knowstor/.mcp.json"
           ]
         },
         {

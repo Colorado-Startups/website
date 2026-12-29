@@ -611,7 +611,7 @@ const LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS = [
   "colympus",
   "brand",
   "webseidon",
-  "resourzeus",
+  "knowstor",
   "calendriel",
   "perkules",
 ] as const;
@@ -695,7 +695,7 @@ export function siteDirectory(data: OpenData, origin: string) {
   const mcpServers = [
     { id: "coloradostartups", name: "Colorado Startups", url: abs("/mcp"), server_card: abs("/mcp/server-card") },
     { id: "leaderbeard", name: "Leaderbeard", url: abs("/mcp/leaderbeard"), server_card: abs("/mcp/leaderbeard/server-card") },
-    { id: "resourzeus", name: "Knowstor", url: abs("/mcp/resourzeus"), server_card: abs("/mcp/resourzeus/server-card") },
+    { id: "knowstor", name: "Knowstor", url: abs("/mcp/knowstor"), server_card: abs("/mcp/knowstor/server-card") },
     { id: "perkules", name: "Perkules", url: abs("/mcp/perkules"), server_card: abs("/mcp/perkules/server-card") },
     { id: "calendriel", name: "Calendriel", url: abs("/mcp/calendriel"), server_card: abs("/mcp/calendriel/server-card") },
   ];
@@ -844,7 +844,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         role: "Hero Agent covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, Contributors)",
         url: abs("/mcp/leaderbeard"),
       },
-      { name: "Knowstor", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/resourzeus") },
+      { name: "Knowstor", role: "Hero Agent covering Startup Resources and founder paths", url: abs("/mcp/knowstor") },
       { name: "Perkules", role: "Hero Agent covering startup perks and credit programs", url: abs("/mcp/perkules") },
       { name: "Calendriel", role: "Hero Agent covering Colorado startup events and calendar links", url: abs("/mcp/calendriel") },
     ],
@@ -1000,7 +1000,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         perks_directory: abs("/perks/"),
         credits_directory: abs("/startup-credits/"),
         perks_repo: "https://github.com/Colorado-Startups/perks",
-        mcp_url: abs("/mcp/resourzeus"),
+        mcp_url: abs("/mcp/knowstor"),
         perks_mcp_url: abs("/mcp/perkules"),
       },
       how_to_edit:

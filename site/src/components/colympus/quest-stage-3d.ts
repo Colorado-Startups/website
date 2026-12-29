@@ -1,5 +1,5 @@
 // Dynamically imported 3D WebGL stage for Colympus Quest Givers (pilot:
-// Gameia on / and Resourzeus on /ecosystem-canvas/). Kept out of the up-front
+// Gameia on / and Knowstor on /ecosystem-canvas/). Kept out of the up-front
 // JS bundle via dynamic import() in quest-giver.client.ts.
 import {
   AnimationMixer,

@@ -1,5 +1,5 @@
 // /connect/ over the built site (run `npm run build` first):
-// quest-first hero with Resourzeus, curated Top 7 open-source & open-weight
+// quest-first hero with Knowstor, curated Top 7 open-source & open-weight
 // apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 closed-weight & commercial apps
 // (Devin #1 .. BoodleBox [Colorado Springs] #7), Desktop-first workbench tabs,
 // unified "Any other app that speaks MCP" block with URL/facts/modes, Keeper
@@ -23,12 +23,12 @@ const fact = (name: string) =>
     ?.textContent;
 
 describe("/connect/", () => {
-  it("leads with the concise Connect your AI hero, Quest card, and Resourzeus NPC before #setup", () => {
+  it("leads with the concise Connect your AI hero, Quest card, and Knowstor NPC before #setup", () => {
     const hero = page.querySelector<HTMLElement>(".connect-hero")!;
     const heroCopy = hero.querySelector<HTMLElement>(".connect-hero__copy")!;
     expect(heroCopy.querySelector("h1")?.textContent?.trim()).toBe("Connect your AI");
     expect(heroCopy.querySelector("[data-connect-quest] h2")?.textContent?.trim()).toBe("Connect your AI Quest");
-    expect(hero.querySelector(".connect-hero__stage [data-character-npc='resourzeus']")).not.toBeNull();
+    expect(hero.querySelector(".connect-hero__stage [data-character-npc='knowstor']")).not.toBeNull();
     expect(hero.querySelector("[data-mcp-url]")).toBeNull();
     expect(hero.querySelector("[data-facts]")).toBeNull();
     expect(hero.querySelector("[data-mcp-modes-callout]")).toBeNull();
@@ -140,10 +140,10 @@ describe("/connect/", () => {
     expect(fact("Key or sign in")).toBe("None");
   });
 
-  it("mounts the 3D Resourzeus quest giver with AI disclosure and optional quest card", () => {
-    const npc = page.querySelector('[data-character-npc="resourzeus"]');
+  it("mounts the 3D Knowstor quest giver with AI disclosure and optional quest card", () => {
+    const npc = page.querySelector('[data-character-npc="knowstor"]');
     expect(npc).not.toBeNull();
-    expect(npc?.querySelector('[data-npc-model="/art/quests/resourzeus.glb"]')).not.toBeNull();
+    expect(npc?.querySelector('[data-npc-model="/art/quests/knowstor.glb"]')).not.toBeNull();
     expect(page.querySelector(".connect-hero__disclosure")).toBeNull();
     expect(page.querySelector(".connect-hero [data-disclosure]")).toBeNull();
     expect(npc?.querySelector(".npc-parchment__giver")?.textContent?.trim()).toBe("Knowstor · Hero Agent");
@@ -181,7 +181,7 @@ describe("/connect/", () => {
     expect(pickerIds).toEqual([
       "coloradostartups",
       "leaderbeard",
-      "resourzeus",
+      "knowstor",
       "perkules",
       "calendriel",
     ]);
@@ -195,7 +195,7 @@ describe("/connect/", () => {
     expect(directHrefs).toEqual(expectedHrefs);
     expect(directHrefs).toContain("/mcp/calendriel");
     expect(directHrefs).toContain("/mcp/leaderbeard");
-    expect(directHrefs).toContain("/mcp/resourzeus");
+    expect(directHrefs).toContain("/mcp/knowstor");
     expect(directHrefs).toContain("/mcp/perkules");
   });
 

@@ -231,16 +231,16 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
       },
     ],
   },
-  "Colorado-Startups/resourzeus": {
+  "Colorado-Startups/knowstor": {
     what: "Runs an open-source AI-searchable guides, playbooks, and verified resource directory engine with Atlas Mastery, static CDN output, and stateless /mcp on $0 Cloudflare Workers.",
     note: "Apache-2.0 engine and free Linux desktop installer; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
-    appPage: { href: "/resourzeus-app/", label: "Knowstor App" },
+    appPage: { href: "/knowstor-app/", label: "Knowstor App" },
     install: [
       {
         app: "Hermes",
-        // Live Colorado Startups MCP endpoint for Knowstor (internal slug: resourzeus).
-        commands: ["hermes mcp add resourzeus --url https://coloradostartups.org/mcp/resourzeus"],
-        steps: "https://github.com/Colorado-Startups/resourzeus#architecture",
+        // Live Colorado Startups MCP endpoint for Knowstor (internal slug: knowstor).
+        commands: ["hermes mcp add knowstor --url https://coloradostartups.org/mcp/knowstor"],
+        steps: "https://github.com/Colorado-Startups/knowstor#architecture",
       },
     ],
   },

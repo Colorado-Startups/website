@@ -129,7 +129,7 @@ describe("resourceMatches", () => {
     expect(
       resourceMatches(
         "https://coloradostartups.org/mcp/leaderbeard",
-        "https://coloradostartups.org/mcp/resourzeus",
+        "https://coloradostartups.org/mcp/knowstor",
       ),
     ).toBe(false);
     expect(resourceMatches("https://coloradostartups.org/mcp", "https://evil.example/mcp")).toBe(false);

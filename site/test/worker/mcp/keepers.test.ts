@@ -28,7 +28,7 @@ const KEEPERS = {
     sample: ["event_details", { id: "ev-pitch" }],
     id: "ev-pitch",
   },
-  resourzeus: {
+  knowstor: {
     title: "Knowstor",
     tools: ["by_category", "by_region", "founder_path", "resource_details", "search_resources"],
     sample: ["resource_details", { id: "fx-headframe-accelerator" }],
@@ -61,7 +61,7 @@ describe("/mcp/<keeper>", () => {
       expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual([...spec.tools].sort());
       expect(result.tools).toHaveLength(5);
       for (const tool of result.tools) expect(tool.annotations.readOnlyHint).toBe(true);
-      if (keeper === "resourzeus") {
+      if (keeper === "knowstor") {
         for (const tool of result.tools) expect(tool.annotations.title?.length ?? 0).toBeGreaterThan(0);
       } else {
         for (const tool of result.tools) expect(tool.annotations.title).toBeUndefined();
@@ -101,6 +101,21 @@ describe("/mcp/<keeper>", () => {
       expect(res.status).toBe(403);
     });
   }
+
+  it("serves legacy /mcp/resourzeus compat alias with Deprecation and Link successor headers", async () => {
+    const res = await post("/mcp/resourzeus", "initialize", INIT);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Deprecation")).toBe("true");
+    expect(res.headers.get("Link")).toBe(`<${BASE}/mcp/knowstor>; rel="successor-version"`);
+    const body = await rpcBody(res);
+    expect(body.result.serverInfo.name).toBe("knowstor");
+
+    const htmlRes = await SELF.fetch(`${BASE}/mcp/resourzeus`, { headers: { Accept: "text/html" }, redirect: "manual" });
+    expect(htmlRes.status).toBe(301);
+    expect(htmlRes.headers.get("Location")).toBe("/connect/#knowstor");
+    expect(htmlRes.headers.get("Deprecation")).toBe("true");
+    expect(htmlRes.headers.get("Link")).toBe(`<${BASE}/mcp/knowstor>; rel="successor-version"`);
+  });
 
   it("returns a JSON-RPC 404 for unknown and retired legacy keeper paths", async () => {
     for (const retired of ["not-a-keeper", "eventus", "resourcus", "perkus", "ascendus", "venturus", "sponsorus", "mentorus"]) {

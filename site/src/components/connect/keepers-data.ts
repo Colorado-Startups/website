@@ -5,7 +5,7 @@
 export const KEEPER_IDS = [
   "coloradostartups",
   "leaderbeard",
-  "resourzeus",
+  "knowstor",
   "perkules",
   "calendriel",
 ] as const;
@@ -34,7 +34,7 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     path: "/mcp",
     repo: "https://github.com/Colorado-Startups/website",
     board: "https://github.com/orgs/Colorado-Startups/projects/13",
-    avatar: "/art/avatars/resourzeus-256.webp",
+    avatar: "/art/avatars/knowstor-256.webp",
     disclosure: "Colorado Startups MCP is a read-only Hero Agent server run by Colorado Startups.",
     summary:
       "Search Startup Resources, Leaderboard companies, founder guides, events, and all 7 regions, and get step-by-step guidance on how to contribute to Colorado Startups.",
@@ -66,13 +66,13 @@ export const KEEPERS: readonly ConnectKeeper[] = [
     ],
   },
   {
-    id: "resourzeus",
+    id: "knowstor",
     name: "Knowstor",
     role: "Guides & Startup Resources Keeper",
-    path: "/mcp/resourzeus",
-    repo: "https://github.com/Colorado-Startups/resourzeus",
+    path: "/mcp/knowstor",
+    repo: "https://github.com/Colorado-Startups/knowstor",
     board: "https://github.com/orgs/Colorado-Startups/projects/21",
-    avatar: "/art/avatars/resourzeus-256.webp",
+    avatar: "/art/avatars/knowstor-256.webp",
     disclosure: "Knowstor is a Hero Agent run by Colorado Startups.",
     summary: "Search the open CC0 1.0 catalog of Colorado accelerators, coworking, programs, and founder support.",
     asks: [

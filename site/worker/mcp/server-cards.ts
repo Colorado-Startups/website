@@ -47,13 +47,13 @@ const CARDS: Readonly<Record<ServerCardTarget, ServerCardDocument>> = {
     version: "1.0.1",
     remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/leaderbeard` }],
   },
-  resourzeus: {
+  knowstor: {
     $schema: SERVER_CARD_SCHEMA,
-    name: `${ORG_NAMESPACE}/resourzeus`,
+    name: `${ORG_NAMESPACE}/knowstor`,
     title: "Knowstor by Colorado Startups",
     description: "Knowstor is an AI-powered Hero Agent run by Colorado Startups.",
     version: "1.0.0",
-    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/resourzeus` }],
+    remotes: [{ type: "streamable-http", url: `${CANONICAL_ORIGIN}/mcp/knowstor` }],
   },
   perkules: {
     $schema: SERVER_CARD_SCHEMA,
@@ -93,9 +93,9 @@ const SERIALIZED: Readonly<Record<ServerCardTarget, { body: string; etag: string
     const body = JSON.stringify(CARDS.coloradostartups, null, 2) + "\n";
     return { body, etag: makeEtag(body), path: "/mcp/server-card" };
   })(),
-  resourzeus: (() => {
-    const body = JSON.stringify(CARDS.resourzeus, null, 2) + "\n";
-    return { body, etag: makeEtag(body), path: "/mcp/resourzeus/server-card" };
+  knowstor: (() => {
+    const body = JSON.stringify(CARDS.knowstor, null, 2) + "\n";
+    return { body, etag: makeEtag(body), path: "/mcp/knowstor/server-card" };
   })(),
   perkules: (() => {
     const body = JSON.stringify(CARDS.perkules, null, 2) + "\n";
@@ -132,12 +132,9 @@ export function etagMatches(ifNoneMatch: string | null, etag: string): boolean {
 export function parseServerCardTarget(subpath: string): ServerCardTarget | "invalid" | null {
   if (subpath === "server-card") return "coloradostartups";
   const parts = subpath.split("/");
-  if (
-    parts.length === 2 &&
-    parts[1] === "server-card" &&
-    isKeeperId(parts[0]!)
-  ) {
-    return parts[0] as ServerCardTarget;
+  if (parts.length === 2 && parts[1] === "server-card") {
+    if (isKeeperId(parts[0]!)) return parts[0] as ServerCardTarget;
+    if (parts[0] === "resourzeus") return "knowstor";
   }
   if (parts.includes("server-card")) return "invalid";
   return null;
@@ -152,12 +149,20 @@ export function unknownServerCardResponse(): Response {
 
 export async function handleServerCard(request: Request, target: ServerCardTarget, env: Env): Promise<Response> {
   const entry = SERIALIZED[target];
+  const isLegacyKnowstor = new URL(request.url).pathname.replace(/\/+$/, "") === "/mcp/resourzeus/server-card";
+  const legacyHeaders: ReadonlyArray<readonly [string, string]> = isLegacyKnowstor
+    ? [
+        ["Deprecation", "true"],
+        ["Link", `<${CANONICAL_ORIGIN}/mcp/knowstor/server-card>; rel="successor-version"`],
+      ]
+    : [];
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, entry.path))) {
     return new Response(JSON.stringify({ error: "Too many requests. Try again in a minute." }), {
       status: 429,
       headers: withCorsHeaders([
         ["Content-Type", "application/json; charset=utf-8"],
         ["Retry-After", "60"],
+        ...legacyHeaders,
       ]),
     });
   }
@@ -165,14 +170,14 @@ export async function handleServerCard(request: Request, target: ServerCardTarge
   if (request.method === "OPTIONS") {
     return new Response(null, {
       status: 204,
-      headers: withCorsHeaders([["Cache-Control", SERVER_CARD_CACHE_CONTROL]]),
+      headers: withCorsHeaders([["Cache-Control", SERVER_CARD_CACHE_CONTROL], ...legacyHeaders]),
     });
   }
 
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new Response(null, {
       status: 405,
-      headers: withCorsHeaders([["Allow", "GET, HEAD, OPTIONS"]]),
+      headers: withCorsHeaders([["Allow", "GET, HEAD, OPTIONS"], ...legacyHeaders]),
     });
   }
 
@@ -180,6 +185,7 @@ export async function handleServerCard(request: Request, target: ServerCardTarge
     ["Content-Type", SERVER_CARD_MEDIA_TYPE],
     ["Cache-Control", SERVER_CARD_CACHE_CONTROL],
     ["ETag", entry.etag],
+    ...legacyHeaders,
   ];
 
   if (etagMatches(request.headers.get("If-None-Match"), entry.etag)) {

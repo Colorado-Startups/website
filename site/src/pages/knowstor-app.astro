@@ -9,33 +9,33 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  RESOURZEUS_DISCLOSURE,
-  RESOURZEUS_RELEASE_LINUX,
-  RESOURZEUS_REPO,
-  RESOURZEUS_WIKI,
+  KNOWSTOR_DISCLOSURE,
+  KNOWSTOR_RELEASE_LINUX,
+  KNOWSTOR_REPO,
+  KNOWSTOR_WIKI,
   STORE_NOTES,
-} from "../lib/resourzeus-app/resourzeus-app";
+} from "../lib/knowstor-app/knowstor-app";
 
 const buy = buyState();
 ---
 
 <CharacterAppPage
-  slug="resourzeus"
+  slug="knowstor"
   character="Knowstor"
   title="Knowstor App"
   metaDescription={META_DESCRIPTION}
-  ogImage="resourzeus-app"
+  ogImage="knowstor-app"
   heroBadge="AI-Searchable Guides & Resource Hubs"
   heroLede="Build and sync AI-searchable guides, playbooks, and verified resource hubs across Hermes, OpenCode, Devin, and your favorite AI apps. Unlock inside Colympus on Mac & Windows, or download Linux free."
-  disclosure={RESOURZEUS_DISCLOSURE}
+  disclosure={KNOWSTOR_DISCLOSURE}
   buy={buy}
   npc={{
     title: "Keeper of Guides & Resources",
     prop: "scroll",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
+    modelUrl: "/art/quests/knowstor.glb",
+    posterSrc: "/art/avatars/knowstor-256.webp",
     posterStyle: "medallion",
-    dialogAvatarSrc: "/art/avatars/resourzeus.png",
+    dialogAvatarSrc: "/art/avatars/knowstor.png",
     dialogAvatarAlt: "Knowstor, an open-source guides and resource hub Hero Agent in a sunlit crest frame.",
     questTitle: "Download the Colympus App",
     questTask: "Download the Colympus desktop app to unlock Knowstor and join the Colorado Startups Founders Guild.",
@@ -94,9 +94,9 @@ const buy = buyState();
     title: "Free Open Source for Linux",
     summary: "Knowstor is Apache-2.0 open source on GitHub. Download the free Linux v1.0.0 (.AppImage or .deb) release built in Ubuntu 22.04 CI, or clone the source repository.",
     ctas: [
-      { label: "Download free for Linux", href: RESOURZEUS_RELEASE_LINUX, variant: "secondary" },
-      { label: "View Knowstor on GitHub", href: RESOURZEUS_REPO, variant: "secondary" },
-      { label: "Read the Visual Wiki", href: RESOURZEUS_WIKI, variant: "quiet" },
+      { label: "Download free for Linux", href: KNOWSTOR_RELEASE_LINUX, variant: "secondary" },
+      { label: "View Knowstor on GitHub", href: KNOWSTOR_REPO, variant: "secondary" },
+      { label: "Read the Visual Wiki", href: KNOWSTOR_WIKI, variant: "quiet" },
     ],
   }}
   hosts={{

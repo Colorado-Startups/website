@@ -38,7 +38,7 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
     caption:
       "Guildalf promised a 15-minute standup. Gameia floated a playable 3D prism, Knowstor brought four binders of playbooks, and Webseidon is still negotiating with a knot of Ethernet cables.",
     alt: "AI-generated illustration of four Colympus Hero Agents (Guildalf, Gameia, Webseidon, and Knowstor) gathered in a sunlit Colorado foothills house living room with the Flatirons outside, sticky notes, a floating golden prism, tangled cables, and towering playbook binders.",
-    cast: ["guildalf", "gameia", "webseidon", "resourzeus"],
+    cast: ["guildalf", "gameia", "webseidon", "knowstor"],
   },
   {
     slug: "demo-day-pitch",
@@ -54,7 +54,7 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
     caption:
       "Three hours, four markers, and one spiral flowchart later, Knowstor insists the extra loop unlocks synergy, Leaderbeard points to a single arrow going up, and Legallas circles the assumptions in red.",
     alt: "AI-generated illustration of Knowstor, Leaderbeard, and Legallas debating an elaborate spiral flowchart on a sunlit glass whiteboard in a Colorado co-working studio overlooking golden autumn aspens and snowy mountain peaks.",
-    cast: ["resourzeus", "leaderbeard", "legallas"],
+    cast: ["knowstor", "leaderbeard", "legallas"],
   },
   {
     slug: "pearl-street-vc-room",
@@ -87,7 +87,7 @@ const TEAM_SCENE_SEEDS: readonly TeamSceneSeed[] = [
       "legallas",
       "linken",
       "perkules",
-      "resourzeus",
+      "knowstor",
       "webseidon",
     ],
   },

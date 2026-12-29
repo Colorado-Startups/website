@@ -22,7 +22,7 @@ const PAGES = [
   "/assistwen-app/",
   "/calendriel-app/",
   "/leaderbeard-app/",
-  "/resourzeus-app/",
+  "/knowstor-app/",
   "/sponsors/",
   "/webseidon-app/",
   "/guildalf-app/",

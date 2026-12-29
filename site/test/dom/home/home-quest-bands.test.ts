@@ -17,10 +17,10 @@ const EXPECTED_BANDS = [
   {
     questId: "explore_resources",
     sectionId: "resources-quest",
-    slug: "resourzeus",
-    instanceId: "home-resourzeus",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
+    slug: "knowstor",
+    instanceId: "home-knowstor",
+    modelUrl: "/art/quests/knowstor.glb",
+    posterSrc: "/art/avatars/knowstor-256.webp",
     prop: "scroll",
     surface: "section--band",
     flip: false,
@@ -100,7 +100,7 @@ const EXPECTED_BANDS = [
   },
 ] as const;
 
-describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendriel, Linken & Webseidon MCP", () => {
+describe("Homepage Quest Bands: Knowstor, Perkules (Perks & Programs), Calendriel, Linken & Webseidon MCP", () => {
   const sections = [...main.children].filter((el) => el.matches("section"));
   const explore = main.querySelector<HTMLElement>("section:has(> .wrap > ul.explore-grid)")!;
   const ask = main.querySelector<HTMLElement>("section[aria-labelledby='ask']")!;
@@ -245,9 +245,9 @@ describe("Homepage Quest Bands: Resourzeus, Perkules (Perks & Programs), Calendr
       }
     }
 
-    const resourzeusLink = main.querySelector('section#resources-quest a[href="/ecosystem-canvas/"]');
-    expect(text(resourzeusLink)).toContain("Resources");
-    expect(text(resourzeusLink)).not.toMatch(/Canvas|Map Room/i);
+    const knowstorLink = main.querySelector('section#resources-quest a[href="/ecosystem-canvas/"]');
+    expect(text(knowstorLink)).toContain("Resources");
+    expect(text(knowstorLink)).not.toMatch(/Canvas|Map Room/i);
   });
 
   it("keeps HomeQuestBand light-only, script-safe, and axe-clean", async () => {

@@ -16,7 +16,7 @@ function fixtureHtml(): string {
     ["legallas", "build"],
     ["linken", "growth"],
     ["perkules", "growth"],
-    ["resourzeus", "growth"],
+    ["knowstor", "growth"],
     ["webseidon", "build"],
   ]
     .map(([slug, track]) => `<li data-teammate-card="${slug}" data-cast-track="${track}">${slug}</li>`)
@@ -55,7 +55,7 @@ describe("initColympusCast", () => {
     expect(counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 
     buttons.find((b) => b.dataset.castTrack === "growth")!.click();
-    expect(visible()).toEqual(["linken", "perkules", "resourzeus"]);
+    expect(visible()).toEqual(["linken", "perkules", "knowstor"]);
     expect(pressed()).toEqual(["growth"]);
     expect(counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 
@@ -72,7 +72,7 @@ describe("initColympusCast", () => {
 
   it("reads a valid initial ?track= query param and falls back to all for invalid values", () => {
     const valid = mount("?track=growth");
-    expect(valid.visible()).toEqual(["linken", "perkules", "resourzeus"]);
+    expect(valid.visible()).toEqual(["linken", "perkules", "knowstor"]);
     expect(valid.pressed()).toEqual(["growth"]);
     expect(valid.counter.textContent).toBe("Showing 3 of 10 Hero Agents");
 

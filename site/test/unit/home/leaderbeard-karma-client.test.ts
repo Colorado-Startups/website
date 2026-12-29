@@ -102,7 +102,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
   beforeEach(() => resetWebglPoolForTests());
   afterEach(() => resetWebglPoolForTests());
 
-  it("caps simultaneous active WebGL contexts at 3 across Hero, Leaderbeard, Resourzeus, and QuestBanner", async () => {
+  it("caps simultaneous active WebGL contexts at 3 across Hero, Leaderbeard, Knowstor, and QuestBanner", async () => {
     expect(MAX_ACTIVE_WEBGL_CONTEXTS).toBe(3);
     const doc = new DOMParser().parseFromString(
       `<div>
@@ -112,8 +112,8 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
         <div data-character-npc="leaderbeard" data-npc-instance="home-leaderbeard">
           <a data-npc-open data-npc-model="/art/quests/leaderbeard.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
-        <div data-character-npc="resourzeus" data-npc-instance="home-resourzeus">
-          <a data-npc-open data-npc-model="/art/quests/resourzeus.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        <div data-character-npc="knowstor" data-npc-instance="home-knowstor">
+          <a data-npc-open data-npc-model="/art/quests/knowstor.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
         <aside data-colympus-quest="home" data-colympus-character="gameia">
           <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
@@ -199,7 +199,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     expect(activeWebglSlotCount()).toBe(3);
     expect(active.has("npc:home-hero")).toBe(false);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
-    expect(active.has("npc:home-resourzeus")).toBe(true);
+    expect(active.has("npc:home-knowstor")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
 
     disposeNpcs();
@@ -217,8 +217,8 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
         <div data-character-npc="leaderbeard" data-npc-instance="home-leaderbeard">
           <a data-npc-open data-npc-model="/art/quests/leaderbeard.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
-        <div data-character-npc="resourzeus" data-npc-instance="home-resourzeus">
-          <a data-npc-open data-npc-model="/art/quests/resourzeus.glb"><canvas class="npc-stage__canvas"></canvas></a>
+        <div data-character-npc="knowstor" data-npc-instance="home-knowstor">
+          <a data-npc-open data-npc-model="/art/quests/knowstor.glb"><canvas class="npc-stage__canvas"></canvas></a>
         </div>
         <aside data-colympus-quest="home" data-colympus-character="gameia">
           <button class="quest-stage" data-quest-open data-quest-model="/art/quests/gameia.glb"><canvas class="quest-stage__canvas"></canvas></button>
@@ -371,7 +371,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
 
-    // Start quest load, then scroll it out of view before it finishes while Hero + Leaderbeard + Resourzeus are visible.
+    // Start quest load, then scroll it out of view before it finishes while Hero + Leaderbeard + Knowstor are visible.
     observers[1]!([{ target: questStage, isIntersecting: true }]);
     observers[0]!([
       { target: heroStage!, isIntersecting: true },
@@ -381,7 +381,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     await flush();
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
-    expect(active.has("npc:home-resourzeus")).toBe(true);
+    expect(active.has("npc:home-knowstor")).toBe(true);
 
     observers[1]!([{ target: questStage, isIntersecting: false }]);
     resolveQuestLoad();
@@ -390,14 +390,14 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     expect(active.size).toBe(3);
     expect(active.has("npc:home-hero")).toBe(true);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
-    expect(active.has("npc:home-resourzeus")).toBe(true);
+    expect(active.has("npc:home-knowstor")).toBe(true);
     expect(active.has("quest:home")).toBe(false);
 
     disposeNpcs();
     disposeQuests();
   });
 
-  it("does not let an offscreen or paused NPC evict visible Leaderbeard + Resourzeus + quest-giver slots", async () => {
+  it("does not let an offscreen or paused NPC evict visible Leaderbeard + Knowstor + quest-giver slots", async () => {
     const doc = makeFourStageDoc();
     const active = new Set<string>();
     const observers: Array<(entries: Array<{ target: Element; isIntersecting: boolean }>) => void> = [];
@@ -457,7 +457,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
       for (let i = 0; i < 12; i += 1) await Promise.resolve();
     };
 
-    // Mount Leaderbeard, Resourzeus, and QuestBanner (occupies all three global slots).
+    // Mount Leaderbeard, Knowstor, and QuestBanner (occupies all three global slots).
     observers[0]!([{ target: lbStage!, isIntersecting: true }]);
     await flush();
     observers[0]!([{ target: rzStage!, isIntersecting: true }]);
@@ -466,7 +466,7 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     await flush();
     expect(active.size).toBe(3);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
-    expect(active.has("npc:home-resourzeus")).toBe(true);
+    expect(active.has("npc:home-knowstor")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
 
     // Trigger Hero mount, then scroll Hero offscreen before its module resolves.
@@ -476,10 +476,10 @@ describe("shared WebGL context pool across CharacterNpcStage and ColympusQuestBa
     resolveNpcLoad();
     await flush();
 
-    // Global pool check prevents offscreen Hero from evicting Leaderbeard, Resourzeus, or QuestBanner.
+    // Global pool check prevents offscreen Hero from evicting Leaderbeard, Knowstor, or QuestBanner.
     expect(active.size).toBe(3);
     expect(active.has("npc:home-leaderbeard")).toBe(true);
-    expect(active.has("npc:home-resourzeus")).toBe(true);
+    expect(active.has("npc:home-knowstor")).toBe(true);
     expect(active.has("quest:home")).toBe(true);
     expect(active.has("npc:home-hero")).toBe(false);
 

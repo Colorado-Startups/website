@@ -41,7 +41,7 @@ const TEAMMATE_MAP: Readonly<Record<string, QuestTeammate>> = {
   leaderbeard: { slug: "leaderbeard", name: "Leaderbeard", title: "Chronicler of Reach", artKey: "leaderbeard" },
   linken: { slug: "linken", name: "Linken", title: "Herald of Signal", artKey: "link" },
   assistwen: { slug: "assistwen", name: "Assistwen", title: "Chief of Staff", artKey: "assistwen" },
-  resourzeus: { slug: "resourzeus", name: "Knowstor", title: "Keeper of Guides & Resources", artKey: "resourzeus" },
+  knowstor: { slug: "knowstor", name: "Knowstor", title: "Keeper of Guides & Resources", artKey: "knowstor" },
   calendriel: { slug: "calendriel", name: "Calendriel", title: "Keeper of Time", artKey: "calendriel" },
   webseidon: { slug: "webseidon", name: "Webseidon", title: "Sovereign of Edge", artKey: "webseidon" },
   guildalf: { slug: "guildalf", name: "Guildalf", title: "Community Wizard", artKey: "guildalf" },
@@ -125,13 +125,13 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
     ctaPath: "/assistwen-app/",
   },
   resources: {
-    teammateSlug: "resourzeus",
+    teammateSlug: "knowstor",
     badge: "Resources Quest",
     questTitle: () => "Knowstor's Startup Resources Quest",
     questLine: (siteName) =>
       `Filter active ${siteName} and statewide programs, spaces, and grants, or suggest a missing resource.`,
     ctaLabel: "Meet Knowstor in Colympus",
-    ctaPath: "/resourzeus-app/",
+    ctaPath: "/knowstor-app/",
   },
   events: {
     teammateSlug: "calendriel",

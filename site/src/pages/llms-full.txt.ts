@@ -52,7 +52,7 @@ export async function GET(_context: APIContext): Promise<Response> {
     "## MCP servers",
     "Colorado Startups MCP is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp. Read-only keyless Streamable HTTP with 11 tools (search, events, this_week, region, regions_ranking, path, company, guide, how_to_contribute, hero_agents, site_directory), 3 prompts, 2 MCP App cards, and 3 open-data resources covering the entire site.",
     "Leaderbeard is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/leaderbeard. Read-only keyless Streamable HTTP covering all 7 leaderboards (Startups, Investors, Angels, Sponsors, Mentors, Agencies, and Contributors).",
-    "Knowstor is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/resourzeus. Read-only keyless Streamable HTTP. Tools cover resources, categories, regions and founder paths.",
+    "Knowstor is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/knowstor. Read-only keyless Streamable HTTP. Tools cover resources, categories, regions and founder paths.",
     "Perkules is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/perkules. Read-only keyless Streamable HTTP. Tools cover perk matching, comparisons, details and trap checks.",
     "Calendriel is a Hero Agent powered by AI and run by Colorado Startups. Endpoint https://coloradostartups.org/mcp/calendriel. Read-only keyless Streamable HTTP. Tools cover events, regions, details and calendar links.",
     "",

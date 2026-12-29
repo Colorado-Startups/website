@@ -77,7 +77,7 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["assistwen"], picture: "Assistwen's card: a starlight elf steward in a sunlit crystal observatory, in the game style.", made: GEMINI_IMAGE },
   { names: ["perkules"], picture: "Perkules's card: a mountain-forge vault champion in a sandstone hall, in the game style.", made: GEMINI_IMAGE },
   { names: ["calendriel"], picture: "Calendriel's card: a starlight calendar keeper holding a golden astrolabe and sundial beside a constellation mirror basin in golden Colorado aspens, in the game style.", made: GEMINI_IMAGE },
-  { names: ["resourzeus"], picture: "Knowstor's card: a blue-robed alpine wisdom sage of guides and startup resources, in the game style.", made: GEMINI_IMAGE },
+  { names: ["knowstor"], picture: "Knowstor's card: a blue-robed alpine wisdom sage of guides and startup resources, in the game style.", made: GEMINI_IMAGE },
   { names: ["gameia"], picture: "Gameia's card: a primordial game-forge creator, in the game style.", made: GEMINI_IMAGE },
   { names: ["leaderbeard"], picture: "Leaderbeard's card: a mountain blacksmith and leaderboard keeper in a sunlit forge, in the game style.", made: GEMINI_IMAGE },
   { names: ["scene-incubator-standup"], picture: "Behind-the-scenes Hero Agents tableau: Guildalf, Gameia, Webseidon, and Knowstor in a sunlit Colorado foothills standup meeting.", made: TEXT_TO_IMAGE },

@@ -19,7 +19,7 @@ async function rpcBody(res: Response): Promise<any> {
 const EXPECTED = [
   { id: "coloradostartups", endpoint: "/mcp", cardPath: "/mcp/server-card", title: "Colorado Startups", version: "1.0.2" },
   { id: "leaderbeard", endpoint: "/mcp/leaderbeard", cardPath: "/mcp/leaderbeard/server-card", title: "Leaderbeard by Colorado Startups", version: "1.0.1" },
-  { id: "resourzeus", endpoint: "/mcp/resourzeus", cardPath: "/mcp/resourzeus/server-card", title: "Knowstor by Colorado Startups", version: "1.0.0" },
+  { id: "knowstor", endpoint: "/mcp/knowstor", cardPath: "/mcp/knowstor/server-card", title: "Knowstor by Colorado Startups", version: "1.0.0" },
   { id: "perkules", endpoint: "/mcp/perkules", cardPath: "/mcp/perkules/server-card", title: "Perkules by Colorado Startups", version: "1.0.0" },
   { id: "calendriel", endpoint: "/mcp/calendriel", cardPath: "/mcp/calendriel/server-card", title: "Calendriel by Colorado Startups", version: "1.0.0" },
 ] as const;
@@ -97,6 +97,16 @@ describe("SEP-2127 Worker Server Cards", () => {
       expect(post.headers.get("Access-Control-Allow-Origin")).toBe("*");
     });
   }
+
+  it("serves legacy /mcp/resourzeus/server-card with Deprecation and Link successor headers", async () => {
+    const res = await SELF.fetch(`${BASE}/mcp/resourzeus/server-card`);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(res.headers.get("Deprecation")).toBe("true");
+    expect(res.headers.get("Link")).toBe(`<${BASE}/mcp/knowstor/server-card>; rel="successor-version"`);
+    const card = (await res.json()) as Record<string, any>;
+    expect(card.name).toBe("io.github.Colorado-Startups/knowstor");
+  });
 
   it("returns 404 with CORS headers for unknown, retired, or malformed server-card routes", async () => {
     for (const badPath of [

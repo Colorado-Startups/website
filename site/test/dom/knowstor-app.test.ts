@@ -13,43 +13,43 @@ import {
   META_DESCRIPTION,
   NEEDS,
   OWN_ACCOUNT,
-  RESOURZEUS_DISCLOSURE,
-  RESOURZEUS_RELEASE_LINUX,
+  KNOWSTOR_DISCLOSURE,
+  KNOWSTOR_RELEASE_LINUX,
   STORE_NOTES,
   STORES,
-} from "../../src/lib/resourzeus-app/resourzeus-app";
+} from "../../src/lib/knowstor-app/knowstor-app";
 import { axeViolations } from "./l9/axe";
 import { expectCharacterNpcStage } from "./npc-assertions";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
-const source = readDist("resourzeus-app/index.html");
+const source = readDist("knowstor-app/index.html");
 const page = new DOMParser().parseFromString(source, "text/html");
 const main = page.querySelector("main")!;
 const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace(/\s+/g, " ").trim();
 const buy = buyState(CHECKOUT);
 
-describe("/resourzeus-app/ DOM", () => {
+describe("/knowstor-app/ DOM", () => {
   it("renders flagship template, approval mockup, OG card, 140 to 155 char description, open-source Linux section, privacy link, disclosure, and axe", async () => {
     expect(text(main.querySelector("h1"))).toBe("Knowstor App");
     expect(text(main)).toContain("Nothing runs or deploys until you click Approve.");
 
     expectCharacterNpcStage(page, main, {
-      slug: "resourzeus",
-      modelUrl: "/art/quests/resourzeus.glb",
-      posterSrc: "/art/avatars/resourzeus-256.webp",
+      slug: "knowstor",
+      modelUrl: "/art/quests/knowstor.glb",
+      posterSrc: "/art/avatars/knowstor-256.webp",
       prop: "scroll",
     });
 
     const approval = main.querySelector(".lp-approval");
     expect(approval?.querySelector("svg[role='img']")).not.toBeNull();
     const img = approval?.querySelector("img");
-    expect(img?.getAttribute("src")).toBe("/art/avatars/resourzeus.png");
+    expect(img?.getAttribute("src")).toBe("/art/avatars/knowstor.png");
     expect(img?.getAttribute("alt")).toContain("Hero Agent");
 
     const own = main.querySelector("[data-own-account]");
     expect(text(own)).toContain(OWN_ACCOUNT.title);
     expect(text(own)).toContain(OWN_ACCOUNT.note);
-    expect(text(main.querySelector("[data-disclosure]"))).toBe(RESOURZEUS_DISCLOSURE);
+    expect(text(main.querySelector("[data-disclosure]"))).toBe(KNOWSTOR_DISCLOSURE);
     expect(main.querySelector("a[href='/privacy/']")).not.toBeNull();
 
     expect([...main.querySelectorAll("[data-capabilities] h3")].map(text)).toEqual(CAPABILITIES.map((c) => c.name));
@@ -68,8 +68,8 @@ describe("/resourzeus-app/ DOM", () => {
     expect(ogDesc).toBe(META_DESCRIPTION);
     expect(desc.length).toBeGreaterThanOrEqual(50);
     expect(desc.length).toBeLessThanOrEqual(160);
-    expect(new URL(ogImg).pathname).toBe("/og/resourzeus-app.jpg");
-    expect(existsSync(path.join(DIST_DIR, "og/resourzeus-app.jpg"))).toBe(true);
+    expect(new URL(ogImg).pathname).toBe("/og/knowstor-app.jpg");
+    expect(existsSync(path.join(DIST_DIR, "og/knowstor-app.jpg"))).toBe(true);
 
     const buySection = main.querySelector<HTMLElement>("[data-buy]")!;
     expect(buySection.dataset.buy).toBe(CHECKOUT.mode);
@@ -81,14 +81,14 @@ describe("/resourzeus-app/ DOM", () => {
 
     expect(text(main.querySelector("#open-source"))).toContain("Apache-2.0");
     expect(text(main.querySelector("#open-source"))).toContain("Linux");
-    expect(main.querySelector(`#open-source a[href='${RESOURZEUS_RELEASE_LINUX}']`)).not.toBeNull();
+    expect(main.querySelector(`#open-source a[href='${KNOWSTOR_RELEASE_LINUX}']`)).not.toBeNull();
 
     expect(buy.noindex).toBe(false);
     expect(page.querySelector("meta[name='robots']")).toBeNull();
     expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
-      "https://coloradostartups.org/resourzeus-app/",
+      "https://coloradostartups.org/knowstor-app/",
     );
-    expect(sitemapPaths()).toContain("/resourzeus-app/");
+    expect(sitemapPaths()).toContain("/knowstor-app/");
     if (CHECKOUT.mode === "closed") {
       expect(main.querySelectorAll("[data-store], [data-checkout]").length).toBe(0);
     }
@@ -100,7 +100,7 @@ describe("/resourzeus-app/ DOM", () => {
 
     for (const a of main.querySelectorAll<HTMLAnchorElement>("a[href]")) {
       const href = a.getAttribute("href") ?? "";
-      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/resourzeus)/);
+      expect(href).toMatch(/^(#|\/|https:\/\/github\.com\/Colorado-Startups\/knowstor)/);
     }
 
     const heroCtas = [...main.querySelectorAll("[data-colympus-cta] a")];

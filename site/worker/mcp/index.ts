@@ -72,6 +72,15 @@ async function detectRequiredWriteScope(request: Request): Promise<string | null
 }
 
 export const MCP_PATH = "/mcp";
+const LEGACY_KNOWSTOR_SLUG = "resourzeus";
+const LEGACY_KNOWSTOR_SUCCESSOR = "https://coloradostartups.org/mcp/knowstor";
+
+function withLegacyKnowstorDeprecation(res: Response, successorUrl = LEGACY_KNOWSTOR_SUCCESSOR): Response {
+  const headers = new Headers(res.headers);
+  headers.set("Deprecation", "true");
+  headers.set("Link", `<${successorUrl}>; rel="successor-version"`);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 
 /** Where a person who opens /mcp in a browser lands: the connect steps. */
 const MCP_HUMAN_PAGE = "/connect/";
@@ -113,14 +122,23 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
   }
 
   const isRoot = subpath === "";
+  const isLegacyKnowstor = subpath === LEGACY_KNOWSTOR_SLUG;
   let keeper: KeeperId | null = null;
-  if (!isRoot && !subpath.includes("/") && isKeeperId(subpath)) keeper = subpath;
+  if (!isRoot && !subpath.includes("/")) {
+    if (isKeeperId(subpath)) keeper = subpath;
+    else if (isLegacyKnowstor) keeper = "knowstor";
+  }
   if (!isRoot && !keeper) return unknownServer();
 
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
     if (keeper === "leaderbeard") {
       return new Response(null, { status: 303, headers: { Location: "/leaderbeard-app/" } });
+    }
+    if (isLegacyKnowstor) {
+      return withLegacyKnowstorDeprecation(
+        new Response(null, { status: 301, headers: { Location: `${MCP_HUMAN_PAGE}#knowstor` } }),
+      );
     }
     return new Response(null, { status: 303, headers: { Location: keeper ? `${MCP_HUMAN_PAGE}#${keeper}` : MCP_HUMAN_PAGE } });
   }
@@ -187,9 +205,10 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     ? mcpHandler(data, url.origin, undefined, authContext, env.DB)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
-  if (!hasAuthHeader) return res;
-  const headers = new Headers(res.headers);
+  const finalRes = isLegacyKnowstor ? withLegacyKnowstorDeprecation(res) : res;
+  if (!hasAuthHeader) return finalRes;
+  const headers = new Headers(finalRes.headers);
   headers.set("Cache-Control", "no-store");
   headers.append("Vary", "Authorization");
-  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+  return new Response(finalRes.body, { status: finalRes.status, statusText: finalRes.statusText, headers });
 }

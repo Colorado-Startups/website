@@ -60,7 +60,7 @@ describe("agents-view data model", () => {
     expect(HERO_AGENT_CARDS.map((c) => c.id)).toEqual([
       "webseidon",
       "perkules",
-      "resourzeus",
+      "knowstor",
       "linken",
       "assistwen",
       "legallas",
@@ -92,7 +92,7 @@ describe("agents-view data model", () => {
     expect(ALL_IN_ONE_MCP_URL).toBe("https://coloradostartups.org/mcp");
     expect(PRIMARY_MCP_KEEPERS.map((k) => k.id)).toEqual([
       "leaderbeard",
-      "resourzeus",
+      "knowstor",
       "perkules",
       "calendriel",
     ]);

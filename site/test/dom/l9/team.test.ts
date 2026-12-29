@@ -70,7 +70,7 @@ describe("/team/", () => {
     expect(teammates.map((c) => c.dataset.colympusTeammate)).toEqual([
       "webseidon",
       "perkules",
-      "resourzeus",
+      "knowstor",
       "linken",
       "assistwen",
       "legallas",

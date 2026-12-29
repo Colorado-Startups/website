@@ -80,14 +80,14 @@ export const KEEPER_STAGE_SPECS: Readonly<Record<string, KeeperStageSpec>> = {
     posterSrc: "/art/avatars/leaderbeard-256.webp",
     avatarSmallSrc: "/art/avatars/leaderbeard-128.webp",
   },
-  resourzeus: {
-    slug: "resourzeus",
+  knowstor: {
+    slug: "knowstor",
     name: "Knowstor",
     title: "Keeper of Guides & Resources",
     prop: "scroll",
-    modelUrl: "/art/quests/resourzeus.glb",
-    posterSrc: "/art/avatars/resourzeus-256.webp",
-    avatarSmallSrc: "/art/avatars/resourzeus-128.webp",
+    modelUrl: "/art/quests/knowstor.glb",
+    posterSrc: "/art/avatars/knowstor-256.webp",
+    avatarSmallSrc: "/art/avatars/knowstor-128.webp",
   },
   perkules: {
     slug: "perkules",

@@ -43,7 +43,7 @@ const SAMPLE_SCENES: TeamScenePayload[] = [
     width: 1200,
     height: 800,
     cast: [
-      { slug: "resourzeus", name: "Knowstor", title: "Keeper of Guides & Resources", href: "#teammate-resourzeus" },
+      { slug: "knowstor", name: "Knowstor", title: "Keeper of Guides & Resources", href: "#teammate-knowstor" },
     ],
   },
 ];

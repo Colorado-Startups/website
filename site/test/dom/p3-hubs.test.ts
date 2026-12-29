@@ -50,7 +50,7 @@ describe("P3 hubs", () => {
   it("/ecosystem-canvas/category/funding/ is crawlable and has ItemList JSON-LD", () => {
     const page = doc("ecosystem-canvas/category/funding/index.html");
     expect(page.querySelector('a[href="/ecosystem-canvas/"]')).not.toBeNull();
-    expect(page.querySelector('a[href="/connect/#resourzeus"]')).not.toBeNull();
+    expect(page.querySelector('a[href="/connect/#knowstor"]')).not.toBeNull();
     expect(page.querySelectorAll(".resource-card").length).toBeGreaterThan(50);
     expect(jsonLd(page, "ItemList")).toBeTruthy();
   });
@@ -178,7 +178,7 @@ describe("P3 hubs", () => {
 
   it("/connect/ exposes the 5 canonical MCP selector anchors and the 14 curated desktop-first app cards", () => {
     const page = doc("connect/index.html");
-    for (const id of ["coloradostartups", "leaderbeard", "resourzeus", "perkules", "calendriel"]) {
+    for (const id of ["coloradostartups", "leaderbeard", "knowstor", "perkules", "calendriel"]) {
       expect(page.querySelector(`#${id}[data-keeper]`), id).not.toBeNull();
     }
     expect(page.body.textContent).not.toContain("Single-board compatibility aliases");
@@ -219,7 +219,7 @@ describe("P3 hubs", () => {
     const page = doc("agents/index.html");
     for (const [keeper, slug] of [
       ["Leaderbeard", "leaderbeard"],
-      ["Knowstor", "resourzeus"],
+      ["Knowstor", "knowstor"],
       ["Perkules", "perkules"],
       ["Calendriel", "calendriel"],
     ] as const) {
