@@ -381,7 +381,7 @@ export function buildHeroAgentCards(
         {
           id: "colympus",
           label: "Colympus App",
-          hint: "Run in Colympus on Linux v1.2.0, or unlock on Mac & Windows.",
+          hint: "Run in Colympus on Linux v1.3.0, or unlock on Mac & Windows.",
         },
         buildCliTab(project, mcpServerId),
       ],

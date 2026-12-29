@@ -77,7 +77,7 @@ describe("agents-view data model", () => {
       expect(card.siteLinks.length).toBeGreaterThan(0);
       expect(card.setupTabs).toHaveLength(2);
       expect(card.setupTabs[0].hint).not.toContain("$0");
-      expect(card.setupTabs[0].hint).toContain("v1.2.0");
+      expect(card.setupTabs[0].hint).toContain("v1.3.0");
       expect(card.setupTabs[1].code).toBeTruthy();
       expect(card.goals.length).toBeGreaterThan(0);
     }

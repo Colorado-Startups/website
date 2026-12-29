@@ -332,7 +332,7 @@ describe("howToContribute", () => {
     expect(c.colympus.links.colympus_download_guide).toBe(`${ORIGIN}/colympus/app/`);
     expect(c.colympus.links.founders_guild).toBe(`${ORIGIN}/founders/`);
     expect(c.colympus.links.linux_release).toBe(COLYMPUS_LINUX_RELEASE);
-    expect(c.colympus.status).toContain("v1.2.0");
+    expect(c.colympus.status).toContain("v1.3.0");
   });
 
   it("filters contributions to one requested area", () => {

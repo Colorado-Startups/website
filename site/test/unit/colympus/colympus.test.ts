@@ -172,7 +172,7 @@ describe("/colympus/ config", () => {
     ]) {
       expect(combined, term).toContain(term);
     }
-    expect(COLYMPUS_LINUX_RELEASE).toMatch(/\/v1\.2\.0$/);
+    expect(COLYMPUS_LINUX_RELEASE).toMatch(/\/v1\.3\.0$/);
     expect(PQ_AUTH_REPO).toBe("https://github.com/Colorado-Startups/post-quantum-encrypted-logins");
     expect(combined).not.toMatch(/\u2014|\s\u2013\s/);
     expect(combined).not.toMatch(/non-PRC|\b19\s+.*hosts|13\+|14 AI apps/i);

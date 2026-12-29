@@ -50,7 +50,7 @@ describe("/colympus/app/ DOM (Technical Guide)", () => {
       "StoreContext",
       "AlwaysUnlocked",
       "Restore Purchases",
-      "v1.2.0",
+      "v1.3.0",
       "Cloudflare",
       "Ollama",
       "127.0.0.1",

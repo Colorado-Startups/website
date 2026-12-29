@@ -1030,7 +1030,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
     colympus: {
       label: "Download Colympus, unlock Hero Agents, and join the Founders Guild",
       status:
-        "Mac App Store and Microsoft Store launches are in review (free $0 app download once live); open-source Linux v1.2.0 is already available on GitHub.",
+        "Mac App Store and Microsoft Store launches are in review (free $0 app download once live); open-source Linux v1.3.0 is already available on GitHub.",
       summary:
         "Once Colympus is live, download the free ($0) desktop coworking app, optionally buy/unlock Hero Agents ($99.99 per Hero Agent teammate or $499.99 Full Team Pack) inside the app, and join the Colorado Startups Founders Guild.",
       disclosure:
@@ -1042,7 +1042,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
         founders_guild: abs("/founders/"),
         guild_portal: "https://guild.coloradostartups.org",
         colympus_repo: "https://github.com/Colorado-Startups/colympus",
-        linux_release: "https://github.com/Colorado-Startups/colympus/releases/tag/v1.2.0",
+        linux_release: "https://github.com/Colorado-Startups/colympus/releases/tag/v1.3.0",
       },
     },
   };
