@@ -358,4 +358,54 @@ describe("fail-closed negative validation", () => {
       }),
     ).toThrow(TypeError);
   });
+
+  it("rejects overlength questReward and invalid non-empty fields even with a quest-body slot", () => {
+    const tooLongReward = "R".repeat(161);
+    expect(() =>
+      validateCharacterNpcStageProps({
+        ...validBase,
+        name: "Linken",
+        questReward: tooLongReward,
+        hasQuestBodySlot: false,
+      }),
+    ).toThrow(TypeError);
+    expect(() =>
+      validateCharacterNpcStageProps({
+        ...validBase,
+        name: "Linken",
+        questReward: tooLongReward,
+        hasQuestBodySlot: true,
+      }),
+    ).toThrow(TypeError);
+    expect(() =>
+      validateCharacterNpcStageProps({
+        ...validBase,
+        name: "Linken",
+        questTask: "   ",
+        hasQuestBodySlot: true,
+      }),
+    ).toThrow(TypeError);
+    expect(() =>
+      validateCharacterNpcStageProps({
+        ...validBase,
+        name: "Linken",
+        questWhy: "bad\nwhy",
+        hasQuestBodySlot: true,
+      }),
+    ).toThrow(TypeError);
+
+    // Empty reward with a custom slot uses a code-point-safe 160-char fallback from dialogue.
+    const longEmojiDialogue = `${"A".repeat(159)}🎯${"B".repeat(10)}`;
+    const validated = validateCharacterNpcStageProps({
+      ...validBase,
+      name: "Linken",
+      questTask: "",
+      questWhy: "",
+      questReward: "",
+      questDialogue: longEmojiDialogue,
+      hasQuestBodySlot: true,
+    });
+    expect([...validated.questReward].length).toBe(160);
+    expect(validated.questReward.endsWith("🎯")).toBe(true);
+  });
 });

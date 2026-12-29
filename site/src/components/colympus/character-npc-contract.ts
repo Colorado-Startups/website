@@ -90,6 +90,7 @@ export function validateCharacterNpcStageProps(
 ): ValidatedCharacterNpc {
   const hasSlot = Boolean(input.hasQuestBodySlot);
   const slotFallback = input.questDialogue?.trim() || input.questTitle.trim();
+  const slotRewardFallback = [...slotFallback].slice(0, 160).join("");
   const payload: CharacterNpcInput = {
     schema: CHARACTER_NPC_SCHEMA_ID,
     version: CHARACTER_NPC_SCHEMA_VERSION,
@@ -103,7 +104,7 @@ export function validateCharacterNpcStageProps(
     questTitle: input.questTitle,
     questTask: resolveSlottedField(input.questTask, hasSlot, slotFallback),
     questWhy: resolveSlottedField(input.questWhy, hasSlot, slotFallback),
-    questReward: resolveSlottedField(input.questReward, hasSlot, slotFallback).slice(0, 160),
+    questReward: resolveSlottedField(input.questReward, hasSlot, slotRewardFallback),
     disclosure: input.disclosure ?? `${input.name} is a Hero Agent.`,
   };
   return createCharacterNpc(payload);
