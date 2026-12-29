@@ -674,7 +674,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     const meta = (await metaRes.json()) as { resource: string };
     expect(meta.resource).toBe(`${ORIGIN}/mcp/resourzeus`);
 
-    const member = await seedMember(env.DB, "legacy-rz-oauth@example.com");
+    const member = await signupMember("legacy-rz-oauth@example.org", true);
     const redirectUri = "http://127.0.0.1:4444/cb";
     const regRes = await handleRegister(
       makeReq("/api/ai-oauth/register", "POST", {
@@ -684,7 +684,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
       env,
     );
     const reg = (await regRes.json()) as { client_id: string };
-    const pkce = await makePkce();
+    const pkce = await createPkcePair();
     const approveRes = await handleAuthorize(
       makeReq("/api/ai-oauth/authorize", "POST", {
         cookie: member.cookie,
