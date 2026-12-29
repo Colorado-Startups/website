@@ -160,7 +160,8 @@ describe("renderLinkedProvidersUi", () => {
     }
 
     expect(items[0]?.textContent).toContain("Connected");
-    expect(items[0]?.textContent).toContain("MCP: zed");
+    expect(items[0]?.textContent).not.toContain("MCP:");
+    expect(items[0]?.textContent).not.toContain("zed");
     const ghMeta = items[0]?.querySelector(".meta")?.textContent ?? "";
     expect(ghMeta).toBe("@sample-member · member@example.org · Added 2026-12-26");
     expect(ghMeta.startsWith(" · ")).toBe(false);

@@ -73,13 +73,6 @@ export function renderLinkedProvidersUi(
         connectedBadge.textContent = "Connected";
         titleRow.appendChild(connectedBadge);
 
-        if (item.ai_client_id) {
-          const mcpBadge = document.createElement("span");
-          mcpBadge.className = "hall-badge hall-badge--sky";
-          mcpBadge.textContent = `MCP: ${item.ai_client_id}`;
-          titleRow.appendChild(mcpBadge);
-        }
-
         info.appendChild(titleRow);
 
         const meta = document.createElement("span");
