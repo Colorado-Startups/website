@@ -1087,6 +1087,23 @@ export async function deleteResendEmail(
     if (res.status === 404) {
       return "ok";
     }
+    if (res.status >= 200 && res.status < 300) {
+      const text = await res.text();
+      if (text.trim().length > 0) {
+        try {
+          const parsed = JSON.parse(text) as { deleted?: unknown };
+          if (parsed && typeof parsed === "object" && "deleted" in parsed && parsed.deleted !== true) {
+            console.error("resend contact delete unconfirmed: deleted!=true");
+            return "delivery";
+          }
+        } catch {
+          // Non-JSON 2xx body fails closed so proxy error pages cannot drop capacity.
+          console.error("resend contact delete unconfirmed: invalid-json");
+          return "delivery";
+        }
+      }
+      return "ok";
+    }
     const outcome = resendStatusOutcome(res.status);
     if (outcome !== "ok") {
       // Status only: never log email, contact ID, or response body.
