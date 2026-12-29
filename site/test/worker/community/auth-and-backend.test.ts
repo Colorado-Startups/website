@@ -1758,6 +1758,25 @@ describe("unified community member backend", () => {
           "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-prune-stale', ?, ?)",
         ).bind(pruneStaleOldHash, pruneTime, pruneTime),
       ]);
+      // pruneMissing spares members with an active 'reserving' claim or resend_synced_at > seedStartedAtIso.
+      const pruneReservingEmail = "prune-reserving@example.org";
+      const pruneFreshEmail = "prune-fresh@example.org";
+      const pruneReservingHash = await sha256Hex(normalizeEmail(pruneReservingEmail));
+      const pruneFreshHash = await sha256Hex(normalizeEmail(pruneFreshEmail));
+      await env.DB.batch([
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_contact_id, resend_sync_status, resend_claim_token, created_at, updated_at) VALUES ('mem-prune-reserving', ?, ?, ?, 1, 'cnt_res', 'reserving', 'tok_live', ?, ?)",
+        ).bind(pruneReservingEmail, normalizeEmail(pruneReservingEmail), pruneTime, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-prune-reserving', ?, ?)",
+        ).bind(pruneReservingHash, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO community_members (id, email, email_normalized, email_verified_at, resend_synced, resend_contact_id, resend_sync_status, resend_synced_at, created_at, updated_at) VALUES ('mem-prune-fresh', ?, ?, ?, 1, 'cnt_fresh', 'synced', '2026-12-28T13:25:00.000Z', ?, ?)",
+        ).bind(pruneFreshEmail, normalizeEmail(pruneFreshEmail), pruneTime, pruneTime, pruneTime),
+        env.DB.prepare(
+          "INSERT INTO resend_contact_slots (email_sha256, status, claim_token, claim_expires_at, member_id, created_at, updated_at) VALUES (?, 'synced', NULL, NULL, 'mem-prune-fresh', ?, ?)",
+        ).bind(pruneFreshHash, pruneTime, pruneTime),
+      ]);
       server.use(...resendHandlers({ listContacts: [{ id: "cnt_1", email: m1NewEmail }] }).handlers);
       const prunedSeed = await seedResendInventory(env.DB, env, {
         pruneMissing: true,
@@ -1774,6 +1793,24 @@ describe("unified community member backend", () => {
         await env.DB.prepare("SELECT resend_synced, resend_contact_id, resend_sync_status FROM community_members WHERE id = 'mem-prune-stale'")
           .first<{ resend_synced: number; resend_contact_id: string | null; resend_sync_status: string }>(),
       ).toEqual({ resend_synced: 1, resend_contact_id: "cnt_new", resend_sync_status: "synced" });
+      expect(
+        await env.DB.prepare("SELECT resend_synced, resend_sync_status, resend_claim_token FROM community_members WHERE id = 'mem-prune-reserving'")
+          .first<{ resend_synced: number; resend_sync_status: string; resend_claim_token: string | null }>(),
+      ).toEqual({ resend_synced: 1, resend_sync_status: "reserving", resend_claim_token: "tok_live" });
+      expect(
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(pruneReservingHash)
+          .first<{ n: number }>(),
+      ).toEqual({ n: 1 });
+      expect(
+        await env.DB.prepare("SELECT resend_synced, resend_contact_id, resend_sync_status FROM community_members WHERE id = 'mem-prune-fresh'")
+          .first<{ resend_synced: number; resend_contact_id: string | null; resend_sync_status: string }>(),
+      ).toEqual({ resend_synced: 1, resend_contact_id: "cnt_fresh", resend_sync_status: "synced" });
+      expect(
+        await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
+          .bind(pruneFreshHash)
+          .first<{ n: number }>(),
+      ).toEqual({ n: 1 });
       expect(
         await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
           .bind(pruneStaleOldHash)

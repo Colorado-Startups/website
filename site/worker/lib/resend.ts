@@ -2016,12 +2016,13 @@ export async function seedResendInventory(
                  AND resend_synced = 1
                  AND resend_sync_status != 'reserving'
                  AND resend_claim_token IS NULL
+                 AND (resend_synced_at IS NULL OR resend_synced_at <= ?)
                  AND EXISTS (
                    SELECT 1 FROM resend_contact_slots
                    WHERE email_sha256 = ? AND status = 'synced' AND updated_at <= ?
                  )`,
             )
-            .bind(seedStartedAtIso, candidate.memberId, matchedNormalized, candidate.hash, seedStartedAtIso),
+            .bind(seedStartedAtIso, candidate.memberId, matchedNormalized, seedStartedAtIso, candidate.hash, seedStartedAtIso),
         );
         deleteResultIndices.push(currentStmts.length);
         currentStmts.push(
@@ -2033,10 +2034,12 @@ export async function seedResendInventory(
                  AND updated_at <= ?
                  AND NOT EXISTS (
                    SELECT 1 FROM community_members
-                   WHERE id = ? AND email_normalized = ? AND resend_sync_status = 'reserving'
+                   WHERE id = ?
+                     AND email_normalized = ?
+                     AND (resend_sync_status = 'reserving' OR resend_claim_token IS NOT NULL OR resend_synced_at > ?)
                  )`,
             )
-            .bind(candidate.hash, seedStartedAtIso, candidate.memberId, matchedNormalized),
+            .bind(candidate.hash, seedStartedAtIso, candidate.memberId, matchedNormalized, seedStartedAtIso),
         );
       } else {
         deleteResultIndices.push(currentStmts.length);

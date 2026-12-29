@@ -138,15 +138,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   if (hasNewEmail && targetEmail) {
     const previous = await env.DB.prepare(
-      "SELECT email, email_verified_at, resend_synced FROM community_members WHERE id = ?",
+      "SELECT email, email_verified_at FROM community_members WHERE id = ?",
     )
       .bind(consumed.memberId)
-      .first<{ email: string; email_verified_at: string | null; resend_synced: number }>();
+      .first<{ email: string; email_verified_at: string | null }>();
     const hadVerifiedOldEmail = Boolean(
       previous?.email_verified_at && normalizeEmail(previous.email) !== targetEmail,
     );
-    const keepSlotUntilRemoved =
-      hadVerifiedOldEmail && previous?.resend_synced === 1 && Boolean(env.RESEND_API_KEY);
     const suppressed = await isEmailSuppressed(env.DB, targetEmail);
     const syncStatus = suppressed ? "suppressed" : "pending";
     const previousEmailHash =
@@ -154,11 +152,11 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     const targetEmailHash = await sha256Hex(targetEmail);
     try {
       const stmts: D1PreparedStatement[] = [];
-      if (keepSlotUntilRemoved && previousEmailHash) {
+      if (hadVerifiedOldEmail && env.RESEND_API_KEY && previousEmailHash) {
         // Atomically move any old verified reservation solely into the hash-only
         // resend_contact_slots ledger (member_id = NULL) before resetting the
-        // member's resend_synced = 0, preventing double-counting if remote
-        // DELETE fails or falls back to unsubscribe.
+        // member's resend_synced = 0. Checking resend_synced = 1 inside SQL
+        // prevents TOCTOU loss if a concurrent sync flipped 0 -> 1 after SELECT.
         stmts.push(
           env.DB.prepare(
             `INSERT INTO resend_contact_slots
