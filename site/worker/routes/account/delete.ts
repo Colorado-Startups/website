@@ -10,11 +10,14 @@ import {
   checkSameOriginCsrf,
   jsonWithCookies,
   MAX_AUTH_JSON_BYTES,
+  normalizeEmail,
   readSessionMember,
   recordEmailSuppression,
+  sha256Hex,
 } from "../../lib/auth";
 import { json, readBodyCapped } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
+import { deleteResendEmail, unsubscribeResendEmail } from "../../lib/resend";
 
 const ROUTE_PATH = "/api/account/delete";
 
@@ -61,6 +64,51 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   if (suppressRequested || wasOptedOut) {
     await recordEmailSuppression(env.DB, member.email, "account_deleted");
+  }
+
+  const nowIso = new Date().toISOString();
+  const emailHash = await sha256Hex(normalizeEmail(member.email));
+  const syncRow = await env.DB.prepare(
+    "SELECT resend_synced FROM community_members WHERE id = ?",
+  )
+    .bind(member.id)
+    .first<{ resend_synced: number }>();
+  const existingSlot = await env.DB.prepare(
+    "SELECT 1 AS hit FROM resend_contact_slots WHERE email_sha256 = ?",
+  )
+    .bind(emailHash)
+    .first<{ hit: number }>();
+  const holdsResendSlot = syncRow?.resend_synced === 1 || Boolean(existingSlot);
+
+  if (holdsResendSlot) {
+    // Persist a hash-only slot row before calling Resend or deleting the
+    // member row so free-tier capacity never drops unless remote deletion is
+    // confirmed (matches CFG-12 lifecycle-independent ledger contract).
+    await env.DB.prepare(
+      `INSERT INTO resend_contact_slots
+         (email_sha256, status, claim_token, claim_expires_at, created_at, updated_at)
+       VALUES (?, 'synced', NULL, NULL, ?, ?)
+       ON CONFLICT(email_sha256) DO UPDATE SET
+         status = 'synced',
+         claim_token = NULL,
+         claim_expires_at = NULL,
+         updated_at = excluded.updated_at`,
+    )
+      .bind(emailHash, nowIso, nowIso)
+      .run();
+
+    let removeOutcome = await deleteResendEmail(env, member.email);
+    if (removeOutcome === "delivery") {
+      removeOutcome = await deleteResendEmail(env, member.email);
+    }
+    if (removeOutcome === "ok") {
+      await env.DB.prepare("DELETE FROM resend_contact_slots WHERE email_sha256 = ?")
+        .bind(emailHash)
+        .run();
+    } else if (removeOutcome !== "skipped") {
+      await unsubscribeResendEmail(env, member.email);
+      console.warn(`account delete resend removal incomplete: outcome=${removeOutcome}`);
+    }
   }
 
   await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(member.id).run();

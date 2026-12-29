@@ -1333,6 +1333,59 @@ describe("unified community member backend", () => {
     expect((await handleMe(makeReq("/api/auth/me", "GET", { cookie: cookie! }), env)).status).toBe(401);
   });
 
+  it("releases resend_contact_slots on confirmed remote delete and retains hash-only slot on failure or skipped delete", async () => {
+    // 1. Confirmed remote delete (200) releases capacity slot.
+    const resendOk = resendHandlers({ deleteStatus: 200 });
+    server.use(...resendOk.handlers);
+    const emailOk = "del-confirmed@example.org";
+    const { cookie: cookieOk } = await signupMember(emailOk, "StrongPassword123!");
+    await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
+      .bind(emailOk)
+      .run();
+    const resOk = await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieOk! }), env);
+    expect(resOk.status).toBe(200);
+    expect(resendOk.deletes).toHaveLength(1);
+    const slotOk = await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots WHERE email_sha256 = ?")
+      .bind(await sha256Hex(normalizeEmail(emailOk)))
+      .first<{ n: number }>();
+    expect(slotOk?.n).toBe(0);
+
+    // 2. Failed remote delete (500) retains hash-only slot and attempts unsubscribe fallback.
+    const resendFail = resendHandlers({ deleteStatus: 500, unsubscribeStatus: 200 });
+    server.use(...resendFail.handlers);
+    const emailFail = "del-failed@example.org";
+    const failHash = await sha256Hex(normalizeEmail(emailFail));
+    const { cookie: cookieFail } = await signupMember(emailFail, "StrongPassword123!");
+    await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
+      .bind(emailFail)
+      .run();
+    const resFail = await handleDelete(makeReq("/api/account/delete", "POST", { cookie: cookieFail! }), env);
+    expect(resFail.status).toBe(200);
+    expect(resendFail.deletes).toHaveLength(2);
+    expect(resendFail.unsubscribes).toHaveLength(1);
+    const slotFail = await env.DB.prepare("SELECT status FROM resend_contact_slots WHERE email_sha256 = ?")
+      .bind(failHash)
+      .first<{ status: string }>();
+    expect(slotFail).toEqual({ status: "synced" });
+
+    // 3. Missing RESEND_API_KEY (skipped) retains hash-only slot without dropping capacity.
+    const emailSkip = "del-skipped@example.org";
+    const skipHash = await sha256Hex(normalizeEmail(emailSkip));
+    const { cookie: cookieSkip } = await signupMember(emailSkip, "StrongPassword123!");
+    await env.DB.prepare("UPDATE community_members SET resend_synced = 1, resend_sync_status = 'synced' WHERE email = ?")
+      .bind(emailSkip)
+      .run();
+    const resSkip = await handleDelete(
+      makeReq("/api/account/delete", "POST", { cookie: cookieSkip! }),
+      { ...env, RESEND_API_KEY: undefined },
+    );
+    expect(resSkip.status).toBe(200);
+    const slotSkip = await env.DB.prepare("SELECT status FROM resend_contact_slots WHERE email_sha256 = ?")
+      .bind(skipHash)
+      .first<{ status: string }>();
+    expect(slotSkip).toEqual({ status: "synced" });
+  });
+
   it("invalidates pending magic_login and reset tokens upon password reset", async () => {
     const resend = resendHandlers();
     server.use(...resend.handlers);

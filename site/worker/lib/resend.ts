@@ -1087,6 +1087,21 @@ export async function deleteResendEmail(
     if (res.status === 404) {
       return "ok";
     }
+    if (res.status >= 200 && res.status < 300) {
+      try {
+        const text = await res.text();
+        if (text.trim().length > 0) {
+          const parsed = JSON.parse(text) as { deleted?: unknown };
+          if (parsed && typeof parsed === "object" && parsed.deleted === false) {
+            console.error("resend contact delete unconfirmed: deleted=false");
+            return "delivery";
+          }
+        }
+      } catch {
+        // Non-JSON or empty 2xx response confirms HTTP deletion success.
+      }
+      return "ok";
+    }
     const outcome = resendStatusOutcome(res.status);
     if (outcome !== "ok") {
       // Status only: never log email, contact ID, or response body.
