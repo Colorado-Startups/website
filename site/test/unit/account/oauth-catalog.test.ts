@@ -116,7 +116,8 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("github-copilot-desktop")).toBe("github-copilot");
     expect(resolveAiClientId("bogus-client")).toBeNull();
 
-    // Removed pay-per-use X OAuth must not remain as grok's recommended provider.
+    // Upstream generic registry may carry optional X OAuth metadata for external adopters,
+    // but coloradostartups.org excludes pay-per-use X OAuth from its supported providers.
     const siteClients = listSiteAiClients();
     const grok = siteClients.find((client) => client.id === "grok");
     expect(grok?.recommendedOAuthProvider).toBeNull();

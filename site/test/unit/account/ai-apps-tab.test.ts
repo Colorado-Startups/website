@@ -163,6 +163,9 @@ describe("initAiAppsTab (WEB-2B)", () => {
     await ctrl.hydrate({ email_verified: true });
 
     expect(root.querySelector("[data-ai-apps-connected-badge]")?.textContent).toBe("1 connected");
+    expect(
+      root.querySelector<HTMLImageElement>('[data-ai-apps-grants-list] img')?.getAttribute("src"),
+    ).toBe("/art/clients/hermes.svg");
     expect(root.querySelector<HTMLElement>('[data-ai-app-card="hermes"] [data-ai-app-connected-badge]')?.hidden).toBe(false);
     expect(root.querySelector<HTMLElement>('[data-ai-app-revoke="hermes"]')?.hidden).toBe(false);
     expect(root.querySelector<HTMLElement>('[data-ai-app-revoke="jan"]')?.hidden).toBe(true);

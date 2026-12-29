@@ -160,7 +160,7 @@ export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links:
 export const AGENT_KEYWORDS: Readonly<Record<string, readonly string[]>> = {
   webseidon: ["astro", "cloudflare", "workers", "csp", "security", "audit", "website", "harbor", "edge", "deploy"],
   perkules: ["credits", "perks", "grants", "free tier", "runway", "cloud", "aws", "gcp", "azure", "ai credits"],
-  resourzeus: ["resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
+  resourzeus: ["knowstor", "resourzeus", "guides", "knowledge", "docs", "resources", "directory", "playbooks", "atlas", "grants", "accelerators", "coworking", "cc0", "data"],
   linken: ["linkedin", "social", "posts", "founder updates", "trolls", "top voice", "signal", "plugin"],
   assistwen: ["inbox", "email", "calendar", "drive", "chief of staff", "triage", "follow-up", "travel", "ops"],
   legallas: ["legal", "nda", "contracts", "compliance", "license", "fundraising", "formation", "litigation", "data room"],
@@ -274,7 +274,7 @@ export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
   {
     id: "character-boundaries",
     scope: "Hero Agent Ownership",
-    live: "Each Hero Agent owns one domain: Webseidon (sites and edge), Guildalf (forums and Sparks), Leaderbeard (7 leaderboards), Resourzeus (758 resources), Perkules (47 perks), Calendriel (events), Legallas (legal data rooms), Assistwen (ops), Linken (LinkedIn), Gameia (3D stages and quests).",
+    live: "Each Hero Agent owns one domain: Webseidon (sites and edge), Guildalf (forums and Sparks), Leaderbeard (7 leaderboards), Knowstor (758 resources and guides), Perkules (47 perks), Calendriel (events), Legallas (legal data rooms), Assistwen (ops), Linken (LinkedIn), Gameia (3D stages and quests).",
     boundary: "No Hero Agent duplicates another's domain. Legallas is not a lawyer or law firm, and human moderators govern community rooms.",
   },
 ] as const;

@@ -72,8 +72,8 @@ export const HERO_AGENT_SPECS: Readonly<Record<HeroAgentSlug, HeroAgentSpec>> = 
   },
   resourzeus: {
     slug: "resourzeus",
-    name: "Resourzeus",
-    title: "Architect of Systems",
+    name: "Knowstor",
+    title: "Keeper of Guides & Resources",
     appHref: "/resourzeus-app/",
     modelUrl: "/art/quests/resourzeus.glb",
     posterSrc: "/art/avatars/resourzeus-256.webp",
@@ -408,7 +408,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       includeHubId: pathname === "/ecosystem-canvas/",
       questId: "explore_resources",
       verification: "server_action",
-      ctaLabel: "Ask Resourzeus",
+      ctaLabel: "Ask Knowstor",
       ctaHref: "/ask/",
     });
   }
@@ -419,7 +419,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questId: "explore_resources",
       verification: "server_action",
       badge: "Guides Quest",
-      questTitle: "Resourzeus's Founder Guides Quest",
+      questTitle: "Knowstor's Founder Guides Quest",
       promptLine: "Read practical Colorado guides built straight from live startup resources.",
       questTask:
         "Pick a topic or city guide below to find verified programs, spaces, and practical next steps for your stage.",
@@ -578,7 +578,7 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questId: "connect_mcp",
       verification: "server_action",
       badge: "Open Data Quest",
-      questTitle: "Resourzeus's Open Data & MCP Quest",
+      questTitle: "Knowstor's Open Data & MCP Quest",
       promptLine: "Query live Colorado startup data right here or inside your favorite AI app.",
       questTask:
         "Explore CC0 open-data feeds, run a search, or connect the keyless Colorado Startups MCP endpoint to your AI tool.",

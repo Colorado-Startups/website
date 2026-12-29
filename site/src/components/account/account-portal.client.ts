@@ -16,6 +16,7 @@ import {
   sanitizeReturnPath,
 } from "./account-tabs";
 import { initAiAppsTab } from "./ai-apps-tab.client";
+import { renderLinkedProvidersUi } from "./oauth-linked";
 import { initQuestsTab, type QuestEntry } from "./quests-tab.client";
 import { initSecurityTab } from "./security-tab.client";
 
@@ -722,42 +723,9 @@ export function initAccountPortal(): void {
   };
 
   const renderLinkedProviders = (providers: LinkedProvider[]) => {
-    const listWrap = asHtml(root.querySelector("[data-oauth-linked-list]"));
-    if (!listWrap) return;
-    if (providers.length === 0) {
-      const p = document.createElement("p");
-      p.className = "meta";
-      p.textContent = "No connected sign-in providers yet.";
-      listWrap.replaceChildren(p);
-      return;
-    }
-    const ul = document.createElement("ul");
-    ul.className = "acct-oauth-linked-ul";
-    ul.setAttribute("role", "list");
-    for (const item of providers) {
-      const li = document.createElement("li");
-      li.className = "acct-oauth-linked-item";
-
-      const info = document.createElement("div");
-      const title = document.createElement("strong");
-      title.textContent = getProviderLabel(item.provider);
-      info.appendChild(title);
-
-      const meta = document.createElement("span");
-      meta.className = "meta";
-      const details: string[] = [];
-      if (item.username) details.push(`@${item.username}`);
-      if (item.email) details.push(item.email);
-      if (item.ai_client_id) details.push(`MCP: ${item.ai_client_id}`);
-      details.push(`Added ${formatDate(item.created_at)}`);
-      meta.textContent = ` · ${details.join(" · ")}`;
-      info.appendChild(meta);
-
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "btn btn--stone";
-      btn.textContent = "Disconnect";
-      btn.addEventListener("click", async () => {
+    renderLinkedProvidersUi(root, providers, {
+      formatDate,
+      onDisconnect: async (item, btn) => {
         btn.disabled = true;
         const oauthStatus = asHtml(root.querySelector("[data-oauth-settings-status]"));
         const res = await apiJson<{ ok: boolean }>("/api/account/oauth/unlink", {
@@ -777,13 +745,8 @@ export function initAccountPortal(): void {
         if (refreshed.ok && Array.isArray(refreshed.data.linked_providers)) {
           renderLinkedProviders(refreshed.data.linked_providers);
         }
-      });
-
-      li.appendChild(info);
-      li.appendChild(btn);
-      ul.appendChild(li);
-    }
-    listWrap.replaceChildren(ul);
+      },
+    });
   };
 
   const applyClaimsUi = (certData: CertPayload | null, claimsData: ClaimsPayload | null) => {

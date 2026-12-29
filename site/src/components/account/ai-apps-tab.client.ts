@@ -3,6 +3,7 @@
 // visitors make 0 /api/auth/* calls. Uses DOM APIs only (zero innerHTML).
 
 import { resolveAiClientId } from "../../lib/auth/oauth-catalog";
+import { CLIENT_LOGO_URLS } from "./oauth-icons";
 import type { SecurityApiJsonFn } from "./security-tab.client";
 
 export interface SafeAiAppGrant {
@@ -271,6 +272,24 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
           const li = document.createElement("li");
           li.className = "acct-session-row";
 
+          const main = document.createElement("div");
+          main.className = "acct-oauth-linked-main";
+
+          const canonicalId = resolveAiClientId(grant.ai_client_id);
+          if (canonicalId) {
+            const tile = document.createElement("span");
+            tile.className = "acct-ai-logo";
+            tile.setAttribute("aria-hidden", "true");
+            const img = document.createElement("img");
+            img.src = CLIENT_LOGO_URLS[canonicalId];
+            img.alt = "";
+            img.width = 20;
+            img.height = 20;
+            img.decoding = "async";
+            tile.appendChild(img);
+            main.appendChild(tile);
+          }
+
           const info = document.createElement("div");
           info.className = "acct-session-info";
           const title = document.createElement("strong");
@@ -312,7 +331,8 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
             void revokeSelection({ grant_id: grant.id }, revokeBtn, `Disconnected ${appName}.`);
           });
 
-          li.appendChild(info);
+          main.appendChild(info);
+          li.appendChild(main);
           li.appendChild(revokeBtn);
           ul.appendChild(li);
         }

@@ -9,6 +9,11 @@ import {
   resolveClientId,
   validateRegistry,
 } from "@colorado-startups/ai-application-connectors/registry";
+import {
+  AI_CLIENTS as PQ_AI_CLIENTS,
+  AI_CLIENT_IDS as PQ_AI_CLIENT_IDS,
+  resolveAiClientId as resolvePqAiClientId,
+} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -104,5 +109,28 @@ describe("ai-application-connectors registry parity", () => {
 
     expect([...CONNECT_FEATURED_OPEN_IDS]).toEqual([...FEATURED_OPEN_CLIENT_IDS]);
     expect([...CONNECT_FEATURED_CLOSED_IDS]).toEqual([...FEATURED_CLOSED_CLIENT_IDS]);
+  });
+
+  it("matches published @colorado-startups/post-quantum-encrypted-logins/ai-connectors on all 23 apps and 56 aliases", () => {
+    expect([...PQ_AI_CLIENT_IDS]).toEqual([...AI_CLIENT_IDS]);
+
+    for (const canonical of AI_CLIENTS) {
+      const pq = PQ_AI_CLIENTS[canonical.id as keyof typeof PQ_AI_CLIENTS];
+      expect(pq, `missing ${canonical.id} in post-quantum-encrypted-logins`).toBeDefined();
+      expect(pq.id, `id for ${canonical.id}`).toBe(canonical.id);
+      expect(pq.name, `name for ${canonical.id}`).toBe(canonical.name);
+      expect(pq.localOpenWeight, `localOpenWeight for ${canonical.id}`).toBe(canonical.localOpenWeight);
+      expect(pq.docUrl, `docUrl for ${canonical.id}`).toBe(canonical.docUrl);
+      expect([...pq.aliases], `aliases for ${canonical.id}`).toEqual([...canonical.aliases]);
+
+      expect(resolvePqAiClientId(canonical.id), `resolvePqAiClientId(${canonical.id})`).toBe(
+        resolveClientId(canonical.id),
+      );
+      for (const alias of canonical.aliases) {
+        expect(resolvePqAiClientId(alias), `resolvePqAiClientId(${alias})`).toBe(
+          resolveClientId(alias),
+        );
+      }
+    }
   });
 });

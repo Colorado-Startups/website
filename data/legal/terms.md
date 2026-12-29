@@ -86,7 +86,7 @@ Leaderboards and directories (Startups, Investors, Angel Investors, Sponsors, Me
 
 ## AI Hero Agents, MCP, OAuth 2.1, and verified-member tokens
 
-Colorado Startups operates AI-powered Hero Agents, including **Assistwen**, **Calendriel**, **Gameia**, **Guildalf**, **Leaderbeard**, **Legallas**, **Linken**, **Perkules**, **Resourzeus**, and **Webseidon**, along with **Resourcus**, our on-site AI-powered Hero Agent that answers Startup Resources questions on `/ask/` and in Slack through Guildalf. Hero Agents can make mistakes, produce incomplete results, or cite outdated links, and people review their work.
+Colorado Startups operates AI-powered Hero Agents, including **Assistwen**, **Calendriel**, **Gameia**, **Guildalf**, **Knowstor** (internal slug `resourzeus`), **Leaderbeard**, **Legallas**, **Linken**, **Perkules**, and **Webseidon**, along with **Resourcus**, our on-site AI-powered Hero Agent that answers Startup Resources questions on `/ask/` and in Slack through Guildalf. Hero Agents can make mistakes, produce incomplete results, or cite outdated links, and people review their work.
 
 - **Informational only.** Output from `/ask/`, `/mcp`, Guildalf, Legallas, Resourcus, and any other Hero Agent is for informational purposes only and is not legal, tax, financial, accounting, or investment advice. Verify important decisions and consult qualified professionals before relying on AI output.
 - **Keyless public `/mcp`.** Our read-only `/mcp` endpoint is provided for fair-use access to public Colorado Startups data. Do not send secrets, sensitive personal data, or abusive traffic to `/mcp` or `/ask/`.

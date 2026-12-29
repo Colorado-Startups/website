@@ -1,4 +1,4 @@
-// /resourzeus-app/: data model and store link guard for Resourzeus App.
+// /resourzeus-app/: data model and store link guard for Knowstor App (internal slug: resourzeus).
 
 import type { AiHostGroup, HighlightCard, HostArchitecture } from "../../components/colympus/character-app";
 
@@ -11,7 +11,7 @@ export interface Checkout {
 export const CHECKOUT: Checkout = { mode: "closed" };
 
 export const META_DESCRIPTION =
-  "Resourzeus builds verified community resource directories on $0 Cloudflare Workers with /mcp. Nothing deploys without Approve. Unlock in Colympus.";
+  "Knowstor builds AI-searchable guides and verified resource hubs on $0 Cloudflare Workers with /mcp. Nothing deploys without Approve. Unlock in Colympus.";
 
 export type Os = "mac" | "windows";
 
@@ -61,7 +61,7 @@ export const RESOURZEUS_REPO_SLUG = "Colorado-Startups/resourzeus";
 export const RESOURZEUS_REPO = `https://github.com/${RESOURZEUS_REPO_SLUG}`;
 export const RESOURZEUS_RELEASE_LINUX = `${RESOURZEUS_REPO}/releases/tag/v1.0.0`;
 export const RESOURZEUS_WIKI = `${RESOURZEUS_REPO}/wiki`;
-export const RESOURZEUS_DISCLOSURE = "Resourzeus is an open-source Hero Agent from Colorado Startups.";
+export const RESOURZEUS_DISCLOSURE = "Knowstor is an open-source Hero Agent from Colorado Startups.";
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
@@ -164,7 +164,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
       mode: c.mode,
       kicker: "Sales open soon",
       pending: "Sales open soon",
-      note: "Resourzeus is not a standalone app. Unlock Resourzeus inside Colympus once the Mac App Store and Microsoft Store listings open. Free open-source Linux packages and source code are live on GitHub today.",
+      note: "Knowstor is not a standalone app. Unlock Knowstor inside Colympus once the Mac App Store and Microsoft Store listings open. Free open-source Linux packages and source code are live on GitHub today.",
       options,
       noindex: false,
     };
@@ -173,7 +173,7 @@ export function buyState(c: Checkout = CHECKOUT, stores: readonly Store[] = STOR
     mode: c.mode,
     kicker: "Desktop app",
     pending: null,
-    note: "Download Colympus from your store, unlock Resourzeus inside Colympus, and launch an exhaustive resource directory on your own Cloudflare and GitHub accounts.",
+    note: "Download Colympus from your store, unlock Knowstor inside Colympus, and launch AI-searchable guides and resource hubs on your own Cloudflare and GitHub accounts.",
     options,
     noindex: false,
   };
@@ -220,7 +220,7 @@ export interface InstallStep {
 }
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
-  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Resourzeus inside Colympus, or get Linux free." },
+  { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Knowstor inside Colympus, or get Linux free." },
   { title: "Pick a topic pack", text: "Initialize Startups, Investors, Sponsors, or a Custom schema with safety checks enabled." },
   { title: "Clear Fog-of-War gaps", text: "Fill uncharted category-by-region cells using 60-second verification checks and the 5 health shields." },
   { title: "Connect Cloudflare & GitHub", text: "Sign in with OAuth PKCE and Device Flow; approve every branch and pull request in the isolated gate." },
