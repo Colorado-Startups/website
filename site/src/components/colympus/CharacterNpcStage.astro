@@ -2,6 +2,7 @@
 // Frameless, full-body live 3D WebGL NPC with floating WoW-style golden `!`
 // quest sign and sunlit Colympus quest parchment <dialog>. Built to drop into
 // /linken-app/ first and reuse across every character page afterward.
+import { validateCharacterNpcStageProps } from "./character-npc-contract";
 import type { NpcPropId } from "./npc-props";
 
 interface Props {
@@ -102,6 +103,23 @@ const titleId = `npc-quest-title-${id}`;
 const dialogId = `npc-quest-dialog-${id}`;
 const markGradId = `npc-mark-grad-${id}`;
 const hasQuestBodySlot = Astro.slots.has("quest-body");
+const validatedNpc = validateCharacterNpcStageProps({
+  slug,
+  name,
+  modelUrl,
+  posterSrc,
+  prop,
+  baseYaw,
+  cameraY,
+  cameraZ,
+  questTitle,
+  questTask,
+  questWhy,
+  questReward,
+  disclosure,
+  questDialogue,
+  hasQuestBodySlot,
+});
 const resolvedGiverLabel = giverLabel ?? `Quest Giver: ${name}, ${title}`;
 const resolvedCloseLabel = closeLabel ?? (hideDefaultActions ? "Close" : "Decline");
 const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
@@ -109,7 +127,8 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
 
 <div
   class:list={["npc-stage", compact && "npc-stage--compact"]}
-  data-character-npc={slug}
+  data-character-npc={validatedNpc.slug}
+  data-npc-schema={validatedNpc.schema}
   data-npc-instance={id}
   role="group"
   aria-label={sceneLabel}
@@ -120,12 +139,12 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     aria-haspopup="dialog"
     aria-controls={dialogId}
     data-npc-open
-    data-npc-model={modelUrl}
+    data-npc-model={validatedNpc.modelUrl}
     data-npc-defer={defer3D ? "interaction" : undefined}
-    data-npc-prop={prop}
-    data-npc-yaw={baseYaw}
-    data-npc-camera-y={cameraY}
-    data-npc-camera-z={cameraZ}
+    data-npc-prop={validatedNpc.prop}
+    data-npc-yaw={baseYaw !== undefined ? validatedNpc.baseYaw : undefined}
+    data-npc-camera-y={cameraY !== undefined ? validatedNpc.cameraY : undefined}
+    data-npc-camera-z={cameraZ !== undefined ? validatedNpc.cameraZ : undefined}
     {...actorAttrs}
   >
     <span class="npc-stage__quest-mark" aria-hidden="true">
@@ -166,7 +185,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       ) : (
         <img
           class:list={["npc-stage__fallback", posterStyle === "medallion" && "npc-stage__fallback--medallion"]}
-          src={posterSrc}
+          src={validatedNpc.posterSrc}
           alt=""
           aria-hidden="true"
           loading="lazy"
