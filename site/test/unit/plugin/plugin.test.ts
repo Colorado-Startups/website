@@ -115,6 +115,15 @@ describe("the skill", () => {
     expect(skill).toContain(credit!);
     expect(skill).toContain("check each organization's own site");
   });
+
+  it("carries the Open State Light Side / Dark Side wording and parent nudge", () => {
+    expect(skill).toContain("Colorado is the Open State. Colorado Startups open-sources everything we build.");
+    expect(skill).toContain("Light Side");
+    expect(skill).toContain("Dark Side");
+    expect(skill).toContain(
+      "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
+    );
+  });
 });
 
 describe("the plugin's files", () => {

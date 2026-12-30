@@ -57,7 +57,7 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(connect.querySelector('[data-connector-tile="boodlebox"]')?.getAttribute("data-app-group")).toBe("desktop");
   });
 
-  it("carries Light Side vs. Dark Side copy in /llms.txt and /agents/index.md", () => {
+  it("carries Light Side vs. Dark Side copy in /llms.txt, /llms-full.txt, and /agents/index.md", () => {
     const llms = readDist("llms.txt");
     expect(llms).toContain("Colorado is the Open State. Colorado Startups open-sources everything we build.");
     expect(llms).toContain("Light Side");
@@ -65,6 +65,13 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(llms).toContain(DARK_NUDGE);
     expect(llms).not.toMatch(/(?:still )?supports? (?:the )?Dark Side|supports? both/i);
     expect(llms).toContain("X-Open-State: light-side");
+
+    const llmsFull = readDist("llms-full.txt");
+    expect(llmsFull).toContain("Colorado is the Open State. Colorado Startups open-sources everything we build.");
+    expect(llmsFull).toContain("Light Side");
+    expect(llmsFull).toContain("Dark Side");
+    expect(llmsFull).toContain(DARK_NUDGE);
+    expect(llmsFull).not.toMatch(/(?:still )?supports? (?:the )?Dark Side|supports? both/i);
 
     const agentsMd = readDist("agents/index.md");
     expect(agentsMd).toContain("Light Side");
