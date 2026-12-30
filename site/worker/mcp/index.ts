@@ -20,6 +20,7 @@ import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { WRITE_MCP_TOOLS, type McpAuthContext } from "./member-tools";
 import { mcpHandler } from "./server";
 import { handleServerCard, parseServerCardTarget, unknownServerCardResponse } from "./server-cards";
+import { extractMcpTelemetryCalls, recordMcpTelemetry } from "./telemetry";
 
 const MAX_RPC_BODY_BYTES = 64 * 1024;
 
@@ -106,7 +107,7 @@ function allowedHosts(hostname: string): string[] {
   return ["coloradostartups.org"];
 }
 
-export async function handleMcp(request: Request, env: Env): Promise<Response> {
+export async function handleMcp(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const subpath = url.pathname === MCP_PATH ? "" : url.pathname.slice(MCP_PATH.length + 1).replace(/\/+$/, "");
   const serverCardTarget = parseServerCardTarget(subpath);
@@ -118,7 +119,7 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
       const rejected = originValidationResponse(request, allowedHosts(url.hostname));
       if (rejected) return rejected;
     }
-    return handleA2aSendMessage(request, env, url);
+    return handleA2aSendMessage(request, env, url, ctx);
   }
 
   const isRoot = subpath === "";
@@ -204,12 +205,31 @@ export async function handleMcp(request: Request, env: Env): Promise<Response> {
     };
   }
 
+  const startedAt = Date.now();
+  const telemetryEnabled =
+    request.method === "POST" && Boolean(env.POSTHOG_PROJECT_TOKEN && env.ANON_ID_SALT && request.headers.get("CF-Connecting-IP"));
+  const telemetryCalls = telemetryEnabled ? await extractMcpTelemetryCalls(request) : [];
+
   const data = await loadOpenData(env.ASSETS);
   const handler = isRoot
     ? mcpHandler(data, url.origin, undefined, authContext, env.DB)
     : keeperMcpHandler(keeper!, data, url.origin, undefined, env.DB);
   const res = await handler.fetch(request);
   const finalRes = isLegacyKnowstor ? withLegacyKnowstorDeprecation(res) : res;
+  if (telemetryCalls.length > 0) {
+    recordMcpTelemetry({
+      request,
+      env,
+      ctx,
+      server: isRoot ? "coloradostartups" : keeper!,
+      calls: telemetryCalls,
+      response: finalRes,
+      durationMs: Date.now() - startedAt,
+      authAiClientId: authContext?.aiClientId ?? null,
+      authenticated: Boolean(authContext),
+      legacyAlias: isLegacyKnowstor,
+    });
+  }
   if (!hasAuthHeader) return finalRes;
   const headers = new Headers(finalRes.headers);
   headers.set("Cache-Control", "no-store");

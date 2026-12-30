@@ -289,3 +289,98 @@ test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD,
   const opt = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/mcp/server-card", { method: "OPTIONS" }), env);
   assert.equal(opt.status, 204);
 });
+
+test("region worker forwards filtered zero-PII PostHog mcp_call events only when secrets are set", async () => {
+  const sent: Array<Record<string, unknown>> = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    if (init?.body) sent.push(JSON.parse(String(init.body)) as Record<string, unknown>);
+    return new Response(JSON.stringify({ status: "Ok" }), { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    const pending: Promise<unknown>[] = [];
+    const ctx = { waitUntil: (p: Promise<unknown>) => pending.push(p) };
+    const reqHeaders = {
+      "Content-Type": "application/json",
+      Origin: "https://neuron-basin.coloradostartups.org",
+      "CF-Connecting-IP": "198.51.100.77",
+      "User-Agent": "Mozilla/5.0 (compatible; Claude-User/1.0)",
+    };
+
+    // No secrets configured -> 0 calls
+    const baseEnv = makeEnv();
+    const resNoSecret = await worker.fetch(
+      new Request("https://neuron-basin.coloradostartups.org/mcp", {
+        method: "POST",
+        headers: reqHeaders,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "list_startups", arguments: {} } }),
+      }),
+      baseEnv,
+      ctx,
+    );
+    assert.equal(resNoSecret.status, 200);
+    await Promise.all(pending);
+    assert.equal(sent.length, 0);
+
+    const telemetryEnv: Env = {
+      ...baseEnv,
+      POSTHOG_PROJECT_TOKEN: "phc_test_region",
+      ANON_ID_SALT: "region-salt",
+    };
+
+    // tools/list and known probes are filtered out
+    await worker.fetch(
+      new Request("https://neuron-basin.coloradostartups.org/mcp", {
+        method: "POST",
+        headers: reqHeaders,
+        body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }),
+      }),
+      telemetryEnv,
+      ctx,
+    );
+    await worker.fetch(
+      new Request("https://neuron-basin.coloradostartups.org/mcp", {
+        method: "POST",
+        headers: { ...reqHeaders, "User-Agent": "SentinelOracle/0.1 (+https://glimind.com/opt-out)" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "list_startups" } }),
+      }),
+      telemetryEnv,
+      ctx,
+    );
+    await Promise.all(pending);
+    assert.equal(sent.length, 0);
+
+    // Real tools/call forwards zero-PII event
+    const okRes = await worker.fetch(
+      new Request("https://neuron-basin.coloradostartups.org/mcp", {
+        method: "POST",
+        headers: reqHeaders,
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 4,
+          method: "tools/call",
+          params: { name: "list_startups", arguments: { region: "neuron-basin" } },
+        }),
+      }),
+      telemetryEnv,
+      ctx,
+    );
+    assert.equal(okRes.status, 200);
+    await Promise.all(pending);
+    assert.equal(sent.length, 1);
+    const props = sent[0]!.properties as Record<string, unknown>;
+    assert.equal(sent[0]!.event, "mcp_call");
+    assert.equal(props.mcp_server, "region:neuron-basin");
+    assert.equal(props.mcp_method, "tools/call");
+    assert.equal(props.tool_name, "list_startups");
+    assert.equal(props.region_filter, "neuron-basin");
+    assert.equal(props.client_name, "claude-user");
+    assert.equal(props.ok, true);
+    assert.equal(props.$process_person_profile, false);
+    assert.equal(props.$geoip_disable, true);
+    assert.ok(!JSON.stringify(sent[0]).includes("198.51.100.77"));
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

@@ -216,6 +216,10 @@ How we use what you send:
   - If your browser sends Global Privacy Control or Do Not Track, the site sends no click events at all.
   - PostHog keeps events for one year on its free plan, which we use, and may delete them at any time after that (PostHog's events retention documentation, read 2026-11-16).
   - The request that carries an event is in Cloudflare's request logs above, like every request to `/api/`.
+- **MCP usage events.** When an AI client connects (`initialize`) or calls a tool, resource, prompt, or A2A search on `/mcp`, `/mcp/*`, or `/mcp/message:send`, our server forwards an anonymous usage event (`mcp_call`) to PostHog.
+  - Each event holds only the server name, MCP method, tool/prompt/resource identifier, coarse client category (or connected AI app ID when authenticated), allow-listed enum filter slugs (such as region or type), HTTP status, outcome/error code, and duration.
+  - Automated directory liveness probes and list calls (`tools/list`, `resources/list`, `prompts/list`, `ping`, and notifications) are excluded.
+  - Search terms, prompts, personal data, cookies, raw User-Agent headers, and IP addresses are never stored or sent to PostHog. We use the same daily rotating anonymous hash (`$process_person_profile: false`, `$geoip_disable: true`) as click events above.
 - **The event calendar.** Our events page shows a Google Calendar. Google provides it and may collect information when it loads, under Google's privacy policy.
 
 ### Cookies and browser signals

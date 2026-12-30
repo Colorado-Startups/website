@@ -4,6 +4,7 @@
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { loadOpenData } from "./data";
+import { recordMcpTelemetry } from "./telemetry";
 import { search, siteDirectory } from "./tools";
 
 export const A2A_SEND_MESSAGE_SUBPATH = "message:send";
@@ -64,7 +65,13 @@ function extractQueryText(payload: unknown): { query: string; contextId: string 
   return { query, contextId };
 }
 
-export async function handleA2aSendMessage(request: Request, env: Env, url: URL): Promise<Response> {
+export async function handleA2aSendMessage(
+  request: Request,
+  env: Env,
+  url: URL,
+  ctx?: ExecutionContext,
+): Promise<Response> {
+  const startedAt = Date.now();
   if (request.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: a2aHeaders() });
   }
@@ -109,7 +116,7 @@ export async function handleA2aSendMessage(request: Request, env: Env, url: URL)
         ].join("\n")
       : `Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. No direct open-data matches found for "${extracted.query}". Explore ${directory.discovery.llms_txt} or query the 5 keyless MCP servers listed in parts[1].data.mcp_servers.`;
 
-  return new Response(
+  const response = new Response(
     JSON.stringify({
       message: {
         messageId: crypto.randomUUID(),
@@ -130,4 +137,14 @@ export async function handleA2aSendMessage(request: Request, env: Env, url: URL)
     }),
     { status: 200, headers: a2aHeaders() },
   );
+  recordMcpTelemetry({
+    request,
+    env,
+    ctx,
+    server: "a2a",
+    calls: [{ id: null, method: "a2a/message:send", toolName: "a2a_search" }],
+    response,
+    durationMs: Date.now() - startedAt,
+  });
+  return response;
 }
