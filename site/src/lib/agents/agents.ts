@@ -167,7 +167,7 @@ export const PROJECT_README: Readonly<Record<string, { what: string; note: strin
   },
   "Colorado-Startups/guildalf": {
     // README Architecture & Quickstart: Cloudflare Workers + D1 + R2 + Remote /mcp community platform.
-    what: "Runs open-source founder forums, L0-L5 peer halls, and 30-day Sparks karma on $0 Cloudflare Workers with Remote /mcp.",
+    what: "Runs open-source founder forums, Level 0 to Level 5 peer halls, and 30-day Sparks karma on $0 Cloudflare Workers with Remote /mcp.",
     note: "Apache-2.0 source on GitHub; Mac and Windows inside Colympus. Not affiliated with Cloudflare.",
     appPage: { href: "/guildalf-app/", label: "Guildalf App" },
     install: [

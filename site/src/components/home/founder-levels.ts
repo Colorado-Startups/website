@@ -8,6 +8,7 @@ export type ProgressionTrack = "revenue" | "capital";
 export type WaitlistStageId = "idea" | "launch" | "growth";
 
 export interface TierSpec {
+  label: string;
   name: string;
   band: string;
   verify: string;
@@ -26,12 +27,12 @@ export interface TierAscentPoint {
 export const TIER_ORDER: readonly TierId[] = ["L0", "L1", "L2", "L3", "L4", "L5"];
 
 export const TIER_SPECS: Record<TierId, TierSpec> = {
-  L0: { name: "Trailhead", band: "$0 to $10K", verify: "Self-reported", waitlistStage: "idea" },
-  L1: { name: "Foothills", band: "$10K to $200K", verify: "Self-reported", waitlistStage: "launch" },
-  L2: { name: "Basecamp", band: "$200K to $1M", verify: "Self-reported", waitlistStage: "growth" },
-  L3: { name: "Timberline", band: "$1M to $10M", verify: "Optional verify", waitlistStage: "growth" },
-  L4: { name: "Alpine", band: "$10M to $100M", verify: "Verified badge", waitlistStage: "growth" },
-  L5: { name: "14er", band: "$100M+ / Exit", verify: "Verified badge", waitlistStage: "growth" },
+  L0: { label: "Level 0", name: "Trailhead", band: "$0 to $10K", verify: "Self-reported", waitlistStage: "idea" },
+  L1: { label: "Level 1", name: "Foothills", band: "$10K to $200K", verify: "Self-reported", waitlistStage: "launch" },
+  L2: { label: "Level 2", name: "Basecamp", band: "$200K to $1M", verify: "Self-reported", waitlistStage: "growth" },
+  L3: { label: "Level 3", name: "Timberline", band: "$1M to $10M", verify: "Optional verify", waitlistStage: "growth" },
+  L4: { label: "Level 4", name: "Alpine", band: "$10M to $100M", verify: "Verified badge", waitlistStage: "growth" },
+  L5: { label: "Level 5", name: "14er", band: "$100M+ / Exit", verify: "Verified badge", waitlistStage: "growth" },
 };
 
 export const TIER_ASCENT: Record<TierId, TierAscentPoint> = {
@@ -78,7 +79,7 @@ export function wireFounderLevels(root: Element | Document = document): { select
   const sync = (animate = false) => {
     const info = TIER_SPECS[selectedTier];
     const ascent = TIER_ASCENT[selectedTier];
-    if (titleEl) titleEl.textContent = `${selectedTier} ${info.name} (${trackLabel(selectedTrack)})`;
+    if (titleEl) titleEl.textContent = `${info.label} ${info.name} (${trackLabel(selectedTrack)})`;
     if (bandEl) bandEl.textContent = `${info.band} · ${info.verify} · Crest only (no private $$ shown)`;
     if (ctaEl) ctaEl.setAttribute("href", waitlistHref(selectedTier, selectedTrack));
     for (const b of tierBtns) {
@@ -149,7 +150,7 @@ export function applyLevelQueryToWaitlist(form: HTMLFormElement, root: Element |
   }
   const banner = root.querySelector<HTMLElement>("[data-crest-preview]");
   if (banner) {
-    banner.textContent = `Selected stage preview: ${rawLevel} ${info.name} (${trackLabel(track)}). Only your stage category is sent.`;
+    banner.textContent = `Selected stage preview: ${info.label} ${info.name} (${trackLabel(track)}). Only your stage category is sent.`;
     banner.hidden = false;
   }
   return info.waitlistStage;

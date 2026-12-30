@@ -1,5 +1,5 @@
 ---
-// /community/: Guildalf regional hall, Slack, LinkedIn Group, interactive L0 to L5 character leveling,
+// /community/: Guildalf regional hall, Slack, LinkedIn Group, interactive Level 0 to Level 5 character leveling,
 // and 30-day Sparks quests on every regional website.
 import { join } from "node:path";
 
@@ -21,7 +21,7 @@ const hall = hallForRegion(site.region);
 const initialTier = CANONICAL_TIERS[0]!;
 ---
 
-<RegionLayout title="Community" description={`Community channels, ${site.name} Founders Guild Hall, Colympus app, and L0 to L5 progression.`}>
+<RegionLayout title="Community" description={`Community channels, ${site.name} Founders Guild Hall, Colympus app, and Level 0 to Level 5 progression.`}>
   <section class="head">
     <h1>{site.name} Community</h1>
     <p>Download the free ($0) Colympus app and join the Colorado Startups Founders Guild to build with other founders in {site.name} and across Colorado.</p>
@@ -60,7 +60,7 @@ const initialTier = CANONICAL_TIERS[0]!;
   <section class="ladder" aria-labelledby="ladder-title" data-guild-ladder>
     <div class="ladder__head">
       <div>
-        <h2 id="ladder-title">Founder Character Leveling (L0 to L5)</h2>
+        <h2 id="ladder-title">Founder Character Leveling (Level 0 to Level 5)</h2>
         <p>Your level reflects the larger of your annual customer revenue or capital raised (Decision 131).</p>
       </div>
       <div class="track-switch" role="group" aria-label="Leveling track">
@@ -77,6 +77,7 @@ const initialTier = CANONICAL_TIERS[0]!;
             class="tier-card"
             data-tier-btn
             data-code={t.code}
+            data-label={t.label}
             data-name={t.name}
             data-rev={t.revLabel}
             data-cap={t.capLabel}
@@ -86,7 +87,7 @@ const initialTier = CANONICAL_TIERS[0]!;
             data-url={tierUrl(t.hallSlug)}
             aria-pressed={idx === 0 ? "true" : "false"}
           >
-            <span class="tier-code">{t.code} · {t.name}</span>
+            <span class="tier-code">{t.label} · {t.name}</span>
             <span class="tier-band" data-tier-band>{t.revLabel}</span>
             <span class="tier-quest">{t.adventure} (+{t.sparksReward} Sparks)</span>
           </button>
@@ -95,7 +96,7 @@ const initialTier = CANONICAL_TIERS[0]!;
     </ol>
 
     <div class="tier-detail" data-tier-detail aria-live="polite">
-      <strong>{initialTier.code} {initialTier.name} ({initialTier.revLabel})</strong>: {initialTier.adventure} quest ({initialTier.quest}, +{initialTier.sparksReward} Sparks).
+      <strong>{initialTier.label} {initialTier.name} ({initialTier.revLabel})</strong>: {initialTier.adventure} quest ({initialTier.quest}, +{initialTier.sparksReward} Sparks).
       <a href={tierUrl(initialTier.hallSlug)} rel="noopener">Enter stage hall on Guildalf</a>
     </div>
   </section>

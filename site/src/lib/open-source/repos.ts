@@ -38,7 +38,7 @@ export const ALL_PUBLIC_REPOS_GROUPS: readonly PublicRepoGroup[] = [
     group: "Guild & Community",
     repos: [
       { name: "guild", repoUrl: org("guild"), boardUrl: board(34), role: "Colorado Startups Founders Guild config and deployment" },
-      { name: "guildalf", repoUrl: org("guildalf"), boardUrl: board(30), role: "Open-source Guild engine (L0 to L5, Sparks, D1, MCP)" },
+      { name: "guildalf", repoUrl: org("guildalf"), boardUrl: board(30), role: "Open-source Guild engine (Level 0 to Level 5, Sparks, D1, MCP)" },
     ],
   },
   {

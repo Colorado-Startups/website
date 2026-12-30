@@ -1,4 +1,4 @@
-// Interactive L0 to L5 Guildalf character ladder binder shared by main and region /community/ pages.
+// Interactive Level 0 to Level 5 Guildalf character ladder binder shared by main and region /community/ pages.
 
 export function bindGuildLadder(doc: Document = document): void {
   for (const root of doc.querySelectorAll<HTMLElement>("[data-guild-ladder]")) {
@@ -11,7 +11,8 @@ export function bindGuildLadder(doc: Document = document): void {
       const band = track === "revenue" ? btn.dataset.rev : btn.dataset.cap;
       detail.textContent = "";
       const strong = doc.createElement("strong");
-      strong.textContent = `${btn.dataset.code} ${btn.dataset.name} (${band})`;
+      const label = btn.dataset.label ?? (btn.dataset.code ?? "").replace(/^L([0-5])$/i, "Level $1");
+      strong.textContent = `${label} ${btn.dataset.name} (${band})`;
       const text = doc.createTextNode(`: ${btn.dataset.adventure} quest (${btn.dataset.quest}, +${btn.dataset.sparks} Sparks). `);
       const link = doc.createElement("a");
       link.href = btn.dataset.url ?? "https://guild.coloradostartups.org";

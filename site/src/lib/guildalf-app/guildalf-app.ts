@@ -112,7 +112,7 @@ export const HIGHLIGHTS: readonly HighlightCard[] = [
     id: "peer-halls",
     badge: "Community",
     tone: "gold",
-    name: "L0-L5 Peer Halls & Tiers",
+    name: "Level 0 to Level 5 Peer Halls & Tiers",
     focus: "Structured founder halls, transparent trust levels, and FTS5 search running on your own Cloudflare D1 database.",
   },
   {
@@ -237,7 +237,7 @@ export interface InstallStep {
 
 export const INSTALL_STEPS: readonly InstallStep[] = [
   { title: "Get the app", text: "Download Colympus on Mac App Store or Microsoft Store and unlock Guildalf inside Colympus." },
-  { title: "Pick your halls and tiers", text: "Customize L0-L5 progression bands, peer halls, and resetting 30-day Sparks rules." },
+  { title: "Pick your halls and tiers", text: "Customize Level 0 to Level 5 progression bands, peer halls, and resetting 30-day Sparks rules." },
   { title: "Connect Cloudflare", text: "Deploy your Worker, D1 schema migrations, and R2 bucket on your own Cloudflare account." },
   { title: "Connect GitHub", text: "Link your repository and webhook secret so merged open-source PRs award Sparks automatically." },
   { title: "Pair your AI desktop app", text: "Copy or auto-write your community Streamable HTTP /mcp endpoint config.", code: "https://<your-community>.workers.dev/mcp" },

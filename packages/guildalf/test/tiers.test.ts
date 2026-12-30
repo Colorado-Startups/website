@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   CANONICAL_TIERS,
+  formatLevelLabel,
   GUILD_URL,
   hallForRegion,
   REGIONAL_HALLS,
@@ -12,7 +13,7 @@ import {
 } from "../src/tiers.ts";
 
 describe("@cs/guildalf tiers and regional halls", () => {
-  it("computes L0 to L5 from the larger of revenue or capital", () => {
+  it("computes Level 0 to Level 5 from the larger of revenue or capital", () => {
     assert.equal(tierForMetrics(0, 0).code, "L0");
     assert.equal(tierForMetrics(-500, Number.NaN).code, "L0");
     assert.equal(tierForMetrics(15_000, 0).code, "L1");
@@ -20,6 +21,11 @@ describe("@cs/guildalf tiers and regional halls", () => {
     assert.equal(tierForMetrics(1_200_000, 500_000).code, "L3");
     assert.equal(tierForMetrics(0, 12_000_000).code, "L4");
     assert.equal(tierForMetrics(100_000_000, 0).code, "L5");
+    assert.deepEqual(
+      CANONICAL_TIERS.map((t) => t.label),
+      ["Level 0", "Level 1", "Level 2", "Level 3", "Level 4", "Level 5"],
+    );
+    assert.equal(formatLevelLabel("L3"), "Level 3");
   });
 
   it("includes all seven canonical regional halls and valid guild URLs", () => {

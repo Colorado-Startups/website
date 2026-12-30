@@ -29,13 +29,13 @@ import { joinAttrs } from "../../lib/track-attrs";
 
 <BaseLayout
   title="Founders Guild"
-  description="Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from L0 Trailhead to L5 14er, earn Sparks karma, and trade founder advice."
+  description="Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from Level 0 Trailhead to Level 5 14er, earn Sparks karma, and trade founder advice."
   jsonLd={{
     "@context": "https://schema.org",
     "@type": "WebPage",
     name: "Founders Guild",
     description:
-      "Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from L0 Trailhead to L5 14er, earn Sparks karma, and trade founder advice.",
+      "Apply to join the Colorado Startups Founders Guild on guild.coloradostartups.org. Acceptance required. Level up from Level 0 Trailhead to Level 5 14er, earn Sparks karma, and trade founder advice.",
     url: new URL("/founders/", Astro.site!).toString(),
     isPartOf: { "@id": websiteId(Astro.site!) },
     publisher: organizationRef(Astro.site!),
@@ -47,7 +47,7 @@ import { joinAttrs } from "../../lib/track-attrs";
       <p class="kicker">Founders Guild</p>
       <h1 id="founders-title">The Founders Guild</h1>
       <p class="lede">
-        Level up your company from L0 Trailhead to L5 14er, share tips on private discussion boards, earn Sparks karma,
+        Level up your company from Level 0 Trailhead to Level 5 14er, share tips on private discussion boards, earn Sparks karma,
         and get email notifications. Acceptance is required to join.
       </p>
       <div class="btn-row">
@@ -91,7 +91,7 @@ import { joinAttrs } from "../../lib/track-attrs";
         </ul>
         <Callout>
           <p>
-            It runs on 100% Cloudflare Workers and D1 via open-source <a href="https://github.com/Colorado-Startups/guildalf" rel="noopener">Colorado-Startups/guildalf</a> at <a href="https://guild.coloradostartups.org" rel="noopener">guild.coloradostartups.org</a>, with L0 to L5 stage peer rooms and resetting 30-day Sparks karma.
+            It runs on 100% Cloudflare Workers and D1 via open-source <a href="https://github.com/Colorado-Startups/guildalf" rel="noopener">Colorado-Startups/guildalf</a> at <a href="https://guild.coloradostartups.org" rel="noopener">guild.coloradostartups.org</a>, with Level 0 to Level 5 stage peer rooms and resetting 30-day Sparks karma.
           </p>
         </Callout>
       </div>
@@ -114,8 +114,8 @@ import { joinAttrs } from "../../lib/track-attrs";
         questTitle="Join the Founders Guild"
         questBadge="Founders Guild Quest"
         questTask="Apply to join the private Colorado Startups Founders Guild on guild.coloradostartups.org."
-        questWhy="Level up from L0 Trailhead to L5 14er, trade advice in stage peer rooms, and earn resetting 30-day Sparks karma."
-        questReward="L0-L5 Peer Rooms + Sparks"
+        questWhy="Level up from Level 0 Trailhead to Level 5 14er, trade advice in stage peer rooms, and earn resetting 30-day Sparks karma."
+        questReward="Level 0 to Level 5 Peer Rooms + Sparks"
         ctaHref={`#${WAITLIST_ANCHOR}`}
         ctaLabel="Apply to join the Guild"
         plateHint="Quest: Join the Founders Guild"

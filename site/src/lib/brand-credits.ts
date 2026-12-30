@@ -52,7 +52,7 @@ export const WEBSITE_ART_CREDITS: readonly WebsiteArtCredit[] = [
   { names: ["emblem-512"], picture: "The crest: the shield as a winged crest in royal-blue enamel and gold.", made: SHIELD_EDIT },
   {
     names: ["l0-trailhead", "l1-foothills", "l2-basecamp", "l3-timberline", "l4-alpine", "l5-14er"],
-    picture: "Founder ascent crest badges (L0 Trailhead through L5 14er): six vector shields with progressive feather wings and Colorado Prism hues.",
+    picture: "Founder ascent crest badges (Level 0 Trailhead through Level 5 14er): six vector shields with progressive feather wings and Colorado Prism hues.",
     made: "Hand-authored vector SVGs (CC0-1.0, brand decisions 131 and 143).",
   },
   { names: ["favicon", "apple-touch-icon", "icon-192", "icon-512"], picture: "The site icon: a flat navy winged shield mark on white.", made: SHIELD_EDIT },
