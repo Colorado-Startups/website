@@ -1,0 +1,251 @@
+---
+---
+
+<figure class="pc-panel" aria-labelledby="colympus-boundary-title">
+  <div class="pc-title-row">
+    <strong class="pc-title" id="colympus-boundary-title">Where your Colympus data goes (and never goes)</strong>
+  </div>
+  <div class="pc-flow">
+    <div class="pc-zone pc-zone--local">
+      <div class="pc-zone-head">
+        <span class="pc-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <rect x="2" y="4" width="20" height="13" rx="2" />
+            <path d="M8 21h8M12 17v4" />
+          </svg>
+        </span>
+        <div>
+          <strong class="pc-zone-name">Your Device</strong>
+          <span class="pc-zone-sub">Private by default</span>
+        </div>
+      </div>
+      <ul class="pc-list">
+        <li>Local Ollama (<code>127.0.0.1</code> loopback stays on your machine)</li>
+        <li>Write-only OS Keychain, Credential Locker, or Linux keyring</li>
+        <li>Local preferences, drafts, and quest progress</li>
+      </ul>
+      <span class="pc-pill pc-pill--pine">Zero telemetry · Zero trackers</span>
+    </div>
+
+    <div class="pc-arrow" aria-hidden="true">
+      <svg class="pc-arrow-desktop" viewBox="0 0 36 24" width="36" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M4 12h26M24 6l6 6-6 6" />
+      </svg>
+      <svg class="pc-arrow-mobile" viewBox="0 0 24 28" width="24" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <path d="M12 3v21M6 18l6 6 6-6" />
+      </svg>
+      <span class="pc-arrow-label">Opt-in only</span>
+    </div>
+
+    <div class="pc-zone pc-zone--cloud">
+      <div class="pc-zone-head">
+        <span class="pc-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+          </svg>
+        </span>
+        <div>
+          <strong class="pc-zone-name">Optional Cloud AI</strong>
+          <span class="pc-zone-sub">Direct HTTPS after opt-in</span>
+        </div>
+      </div>
+      <ul class="pc-list">
+        <li>Direct connection to <strong>Anthropic, OpenAI, Google Gemini, or OpenRouter</strong></li>
+        <li>Only after you check explicit consent for that provider</li>
+      </ul>
+      <span class="pc-pill pc-pill--blue">Direct HTTPS · No relay server</span>
+    </div>
+
+    <div class="pc-arrow pc-arrow--blocked" aria-hidden="true">
+      <svg viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+        <circle cx="14" cy="14" r="10" />
+        <path d="m7 7 14 14" />
+      </svg>
+      <span class="pc-arrow-label">No prompt path</span>
+    </div>
+
+    <div class="pc-zone pc-zone--cs">
+      <div class="pc-zone-head">
+        <span class="pc-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="M9 12h6" />
+          </svg>
+        </span>
+        <div>
+          <strong class="pc-zone-name">Colorado Startups</strong>
+          <span class="pc-zone-sub">Never sees prompts or keys</span>
+        </div>
+      </div>
+      <ul class="pc-list">
+        <li>Never receives your prompts, replies, or saved API keys</li>
+        <li>Optional paid unlocks billed only by Apple App Store or Microsoft Store</li>
+      </ul>
+      <span class="pc-pill pc-pill--slate">Zero prompt access · Zero card data</span>
+    </div>
+  </div>
+  <figcaption class="pc-caption">
+    Your prompts stay on your device with local Ollama, or travel directly over HTTPS to your chosen cloud provider after consent. They never pass through Colorado Startups servers.
+  </figcaption>
+</figure>
+
+<style>
+  .pc-panel {
+    margin: var(--s-5) 0 var(--s-6);
+    padding: var(--s-5);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    max-width: 100%;
+  }
+  .pc-title-row {
+    margin-bottom: var(--s-4);
+  }
+  .pc-title {
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+  }
+  .pc-flow {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-3);
+    align-items: stretch;
+  }
+  .pc-zone {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-3);
+    padding: var(--s-4);
+    background: var(--c-ground);
+    border: var(--line-edge) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+  }
+  .pc-zone--local {
+    border-color: var(--c-pine);
+  }
+  .pc-zone--cloud {
+    border-color: var(--c-link);
+  }
+  .pc-zone--cs {
+    border-color: var(--c-border);
+  }
+  .pc-zone-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s-3);
+    padding: var(--s-2) var(--s-3);
+    border-radius: var(--r-chisel);
+  }
+  .pc-zone--local .pc-zone-head {
+    background: var(--c-pine-wash);
+    color: var(--c-pine);
+  }
+  .pc-zone--cloud .pc-zone-head {
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+  }
+  .pc-zone--cs .pc-zone-head {
+    background: var(--c-surface);
+    color: var(--c-text);
+  }
+  .pc-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+  }
+  .pc-zone-name {
+    display: block;
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+    line-height: 1.25;
+  }
+  .pc-zone-sub {
+    display: block;
+    color: var(--c-text-dim);
+    font-size: 0.8125rem;
+    line-height: 1.25;
+  }
+  .pc-list {
+    margin: 0;
+    padding-left: 1.15rem;
+    max-width: none;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+    flex: 1;
+  }
+  .pc-list li {
+    margin-bottom: var(--s-2);
+  }
+  .pc-list li:last-child {
+    margin-bottom: 0;
+  }
+  .pc-pill {
+    display: inline-flex;
+    align-self: flex-start;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  .pc-pill--pine {
+    background: var(--c-pine-wash);
+    color: var(--c-pine);
+  }
+  .pc-pill--blue {
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+  }
+  .pc-pill--slate {
+    background: var(--c-surface);
+    color: var(--c-text);
+    border: var(--line-hair) solid var(--c-rule);
+  }
+  .pc-arrow {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-1);
+    color: var(--c-link);
+    padding: var(--s-1) 0;
+  }
+  .pc-arrow--blocked {
+    color: var(--c-text-dim);
+  }
+  .pc-arrow-desktop {
+    display: none;
+  }
+  .pc-arrow-mobile {
+    display: block;
+  }
+  .pc-arrow-label {
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .pc-caption {
+    margin-top: var(--s-4);
+    padding-top: var(--s-3);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    line-height: 1.45;
+  }
+  @media (min-width: 58rem) {
+    .pc-flow {
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    }
+    .pc-arrow-desktop {
+      display: block;
+    }
+    .pc-arrow-mobile {
+      display: none;
+    }
+    .pc-arrow {
+      padding: 0 var(--s-1);
+    }
+  }
+</style>

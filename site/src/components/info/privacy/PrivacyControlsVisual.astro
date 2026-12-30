@@ -1,0 +1,265 @@
+---
+const CONTROLS = [
+  {
+    href: "/account/#privacy",
+    title: "Export or delete account",
+    body: "Download a JSON copy of your data, sign out other sessions, or permanently delete your account.",
+    icon: "download",
+  },
+  {
+    href: "/account/#settings",
+    title: "Profile & directory visibility",
+    body: "Update display name, email, linked accounts, or keep your /directory/ profile private.",
+    icon: "user",
+  },
+  {
+    href: "/account/#preferences",
+    title: "Email & newsletter preferences",
+    body: "Manage Startupers, product updates, and event emails, or unsubscribe in one click.",
+    icon: "mail",
+  },
+  {
+    href: "/account/#security",
+    title: "Passkeys & 2FA security",
+    body: "Add or remove WebAuthn passkeys, authenticator apps, and recovery codes.",
+    icon: "key",
+  },
+  {
+    href: "/account/#ai-apps",
+    title: "Connected AI apps",
+    body: "Create pairing codes, inspect scopes, or revoke OAuth 2.1 app access anytime.",
+    icon: "plug",
+  },
+  {
+    href: "/account/#claims",
+    title: "Claim or remove a listing",
+    body: "Claim, edit, unclaim, or request removal of listed profiles across directories.",
+    icon: "badge",
+  },
+] as const;
+
+const RIGHTS = [
+  "Confirm & access",
+  "Correct",
+  "Delete",
+  "Portability (JSON)",
+  "Opt out (GPC/DNT)",
+  "Non-discrimination",
+  "45-day appeal",
+] as const;
+---
+
+<div class="ctrl-wrap">
+  <ul class="ctrl-grid" aria-label="Self-service privacy controls">
+    {
+      CONTROLS.map((item) => (
+        <li class="ctrl-item">
+          <a class="ctrl-card" href={item.href}>
+            <div class="ctrl-top">
+              <span class="ctrl-icon" aria-hidden="true">
+                {item.icon === "download" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                    <path d="m7 10 5 5 5-5M12 15V3" />
+                  </svg>
+                )}
+                {item.icon === "user" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="12" cy="8" r="4" />
+                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+                  </svg>
+                )}
+                {item.icon === "mail" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <rect x="2" y="4" width="20" height="16" rx="2" />
+                    <path d="m22 7-10 6L2 7" />
+                  </svg>
+                )}
+                {item.icon === "key" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <circle cx="7.5" cy="15.5" r="4.5" />
+                    <path d="m21 2-9.6 9.6M15.5 7.5 19 11" />
+                  </svg>
+                )}
+                {item.icon === "plug" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 22v-5M9 8V2M15 8V2M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+                  </svg>
+                )}
+                {item.icon === "badge" && (
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                    <path d="M12 2 4 6v6c0 5 3.4 9.7 8 11 4.6-1.3 8-6 8-11V6l-8-4Z" />
+                    <path d="m9 12 2 2 4-4" />
+                  </svg>
+                )}
+              </span>
+              <span class="ctrl-arrow" aria-hidden="true">&rarr;</span>
+            </div>
+            <strong class="ctrl-title">{item.title}</strong>
+            <p class="ctrl-body">{item.body}</p>
+            <span class="ctrl-path">{item.href}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+
+  <div class="rights-strip" role="region" aria-label="Your Colorado and US privacy rights summary">
+    <div class="rights-head">
+      <strong class="rights-title">Your Colorado &amp; US privacy rights</strong>
+      <a class="rights-cta" href="mailto:info@coloradostartups.org">Email info@coloradostartups.org</a>
+    </div>
+    <ul class="rights-badges">
+      {RIGHTS.map((right) => <li class="rights-badge">{right}</li>)}
+    </ul>
+    <p class="rights-note">
+      30-day response commitment for privacy requests. Written reply within 45 days for appeals.
+    </p>
+  </div>
+</div>
+
+<style>
+  .ctrl-wrap {
+    margin: var(--s-5) 0 var(--s-5);
+  }
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    gap: var(--s-4);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  @media (min-width: 58rem) {
+    .ctrl-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+  .ctrl-item {
+    display: flex;
+    margin: 0;
+  }
+  .ctrl-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-2);
+    width: 100%;
+    min-height: var(--size-tap);
+    padding: var(--s-4);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-left: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    text-decoration: none;
+    color: var(--c-text);
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .ctrl-card:hover {
+    background: var(--c-ground);
+    border-color: var(--c-link);
+    border-left-color: var(--c-accent-deep);
+    color: var(--c-text);
+  }
+  .ctrl-card:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+  .ctrl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .ctrl-icon {
+    display: inline-grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-copper-wash);
+    color: var(--c-link);
+  }
+  .ctrl-arrow {
+    font-weight: 700;
+    color: var(--c-link);
+  }
+  .ctrl-title {
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+    line-height: 1.3;
+  }
+  .ctrl-body {
+    margin: 0;
+    max-width: none;
+    color: var(--c-text-dim);
+    font-size: var(--t-step--1);
+    line-height: 1.45;
+    flex: 1;
+  }
+  .ctrl-path {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.8125rem;
+    color: var(--c-link);
+  }
+  .rights-strip {
+    margin-top: var(--s-5);
+    padding: var(--s-4) var(--s-5);
+    background: var(--c-copper-wash);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+  }
+  .rights-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin-bottom: var(--s-3);
+  }
+  .rights-title {
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+  }
+  .rights-cta {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--s-3);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-link);
+    color: var(--c-link);
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .rights-cta:hover {
+    background: var(--c-link);
+    color: var(--c-ground);
+  }
+  .rights-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  .rights-badge {
+    margin: 0;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: var(--c-ground);
+    border: var(--line-hair) solid var(--c-rule);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .rights-note {
+    margin: var(--s-3) 0 0;
+    max-width: none;
+    color: var(--c-text);
+    font-size: var(--t-step--1);
+  }
+</style>

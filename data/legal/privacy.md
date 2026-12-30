@@ -11,40 +11,40 @@ Colorado Startups, Ltd. runs this website for a community of entrepreneurs build
 
 ## The short version
 
-- We collect what you type into a form or ask Resourcus, and the few things listed under "What happens automatically".
+- We collect only what you type into a form or ask Resourcus, plus a few automatic safety and analytics checks listed below.
 - We do not sell or rent your information, and we do not use advertising trackers.
-- Our site analytics set no cookies.
-- You can unsubscribe from any email in one click, manage your account and connected AI apps yourself, and ask us to delete what we hold about you.
-- In the Colympus desktop app, local Ollama stays on your device. Optional BYOK cloud prompts go directly to your chosen provider after consent, with no telemetry.
+- Our site visit analytics set zero cookies, and Global Privacy Control (GPC) turns off anonymous click counts automatically.
+- You can unsubscribe from any email in one click, download or delete your account data anytime, and revoke connected AI apps yourself.
+- In the Colympus desktop app, local Ollama stays on your device. Optional cloud AI prompts go straight to your chosen provider after consent, with zero telemetry.
 
 ## What we collect, and why
 
-Here is an overview of every live data flow in Cloudflare D1 and our Worker. Open any section below for full record details.
+Here is a plain-English map of every community feature, how long we keep data, and how to control it. Open any detailed record below for the full legal and technical breakdown.
 
 | Flow or feature | What we store | IP stored? | Retention window | How to delete or control |
 | --- | --- | --- | --- | --- |
-| Community accounts & preferences | Email, profile, PBKDF2 hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (sessions purged weekly when expired) | `/account/#settings` & `/account/#privacy` |
-| Passkeys, TOTP MFA & recovery codes | Public key metadata, ML-KEM-768 encrypted TOTP seed, hashed recovery codes | No | Until removed or account deleted (challenges purged weekly) | `/account/#security` |
-| OAuth 2.1 AI apps & pairing codes | Scoped client grants, SHA-256 hashed codes & local tokens | No | Revoked/expired grants purged weekly past 30 days (max 37 days) | `/account/#ai-apps` |
-| ML-DSA-65 verified-member tokens | Stateless 5-minute signed assertion (`leaderbeard`, `perkules`, `guildalf`) | No | Not stored in D1 (expires in 300 seconds) | Sign out or delete account |
-| Fan & Karma ratings (7 targets) | Target, scores, weighted score, optional note, salted `rater_hash`, `member_id` | No | Active until updated; `ON DELETE SET NULL` on account delete | Email `info@coloradostartups.org` |
-| Opt-in `/directory/` & Steward Claims | Public opt-in flag, Steward quiz score, claim metadata, text-only LinkedIn URL | No | Until switched `private`, unclaimed, or account deleted | `/account/#claims` |
-| Leaderboard nominations (6 queues) | Figures, company/org info, city/county, name, email, attestation | No | 90 days post-edition or 180 days unclaimed (max 187 days) | Email `info@coloradostartups.org` |
-| Event submissions | Title, dates, location, text-only URL, organizer, region, optional private notes & email | No | Published listings stay until end; private notes/email and non-published/ended rows purged at 90 days (max 97 days) | Email `info@coloradostartups.org` |
-| Slack onboarding (`/join/slack/`) | Name, verified email, text-only LinkedIn, region, role, consent log | No | 90 days (weekly purge, max 97 days) | Email `info@coloradostartups.org` |
-| Founders Guild waitlist | Name, email, company, founder confirmation, optional URL/stage | No | 365 days (weekly purge, max 372 days) | Email `info@coloradostartups.org` |
-| Seat applications | Seat, name, email, location, answers, text-only badge/LinkedIn URLs | No | Cleared on decision or 180 days (max 187 days) | Email `info@coloradostartups.org` |
-| Get featured (`/get-featured/`) | Name, email, role, company, city, line, optional LinkedIn, 2 consents | No | 180 days (weekly purge, max 187 days) | Email `info@coloradostartups.org` |
+| Community accounts & preferences | Email, profile, encrypted password hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (expired sessions purged weekly) | [Settings](/account/#settings) & [Privacy](/account/#privacy) |
+| Passkeys, 2FA & backup codes | Passkey public key info, encrypted 2FA code, hashed backup codes | No | Until removed or account deleted (challenges purged weekly) | [Security](/account/#security) |
+| Connected AI apps & pairing codes | Scoped app permissions, hashed pairing codes & local tokens | No | Revoked/expired grants purged weekly past 30 days (max 37 days) | [AI apps](/account/#ai-apps) |
+| Short-lived member sign-in passes | Temporary 5-minute signed pass for companion services (`leaderbeard`, `perkules`, `guildalf`) | No | Never stored in our database (expires in 300 seconds) | Sign out or delete account |
+| Community Karma ratings (7 targets) | Target, scores, weighted score, optional note, salted anonymous rater hash, member link | No | Active until updated; kept anonymously if you delete your account | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Opt-in `/directory/` & profile claims | Public visibility choice, Steward quiz score, claim details, text-only LinkedIn URL | No | Until switched private, unclaimed, or account deleted | [Claims](/account/#claims) |
+| Leaderboard nominations (6 queues) | Figures, company/org info, city/county, name, email, attestation | No | 90 days post-edition or 180 days unclaimed (max 187 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Event submissions | Title, dates, location, text-only URL, organizer, region, optional private notes & email | No | Published listings stay until end; private notes/email and non-published/ended rows purged at 90 days (max 97 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Slack onboarding (`/join/slack/`) | Name, verified email, text-only LinkedIn, region, role, consent log | No | 90 days (weekly purge, max 97 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Founders Guild waitlist | Name, email, company, founder confirmation, optional URL/stage | No | 365 days (weekly purge, max 372 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Seat applications | Seat, name, email, location, answers, text-only badge/LinkedIn URLs | No | Cleared on decision or 180 days (max 187 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Get featured (`/get-featured/`) | Name, email, role, company, city, line, optional LinkedIn, 2 consents | No | 180 days (weekly purge, max 187 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
 | Resourcus Q&A (`/ask/`) | Question, answer, random session ID | No | 90 days (weekly purge) | Avoid putting personal data |
-| Resource suggestions | Name, text-only URL, stage, city, note, optional email | No | Email deleted upon accept/decline | Email `info@coloradostartups.org` |
-| Checkout records (when active) | Stripe Checkout session ID, test flag, timestamp | No | 365 days (weekly purge, max 372 days) | Email `info@coloradostartups.org` |
-| CSP security reports | Broken rule, blocked site/type, page path, repeat count | No | 90 days after last seen (weekly purge) | No personal data stored |
-| Messages to us | Email conversation history | No | Deleted past 12 months at our periodic review | Email `info@coloradostartups.org` |
+| Resource suggestions | Name, text-only URL, stage, city, note, optional email | No | Email deleted upon accept/decline | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Checkout records (when active) | Stripe Checkout session ID, test flag, timestamp | No | 365 days (weekly purge, max 372 days) | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
+| Browser security reports | Broken rule, blocked site/type, page path, repeat count | No | 90 days after last seen (weekly purge) | No personal data stored |
+| Messages to us | Email conversation history | No | Deleted past 12 months at our periodic review | [info@coloradostartups.org](mailto:info@coloradostartups.org) |
 
 Deleted records in Cloudflare D1 can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
 
-<details class="legal-details" open>
-<summary>Community accounts, passkeys, OAuth 2.1 AI apps, and verified-member tokens</summary>
+<details class="legal-details">
+<summary>Full record details: Accounts, passkeys, AI apps, directory, and profile claims</summary>
 
 **Community member accounts.** When you create an account or join through our unified community onboarding (`/api/community/join`), we store your email address, optional profile details (display name, company, role, region, bio, website URL, and LinkedIn URL), consent timestamps and version, source channel, communication preferences, and completed quests in Cloudflare D1, with no IP address. This registry is separate from the Founders Guild waitlist.
 
@@ -90,7 +90,7 @@ Deleted records in Cloudflare D1 can stay in Cloudflare's restore points of our 
 </details>
 
 <details class="legal-details">
-<summary>Karma ratings, nominations, event submissions, and community forms</summary>
+<summary>Full record details: Karma ratings, newsletter, and leaderboard nominations</summary>
 
 **Fan and Karma ratings.** Submitting Karma ratings requires a signed-in, email-verified community account. We store ratings across all 7 targets (`startup`, `investor`, `angel-investor`, `sponsor`, `mentor`, `economic-development`, and `contributor`) in Cloudflare D1 (`fan_ratings`) with the edition, target type and ID, criterion scores, weighted score, optional short note, salted SHA-256 `rater_hash`, and `member_id`, with no IP address.
 
@@ -128,6 +128,11 @@ How we use what you send:
 **Economic Development & SBDC nominations (`/economic-development/nominate/`).** Private impact nominations collect the organization name, website, city, county, reporting year, past-year capital and grants facilitated, optional businesses assisted and jobs supported counts, plus your name, email, consent, and attestation. Like our other leaderboards, nominations live in Cloudflare D1 with no IP address, raw intake details purge 90 days after publication (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only.
 
 **Angel Investors nominations (`/angel-investors/nominate/`).** Private personal capital nominations collect the angel investor's name, website, HQ city and county, reporting year, past-year personal capital invested in Colorado startups, optional Colorado checks count, plus your name, email, Colorado-only attestation, consent to publish, and signed attestation. Nominations live in Cloudflare D1 with no IP address, raw intake figures and contact details purge 90 days after the edition they feed is published (or 180 days if unclaimed, maximum 187 days before the weekly sweep), and public rankings publish ranges and aggregates only. The public Angel Investors directory lists only publicly self-disclosed individual angel investors sourced from first-party public pages, and listed individuals have self-claim (Tier 2 manual review), edit, and opt-out removal rights via `/account/#claims` or `info@coloradostartups.org`.
+
+</details>
+
+<details class="legal-details">
+<summary>Full record details: Events, Slack onboarding, waitlist, applications, Q&amp;A, checkout, and messages</summary>
 
 **Event submissions.** The public event submission endpoint (`/api/event-submit`) collects the event title, start and optional end dates, location, optional event URL (stored as text and never fetched), organizer name, Colorado region, optional private notes, and optional submitter email in Cloudflare D1 (`event_submissions`) with no IP address. Valid submissions pass automated safety checks and publish immediately to `/event-calendar/`, `/calendar.ics`, `/data/events.json`, `/api/events`, and event tools on `/mcp` and `/mcp/calendriel`. Public outputs and notice emails omit both `submitter_email` and `notes`. A weekly job clears `submitter_email` and `notes` on every row 90 days after submission and deletes non-published or ended rows past 90 days (no private notes, submitter email, or expired row stays longer than 97 days, our commitment). Future or ongoing published event listings remain live until their effective end (using a 2-hour default when no end time is provided), up to 366 days ahead plus duration and the weekly sweep.
 
@@ -202,6 +207,21 @@ How we use what you send:
 
 ## What happens automatically
 
+### Cookies and browser signals
+
+| Cookie or signal | Purpose | Lifetime | Attributes / behavior |
+| --- | --- | --- | --- |
+| `cs_session` | Keeps your community account signed in | Up to 30 days | `HttpOnly`, `Secure`, `SameSite=Lax`; cleared on sign-out or delete |
+| `cs_logged_in` | Lightweight `1` UI hint so visitors browsing signed out make zero auth calls | Up to 30 days | `Secure`, `SameSite=Lax`; cleared on sign-out or delete |
+| `cs_oauth_state` | Protects third-party sign-in handshakes against cross-site attacks | 10 minutes | `HttpOnly`, `Secure`, `/api/auth/oauth/` (`SameSite=None` for Apple) |
+| `cs_oauth_pending` | Finishes sign-up when a provider omits a verified email | 10 minutes | `HttpOnly`, `Secure`, `SameSite=Lax`, `/api/auth/oauth/` |
+| `cs_mfa_pending` | Short step-up state awaiting your 2FA or backup code | 5 minutes | `HttpOnly`, `Secure`, `SameSite=Lax`, `/api/auth/` |
+| `sessionStorage` drafts | Keeps form inputs in your current tab after a form error | Tab only | Never leaves your browser; clears when tab closes or succeeds |
+| `GPC` / `DNT` headers | Global Privacy Control and Do Not Track opt-out signals | Per request | Automatically disables all anonymous click events |
+
+<details class="legal-details">
+<summary>Full technical details: Bot checks, server logs, security reports, analytics, and MCP events</summary>
+
 - **Bot protection.** Our forms and the Resourcus question box use Cloudflare Turnstile to check that a person, not a bot, is using them. Turnstile receives your IP address from your browser when the check runs, and from us when we confirm the result. Cloudflare uses it to tell people from bots and to improve its bot detection, not to identify, profile or target you (Cloudflare's Turnstile Privacy Addendum, read 2026-10-22).
 - **Abuse limits.** We use your IP address for a short time to limit how often a form can be sent from one connection. We do not store it with anything you send.
 - **Request logs.** Cloudflare logs each request that reaches our server code, with its headers, which include your IP address, and the approximate location Cloudflare matches to that address. That code runs for every address under `/api/`, which carries our forms, Resourcus questions, click events and security reports. It also runs for `/mcp`, where AI clients search our open data, and for `/download/`, where a buyer gets what they paid for, for `/calendar.ics` and `/data/events.json`, which include newly published community events, and `/.well-known/jwks.json`, where companion services fetch our public signing keys, plus `/.well-known/oauth-protected-resource` and `/.well-known/oauth-authorization-server`, where MCP clients discover OAuth 2.1 metadata. It also runs for some requests to addresses where no page or file exists. Requests for our pages and files skip it and are not in these logs. The web address in a download entry carries the checkout ID. We use these logs only to find and fix errors, and Cloudflare keeps them for up to 7 days (Cloudflare's Workers Logs documentation, read 2026-10-22).
@@ -222,21 +242,14 @@ How we use what you send:
   - Search terms, prompts, personal data, cookies, raw User-Agent headers, location, and IP addresses are never stored or sent to PostHog. We use the same daily rotating anonymous hash (`$process_person_profile: false`, `$geoip_disable: true`) as click events above.
 - **The event calendar.** Our events page shows a Google Calendar. Google provides it and may collect information when it loads, under Google's privacy policy.
 
-### Cookies and browser signals
-
-| Cookie or signal | Purpose | Lifetime | Attributes / behavior |
-| --- | --- | --- | --- |
-| `cs_session` | Authenticated community account session | Up to 30 days | `HttpOnly`, `Secure`, `SameSite=Lax`; cleared on sign-out/delete |
-| `cs_logged_in` | Non-sensitive `1` UI hint so anonymous visitors make 0 auth calls | Up to 30 days | `Secure`, `SameSite=Lax`; cleared on sign-out/delete |
-| `cs_oauth_state` | OAuth 2.0/OIDC CSRF and PKCE handshake state | 10 minutes | `HttpOnly`, `Secure`, `/api/auth/oauth/` (`SameSite=None` for Apple) |
-| `cs_oauth_pending` | Completes sign-up when a provider omits a verified email | 10 minutes | `HttpOnly`, `Secure`, `SameSite=Lax`, `/api/auth/oauth/` |
-| `cs_mfa_pending` | Password-verified step-up state awaiting TOTP or recovery code | 5 minutes | `HttpOnly`, `Secure`, `SameSite=Lax`, `/api/auth/` |
-| `sessionStorage` drafts | Keeps form inputs inside your current tab after a validation error | Tab only | Never leaves your browser; clears when tab closes or succeeds |
-| `GPC` / `DNT` headers | Global Privacy Control / Do Not Track opt-out signals | Per request | Automatically disables all anonymous PostHog click events |
+</details>
 
 ## Colympus desktop app
 
-Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Colorado Startups Founders Guild to build with other founders in the state. A separate guild is included for founders anywhere, and 10 open-source Hero Agents unlock inside Colympus.
+Download the Colympus app free ($0) on macOS, Windows, or Linux to join the Colorado Startups Founders Guild and unlock 10 open-source Hero Agents. Local models stay on your device, optional cloud prompts go directly to your chosen provider only after consent, and the app includes zero telemetry.
+
+<details class="legal-details">
+<summary>Full Colympus desktop app privacy &amp; billing details</summary>
 
 - **Optional BYOK cloud AI providers.** For live cloud inference, you can bring your own API key (BYOK) for **Anthropic**, **OpenAI**, **Google Gemini**, or **OpenRouter**. You do not need any cloud key to join the Colorado Startups Founders Guild or use local Ollama.
 - **Explicit consent and what leaves your device.** No prompt leaves your device for a cloud provider until you check consent for that provider. After you opt in, Colympus sends your prompt, active conversation history, and teammate instructions directly to that provider over HTTPS. Requests use no HTTP redirects and pass through no Colorado Startups relay server. Your chosen provider handles those requests under its own privacy policy and API terms.
@@ -245,6 +258,8 @@ Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Col
 - **Local app state.** Non-secret preferences stay locally on your device. That includes validated HTTPS MCP URLs, per-provider consent flags, model picks, drafts, and quest progress. Colympus does not send them to Colorado Startups.
 - **OS app-store billing.** Optional teammate unlocks, the Full Team Pack, and `Restore Purchases` use the Apple App Store (StoreKit) or Microsoft Store. Those stores process payment and billing details under their own terms. Colorado Startups never collects or stores your payment card.
 - **Zero telemetry.** Colympus includes zero third-party analytics SDKs, zero advertising trackers, zero crash-reporting telemetry, and zero background tracking.
+
+</details>
 
 ## Who helps us run the site
 
@@ -264,18 +279,8 @@ Each of these services handles information under its own privacy policy. We do n
 
 ## Your choices
 
-| Control | Where to go | What you can do |
-| --- | --- | --- |
-| Account visibility & login | [`/account/#settings`](/account/#settings) | Update display name, login email, password, linked sign-in accounts, or `/directory/` visibility |
-| Privacy, export, deletion & sessions | [`/account/#privacy`](/account/#privacy) | Download a JSON data export, sign out other sessions, or permanently delete your account |
-| Email preferences | [`/account/#preferences`](/account/#preferences) | Subscribe or opt out of Startupers, product updates, and event emails |
-| Passkeys & two-factor auth | [`/account/#security`](/account/#security) | Manage WebAuthn passkeys, TOTP authenticator apps, and recovery codes |
-| Connected AI apps | [`/account/#ai-apps`](/account/#ai-apps) | Create pairing codes, review scopes, or revoke OAuth 2.1 grants |
-| Steward Claims & opt-outs | [`/account/#claims`](/account/#claims) | Claim, edit, unclaim, or request removal of listed profiles |
-| Privacy & legal requests | `info@coloradostartups.org` | Request access, correction, deletion, or appeal a privacy decision |
-
 - **Unsubscribe.** Every newsletter has an unsubscribe link at the bottom. One click takes you off the list.
-- **Delete or correct.** Email info@coloradostartups.org and tell us what you would like changed or deleted. We will answer within 30 days (our commitment).
+- **Delete or correct.** Email [info@coloradostartups.org](mailto:info@coloradostartups.org) and tell us what you would like changed or deleted. We will answer within 30 days (our commitment).
 - **Ask what we hold.** Email the same address, and we will tell you what we have about you.
 
 ### Colorado Privacy Act and US state privacy rights
@@ -283,26 +288,33 @@ Each of these services handles information under its own privacy policy. We do n
 Whether or not Colorado Startups, Ltd. meets statutory thresholds under the Colorado Privacy Act (CPA) or other US state privacy laws, we extend the following core rights to Colorado residents and all community members:
 
 - **Confirm and access.** Ask whether we process personal data about you and receive a copy (or download it instantly via `/api/account/export`).
-- **Correct.** Update inaccurate profile fields yourself in Account Settings or email `info@coloradostartups.org`.
-- **Delete.** Delete your account directly in `/account/#privacy` or email `info@coloradostartups.org` (see the `fan_ratings` `ON DELETE SET NULL` note and 30-day D1 restore-point window above).
+- **Correct.** Update inaccurate profile fields yourself in Account Settings or email [info@coloradostartups.org](mailto:info@coloradostartups.org).
+- **Delete.** Delete your account directly in `/account/#privacy` or email [info@coloradostartups.org](mailto:info@coloradostartups.org) (see the Karma ratings and 30-day D1 restore-point notes above).
 - **Data portability.** Download your account records in structured JSON format.
 - **Opt out of sale, targeted advertising, and profiling.** We do not sell personal data, run targeted advertising, or perform legal/consequential profiling. Sending Global Privacy Control (`GPC`) or Do Not Track (`DNT`) automatically disables all anonymous click events.
 - **Non-discrimination.** We will never discriminate against you for exercising your privacy rights.
-- **Right to appeal.** If we decline a privacy request, you may appeal within 45 days by emailing `info@coloradostartups.org` with the subject line `Privacy Appeal`. We will respond in writing with our reasoning within 45 days. If you remain unsatisfied, you may contact the Colorado Attorney General at `https://coag.gov/`.
+- **Right to appeal.** If we decline a privacy request, you may appeal within 45 days by emailing [info@coloradostartups.org](mailto:info@coloradostartups.org) with the subject line `Privacy Appeal`. We will respond in writing with our reasoning within 45 days. If you remain unsatisfied, you may contact the Colorado Attorney General at [coag.gov](https://coag.gov/).
 
 ### Children's privacy and minimum age
 
-Colorado Startups is built for adults and startup participants ages 13 and older. We do not knowingly collect personal information from children under 13 under the Children's Online Privacy Protection Act (COPPA). If you believe a child under 13 has submitted personal information to us, email `info@coloradostartups.org` and we will delete it promptly.
+Colorado Startups is built for adults and startup participants ages 13 and older. We do not knowingly collect personal information from children under 13 under the Children's Online Privacy Protection Act (COPPA). If you believe a child under 13 has submitted personal information to us, email [info@coloradostartups.org](mailto:info@coloradostartups.org) and we will delete it promptly.
 
 ### Security and US processing
 
-We protect data in transit using HTTPS/TLS, hash passwords with salted and peppered `PBKDF2-SHA256` (`100,000` iterations), store auth tokens, sessions, pairing codes, and recovery codes solely as one-way digests, encrypt TOTP secrets inside `ML-KEM-768` + `AES-256-GCM` envelopes, and sign short-lived verified-member assertions with post-quantum `ML-DSA-65`. Colorado Startups, Ltd. is based in Denver, Colorado, and processes information in the United States and across Cloudflare's global edge network.
+Colorado Startups, Ltd. is based in Denver, Colorado, and processes information in the United States and across Cloudflare's global edge network using modern encryption in transit and at rest.
+
+<details class="legal-details">
+<summary>Technical encryption &amp; cryptographic details</summary>
+
+We protect data in transit using HTTPS/TLS, hash passwords with salted and peppered `PBKDF2-SHA256` (`100,000` iterations), store auth tokens, sessions, pairing codes, and recovery codes solely as one-way digests, encrypt TOTP secrets inside `ML-KEM-768` + `AES-256-GCM` envelopes, and sign short-lived verified-member assertions with post-quantum `ML-DSA-65`.
+
+</details>
 
 ## Changes to this policy
 
 When we change this policy in a way that matters, we update the date at the top of this page and tell newsletter subscribers in our next email.
 
-**December 28, 2026.** We redesigned this policy visually with a Master Data & Retention table, Cookies & Browser Signals table, Your Controls grid, and collapsible detail blocks. We documented five previously undocumented live D1/Worker flows: passkeys, `ML-KEM-768` encrypted TOTP MFA, and recovery codes; OAuth 2.1 AI app connections and pairing codes; `ML-DSA-65` verified-member tokens; Fan and Karma ratings across all 7 targets (including `ON DELETE SET NULL` retention on account deletion); and investor, sponsor, and mentor nominations plus 90-day event submissions. We also added Colorado Privacy Act and US state rights (including right to appeal and non-discrimination), children's privacy, a security and US processing summary, expanded service-provider disclosures, and server-side required legal consent on `/api/auth/signup` and `/api/auth/oauth/complete` (with synchronized consent version constants).
+**December 28, 2026.** We redesigned this policy in two layers: a calm, visual plain-English overview at the top, and complete legal and technical record details inside collapsible drawers (plus an expand-all toggle for auditors and printing). We documented all live account, passkey, two-factor authentication, connected AI app, Karma rating, nomination, and event submission flows, along with Colorado Privacy Act and US state rights, children's privacy, security details, service providers, and synchronized consent versions on sign-up.
 
 <details class="legal-details">
 <summary>Previous policy updates (October to December 2026)</summary>
@@ -339,4 +351,4 @@ Colorado Startups, Ltd.\
 951 20th Street, Unit 2194\
 Denver, CO 80201
 
-info@coloradostartups.org
+[info@coloradostartups.org](mailto:info@coloradostartups.org)

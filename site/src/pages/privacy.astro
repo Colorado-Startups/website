@@ -1,16 +1,19 @@
 ---
-// /privacy/: renders data/legal/privacy.md (L10 owns the words). The draft
-// notice shows until that file's frontmatter says `status: approved`
-// (components/info/privacy.ts). /privacy-policy 301s here. Owner: L13.
 import type { MarkdownHeading } from "astro";
 import { getEntry } from "astro:content";
 
 import InfoHeader from "../components/info/InfoHeader.astro";
+import PrivacyAutoVisual from "../components/info/privacy/PrivacyAutoVisual.astro";
+import PrivacyColympusDiagram from "../components/info/privacy/PrivacyColympusDiagram.astro";
+import PrivacyControlsVisual from "../components/info/privacy/PrivacyControlsVisual.astro";
+import PrivacyPromises from "../components/info/privacy/PrivacyPromises.astro";
+import PrivacyRetentionChart from "../components/info/privacy/PrivacyRetentionChart.astro";
 import Callout from "../components/ui/Callout.astro";
 import {
   DRAFT_NOTICE,
   formatUpdated,
   isDraftPolicy,
+  splitPolicySections,
   stripHtmlComments,
   wrapScrollableTables,
 } from "../components/info/privacy";
@@ -18,22 +21,15 @@ import BaseLayout from "../layouts/BaseLayout.astro";
 
 const entry = await getEntry("legal", "privacy");
 if (!entry) throw new Error("data/legal/privacy.md is missing; the /privacy/ page cannot build without it.");
-// The content layer has already rendered the Markdown. Our own reviewed file,
-// so set:html is safe; the reviewer comments come out first.
 const html = entry.rendered?.html;
 if (!html) throw new Error("data/legal/privacy.md rendered no HTML.");
 const draft = isDraftPolicy(entry.data.status);
 const updated = entry.data.updated;
 
-// Jump links (#148), right after "The short version". Astro's Markdown gives
-// every heading an id from its words and lists them in metadata.headings, so
-// each link and its heading come from the same list. The policy splits at the
-// second H2; if it has fewer than two, the page renders whole, with no list.
 const body = wrapScrollableTables(stripHtmlComments(html));
 const listed = entry.rendered?.metadata?.headings;
-const sections = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
-const split = sections[1] ? body.indexOf(`<h2 id="${sections[1].slug}"`) : -1;
-const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [body, ""];
+const headings = (Array.isArray(listed) ? (listed as MarkdownHeading[]) : []).filter((h) => h.depth === 2);
+const { intro, sections } = splitPolicySections(body, headings);
 ---
 
 <BaseLayout title={entry.data.title} description={entry.data.summary}>
@@ -49,15 +45,21 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
           </Callout>
         )
       }
+      <PrivacyPromises />
       <div class="prose" set:html={intro} />
       {
-        rest && (
+        sections.length > 0 && (
           <nav class="jump" aria-labelledby="privacy-jump-label" data-privacy-jump>
-            <p class="jump-label" id="privacy-jump-label">
-              On this page
-            </p>
+            <div class="jump-head">
+              <p class="jump-label" id="privacy-jump-label">
+                On this page
+              </p>
+              <button type="button" class="jump-toggle" data-privacy-toggle aria-expanded="false" hidden>
+                Expand all legal details
+              </button>
+            </div>
             <ul>
-              {sections.map((s) => (
+              {headings.map((s) => (
                 <li>
                   <a href={`#${s.slug}`}>{s.text}</a>
                 </li>
@@ -66,28 +68,106 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
           </nav>
         )
       }
-      {rest && <div class="prose" set:html={rest} />}
+      {
+        sections.length > 0 && (
+          <div class="prose">
+            {sections.map((sec) => (
+              <>
+                <Fragment set:html={sec.headingHtml} />
+                {sec.slug === "what-we-collect-and-why" && <PrivacyRetentionChart />}
+                {sec.slug === "what-happens-automatically" && <PrivacyAutoVisual />}
+                {sec.slug === "colympus-desktop-app" && <PrivacyColympusDiagram />}
+                {sec.slug === "your-choices" && <PrivacyControlsVisual />}
+                <Fragment set:html={sec.bodyHtml} />
+              </>
+            ))}
+          </div>
+        )
+      }
     </div>
   </section>
 </BaseLayout>
 
+<script is:inline>
+  (() => {
+    const btn = document.querySelector("[data-privacy-toggle]");
+    if (!(btn instanceof HTMLButtonElement)) return;
+    const drawers = () => [...document.querySelectorAll("main details.legal-details")];
+    if (drawers().length === 0) return;
+
+    btn.hidden = false;
+    const sync = () => {
+      const allOpen = drawers().every((d) => d.open);
+      btn.setAttribute("aria-expanded", String(allOpen));
+      btn.textContent = allOpen ? "Collapse all legal details" : "Expand all legal details";
+    };
+    btn.addEventListener("click", () => {
+      const openNext = !drawers().every((d) => d.open);
+      for (const d of drawers()) d.open = openNext;
+      sync();
+    });
+    for (const d of drawers()) d.addEventListener("toggle", sync);
+    window.addEventListener("beforeprint", () => {
+      for (const d of drawers()) d.open = true;
+      sync();
+    });
+  })();
+</script>
+
 <style>
   .jump {
     margin-top: var(--s-6);
-    max-width: var(--t-measure);
+    padding: var(--s-4) var(--s-5);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    max-width: 100%;
+  }
+  .jump-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin-bottom: var(--s-2);
   }
   .jump-label {
-    margin-bottom: var(--s-2);
+    margin: 0;
     font-weight: 700;
+    color: var(--c-text);
   }
-  /* One column on a phone, two where they fit. Each link is a 44 px tap
-     target (WCAG 2.5.5), so a thumb lands on one section, not its neighbor. */
+  .jump-toggle {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    padding: 0 var(--s-4);
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-ground);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .jump-toggle[hidden] {
+    display: none;
+  }
+  .jump-toggle:hover {
+    border-color: var(--c-link);
+    color: var(--c-link);
+  }
+  .jump-toggle:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
   .jump ul {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
     gap: 0 var(--s-5);
     margin: 0;
     padding: 0;
+    max-width: none;
     list-style: none;
   }
   .jump a {
@@ -109,9 +189,6 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
   .prose :global(li) {
     margin-bottom: var(--s-2);
   }
-  /* The short version, the list under the first H2, is the page's lead, so it
-     sits in a panel with a Callout's look: surface face, gold rule on the
-     left, cut corners (#245). The extra left padding leaves room for bullets. */
   .prose :global(h2:first-of-type + ul) {
     padding: var(--s-5) var(--s-5) var(--s-5) calc(var(--s-6) + 1em);
     background: var(--c-surface);
@@ -161,14 +238,26 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
     border-bottom: var(--line-edge) solid var(--c-accent);
     font-weight: 700;
   }
+  .prose :global(tbody tr:nth-child(even) td) {
+    background: color-mix(in oklab, var(--c-surface) 40%, transparent);
+  }
   .prose :global(tbody tr:last-child td) {
     border-bottom: 0;
   }
   .prose :global(details) {
     margin: var(--s-4) 0;
     border: var(--line-hair) solid var(--c-rule);
+    border-left: 3px solid var(--c-border);
     border-radius: var(--r-bevel-sm);
     background: var(--c-surface);
+    transition: border-color 0.15s ease;
+  }
+  .prose :global(details[open]) {
+    border-left-color: var(--c-accent);
+    background: var(--c-ground);
+  }
+  .prose :global(details:hover) {
+    border-color: var(--c-link);
   }
   .prose :global(summary) {
     display: flex;
@@ -180,6 +269,11 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
     cursor: pointer;
     list-style: none;
   }
+  .prose :global(summary:focus-visible) {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: 2px;
+    border-radius: var(--r-bevel-sm);
+  }
   .prose :global(summary::-webkit-details-marker) {
     display: none;
   }
@@ -187,14 +281,18 @@ const [intro, rest] = split > 0 ? [body.slice(0, split), body.slice(split)] : [b
     content: "+";
     display: inline-grid;
     place-items: center;
-    width: 1.35rem;
-    height: 1.35rem;
+    width: 1.4rem;
+    height: 1.4rem;
     margin-right: var(--s-3);
     border-radius: var(--r-chisel);
     background: var(--c-accent);
     color: var(--c-on-accent);
     font-weight: 800;
     flex: none;
+  }
+  .prose :global(details[open] summary) {
+    border-bottom: var(--line-hair) solid var(--c-rule);
+    margin-bottom: var(--s-4);
   }
   .prose :global(details[open] summary::before) {
     content: "-";
