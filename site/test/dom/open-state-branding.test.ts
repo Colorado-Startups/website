@@ -3,9 +3,10 @@ import { describe, expect, it } from "vitest";
 
 import { readDist } from "./pages";
 
-const OPEN_STATE_COMMENT = "<!-- Colorado is the Open State. Choose the Light Side:";
+const OPEN_STATE_COMMENT = "<!-- Colorado is the Open State. Colorado Startups open-sources everything we build.";
 const PLAIN_COLOPHON = "© Colorado Startups, Ltd. · Site art is AI-generated.";
 const LIGHT_COLOPHON_SUB = "Choose the Light Side (Open Weight Models & Open Training Data).";
+const DARK_NUDGE = "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.";
 
 const NON_LEGAL_PAGES = [
   "index.html",
@@ -34,6 +35,20 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     const copyright = (doc.querySelector(".site-footer .copyright")?.textContent ?? "").replace(/\s+/g, " ").trim();
     expect(copyright, `${rel} colophon`).toContain(LIGHT_COLOPHON_SUB);
     expect(copyright, `${rel} AI art notice`).toContain("Site art is AI-generated.");
+    expect(html, `${rel} no Force Alignment`).not.toMatch(/Force Alignment|Force nudges|data-force-alignment/i);
+    expect(html, `${rel} no empire`).not.toMatch(/empire's/i);
+    expect(html, `${rel} no support Dark Side`).not.toMatch(/(?:still )?supports? (?:the )?Dark Side/i);
+  });
+
+  it("uses Paul's exact Dark Side parent nudge and two-tier headings on Connect surfaces", () => {
+    const connect = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
+    expect(connect.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
+    expect(connect.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
+    expect((connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").replace(/\s+/g, " ").trim()).toContain(DARK_NUDGE);
+
+    const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
+    const tpl = home.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]")!;
+    expect((tpl.content.querySelector("[data-dark-side-note]")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(DARK_NUDGE);
   });
 
   it("classifies Zed as Light Side and BoodleBox as Dark Side strictly by openness", () => {

@@ -148,7 +148,7 @@ export function buildLlmsTxt(
     `- [Startupers newsletter](${link("/newsletter/")}): Colorado wins, a builder lesson and upcoming events, every other Tuesday from Nov 17, 2026.`,
     `- [Event calendar](${link("/event-calendar/")}): Startup events across Colorado in one calendar, plus Colorado Startups events on Luma and our Meetup chapters (Boulder Startups, Louisville Startups, and Denver Startups).`,
     `- [Calendar ICS](${link("/calendar.ics")}): The same public event calendar in iCalendar format.`,
-    `- [Connect your AI](${link("/connect/")}): Setup for Light Side (open-weight and open-source: Hermes, OpenClaw, OpenCode, OpenHands, AnythingLLM, Goose, Zed) and Dark Side (closed-weight: Devin, ChatGPT, Gemini, Claude, Microsoft Copilot, Grok Build, BoodleBox) AI apps, or any MCP app.`,
+    `- [Connect your AI](${link("/connect/")}): Setup for Light Side (Open Weight Models & Open Training Data: Hermes, OpenClaw, OpenCode, OpenHands, AnythingLLM, Goose, Zed) and Dark Side (Closed Weight Models & Closed Training Data: Devin, ChatGPT, Gemini, Claude, Microsoft Copilot, Grok Build, BoodleBox) AI apps, or any MCP app.`,
     `- [Contribute](${link("/contribute/")}): How to contribute to the website, all 7 regional sites, leaderboards, resources, events, and community open-source repos.`,
     `- [Get involved](${link("/get-involved/")}): Open moderator, organizer and project roles for people in the community.`,
     `- [Team](${link("/team/")}): The people who run Colorado Startups, and the Hero Agents that help them.`,

@@ -43,13 +43,16 @@ describe("/connect/", () => {
 
     const banner = setupEl.querySelector<HTMLElement>("[data-open-state-banner]");
     expect(banner?.textContent).toContain("Colorado is the Open State.");
+    expect(banner?.textContent).toContain("Colorado Startups open-sources everything we build.");
     expect(banner?.textContent).toContain("Light Side");
     expect(banner?.textContent).toContain("Dark Side");
     expect(banner?.textContent).toContain("Open Weight Models");
-    expect(banner?.textContent).toContain("Open Source Training Data");
+    expect(banner?.textContent).toContain("Open Training Data");
+    expect(banner?.textContent).toContain("Closed Weight Models");
+    expect(banner?.textContent).toContain("Closed Training Data");
 
-    expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side");
-    expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side");
+    expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
+    expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
     expect(setupEl.querySelector('[data-surface-filter="open"]')?.textContent?.trim()).toBe("Light Side (7)");
 
     expect(page.querySelector('[data-open-weight-host="crusoe"]')).toBeNull();

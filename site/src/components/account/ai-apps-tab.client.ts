@@ -251,20 +251,20 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
         else if (group === "desktop") hasDark = true;
       }
       if (hasLight && hasDark) {
-        alignmentBadge.textContent = "Force Alignment: Balanced (Light & Dark)";
-        alignmentBadge.dataset.forceAlignment = "balanced";
+        alignmentBadge.textContent = "Open Alignment: Balanced (Light & Dark)";
+        alignmentBadge.dataset.openAlignment = "balanced";
         alignmentBadge.className = "hall-badge hall-badge--sky";
       } else if (hasLight) {
-        alignmentBadge.textContent = "Force Alignment: Light Side";
-        alignmentBadge.dataset.forceAlignment = "light";
+        alignmentBadge.textContent = "Open Alignment: Light Side";
+        alignmentBadge.dataset.openAlignment = "light";
         alignmentBadge.className = "hall-badge hall-badge--gold";
       } else if (hasDark) {
-        alignmentBadge.textContent = "Force Alignment: Dark Side";
-        alignmentBadge.dataset.forceAlignment = "dark";
+        alignmentBadge.textContent = "Open Alignment: Dark Side";
+        alignmentBadge.dataset.openAlignment = "dark";
         alignmentBadge.className = "hall-badge hall-badge--fire";
       } else {
-        alignmentBadge.textContent = "Force Alignment: Unaligned";
-        alignmentBadge.dataset.forceAlignment = "unaligned";
+        alignmentBadge.textContent = "Open Alignment: Not connected";
+        alignmentBadge.dataset.openAlignment = "unaligned";
         alignmentBadge.className = "hall-badge";
       }
     }

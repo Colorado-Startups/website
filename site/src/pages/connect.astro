@@ -1,7 +1,7 @@
 ---
 // /connect/: Clear, quest-first Connect your AI page and curated Open State AI Explorer.
-// Shows the top 7 Light Side (open-weight & open-source) apps (Hermes #1 .. Zed [Boulder] #7)
-// and top 7 Dark Side (closed-weight & commercial) apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
+// Shows the top 7 Light Side (Open Models & Open Data) apps (Hermes #1 .. Zed [Boulder] #7)
+// and top 7 Dark Side (Closed Models & Closed Data) apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
 // Desktop first and CLI second inside every workbench card, plus the unified
 // Remote MCP URL & facts block under "Any other app that speaks MCP".
 import { parse } from "yaml";
@@ -90,7 +90,7 @@ const jsonLd = {
       "@type": "WebPage",
       name: "Connect your AI",
       description:
-        "Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (open-weight and open-source) and top 7 Dark Side (closed-weight) AI desktop apps with verified Desktop and CLI MCP setup.",
+        "Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (Open Models & Open Data) and top 7 Dark Side (Closed Models & Closed Data) AI desktop apps with verified Desktop and CLI MCP setup.",
       url: abs("/connect/"),
       isPartOf: { "@id": websiteId(site) },
       publisher: organizationRef(site),
@@ -118,7 +118,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Connect your AI"
-  description="Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (open-weight and open-source) and top 7 Dark Side (closed-weight) AI desktop apps with verified Desktop and CLI MCP setup."
+  description="Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (Open Models & Open Data) and top 7 Dark Side (Closed Models & Closed Data) AI desktop apps with verified Desktop and CLI MCP setup."
   ogImage="connect"
   customQuestHeader={true}
   jsonLd={jsonLd}
@@ -198,9 +198,9 @@ const jsonLd = {
         <div>
           <h2 id="setup-title">Pick your AI app</h2>
           <p class="meta connect-step-lede">
-            Explore the top {CONNECT_OPEN_COUNT} Light Side (open-weight &amp; open-source) and top {CONNECT_CLOSED_COUNT}{" "}
-            Dark Side (closed-weight) AI desktop apps. Select any app to switch between its Desktop and CLI setup right
-            next door.
+            Explore the top {CONNECT_OPEN_COUNT} Light Side (Open Models &amp; Open Data) and top {CONNECT_CLOSED_COUNT}{" "}
+            Dark Side (Closed Models &amp; Closed Data) AI desktop apps. Select any app to switch between its Desktop
+            and CLI setup right next door.
           </p>
         </div>
         <button
@@ -215,10 +215,10 @@ const jsonLd = {
 
       <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
         <p>
-          <strong>Colorado is the Open State. Choose the Light Side.</strong> Even though this connector works with
-          every MCP app, we champion the <strong>Light Side</strong> (<strong>Open Weight Models</strong> and{" "}
-          <strong>Open Source Training Data</strong>) over the <strong>Dark Side</strong> (closed weights and closed
-          training data).
+          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
+          <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
+          <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
+          your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
         </p>
       </aside>
 
@@ -263,7 +263,7 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-open" class="explorer-group__title">
-                  Light Side · Open-Weight &amp; Open-Source ({CONNECT_FEATURED_OPEN_APPS.length})
+                  Light Side · Open Models &amp; Open Data ({CONNECT_FEATURED_OPEN_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
                   Open Weight Models &amp; Open Training Data. Run local or open-weight models with community-owned AI
@@ -272,7 +272,7 @@ const jsonLd = {
               </div>
             </div>
 
-            <div class="app-tile-grid" role="group" aria-label="Light Side: open-weight and open-source AI apps">
+            <div class="app-tile-grid" role="group" aria-label="Light Side: open models and open data AI apps">
               {
                 CONNECT_FEATURED_OPEN_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
@@ -310,17 +310,17 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-desktop" class="explorer-group__title">
-                  Dark Side · Closed-Weight &amp; Commercial ({CONNECT_FEATURED_CLOSED_APPS.length})
+                  Dark Side · Closed Models &amp; Closed Data ({CONNECT_FEATURED_CLOSED_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Closed Weight Models &amp; Closed Training Data. Still supported here when the empire's tools are
-                  already on your desk (Colorado Springs's BoodleBox stays here too, because alignment follows openness,
-                  never geography).
+                  Closed Weight Models &amp; Closed Training Data. Using closed models? Well that&apos;s your choice,
+                  we&apos;re here to give you a steady nudge back toward the Light Side (Colorado Springs&apos;s
+                  BoodleBox stays here too, because alignment follows openness, never geography).
                 </p>
               </div>
             </div>
 
-            <div class="app-tile-grid" role="group" aria-label="Dark Side: closed-weight and commercial AI apps">
+            <div class="app-tile-grid" role="group" aria-label="Dark Side: closed models and closed data AI apps">
               {
                 CONNECT_FEATURED_CLOSED_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
@@ -407,9 +407,9 @@ const jsonLd = {
 
                     <div class="connect-card__badges">
                       {app.group === "open" ? (
-                        <span class="connect-chip connect-chip--open">Light Side · Open weight</span>
+                        <span class="connect-chip connect-chip--open">Light Side · Open Models</span>
                       ) : (
-                        <span class="connect-chip connect-chip--dark">Dark Side · Closed weight</span>
+                        <span class="connect-chip connect-chip--dark">Dark Side · Closed Models</span>
                       )}
                       {app.coloradoCity && <span class="connect-chip connect-chip--boulder">{app.coloradoCity}</span>}
                       {app.formerName && <span class="connect-chip">{app.formerName}</span>}

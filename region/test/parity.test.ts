@@ -138,8 +138,8 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
   assert.deepEqual(
     CONNECT_GROUPS.map((g) => [g.id, g.title]),
     [
-      ["open", "Light Side: Open-Weight & Open-Source AI Apps"],
-      ["desktop", "Dark Side: Closed-Weight & Commercial AI Apps"],
+      ["open", "Light Side · Open Models & Open Data"],
+      ["desktop", "Dark Side · Closed Models & Closed Data"],
     ],
   );
   assert.equal(cards.find((c) => c.id === "zed")?.group, "open");

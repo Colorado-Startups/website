@@ -79,13 +79,15 @@ const legalPage = isLegalPage(Astro.url.pathname);
       <p class="connect-mcp-dialog__open-state">
         {legalPage ? (
           <>
-            <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models
-            and Open Source Training Data.
+            <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. We work
+            with all AI providers and feature open-weight models and open training data.
           </>
         ) : (
           <>
-            <strong>Colorado is the Open State.</strong> Choose the <strong>Light Side</strong> (Open Weight Models
-            &amp; Open Training Data) first. We still support <strong>Dark Side</strong> closed-weight apps below.
+            <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
+            <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
+            <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
+            your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
           </>
         )}
       </p>
@@ -93,13 +95,13 @@ const legalPage = isLegalPage(Astro.url.pathname);
       <div class="connect-mcp-dialog__group">
         <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--light"]}>
           {legalPage
-            ? `Open-source & open-weight (${openClients.length})`
-            : `Light Side · Open Weight & Open Training Data (${openClients.length})`}
+            ? `Open-weight & open-data (${openClients.length})`
+            : `Light Side · Open Models & Open Data (${openClients.length})`}
         </p>
         <div
           class="connect-mcp-dialog__pills"
           role="group"
-          aria-label={legalPage ? "Open-source and open-weight AI apps" : "Light Side: open-weight and open-source AI apps"}
+          aria-label={legalPage ? "Open-weight and open-data AI apps" : "Light Side: open models and open data AI apps"}
           data-mcp-pill-group="open"
         >
           {
@@ -124,18 +126,18 @@ const legalPage = isLegalPage(Astro.url.pathname);
       <div class="connect-mcp-dialog__group">
         <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--dark"]}>
           {legalPage
-            ? `Closed-weight & commercial (${closedClients.length})`
-            : `Dark Side · Closed Weight & Closed Training Data (${closedClients.length})`}
+            ? `Closed-weight & closed-data (${closedClients.length})`
+            : `Dark Side · Closed Models & Closed Data (${closedClients.length})`}
         </p>
         {!legalPage && (
           <p class="connect-mcp-dialog__group-note" data-dark-side-note>
-            Tempted by closed weights? We still support them here, with gentle Force nudges back toward open models.
+            Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
           </p>
         )}
         <div
           class="connect-mcp-dialog__pills"
           role="group"
-          aria-label={legalPage ? "Closed-weight and commercial AI apps" : "Dark Side: closed-weight and commercial AI apps"}
+          aria-label={legalPage ? "Closed-weight and closed-data AI apps" : "Dark Side: closed models and closed data AI apps"}
           data-mcp-pill-group="desktop"
         >
           {
@@ -442,9 +444,9 @@ const legalPage = isLegalPage(Astro.url.pathname);
   .connect-mcp-dialog__open-state {
     margin: 0;
     padding: var(--s-2) var(--s-3);
-    border-inline-start: 3px solid var(--c-accent);
+    border-inline-start: 4px solid var(--c-accent);
     border-radius: 0 var(--r-chisel) var(--r-chisel) 0;
-    background: var(--c-surface);
+    background: var(--c-molten);
     font-size: var(--t-step--1);
     line-height: 1.35;
     color: var(--c-text);
