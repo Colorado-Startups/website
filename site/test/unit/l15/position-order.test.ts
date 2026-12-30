@@ -29,10 +29,10 @@ describe("comparePositions", () => {
     { id: "south", order: 2 },
   ];
 
-  it("puts community seats first, then region seats, then city hosts, then projects", () => {
+  it("puts community seats first, then region seats, then city leads, then projects", () => {
     const got = [
       seat("p", "A project", "project"),
-      seat("h", "A city host", "city", "north"),
+      seat("h", "A city lead", "city", "north"),
       seat("r", "A region", "region", "north"),
       seat("c", "Zebra community seat", "community"),
     ].sort(comparePositions(regions));

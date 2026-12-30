@@ -122,11 +122,11 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
     for (const p of applying) expect(p.apply?.open, p.id).toBe(true);
   });
 
-  it("keeps every city host title to at most two words plus Host", () => {
+  it("keeps every city lead title to at most two words plus Lead", () => {
     const hosts = positions.filter((p) => p.area === "city");
     expect(hosts).toHaveLength(17);
     for (const host of hosts) {
-      expect(host.title, host.id).toMatch(/ Host$/);
+      expect(host.title, host.id).toMatch(/ Lead$/);
       expect(host.title, host.id).not.toMatch(/[&/]/);
       expect(host.title.trim().split(/\s+/).length, host.id).toBeLessThanOrEqual(3);
     }
@@ -167,23 +167,23 @@ describe("positions.yaml agrees with REQUIRED_COURSES", () => {
       "graviton-upland-connector": "Graviton Upland Connector",
       "therma-mesa-connector": "Therma Mesa Connector",
       "zeolite-plateau-connector": "Zeolite Plateau Connector",
-      "boulder-host": "Boulder Host",
-      "denver-host": "Denver Host",
-      "golden-host": "Golden Host",
-      "downtown-springs-host": "Downtown Springs Host",
-      "north-springs-host": "North Springs Host",
-      "south-springs-host": "South Springs Host",
-      "fort-collins-host": "Fort Collins Host",
-      "loveland-host": "Loveland Host",
-      "windsor-host": "Windsor Host",
-      "aurora-host": "Aurora Host",
-      "glendale-host": "Glendale Host",
-      "centennial-host": "Centennial Host",
-      "lone-tree-host": "Lone Tree Host",
-      "bayfield-host": "Bayfield Host",
-      "durango-host": "Durango Host",
-      "fruita-host": "Fruita Host",
-      "grand-junction-host": "Grand Junction Host",
+      "boulder-host": "Boulder Lead",
+      "denver-host": "Denver Lead",
+      "golden-host": "Golden Lead",
+      "downtown-springs-host": "Downtown Springs Lead",
+      "north-springs-host": "North Springs Lead",
+      "south-springs-host": "South Springs Lead",
+      "fort-collins-host": "Fort Collins Lead",
+      "loveland-host": "Loveland Lead",
+      "windsor-host": "Windsor Lead",
+      "aurora-host": "Aurora Lead",
+      "glendale-host": "Glendale Lead",
+      "centennial-host": "Centennial Lead",
+      "lone-tree-host": "Lone Tree Lead",
+      "bayfield-host": "Bayfield Lead",
+      "durango-host": "Durango Lead",
+      "fruita-host": "Fruita Lead",
+      "grand-junction-host": "Grand Junction Lead",
       "events-maintainer": "Events Maintainer",
       "investors-maintainer": "Investors Maintainer",
       "perks-maintainer": "Perks Maintainer",

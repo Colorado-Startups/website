@@ -1,6 +1,6 @@
 // Builds typed Seat records for all 33 open volunteer seats: the 8 kit-synced
 // seats from data/positions/*.yaml (via loadSeats()) plus the 25 remaining
-// seats (2 Community Captains, 17 City Hosts, 6 Public Repo Maintainers)
+// seats (2 Community Captains, 17 City Leads, 6 Public Repo Maintainers)
 // derived from data/team/positions.yaml.
 //
 // Copy rules (Decision 67, site/test/dom/l38/seats.test.ts):
@@ -136,7 +136,7 @@ const EXTRA_SEAT_META: Readonly<
       "You are excited to pair GitHub workflows with AI desktop apps.",
     ],
   },
-  // City hosts filled dynamically below
+  // City leads filled dynamically below
   "boulder-host": { eyebrow: "", where: "", oneLiner: "", bring: [] },
   "denver-host": { eyebrow: "", where: "", oneLiner: "", bring: [] },
   "golden-host": { eyebrow: "", where: "", oneLiner: "", bring: [] },
@@ -160,20 +160,20 @@ const CITY_HOST_BRING = [
   "You love greeting someone new at a coffee table and making an intro.",
   "You know great local spots for relaxed founder gatherings.",
   "You follow through on promised intros within two days.",
-  "You enjoy teaming up with your Regional Connector and nearby hosts.",
+  "You enjoy teaming up with your Regional Connector and nearby leads.",
 ] as const;
 
 function buildSeatFromPosition(position: Position): Seat {
   if (position.area === "city") {
     const regionName = position.region ? REGION_NAME_BY_ID.get(position.region) : undefined;
-    const where = CITY_WHERE[position.id] ?? `${position.title.replace(/ Host$/, "")}, Colorado`;
+    const where = CITY_WHERE[position.id] ?? `${position.title.replace(/ Lead$/, "")}, Colorado`;
     const placeShort = where.split(",")[0]!;
     return {
       id: position.id,
       title: position.title,
       kind: "city",
       ...(regionName ? { region: regionName } : {}),
-      eyebrow: regionName ? `${regionName} · City Host` : "Local City Host",
+      eyebrow: regionName ? `${regionName} · City Lead` : "Local City Lead",
       where,
       one_liner: `Build a warm, welcoming local circle for founders around ${placeShort} through casual coffees and helpful introductions.`,
       do: [...position.what_you_do],

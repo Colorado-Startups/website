@@ -85,7 +85,7 @@ describe("/get-involved/apply/", () => {
     expect(optgroups.map((g) => g.label)).toEqual([
       "Community Captains",
       "Regional Connectors",
-      "City Hosts",
+      "City Leads",
       "Public Repo Maintainers",
     ]);
     const options = [...formEl.querySelectorAll<HTMLOptionElement>(`select[name='${F.role}'] option`)];
