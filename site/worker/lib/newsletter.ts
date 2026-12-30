@@ -235,7 +235,12 @@ export interface ResendBatchEmailItem {
 export interface SendResendEmailBatchResult {
   readonly outcome: ResendOutcome;
   readonly status: number | null;
+  readonly confirmedRejected: boolean;
   readonly ids: readonly string[];
+}
+
+function isConfirmedBatchRejection(status: number): boolean {
+  return status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429;
 }
 
 /** Sends up to 100 emails in one Resend /emails/batch request. Logs status only. */
@@ -267,18 +272,23 @@ export async function sendResendEmailBatch(
     const outcome = resendStatusOutcome(res.status);
     if (outcome !== "ok") {
       console.error(`resend emails batch failed: HTTP ${res.status}`);
-      return { outcome, status: res.status, ids: [] };
+      return {
+        outcome,
+        status: res.status,
+        confirmedRejected: isConfirmedBatchRejection(res.status),
+        ids: [],
+      };
     }
     let payload: { data?: unknown };
     try {
       payload = (await res.json()) as { data?: unknown };
     } catch {
       console.error("resend emails batch invalid json");
-      return { outcome: "delivery", status: res.status, ids: [] };
+      return { outcome: "delivery", status: res.status, confirmedRejected: false, ids: [] };
     }
     if (!payload || !Array.isArray(payload.data) || payload.data.length !== emails.length) {
       console.error("resend emails batch malformed data length");
-      return { outcome: "delivery", status: res.status, ids: [] };
+      return { outcome: "delivery", status: res.status, confirmedRejected: false, ids: [] };
     }
     const ids: string[] = [];
     for (const item of payload.data) {
@@ -288,14 +298,14 @@ export async function sendResendEmailBatch(
           : "";
       if (!id || id.length > 128) {
         console.error("resend emails batch missing email id");
-        return { outcome: "delivery", status: res.status, ids: [] };
+        return { outcome: "delivery", status: res.status, confirmedRejected: false, ids: [] };
       }
       ids.push(id);
     }
-    return { outcome: "ok", status: res.status, ids };
+    return { outcome: "ok", status: res.status, confirmedRejected: false, ids };
   } catch (err) {
     console.error("resend emails batch unreachable:", err instanceof Error ? err.name : "error");
-    return { outcome: "delivery", status: null, ids: [] };
+    return { outcome: "delivery", status: null, confirmedRejected: false, ids: [] };
   }
 }
 
@@ -345,6 +355,7 @@ export type RunNewsletterCampaignResult =
       readonly recipientsSkippedSuppressed: number;
       readonly recipientsSkippedHygiene: number;
       readonly recipientsFailed: number;
+      readonly unresolvedDeliveries: number;
       readonly nextCursor: string | null;
       readonly batchPlan: readonly BatchPlanItem[];
       readonly compliance: {
@@ -387,7 +398,7 @@ export async function runNewsletterCampaignBatch(
   input: RunNewsletterCampaignInput,
 ): Promise<RunNewsletterCampaignResult> {
   const dryRun = input.dryRun !== false;
-  const persist = input.persist !== false;
+  const requestedPersist = input.persist !== false;
 
   // Hard $0 spend gate: live sends fail closed unless explicitly flipped.
   if (!dryRun && env.NEWSLETTER_LIVE_SEND_ENABLED !== "1") {
@@ -411,24 +422,55 @@ export async function runNewsletterCampaignBatch(
   const cohortFilter = input.cohort === "verified_only" ? "verified" : null;
   const cursor = input.cursor ?? null;
 
-  // Anchor token expiry to the campaign's persisted created_at so retrying a
-  // failed batch under the same Idempotency-Key produces byte-identical payloads.
+  // Keep persisted dry runs strictly separated from live campaigns: if the
+  // campaign already has a live record or live delivery rows, force read-only
+  // preview so a dry run can never overwrite retry keys or live status.
+  let effectivePersist = requestedPersist;
   let campaignCreatedAtIso = nowIso;
-  if (persist || !dryRun) {
+  let readOnlyBatchIndex = 0;
+
+  const existingCampaign = await db
+    .prepare("SELECT dry_run, created_at, next_batch_index FROM newsletter_campaigns WHERE id = ?")
+    .bind(input.campaignId)
+    .first<{ dry_run: number; created_at: string; next_batch_index: number }>();
+
+  if (existingCampaign?.created_at) campaignCreatedAtIso = existingCampaign.created_at;
+  if (existingCampaign) readOnlyBatchIndex = existingCampaign.next_batch_index ?? 0;
+
+  if (dryRun && requestedPersist) {
+    const liveRow = await db
+      .prepare(
+        `SELECT 1 AS hit FROM newsletter_deliveries
+         WHERE campaign_id = ?
+           AND status IN ('queued', 'sent', 'failed', 'ambiguous', 'skipped_suppressed', 'bounced', 'complained')
+         LIMIT 1`,
+      )
+      .bind(input.campaignId)
+      .first<{ hit: number }>();
+    if ((existingCampaign && existingCampaign.dry_run === 0) || liveRow) {
+      effectivePersist = false;
+    }
+  }
+
+  // Anchor token expiry to the campaign's persisted created_at so retries stay
+  // deterministic. On live runs, ensure the campaign row exists upfront.
+  if (effectivePersist || !dryRun) {
     await db
       .prepare(
         `INSERT OR IGNORE INTO newsletter_campaigns
-           (id, subject, from_address, status, dry_run, target_count, sent_count, skipped_suppressed_count, failed_count, created_at, updated_at, completed_at)
-         VALUES (?, ?, ?, ?, ?, 0, 0, 0, 0, ?, ?, NULL)`,
+           (id, subject, from_address, status, dry_run, target_count, sent_count, skipped_suppressed_count, failed_count, next_batch_index, created_at, updated_at, completed_at)
+         VALUES (?, ?, ?, ?, ?, 0, 0, 0, 0, 0, ?, ?, NULL)`,
       )
       .bind(input.campaignId, input.subject, from, dryRun ? "dry_run" : "sending", dryRun ? 1 : 0, nowIso, nowIso)
       .run();
-    const existingCamp = await db
-      .prepare("SELECT created_at FROM newsletter_campaigns WHERE id = ?")
+    const afterInsert = await db
+      .prepare("SELECT created_at, next_batch_index FROM newsletter_campaigns WHERE id = ?")
       .bind(input.campaignId)
-      .first<{ created_at: string }>();
-    if (existingCamp?.created_at) campaignCreatedAtIso = existingCamp.created_at;
+      .first<{ created_at: string; next_batch_index: number }>();
+    if (afterInsert?.created_at) campaignCreatedAtIso = afterInsert.created_at;
+    if (afterInsert) readOnlyBatchIndex = afterInsert.next_batch_index ?? 0;
   }
+
   const campaignCreatedMs = Date.parse(campaignCreatedAtIso);
   const expBaseS = Number.isFinite(campaignCreatedMs) ? Math.floor(campaignCreatedMs / 1000) : Math.floor(now.getTime() / 1000);
   const expS = expBaseS + UNSUBSCRIBE_TOKEN_TTL_S;
@@ -438,9 +480,19 @@ export async function runNewsletterCampaignBatch(
     ? new Set(input.allowlistEmailSha256.map((h) => h.toLowerCase()))
     : null;
 
+  // Live runs ignore preview-only ('dry_run', 'dry_run_skipped') rows so a
+  // verified re-opt-in between preview and launch is always evaluated freshly.
+  // Ambiguous rows stay excluded so accepted-but-timed-out sends never duplicate.
   const excludedStatuses = dryRun
-    ? "('sent', 'queued', 'dry_run', 'skipped_suppressed')"
-    : "('sent', 'queued', 'skipped_suppressed')";
+    ? "('sent', 'queued', 'ambiguous', 'dry_run', 'dry_run_skipped', 'skipped_suppressed', 'bounced', 'complained')"
+    : "('sent', 'queued', 'ambiguous', 'skipped_suppressed', 'bounced', 'complained')";
+
+  // SEC_0001: Never send to unverified self-registered web signups. Allow
+  // verified accounts OR imported passwordless opt-in contacts (id LIKE 'imp_%').
+  const cohortClause =
+    cohortFilter === "verified"
+      ? "AND m.email_verified_at IS NOT NULL"
+      : "AND (m.email_verified_at IS NOT NULL OR (m.id LIKE 'imp_%' AND m.password_hash IS NULL))";
 
   const candidatesRes = await db
     .prepare(
@@ -448,7 +500,7 @@ export async function runNewsletterCampaignBatch(
        FROM community_members m
        JOIN member_preferences p ON p.member_id = m.id
        WHERE p.newsletter_opt_in = 1
-         AND (? IS NULL OR m.email_verified_at IS NOT NULL)
+         ${cohortClause}
          AND (? IS NULL OR m.id > ?)
          AND NOT EXISTS (
            SELECT 1 FROM newsletter_deliveries nd
@@ -459,7 +511,7 @@ export async function runNewsletterCampaignBatch(
        ORDER BY m.id ASC
        LIMIT ?`,
     )
-    .bind(cohortFilter, cursor, cursor, input.campaignId, maxRecipients)
+    .bind(cursor, cursor, input.campaignId, maxRecipients)
     .all<CandidateRow>();
 
   const candidates = candidatesRes.results ?? [];
@@ -516,85 +568,19 @@ export async function runNewsletterCampaignBatch(
     eligible.push(item);
   }
 
-  const maxBatchRow = await db
-    .prepare("SELECT COALESCE(MAX(batch_index), -1) AS max_idx FROM newsletter_deliveries WHERE campaign_id = ?")
-    .bind(input.campaignId)
-    .first<{ max_idx: number }>();
-  let nextBatchIndex = (maxBatchRow?.max_idx ?? -1) + 1;
-
-  // Reuse persisted batch_index + idempotency_key when retrying previously failed
-  // deliveries so Resend deduplicates requests within its 24h idempotency window.
-  const priorFailedByMember = new Map<string, { batchIndex: number; idempotencyKey: string }>();
-  if (!dryRun && eligible.length > 0) {
-    const eligibleIds = eligible.map((e) => e.row.id);
-    for (let i = 0; i < eligibleIds.length; i += D1_IN_CHUNK_SIZE) {
-      const chunkIds = eligibleIds.slice(i, i + D1_IN_CHUNK_SIZE);
-      const placeholders = chunkIds.map(() => "?").join(", ");
-      const failedRows = await db
-        .prepare(
-          `SELECT member_id, batch_index, idempotency_key
-           FROM newsletter_deliveries
-           WHERE campaign_id = ? AND status = 'failed' AND member_id IN (${placeholders})`,
-        )
-        .bind(input.campaignId, ...chunkIds)
-        .all<{ member_id: string; batch_index: number; idempotency_key: string }>();
-      for (const fr of failedRows.results ?? []) {
-        priorFailedByMember.set(fr.member_id, {
-          batchIndex: fr.batch_index,
-          idempotencyKey: fr.idempotency_key,
-        });
-      }
-    }
-  }
-
-  const groupedMembers: Array<{
-    batchIndex: number;
-    idempotencyKey: string;
-    isRetry: boolean;
-    members: typeof eligible;
-  }> = [];
-  const retryGroups = new Map<string, { batchIndex: number; idempotencyKey: string; members: typeof eligible }>();
-  const freshEligible: typeof eligible = [];
-
-  for (const item of eligible) {
-    const prior = priorFailedByMember.get(item.row.id);
-    if (prior) {
-      let group = retryGroups.get(prior.idempotencyKey);
-      if (!group) {
-        group = { batchIndex: prior.batchIndex, idempotencyKey: prior.idempotencyKey, members: [] };
-        retryGroups.set(prior.idempotencyKey, group);
-      }
-      group.members.push(item);
-    } else {
-      freshEligible.push(item);
-    }
-  }
-  for (const g of retryGroups.values()) {
-    g.members.sort((a, b) => (a.row.id < b.row.id ? -1 : a.row.id > b.row.id ? 1 : 0));
-    groupedMembers.push({ ...g, isRetry: true });
-  }
-  for (let i = 0; i < freshEligible.length; i += batchSize) {
-    const members = freshEligible.slice(i, i + batchSize);
-    const batchIndex = nextBatchIndex++;
-    groupedMembers.push({
-      batchIndex,
-      idempotencyKey: `newsletter/${input.campaignId}/batch-${batchIndex}`,
-      isRetry: false,
-      members,
-    });
-  }
-
   const chunks: Array<{
-    batchIndex: number;
-    idempotencyKey: string;
-    isRetry: boolean;
+    previewBatchIndex: number;
+    previewKey: string;
     members: typeof eligible;
     payloads: ResendBatchEmailItem[];
   }> = [];
 
-  for (const group of groupedMembers) {
+  for (let i = 0; i < eligible.length; i += batchSize) {
+    const members = eligible.slice(i, i + batchSize);
+    const previewBatchIndex = readOnlyBatchIndex + chunks.length;
+    const previewKey = `newsletter/${input.campaignId}/batch-${previewBatchIndex}`;
     const payloads: ResendBatchEmailItem[] = [];
-    for (const m of group.members) {
+    for (const m of members) {
       const token = await signUnsubscribeToken(
         { memberId: m.row.id, emailSha256: m.emailSha256, exp: expS },
         unsubscribeSecret,
@@ -618,36 +604,27 @@ export async function runNewsletterCampaignBatch(
         tags: [{ name: "campaign_id", value: input.campaignId }],
       });
     }
-    chunks.push({
-      batchIndex: group.batchIndex,
-      idempotencyKey: group.idempotencyKey,
-      isRetry: group.isRetry,
-      members: group.members,
-      payloads,
-    });
+    chunks.push({ previewBatchIndex, previewKey, members, payloads });
   }
 
-  const batchPlan: BatchPlanItem[] = chunks.map((c) => ({
-    batchIndex: c.batchIndex,
-    size: c.members.length,
-    idempotencyKey: c.idempotencyKey,
-  }));
-
+  const batchPlan: BatchPlanItem[] = [];
   let batchesSent = 0;
   let recipientsSent = 0;
   let recipientsDryRun = 0;
   let recipientsFailed = 0;
+  let unresolvedDeliveries = 0;
   let halted = false;
   let extraSkippedSuppressed = 0;
 
-  const syncCampaignStats = async (status: "dry_run" | "sending" | "sent" | "paused") => {
+  const syncCampaignStats = async (status: "dry_run" | "sending" | "sent" | "paused"): Promise<number> => {
     const agg = await db
       .prepare(
         `SELECT
-           COUNT(CASE WHEN status IN ('dry_run', 'queued', 'sent', 'failed', 'bounced', 'complained') THEN 1 END) AS target_count,
+           COUNT(CASE WHEN status IN ('dry_run', 'queued', 'sent', 'failed', 'ambiguous', 'bounced', 'complained') THEN 1 END) AS target_count,
            COUNT(CASE WHEN status IN ('sent', 'bounced', 'complained') THEN 1 END) AS sent_count,
-           COUNT(CASE WHEN status = 'skipped_suppressed' THEN 1 END) AS skipped_suppressed_count,
-           COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed_count
+           COUNT(CASE WHEN status IN ('skipped_suppressed', 'dry_run_skipped') THEN 1 END) AS skipped_suppressed_count,
+           COUNT(CASE WHEN status IN ('failed', 'ambiguous') THEN 1 END) AS failed_count,
+           COUNT(CASE WHEN status IN ('queued', 'ambiguous', 'failed') THEN 1 END) AS unresolved_count
          FROM newsletter_deliveries
          WHERE campaign_id = ?`,
       )
@@ -657,17 +634,20 @@ export async function runNewsletterCampaignBatch(
         sent_count: number;
         skipped_suppressed_count: number;
         failed_count: number;
+        unresolved_count: number;
       }>();
     const targetCount = agg?.target_count ?? 0;
     const sentCount = agg?.sent_count ?? 0;
     const skippedCount = agg?.skipped_suppressed_count ?? 0;
     const failedCount = agg?.failed_count ?? 0;
+    const unresolvedCount = agg?.unresolved_count ?? 0;
+    const resolvedStatus = status === "sent" && unresolvedCount > 0 ? "paused" : status;
 
     await db
       .prepare(
         `INSERT INTO newsletter_campaigns
-           (id, subject, from_address, status, dry_run, target_count, sent_count, skipped_suppressed_count, failed_count, created_at, updated_at, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           (id, subject, from_address, status, dry_run, target_count, sent_count, skipped_suppressed_count, failed_count, next_batch_index, created_at, updated_at, completed_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            status = excluded.status,
            dry_run = excluded.dry_run,
@@ -682,7 +662,7 @@ export async function runNewsletterCampaignBatch(
         input.campaignId,
         input.subject,
         from,
-        status,
+        resolvedStatus,
         dryRun ? 1 : 0,
         targetCount,
         sentCount,
@@ -690,40 +670,94 @@ export async function runNewsletterCampaignBatch(
         failedCount,
         nowIso,
         nowIso,
-        status === "sent" ? nowIso : null,
+        resolvedStatus === "sent" ? nowIso : null,
       )
       .run();
+    return unresolvedCount;
   };
 
-  const suppressedBatchIndex = (maxBatchRow?.max_idx ?? -1) + 1;
+  const allocateBatchIndex = async (): Promise<number> => {
+    const row = await db
+      .prepare(
+        `UPDATE newsletter_campaigns
+         SET next_batch_index = next_batch_index + 1, updated_at = ?
+         WHERE id = ?
+         RETURNING next_batch_index - 1 AS allocated_index`,
+      )
+      .bind(nowIso, input.campaignId)
+      .first<{ allocated_index: number }>();
+    if (!row || typeof row.allocated_index !== "number") {
+      throw new Error("failed to allocate newsletter batch index");
+    }
+    return row.allocated_index;
+  };
 
-  if (dryRun) {
-    recipientsDryRun = eligible.length;
-    if (persist) {
-      await syncCampaignStats("dry_run");
-      const stmts: D1PreparedStatement[] = [];
-      for (const s of suppressedSkipped) {
-        stmts.push(
-          db
+  const writeSuppressedSkipStatements = (
+    rows: ReadonlyArray<{ row: CandidateRow; emailSha256: string }>,
+    skipStatus: "dry_run_skipped" | "skipped_suppressed",
+    batchIndex: number,
+  ): D1PreparedStatement[] =>
+    rows.map((s) =>
+      skipStatus === "dry_run_skipped"
+        ? db
             .prepare(
               `INSERT INTO newsletter_deliveries
                  (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, 'skipped_suppressed', NULL, ?, ?)
+               SELECT ?, ?, ?, ?, ?, 'dry_run_skipped', NULL, ?, ?
+               WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ?)
                ON CONFLICT(campaign_id, member_id) DO UPDATE SET
-                 status = 'skipped_suppressed',
-                 updated_at = excluded.updated_at`,
+                 status = 'dry_run_skipped',
+                 updated_at = excluded.updated_at
+               WHERE newsletter_deliveries.status IN ('dry_run', 'dry_run_skipped')`,
             )
             .bind(
               input.campaignId,
               s.row.id,
               s.emailSha256,
-              suppressedBatchIndex,
+              batchIndex,
+              `newsletter/${input.campaignId}/dry-run-skipped`,
+              nowIso,
+              nowIso,
+              s.row.id,
+            )
+        : db
+            .prepare(
+              `INSERT INTO newsletter_deliveries
+                 (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
+               SELECT ?, ?, ?, ?, ?, 'skipped_suppressed', NULL, ?, ?
+               WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ?)
+               ON CONFLICT(campaign_id, member_id) DO UPDATE SET
+                 status = 'skipped_suppressed',
+                 updated_at = excluded.updated_at
+               WHERE newsletter_deliveries.status IN ('dry_run', 'dry_run_skipped', 'failed', 'skipped_suppressed')`,
+            )
+            .bind(
+              input.campaignId,
+              s.row.id,
+              s.emailSha256,
+              batchIndex,
               `newsletter/${input.campaignId}/suppressed`,
               nowIso,
               nowIso,
+              s.row.id,
             ),
-        );
-      }
+    );
+
+  if (dryRun) {
+    recipientsDryRun = eligible.length;
+    for (const c of chunks) {
+      batchPlan.push({
+        batchIndex: c.previewBatchIndex,
+        size: c.members.length,
+        idempotencyKey: c.previewKey,
+      });
+    }
+    if (effectivePersist) {
+      const stmts: D1PreparedStatement[] = writeSuppressedSkipStatements(
+        suppressedSkipped,
+        "dry_run_skipped",
+        readOnlyBatchIndex,
+      );
       for (const c of chunks) {
         for (const m of c.members) {
           stmts.push(
@@ -731,153 +765,104 @@ export async function runNewsletterCampaignBatch(
               .prepare(
                 `INSERT INTO newsletter_deliveries
                    (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, 'dry_run', NULL, ?, ?)
+                 SELECT ?, ?, ?, ?, ?, 'dry_run', NULL, ?, ?
+                 WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ?)
                  ON CONFLICT(campaign_id, member_id) DO UPDATE SET
                    batch_index = excluded.batch_index,
                    idempotency_key = excluded.idempotency_key,
                    status = 'dry_run',
-                   updated_at = excluded.updated_at`,
+                   updated_at = excluded.updated_at
+                 WHERE newsletter_deliveries.status IN ('dry_run', 'dry_run_skipped')`,
               )
-              .bind(input.campaignId, m.row.id, m.emailSha256, c.batchIndex, c.idempotencyKey, nowIso, nowIso),
+              .bind(input.campaignId, m.row.id, m.emailSha256, c.previewBatchIndex, c.previewKey, nowIso, nowIso, m.row.id),
           );
         }
       }
       await runStatementsBatched(db, stmts);
-      await syncCampaignStats("dry_run");
+      unresolvedDeliveries = await syncCampaignStats("dry_run");
     }
   } else {
     await syncCampaignStats("sending");
     if (suppressedSkipped.length > 0) {
-      const supStmts = suppressedSkipped.map((s) =>
-        db
-          .prepare(
-            `INSERT INTO newsletter_deliveries
-               (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, 'skipped_suppressed', NULL, ?, ?)
-             ON CONFLICT(campaign_id, member_id) DO UPDATE SET
-               status = 'skipped_suppressed',
-               updated_at = excluded.updated_at`,
-          )
-          .bind(
-            input.campaignId,
-            s.row.id,
-            s.emailSha256,
-            suppressedBatchIndex,
-            `newsletter/${input.campaignId}/suppressed`,
-            nowIso,
-            nowIso,
-          ),
-      );
-      await runStatementsBatched(db, supStmts);
+      await runStatementsBatched(db, writeSuppressedSkipStatements(suppressedSkipped, "skipped_suppressed", readOnlyBatchIndex));
     }
 
-    for (let chunkIdx = 0; chunkIdx < chunks.length; chunkIdx++) {
-      const c = chunks[chunkIdx]!;
-      let activeMembers = c.members;
-      let activePayloads = c.payloads;
-
-      // For subsequent batches in a multi-batch run, re-check consent and
-      // suppressions immediately before claiming so an unsubscribe or bounce
-      // webhook processed during an earlier batch stops the send.
-      if (chunkIdx > 0 && activeMembers.length > 0) {
-        const freshCheckIds = activeMembers.map((m) => m.row.id);
-        const freshById = new Map<string, { email: string; email_verified_at: string | null; opt_in: number; reopted_in_at: string | null }>();
-        for (let i = 0; i < freshCheckIds.length; i += D1_IN_CHUNK_SIZE) {
-          const slice = freshCheckIds.slice(i, i + D1_IN_CHUNK_SIZE);
-          const placeholders = slice.map(() => "?").join(", ");
-          const rows = await db
-            .prepare(
-              `SELECT m.id, m.email, m.email_verified_at, COALESCE(p.newsletter_opt_in, 0) AS opt_in, p.reopted_in_at
-               FROM community_members m
-               LEFT JOIN member_preferences p ON p.member_id = m.id
-               WHERE m.id IN (${placeholders})`,
-            )
-            .bind(...slice)
-            .all<{ id: string; email: string; email_verified_at: string | null; opt_in: number; reopted_in_at: string | null }>();
-          for (const r of rows.results ?? []) freshById.set(r.id, r);
-        }
-        const hashesToCheck = [...new Set(activeMembers.map((m) => m.emailSha256))];
-        const freshSups = new Map<string, SuppressionRow>();
-        for (let i = 0; i < hashesToCheck.length; i += D1_IN_CHUNK_SIZE) {
-          const slice = hashesToCheck.slice(i, i + D1_IN_CHUNK_SIZE);
-          const placeholders = slice.map(() => "?").join(", ");
-          const rows = await db
-            .prepare(`SELECT email_sha256, reason, created_at FROM email_suppressions WHERE email_sha256 IN (${placeholders})`)
-            .bind(...slice)
-            .all<SuppressionRow>();
-          for (const r of rows.results ?? []) freshSups.set(r.email_sha256, r);
-        }
-
-        const stillMembers: typeof eligible = [];
-        const stillPayloads: ResendBatchEmailItem[] = [];
-        const droppedStmts: D1PreparedStatement[] = [];
-        for (let i = 0; i < activeMembers.length; i++) {
-          const m = activeMembers[i]!;
-          const fresh = freshById.get(m.row.id);
-          const emailChanged = !fresh || normalizeEmail(fresh.email) !== m.emailNormalized;
-          const optedOut = !fresh || fresh.opt_in !== 1;
-          const sup = freshSups.get(m.emailSha256);
-          const supBlocked =
-            Boolean(sup) &&
-            !(
-              fresh?.email_verified_at !== null &&
-              fresh?.reopted_in_at !== null &&
-              fresh!.reopted_in_at! > sup!.created_at &&
-              sup!.reason !== "resend_bounced" &&
-              sup!.reason !== "resend_complained"
-            );
-          if (emailChanged || optedOut || supBlocked) {
-            extraSkippedSuppressed += 1;
-            droppedStmts.push(
-              db
-                .prepare(
-                  `INSERT INTO newsletter_deliveries
-                     (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, 'skipped_suppressed', NULL, ?, ?)
-                   ON CONFLICT(campaign_id, member_id) DO UPDATE SET
-                     status = 'skipped_suppressed',
-                     updated_at = excluded.updated_at`,
-                )
-                .bind(
-                  input.campaignId,
-                  m.row.id,
-                  m.emailSha256,
-                  suppressedBatchIndex,
-                  `newsletter/${input.campaignId}/suppressed`,
-                  nowIso,
-                  nowIso,
-                ),
-            );
-          } else {
-            stillMembers.push(m);
-            stillPayloads.push(activePayloads[i]!);
-          }
-        }
-        if (droppedStmts.length > 0) await runStatementsBatched(db, droppedStmts);
-        activeMembers = stillMembers;
-        activePayloads = stillPayloads;
-        if (activeMembers.length === 0) continue;
+    for (const c of chunks) {
+      // Fresh recipient verification on EVERY batch (including batch 0) so
+      // opt-outs, bounces, email changes, or account deletions committed after
+      // candidate selection never get mailed or throw FK errors.
+      const freshCheckIds = c.members.map((m) => m.row.id);
+      const freshById = new Map<string, { email: string; email_verified_at: string | null; opt_in: number; reopted_in_at: string | null }>();
+      for (let i = 0; i < freshCheckIds.length; i += D1_IN_CHUNK_SIZE) {
+        const slice = freshCheckIds.slice(i, i + D1_IN_CHUNK_SIZE);
+        const placeholders = slice.map(() => "?").join(", ");
+        const rows = await db
+          .prepare(
+            `SELECT m.id, m.email, m.email_verified_at, COALESCE(p.newsletter_opt_in, 0) AS opt_in, p.reopted_in_at
+             FROM community_members m
+             LEFT JOIN member_preferences p ON p.member_id = m.id
+             WHERE m.id IN (${placeholders})`,
+          )
+          .bind(...slice)
+          .all<{ id: string; email: string; email_verified_at: string | null; opt_in: number; reopted_in_at: string | null }>();
+        for (const r of rows.results ?? []) freshById.set(r.id, r);
       }
 
-      // Only reuse a persisted retry Idempotency-Key when the claimed batch
-      // membership matches the original failed batch verbatim; otherwise assign
-      // a fresh key so Resend never returns 409 or replays mismatched email IDs.
-      let batchIndex = c.batchIndex;
-      let idempotencyKey = c.idempotencyKey;
-      if (c.isRetry) {
-        const origRow = await db
-          .prepare("SELECT COUNT(*) AS n FROM newsletter_deliveries WHERE campaign_id = ? AND idempotency_key = ?")
-          .bind(input.campaignId, c.idempotencyKey)
-          .first<{ n: number }>();
-        const origCount = origRow?.n ?? 0;
-        if (origCount !== activeMembers.length) {
-          batchIndex = nextBatchIndex++;
-          idempotencyKey = `newsletter/${input.campaignId}/batch-${batchIndex}`;
-        }
+      const hashesToCheck = [...new Set(c.members.map((m) => m.emailSha256))];
+      const freshSups = new Map<string, SuppressionRow>();
+      for (let i = 0; i < hashesToCheck.length; i += D1_IN_CHUNK_SIZE) {
+        const slice = hashesToCheck.slice(i, i + D1_IN_CHUNK_SIZE);
+        const placeholders = slice.map(() => "?").join(", ");
+        const rows = await db
+          .prepare(`SELECT email_sha256, reason, created_at FROM email_suppressions WHERE email_sha256 IN (${placeholders})`)
+          .bind(...slice)
+          .all<SuppressionRow>();
+        for (const r of rows.results ?? []) freshSups.set(r.email_sha256, r);
       }
 
-      // Atomically claim 'queued' delivery rows BEFORE calling Resend so
-      // concurrent requests cannot dispatch the same recipients twice.
+      const activeMembers: typeof eligible = [];
+      const activePayloads: ResendBatchEmailItem[] = [];
+      const newlySuppressed: Array<{ row: CandidateRow; emailSha256: string }> = [];
+      for (let i = 0; i < c.members.length; i++) {
+        const m = c.members[i]!;
+        const fresh = freshById.get(m.row.id);
+        // Handle deleted members BEFORE evaluating suppressions or writing
+        // member-backed delivery rows (avoids null dereference and FK violations).
+        if (!fresh) {
+          extraSkippedSuppressed += 1;
+          continue;
+        }
+        const emailChanged = normalizeEmail(fresh.email) !== m.emailNormalized;
+        const optedOut = fresh.opt_in !== 1;
+        const sup = freshSups.get(m.emailSha256);
+        const supBlocked =
+          Boolean(sup) &&
+          !(
+            fresh.email_verified_at !== null &&
+            fresh.reopted_in_at !== null &&
+            fresh.reopted_in_at > sup!.created_at &&
+            sup!.reason !== "resend_bounced" &&
+            sup!.reason !== "resend_complained"
+          );
+        if (emailChanged || optedOut || supBlocked) {
+          extraSkippedSuppressed += 1;
+          newlySuppressed.push({ row: m.row, emailSha256: m.emailSha256 });
+        } else {
+          activeMembers.push(m);
+          activePayloads.push(c.payloads[i]!);
+        }
+      }
+      if (newlySuppressed.length > 0) {
+        await runStatementsBatched(db, writeSuppressedSkipStatements(newlySuppressed, "skipped_suppressed", readOnlyBatchIndex));
+      }
+      if (activeMembers.length === 0) continue;
+
+      // Durable atomic batch index allocation independent of member deletion.
+      const batchIndex = await allocateBatchIndex();
+      const idempotencyKey = `newsletter/${input.campaignId}/batch-${batchIndex}`;
+
+      // Atomically claim 'queued' delivery rows with inline existence, opt-in,
+      // and email-match guards BEFORE calling Resend.
       const claimedMembers: typeof eligible = [];
       const claimedPayloads: ResendBatchEmailItem[] = [];
       for (let i = 0; i < activeMembers.length; i += D1_BATCH_CHUNK_SIZE) {
@@ -887,15 +872,30 @@ export async function runNewsletterCampaignBatch(
             .prepare(
               `INSERT INTO newsletter_deliveries
                  (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, 'queued', NULL, ?, ?)
+               SELECT ?, ?, ?, ?, ?, 'queued', NULL, ?, ?
+               WHERE EXISTS (
+                 SELECT 1 FROM community_members m
+                 JOIN member_preferences p ON p.member_id = m.id
+                 WHERE m.id = ? AND p.newsletter_opt_in = 1 AND LOWER(TRIM(m.email)) = ?
+               )
                ON CONFLICT(campaign_id, member_id) DO UPDATE SET
                  batch_index = excluded.batch_index,
                  idempotency_key = excluded.idempotency_key,
                  status = 'queued',
                  updated_at = excluded.updated_at
-               WHERE newsletter_deliveries.status IN ('dry_run', 'failed')`,
+               WHERE newsletter_deliveries.status IN ('dry_run', 'dry_run_skipped', 'failed')`,
             )
-            .bind(input.campaignId, m.row.id, m.emailSha256, batchIndex, idempotencyKey, nowIso, nowIso),
+            .bind(
+              input.campaignId,
+              m.row.id,
+              m.emailSha256,
+              batchIndex,
+              idempotencyKey,
+              nowIso,
+              nowIso,
+              m.row.id,
+              m.emailNormalized,
+            ),
         );
         const results = await db.batch(claimStmts);
         for (let j = 0; j < results.length; j++) {
@@ -907,18 +907,11 @@ export async function runNewsletterCampaignBatch(
       }
       if (claimedMembers.length === 0) continue;
 
-      if (c.isRetry && claimedMembers.length !== activeMembers.length) {
-        batchIndex = nextBatchIndex++;
-        idempotencyKey = `newsletter/${input.campaignId}/batch-${batchIndex}`;
-        const reassignStmts = claimedMembers.map((m) =>
-          db
-            .prepare(
-              "UPDATE newsletter_deliveries SET batch_index = ?, idempotency_key = ?, updated_at = ? WHERE campaign_id = ? AND member_id = ? AND status = 'queued'",
-            )
-            .bind(batchIndex, idempotencyKey, nowIso, input.campaignId, m.row.id),
-        );
-        await runStatementsBatched(db, reassignStmts);
-      }
+      batchPlan.push({
+        batchIndex,
+        size: claimedMembers.length,
+        idempotencyKey,
+      });
 
       const sendRes = await sendResendEmailBatch(env.RESEND_API_KEY!, claimedPayloads, idempotencyKey);
       if (sendRes.outcome === "ok") {
@@ -935,14 +928,18 @@ export async function runNewsletterCampaignBatch(
         batchesSent += 1;
         recipientsSent += claimedMembers.length;
       } else {
+        // Confirmed rejections (4xx) become retryable 'failed'; ambiguous
+        // outcomes (timeout/network/5xx/malformed 2xx) become 'ambiguous' so
+        // automatic retries never duplicate emails Resend may have accepted.
+        const nextStatus = sendRes.confirmedRejected ? "failed" : "ambiguous";
         const failStmts = claimedMembers.map((m) =>
           db
             .prepare(
               `UPDATE newsletter_deliveries
-               SET status = 'failed', updated_at = ?
+               SET status = ?, updated_at = ?
                WHERE campaign_id = ? AND member_id = ? AND status = 'queued'`,
             )
-            .bind(nowIso, input.campaignId, m.row.id),
+            .bind(nextStatus, nowIso, input.campaignId, m.row.id),
         );
         await runStatementsBatched(db, failStmts);
         recipientsFailed += claimedMembers.length;
@@ -950,16 +947,16 @@ export async function runNewsletterCampaignBatch(
         break;
       }
     }
-    const finalStatus = halted ? "paused" : nextCursor !== null ? "sending" : "sent";
-    await syncCampaignStats(finalStatus);
+    const baseStatus = halted ? "paused" : nextCursor !== null ? "sending" : "sent";
+    unresolvedDeliveries = await syncCampaignStats(baseStatus);
   }
 
   return {
     ok: true,
     campaignId: input.campaignId,
     dryRun,
-    persist,
-    batchesPlanned: chunks.length,
+    persist: effectivePersist,
+    batchesPlanned: dryRun ? chunks.length : batchPlan.length,
     batchesSent,
     recipientsEvaluated: candidates.length,
     recipientsEligible: eligible.length,
@@ -968,6 +965,7 @@ export async function runNewsletterCampaignBatch(
     recipientsSkippedSuppressed: suppressedSkipped.length + extraSkippedSuppressed,
     recipientsSkippedHygiene,
     recipientsFailed,
+    unresolvedDeliveries,
     nextCursor: halted ? cursor : nextCursor,
     batchPlan,
     compliance: {

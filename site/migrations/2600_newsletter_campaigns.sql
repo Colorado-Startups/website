@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS newsletter_campaigns (
   sent_count INTEGER NOT NULL DEFAULT 0,
   skipped_suppressed_count INTEGER NOT NULL DEFAULT 0,
   failed_count INTEGER NOT NULL DEFAULT 0,
+  next_batch_index INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   completed_at TEXT
@@ -26,7 +27,7 @@ CREATE TABLE IF NOT EXISTS newsletter_deliveries (
   batch_index INTEGER NOT NULL,
   idempotency_key TEXT NOT NULL,
   status TEXT NOT NULL
-    CHECK (status IN ('dry_run', 'queued', 'sent', 'failed', 'skipped_suppressed', 'bounced', 'complained')),
+    CHECK (status IN ('dry_run', 'dry_run_skipped', 'queued', 'sent', 'failed', 'ambiguous', 'skipped_suppressed', 'bounced', 'complained')),
   resend_email_id TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,

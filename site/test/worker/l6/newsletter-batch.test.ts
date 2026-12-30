@@ -42,8 +42,8 @@ async function clearNewsletterTables(): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM newsletter_deliveries"),
     env.DB.prepare("DELETE FROM newsletter_campaigns"),
-    env.DB.prepare("DELETE FROM member_preferences WHERE member_id LIKE 'nl-%'"),
-    env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'nl-%'"),
+    env.DB.prepare("DELETE FROM member_preferences WHERE member_id LIKE 'nl-%' OR member_id LIKE 'imp_nl-%'"),
+    env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'nl-%' OR id LIKE 'imp_nl-%'"),
     env.DB.prepare("DELETE FROM email_suppressions"),
   ]);
 }
@@ -51,6 +51,7 @@ async function clearNewsletterTables(): Promise<void> {
 async function seedMember(opts: {
   id: string;
   email: string;
+  passwordHash?: string | null;
   verified?: boolean;
   optIn?: number;
   resendSynced?: number;
@@ -62,12 +63,13 @@ async function seedMember(opts: {
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO community_members
-         (id, email, email_normalized, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+         (id, email, email_normalized, password_hash, email_verified_at, resend_synced, resend_sync_status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       opts.id,
       normalized,
       normalized,
+      opts.passwordHash ?? null,
       opts.verified ? nowIso : null,
       opts.resendSynced ?? 0,
       opts.syncStatus ?? "pending",
@@ -443,8 +445,15 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     server.use(...resend.handlers);
 
     const clean = await seedMember({ id: "nl-d-1", email: "clean@example.org", verified: true, optIn: 1 });
-    const unverifiedOpt = await seedMember({ id: "nl-d-2", email: "unver@example.org", verified: false, optIn: 1 });
-    const suppressed = await seedMember({ id: "nl-d-3", email: "sup@example.org", verified: false, optIn: 1 });
+    const importedOpt = await seedMember({ id: "imp_nl-d-2", email: "unver@example.org", verified: false, optIn: 1 });
+    const unverifiedSignup = await seedMember({
+      id: "nl-d-signup",
+      email: "unversignup@example.org",
+      passwordHash: "v1$pbkdf2-sha256$100000$fake$hash",
+      verified: false,
+      optIn: 1,
+    });
+    const suppressed = await seedMember({ id: "imp_nl-d-3", email: "sup@example.org", verified: false, optIn: 1 });
     const reopted = await seedMember({
       id: "nl-d-4",
       email: "reopt@example.org",
@@ -467,7 +476,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
       env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'resend_bounced', '2026-12-20T00:00:00.000Z')").bind(bounced.hash),
     ]);
 
-    // persist=false leaves D1 clean.
+    // persist=false leaves D1 clean and excludes unverified web signup (SEC_0001).
     const dryNoPersist = await handleSend(
       new Request(`${ORIGIN}/api/newsletter/send`, {
         method: "POST",
@@ -483,7 +492,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     );
     expect(dryNoPersist.status).toBe(200);
     const bodyText = await dryNoPersist.text();
-    for (const m of [clean, unverifiedOpt, suppressed, reopted, bounced, hygieneSkip]) {
+    for (const m of [clean, importedOpt, unverifiedSignup, suppressed, reopted, bounced, hygieneSkip]) {
       expect(bodyText).not.toContain(m.email);
     }
     const json1 = JSON.parse(bodyText);
@@ -491,8 +500,8 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
       ok: true,
       dryRun: true,
       persist: false,
-      recipientsEvaluated: 6,
-      recipientsEligible: 3, // clean, unverifiedOpt, reopted
+      recipientsEvaluated: 6, // unverifiedSignup excluded in SQL
+      recipientsEligible: 3, // clean, importedOpt, reopted
       recipientsDryRun: 3,
       recipientsSkippedSuppressed: 2, // suppressed, bounced
       recipientsSkippedHygiene: 1, // hygieneSkip
@@ -530,11 +539,11 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     const nowIso = "2026-12-30T12:00:00.000Z";
     const stmts: D1PreparedStatement[] = [];
     for (let i = 0; i < 105; i++) {
-      const id = `nl-b-${String(i).padStart(3, "0")}`;
+      const id = `imp_nl-b-${String(i).padStart(3, "0")}`;
       const email = `${id}@example.org`;
       stmts.push(
         env.DB.prepare(
-          "INSERT INTO community_members (id, email, email_normalized, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, 0, 'pending', ?, ?)",
+          "INSERT INTO community_members (id, email, email_normalized, password_hash, resend_synced, resend_sync_status, created_at, updated_at) VALUES (?, ?, ?, NULL, 0, 'pending', ?, ?)",
         ).bind(id, email, email, nowIso, nowIso),
         env.DB.prepare(
           "INSERT INTO member_preferences (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at) VALUES (?, 1, 0, 0, 'private', ?)",
@@ -643,7 +652,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(pref?.reopted_in_at).toBeNull();
   });
 
-  it("halts on batch 500 failure, reuses persisted Idempotency-Key on retry, and blocks non-'1' live gate values", async () => {
+  it("distinguishes confirmed 429 rejection (retryable failed) from ambiguous 500 timeout and blocks non-'1' live gate values", async () => {
     for (const val of ["true", "0", "yes", ""]) {
       const res = await handleSend(
         new Request(`${ORIGIN}/api/newsletter/send`, {
@@ -660,30 +669,46 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     await seedMember({ id: "nl-r-1", email: "retry1@example.org", verified: true, optIn: 1 });
     await seedMember({ id: "nl-r-2", email: "retry2@example.org", verified: true, optIn: 1 });
 
-    const failMock = resendHandlers({ batchStatus: 500 });
-    server.use(...failMock.handlers);
+    // Confirmed 429 rejection -> status 'failed', retryable under fresh monotonic batch_index.
+    const rejectMock = resendHandlers({ batchStatus: 429 });
+    server.use(...rejectMock.handlers);
     const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
-    const first = await runNewsletterCampaignBatch(env.DB, liveEnv, {
-      campaignId: "camp-retry-idem",
-      subject: "Retry Test",
+    const rejected = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-retry-429",
+      subject: "Retry 429",
       text: "Body",
       html: "<p>Body</p>",
       dryRun: false,
       persist: true,
       batchSize: 100,
     });
-    expect(first.ok).toBe(true);
-    if (!first.ok) return;
-    expect(first.recipientsFailed).toBe(2);
-    expect(failMock.batches).toHaveLength(1);
-    const firstKey = failMock.batches[0]!.idempotencyKey;
-    expect(firstKey).toBe("newsletter/camp-retry-idem/batch-0");
+    expect(rejected.ok).toBe(true);
+    if (!rejected.ok) return;
+    expect(rejected.recipientsFailed).toBe(2);
+    expect(rejected.unresolvedDeliveries).toBe(2);
+    expect(rejectMock.batches[0]!.idempotencyKey).toBe("newsletter/camp-retry-429/batch-0");
+
+    // Dry run against a live/paused campaign must force read-only (BUG_0005).
+    const readOnlyPreview = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-retry-429",
+      subject: "Retry 429",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: true,
+      persist: true,
+    });
+    expect(readOnlyPreview.ok).toBe(true);
+    if (readOnlyPreview.ok) expect(readOnlyPreview.persist).toBe(false);
+    const failedRowsStillPresent = await env.DB.prepare(
+      "SELECT COUNT(*) AS n FROM newsletter_deliveries WHERE campaign_id = 'camp-retry-429' AND status = 'failed'",
+    ).first<{ n: number }>();
+    expect(failedRowsStillPresent?.n).toBe(2);
 
     const okMock = resendHandlers({ batchStatus: 200 });
     server.use(...okMock.handlers);
     const second = await runNewsletterCampaignBatch(env.DB, liveEnv, {
-      campaignId: "camp-retry-idem",
-      subject: "Retry Test",
+      campaignId: "camp-retry-429",
+      subject: "Retry 429",
       text: "Body",
       html: "<p>Body</p>",
       dryRun: false,
@@ -693,14 +718,146 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(second.ok).toBe(true);
     if (!second.ok) return;
     expect(second.recipientsSent).toBe(2);
-    expect(okMock.batches).toHaveLength(1);
-    expect(okMock.batches[0]!.idempotencyKey).toBe(firstKey);
+    expect(second.unresolvedDeliveries).toBe(0);
+    expect(okMock.batches[0]!.idempotencyKey).toBe("newsletter/camp-retry-429/batch-1");
 
-    const camp = await env.DB.prepare("SELECT status, target_count, sent_count, failed_count FROM newsletter_campaigns WHERE id = 'camp-retry-idem'")
-      .first<{ status: string; target_count: number; sent_count: number; failed_count: number }>();
-    expect(camp).toEqual({ status: "sent", target_count: 2, sent_count: 2, failed_count: 0 });
-    // Retry payload under reused Idempotency-Key must be byte-identical (exp anchored to created_at).
-    expect(okMock.batches[0]!.body).toEqual(failMock.batches[0]!.body);
+    // Ambiguous 500 timeout -> status 'ambiguous', campaign paused, retry refuses duplicate.
+    const ambMock = resendHandlers({ batchStatus: 500 });
+    server.use(...ambMock.handlers);
+    const ambFirst = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-amb-500",
+      subject: "Amb 500",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      batchSize: 100,
+    });
+    expect(ambFirst.ok).toBe(true);
+    if (!ambFirst.ok) return;
+    expect(ambFirst.unresolvedDeliveries).toBe(2);
+    const ambCamp = await env.DB.prepare("SELECT status FROM newsletter_campaigns WHERE id = 'camp-amb-500'").first<{ status: string }>();
+    expect(ambCamp?.status).toBe("paused");
+
+    const ambRetryMock = resendHandlers({ batchStatus: 200 });
+    server.use(...ambRetryMock.handlers);
+    const ambRetry = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-amb-500",
+      subject: "Amb 500",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      batchSize: 100,
+    });
+    expect(ambRetry.ok).toBe(true);
+    if (ambRetry.ok) {
+      expect(ambRetry.recipientsEvaluated).toBe(0);
+      expect(ambRetry.recipientsSent).toBe(0);
+      expect(ambRetry.unresolvedDeliveries).toBe(2);
+    }
+    expect(ambRetryMock.batches).toHaveLength(0);
+  });
+
+  it("uses durable next_batch_index after deletion, allows re-opt-in after dry_run_skipped, and drops deleted members safely", async () => {
+    const m1 = await seedMember({ id: "nl-del-1", email: "del1@example.org", verified: true, optIn: 1 });
+    const m2 = await seedMember({ id: "nl-del-2", email: "del2@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-del-3", email: "del3@example.org", verified: true, optIn: 1 });
+
+    // BUG_0006: preview records 'dry_run_skipped' without blocking verified re-opt-in on live send.
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', '2026-12-01T00:00:00.000Z')")
+      .bind(m1.hash)
+      .run();
+    const preview = await runNewsletterCampaignBatch(env.DB, testEnv(), {
+      campaignId: "camp-reopt-after-dry",
+      subject: "Reopt Test",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: true,
+      persist: true,
+      allowlistEmailSha256: [m1.hash],
+    });
+    expect(preview.ok).toBe(true);
+    if (preview.ok) expect(preview.recipientsSkippedSuppressed).toBe(1);
+    const skipRow = await env.DB.prepare("SELECT status FROM newsletter_deliveries WHERE campaign_id = 'camp-reopt-after-dry' AND member_id = ?")
+      .bind(m1.id)
+      .first<{ status: string }>();
+    expect(skipRow?.status).toBe("dry_run_skipped");
+
+    await env.DB.prepare("UPDATE member_preferences SET reopted_in_at = '2026-12-29T00:00:00.000Z' WHERE member_id = ?")
+      .bind(m1.id)
+      .run();
+    const okMock = resendHandlers({ batchStatus: 200 });
+    server.use(...okMock.handlers);
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const liveReopt = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-reopt-after-dry",
+      subject: "Reopt Test",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      allowlistEmailSha256: [m1.hash],
+    });
+    expect(liveReopt.ok).toBe(true);
+    if (liveReopt.ok) expect(liveReopt.recipientsSent).toBe(1);
+
+    // BUG_0003: deleting sole member of batch 0 must not reuse batch-0 key.
+    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(m1.id).run();
+    const afterDelete = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-reopt-after-dry",
+      subject: "Reopt Test",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      allowlistEmailSha256: [m2.hash],
+    });
+    expect(afterDelete.ok).toBe(true);
+    if (afterDelete.ok) expect(afterDelete.batchPlan[0]?.idempotencyKey).toBe("newsletter/camp-reopt-after-dry/batch-1");
+
+    // BUG_0007 + BUG_0004: deleting a queued member during batch 0 must not throw FK/dereference error.
+    const { http, HttpResponse } = await import("msw");
+    const sentTo: string[] = [];
+    let callNum = 0;
+    const mA = await seedMember({ id: "nl-fk-1", email: "fk1@example.org", verified: true, optIn: 1 });
+    const mB = await seedMember({ id: "nl-fk-2", email: "fk2@example.org", verified: true, optIn: 1 });
+    const mC = await seedMember({ id: "nl-fk-3", email: "fk3@example.org", verified: true, optIn: 1 });
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', '2026-12-01T00:00:00.000Z')")
+      .bind(mB.hash)
+      .run();
+    await env.DB.prepare("UPDATE member_preferences SET reopted_in_at = '2026-12-29T00:00:00.000Z' WHERE member_id = ?")
+      .bind(mB.id)
+      .run();
+
+    server.use(
+      http.post("https://api.resend.com/emails/batch", async ({ request }) => {
+        callNum += 1;
+        const items = (await request.json()) as Array<{ to: string[] }>;
+        for (const item of items) sentTo.push(...item.to);
+        if (callNum === 1) {
+          await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(mB.id).run();
+        }
+        return HttpResponse.json({ data: items.map((_, i) => ({ id: `em_fk_${callNum}_${i}` })) });
+      }),
+    );
+    const fkRun = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-fk-del",
+      subject: "FK Safe",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      maxRecipients: 10,
+      batchSize: 1,
+      allowlistEmailSha256: [mA.hash, mB.hash, mC.hash],
+    });
+    expect(fkRun.ok).toBe(true);
+    if (fkRun.ok) {
+      expect(fkRun.recipientsSent).toBe(2);
+      expect(fkRun.recipientsSkippedSuppressed).toBe(1);
+    }
+    expect(sentTo).toEqual([mA.email, mC.email]);
   });
 
   it("returns original cursor on multi-batch halt and re-checks suppressions before subsequent batches", async () => {
