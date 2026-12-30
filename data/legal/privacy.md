@@ -23,8 +23,8 @@ Here is a plain-English map of every community feature, how long we keep data, a
 
 | Flow or feature | What we store | IP stored? | Retention window | How to delete or control |
 | --- | --- | --- | --- | --- |
-| Community accounts & preferences | Email, profile, encrypted password hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (expired sessions purged weekly) | [Settings](/account/#settings) & [Privacy](/account/#privacy) |
-| Passkeys, 2FA & backup codes | Passkey public key info, encrypted 2FA code, hashed backup codes | No | Until removed or account deleted (challenges purged weekly) | [Security](/account/#security) |
+| Community accounts & preferences | Email, profile, salted password hash, consent timestamps & version, opt-ins, quests | No | Until you delete your account (expired sessions purged weekly) | [Settings](/account/#settings) & [Privacy](/account/#privacy) |
+| Passkeys, 2FA & backup codes | Passkey public key info, encrypted 2FA secret, hashed backup codes | No | Until removed or account deleted (challenges purged weekly) | [Security](/account/#security) |
 | Connected AI apps & pairing codes | Scoped app permissions, hashed pairing codes & local tokens | No | Revoked/expired grants purged weekly past 30 days (max 37 days) | [AI apps](/account/#ai-apps) |
 | Short-lived member sign-in passes | Temporary 5-minute signed pass for companion services (`leaderbeard`, `perkules`, `guildalf`) | No | Never stored in our database (expires in 300 seconds) | Sign out or delete account |
 | Community Karma ratings (7 targets) | Target, scores, weighted score, optional note, salted anonymous rater hash, member link | No | Active until updated; kept anonymously if you delete your account | [info@coloradostartups.org](mailto:info@coloradostartups.org) |

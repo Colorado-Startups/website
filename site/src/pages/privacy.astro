@@ -88,11 +88,11 @@ const { intro, sections } = splitPolicySections(body, headings);
   </section>
 </BaseLayout>
 
-<script is:inline>
+<script>
   (() => {
     const btn = document.querySelector("[data-privacy-toggle]");
     if (!(btn instanceof HTMLButtonElement)) return;
-    const drawers = () => [...document.querySelectorAll("main details.legal-details")];
+    const drawers = () => [...document.querySelectorAll<HTMLDetailsElement>("main details.legal-details")];
     if (drawers().length === 0) return;
 
     btn.hidden = false;
