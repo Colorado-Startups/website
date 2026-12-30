@@ -394,7 +394,7 @@ function outcomeFromRpcItem(item: unknown): McpCallOutcome {
   return { ok: true };
 }
 
-/** Inspects a cloned JSON response per OpenTelemetry MCP conventions (isError: true -> tool_error). */
+/** Inspects a cloned JSON or single-event SSE response per OpenTelemetry MCP conventions (isError: true -> tool_error). */
 export async function inspectMcpResponse(
   response: Response,
   calls: readonly McpRpcCallDescriptor[],
@@ -407,7 +407,9 @@ export async function inspectMcpResponse(
   }
 
   const ct = (response.headers.get("Content-Type") ?? "").toLowerCase();
-  if (!ct.includes("application/json")) {
+  const isJson = ct.includes("application/json");
+  const isSse = ct.includes("text/event-stream");
+  if (!isJson && !isSse) {
     return calls.map(() => ({ ok: true }));
   }
 
@@ -422,7 +424,28 @@ export async function inspectMcpResponse(
     if (text === null) {
       return calls.map(() => ({ ok: true }));
     }
-    const parsed: unknown = JSON.parse(text);
+
+    let parsed: unknown;
+    if (isSse) {
+      const payloads: unknown[] = [];
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.startsWith("data:")) continue;
+        const raw = line.slice(5).trim();
+        if (!raw || raw === "[DONE]") continue;
+        try {
+          const item: unknown = JSON.parse(raw);
+          if (Array.isArray(item)) payloads.push(...item);
+          else payloads.push(item);
+        } catch {
+          // Ignore non-JSON SSE data frames.
+        }
+      }
+      if (payloads.length === 0) return calls.map(() => ({ ok: true }));
+      parsed = payloads.length === 1 ? payloads[0] : payloads;
+    } else {
+      parsed = JSON.parse(text);
+    }
+
     if (Array.isArray(parsed)) {
       const queues = new Map<string | number | null, McpCallOutcome[]>();
       for (const item of parsed) {
