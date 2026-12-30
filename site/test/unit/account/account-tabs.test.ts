@@ -243,6 +243,8 @@ describe("initLoginPage tab preservation", () => {
       "/connect/#claim-quest",
       "/directory/",
       "/directory/?q=founder",
+      "/ecosystem-canvas/suggest/",
+      "/event-calendar/submit/",
       "/join/slack/",
       "/newsletter/",
       "/#join",

@@ -170,12 +170,21 @@ test.describe("/ecosystem-canvas/", () => {
 });
 
 test.describe("/ecosystem-canvas/suggest/", () => {
-  test("has the form, the honeypot out of sight, and a load stamp", async ({ page }) => {
+  test("gates guests behind sign-in and keeps the form hidden with honeypot and load stamp", async ({ page }) => {
     await page.goto("/ecosystem-canvas/suggest/");
+    const gate = page.locator("[data-submit-guest-gate]");
+    await expect(gate).toBeVisible();
+    await expect(gate.locator("[data-submit-login-link]")).toHaveAttribute(
+      "href",
+      "/login/?next=%2Fecosystem-canvas%2Fsuggest%2F",
+    );
+    await expect(gate.locator("[data-submit-signup-link]")).toHaveAttribute(
+      "href",
+      "/login/?mode=signup&next=%2Fecosystem-canvas%2Fsuggest%2F",
+    );
     const form = page.locator("form[data-suggest-form]");
+    await expect(form).toBeHidden();
     await expect(form).toHaveAttribute("action", "/api/suggest-resource");
-    await expect(page.getByLabel("Name of the resource")).toBeVisible();
-    await expect(page.getByLabel("Link to its website")).toBeVisible();
     await expect(page.locator("#suggest-website")).not.toBeInViewport();
     await expect(page.locator('input[name="ts"]')).not.toHaveValue("");
   });

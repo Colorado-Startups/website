@@ -19,7 +19,8 @@ export function initSuggestForm(form: HTMLFormElement, search: string, now: () =
 
   const code = new URLSearchParams(search).get("error") ?? "";
   const message = ERROR_MESSAGES[code];
-  const box = form.querySelector<HTMLElement>("[data-form-error]");
+  const scope = form.closest("[data-account-submit-shell]") ?? form;
+  const box = scope.querySelector<HTMLElement>("[data-form-error]");
   if (message && box) {
     box.textContent = message;
     box.hidden = false;

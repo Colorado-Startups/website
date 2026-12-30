@@ -13,6 +13,8 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/newsletter/",
   "/connect/",
   "/directory/",
+  "/ecosystem-canvas/suggest/",
+  "/event-calendar/submit/",
   "/account/",
   "/oauth/authorize/",
 ] as const;

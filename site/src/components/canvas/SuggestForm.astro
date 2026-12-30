@@ -1,6 +1,6 @@
 ---
-// The suggest-a-resource form. Owner: L3. A plain HTML form that POSTs to
-// /api/suggest-resource (site/worker/routes/suggest-resource.ts) with the
+// The suggest-a-resource form. Owner: L3. An account-gated HTML form that POSTs
+// to /api/suggest-resource (site/worker/routes/suggest-resource.ts) with the
 // honeypot "website", the "ts" load stamp and the Turnstile widget. The
 // Worker stores the suggestion as text and never visits the link.
 import { STAGES } from "@cs/shared";
@@ -10,89 +10,168 @@ import { STAGE_LABELS } from "./labels";
 
 // Where the Worker sends an error back to: this form's own page.
 const RETURN_TO = "/ecosystem-canvas/suggest/";
+const encodedReturnTo = encodeURIComponent(RETURN_TO);
 const siteKey = import.meta.env.PUBLIC_TURNSTILE_SITE_KEY ?? "";
 ---
 
-<form class="suggest-form panel" method="post" action="/api/suggest-resource" data-suggest-form>
+<div class="suggest-shell" data-account-submit-shell>
   <p class="form-error" role="alert" data-form-error hidden></p>
 
-  <div class="field">
-    <label for="suggest-name">Name of the resource</label>
-    <input id="suggest-name" name="name" type="text" required maxlength="120" autocomplete="off" />
+  <div class="panel submit-gate" data-submit-guest-gate>
+    <h2>Sign in to suggest a resource</h2>
+    <p>
+      Suggesting a resource for Startup Resources requires a verified Colorado Startups Community account. Already a
+      member? Sign in with a 1-click email link or connected provider.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href={`/login/?next=${encodedReturnTo}`} data-submit-login-link>Sign in</a>
+      <a class="btn btn--stone" href={`/login/?mode=signup&next=${encodedReturnTo}`} data-submit-signup-link>
+        Create account
+      </a>
+      <a class="btn btn--quiet" href={`/login/?mode=magic&next=${encodedReturnTo}`} data-submit-magic-link>
+        Send 1-click email link
+      </a>
+    </p>
   </div>
 
-  <div class="field">
-    <label for="suggest-url">Link to its website</label>
-    <span class="hint" id="suggest-url-hint">For example, acme.org. A person checks the link before anything goes live.</span>
-    <input
-      id="suggest-url"
-      name="url"
-      type="text"
-      inputmode="url"
-      required
-      maxlength="300"
-      autocomplete="off"
-      aria-describedby="suggest-url-hint"
-    />
+  <div class="panel submit-gate" data-submit-unverified-gate role="status" hidden>
+    <h2>Verify your email to suggest a resource</h2>
+    <p>
+      Your account is signed in, but your email address is not verified yet. Verify your email in Account Settings,
+      then return here to submit your suggestion.
+    </p>
+    <p class="btn-row">
+      <a class="btn btn--gold" href={`/account/?next=${encodedReturnTo}#settings`} data-submit-verify-link>
+        Verify email in Account Settings
+      </a>
+    </p>
   </div>
 
-  <div class="field">
-    <label for="suggest-stage">Stage it helps most (optional)</label>
-    <select id="suggest-stage" name="stage">
-      <option value="">Not sure</option>
-      {STAGES.map((s) => <option value={s}>{STAGE_LABELS[s]}</option>)}
-    </select>
-  </div>
+  <form
+    class="suggest-form panel"
+    method="post"
+    action="/api/suggest-resource"
+    data-suggest-form
+    data-account-submit-form
+    hidden
+  >
+    <p
+      class="verified-banner"
+      role="status"
+      aria-live="polite"
+      data-submit-verified-banner
+      data-verified-note="Your suggestion will be linked to this verified address."
+    >
+      Signed in as a verified Colorado Startups member. Your suggestion will be linked to your verified address.
+    </p>
 
-  <div class="field">
-    <label for="suggest-city">City (optional)</label>
-    <input id="suggest-city" name="city" type="text" maxlength="60" autocomplete="off" />
-  </div>
+    <div class="field">
+      <label for="suggest-name">Name of the resource</label>
+      <input id="suggest-name" name="name" type="text" required maxlength="120" autocomplete="off" />
+    </div>
 
-  <div class="field">
-    <label for="suggest-note">What it does for founders (optional)</label>
-    <textarea id="suggest-note" name="note" rows="4" maxlength="2000"></textarea>
-  </div>
+    <div class="field">
+      <label for="suggest-url">Link to its website</label>
+      <span class="hint" id="suggest-url-hint">For example, acme.org. We check the link before anything goes live.</span>
+      <input
+        id="suggest-url"
+        name="url"
+        type="text"
+        inputmode="url"
+        required
+        maxlength="300"
+        autocomplete="off"
+        aria-describedby="suggest-url-hint"
+      />
+    </div>
 
-  <div class="field">
-    <label for="suggest-email">Your email (optional)</label>
-    <span class="hint" id="suggest-email-hint">Only if you are happy for us to ask a follow-up question about this suggestion.</span>
-    <input id="suggest-email" name="email" type="email" maxlength="254" autocomplete="email" aria-describedby="suggest-email-hint" />
-  </div>
+    <div class="field">
+      <label for="suggest-stage">Stage it helps most (optional)</label>
+      <select id="suggest-stage" name="stage">
+        <option value="">Not sure</option>
+        {STAGES.map((s) => <option value={s}>{STAGE_LABELS[s]}</option>)}
+      </select>
+    </div>
 
-  <div class="hp" aria-hidden="true">
-    <label for="suggest-website">Leave this empty</label>
-    <input id="suggest-website" name="website" type="text" tabindex="-1" autocomplete="off" />
-  </div>
-  <input type="hidden" name="ts" value="" />
-  <input type="hidden" name="return_to" value={RETURN_TO} />
+    <div class="field">
+      <label for="suggest-city">City (optional)</label>
+      <input id="suggest-city" name="city" type="text" maxlength="60" autocomplete="off" />
+    </div>
 
-  {
-    siteKey ? (
-      <Turnstile action="suggest-resource" />
-    ) : (
-      <p class="meta">Verification is not set up on this build, so sending will not work here.</p>
-    )
-  }
+    <div class="field">
+      <label for="suggest-note">What it does for founders (optional)</label>
+      <textarea id="suggest-note" name="note" rows="4" maxlength="2000"></textarea>
+    </div>
 
-  <p class="meta">
-    We keep your suggestion, and your email if you give one, only to review this suggestion. The site never visits the
-    link you send.
-  </p>
+    <div class="field">
+      <label for="suggest-email">Your account email</label>
+      <span class="hint" id="suggest-email-hint">Saved privately from your verified account so we can follow up if needed.</span>
+      <input id="suggest-email" name="email" type="email" readonly maxlength="254" autocomplete="email" aria-describedby="suggest-email-hint" />
+    </div>
 
-  <div class="btn-row">
-    <button class="btn btn--gold" type="submit">Send suggestion</button>
-  </div>
-</form>
+    <div class="hp" aria-hidden="true">
+      <label for="suggest-website">Leave this empty</label>
+      <input id="suggest-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <input type="hidden" name="ts" value="" />
+    <input type="hidden" name="return_to" value={RETURN_TO} />
+
+    {
+      siteKey ? (
+        <Turnstile action="suggest-resource" />
+      ) : (
+        <p class="meta">Verification is not set up on this build, so sending will not work here.</p>
+      )
+    }
+
+    <p class="meta">
+      We keep your suggestion and your verified account email only to review this suggestion. The site never visits the
+      link you send.
+    </p>
+
+    <div class="btn-row">
+      <button class="btn btn--gold" type="submit">Send suggestion</button>
+    </div>
+  </form>
+</div>
 
 <script>
+  import { initAccountSubmitGate } from "../forms/account-submit-gate.client";
   import { initSuggestForm } from "./suggest-form";
 
   const form = document.querySelector<HTMLFormElement>("form[data-suggest-form]");
   if (form) initSuggestForm(form, window.location.search);
+  void initAccountSubmitGate(document);
 </script>
 
 <style>
+  .suggest-shell {
+    display: grid;
+    gap: var(--s-4);
+  }
+  .submit-gate {
+    display: grid;
+    gap: var(--s-3);
+    max-width: 42rem;
+    padding: var(--s-5);
+  }
+  .submit-gate h2,
+  .submit-gate p {
+    margin: 0;
+  }
+  .submit-gate[hidden],
+  form[data-account-submit-form][hidden] {
+    display: none;
+  }
+  .verified-banner {
+    margin: 0;
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-border);
+    border-left: var(--size-ledge) solid var(--c-accent);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface-2);
+    font-weight: 700;
+  }
   /* The width ApplyForm.astro gives its fieldsets, so fields stay readable at 1280. */
   .suggest-form {
     max-width: 42rem;
