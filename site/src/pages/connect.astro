@@ -297,8 +297,19 @@ const jsonLd = {
         <div class="explorer-pane">
           <div class="explorer-group explorer-group--open" data-explorer-group="open" data-group="open" aria-labelledby="group-open">
             <div class="explorer-group__head">
-              <div>
-                <h3 id="group-open" class="explorer-group__title">
+              <div class="explorer-group__intro">
+                <img
+                  class="open-state-mascot open-state-mascot--light"
+                  src="/art/open-state/light-side-128.webp"
+                  srcset="/art/open-state/light-side-128.webp 1x, /art/open-state/light-side-256.webp 2x"
+                  alt="Rayla Sunstrider, Light Side mascot holding a glowing Aspen Gold solar photon blade, AI-made"
+                  width="56"
+                  height="56"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div>
+                  <h3 id="group-open" class="explorer-group__title">
                   <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
                     <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
                     <circle cx="8" cy="8" r="2.75" fill="#001970" />
@@ -314,6 +325,7 @@ const jsonLd = {
                 <p class="meta explorer-group__sub">
                   Run local or open-weight models with community-owned apps first.
                 </p>
+              </div>
               </div>
               <span class="connect-chip connect-chip--boulder">Start here</span>
             </div>
@@ -354,8 +366,19 @@ const jsonLd = {
 
           <div class="explorer-group explorer-group--closed" data-explorer-group="desktop" data-group="desktop" aria-labelledby="group-desktop">
             <div class="explorer-group__head">
-              <div>
-                <h3 id="group-desktop" class="explorer-group__title">
+              <div class="explorer-group__intro">
+                <img
+                  class="open-state-mascot open-state-mascot--dark"
+                  src="/art/open-state/dark-side-128.webp"
+                  srcset="/art/open-state/dark-side-128.webp 1x, /art/open-state/dark-side-256.webp 2x"
+                  alt="Lord Silos, Dark Side mascot in deep State Blue robes holding a glowing Red Rocks Crimson plasma blade, AI-made"
+                  width="56"
+                  height="56"
+                  loading="lazy"
+                  decoding="async"
+                />
+                <div>
+                  <h3 id="group-desktop" class="explorer-group__title">
                   <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
                     <circle cx="8" cy="8" r="7" fill="#C3002F" />
                     <path
@@ -375,6 +398,7 @@ const jsonLd = {
                   toward the Light Side. Alignment follows openness, never geography (Colorado Springs&apos;s BoodleBox
                   sits here; Boulder&apos;s Zed sits above).
                 </p>
+              </div>
               </div>
             </div>
 
@@ -1075,6 +1099,24 @@ const jsonLd = {
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--s-2) var(--s-3);
+  }
+  .explorer-group__intro {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-3);
+    min-width: 0;
+    flex: 1 1 16rem;
+  }
+  .open-state-mascot {
+    flex: 0 0 56px;
+    width: 56px;
+    height: 56px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid var(--c-accent);
+  }
+  .open-state-mascot--dark {
+    border-color: var(--c-fire);
   }
   .explorer-group__title {
     display: inline-flex;
