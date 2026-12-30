@@ -70,29 +70,23 @@ export const ASSISTWEN_DISCLOSURE =
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
-    id: "open-recommended",
-    label: "Open & Recommended",
-    tone: "pine",
-    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+    id: "light-side",
+    label: "Light Side · Open Weight Models & Open Training Data",
+    tone: "gold",
+    hosts: ["Hermes", "OpenCode", "Zed", "Goose", "LM Studio", "AnythingLLM"],
   },
   {
-    id: "desktop-frontier",
-    label: "Desktop & Frontier AI",
-    tone: "copper",
-    hosts: ["Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build"],
-  },
-  {
-    id: "ide-enterprise-local",
-    label: "IDEs, Enterprise & Local",
-    tone: "sky",
-    hosts: ["Microsoft 365 Copilot", "GitHub Copilot", "LM Studio", "AnythingLLM"],
+    id: "dark-side",
+    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    tone: "fire",
+    hosts: ["Devin", "Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build", "Microsoft 365 Copilot", "GitHub Copilot"],
   },
 ];
 
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.",
+  summary: "Works with Light Side apps (Hermes, OpenCode, Zed) and Dark Side apps (Devin and other closed-weight clients) over Remote /mcp on free Cloudflare Workers and SQLite Durable Objects.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your email headers, calendar slots, and OAuth tokens stay in approved jurisdictions.",
 };

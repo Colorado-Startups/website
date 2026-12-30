@@ -102,7 +102,7 @@ const jsonLd = {
           </p>
           <p class="lede">
             <strong>Become a LinkedIn Hero, fight comment trolls, and be a Top Voice.</strong>{" "}
-            Spin up <strong>your own open-weight model on Cloudflare</strong>, paired with Linken's built-in documentation to guide it, or connect <strong>the AI apps you already use</strong> like Hermes, OpenCode, and Devin.
+            Choose the <strong>Light Side</strong> with <strong>your own open-weight model on Cloudflare</strong> and open apps like Hermes and OpenCode, or connect <strong>Dark Side</strong> closed-weight apps like Devin.
           </p>
           <p class="lp-hero__sub">
             Unlock Linken inside Colympus on Mac and Windows, or build the open-source Linux version from GitHub.
@@ -135,7 +135,7 @@ const jsonLd = {
               </svg>
             </span>
             <span class="lp-flow__label">1. Your model, guided by Linken's docs</span>
-            <span class="meta">Run your own open-weight model on Cloudflare Workers AI with Linken's built-in documentation, or connect the AI apps you already use over /mcp.</span>
+            <span class="meta">Run a Light Side open-weight model on Cloudflare Workers AI with Linken's built-in documentation, or connect Light Side or Dark Side AI apps over /mcp.</span>
           </li>
           <li class="lp-flow__step">
             <span class="lp-flow__icon" aria-hidden="true">
@@ -354,7 +354,7 @@ const jsonLd = {
   <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
       <div class="lp-head">
-        <p class="kicker">Your own model + your AI apps</p>
+        <p class="kicker">Light Side &amp; Dark Side · Your own model + your AI apps</p>
         <h2 id="hosts-title">Run Your Own Cloudflare Model or Connect Your AI Apps</h2>
         <p class="lede" data-apps>{HOST_ARCHITECTURE.summary}</p>
       </div>
@@ -362,7 +362,7 @@ const jsonLd = {
       <div class="lp-host-groups">
         {
           AI_HOST_GROUPS.map((group) => (
-            <div class="lp-host-group">
+            <div class:list={["lp-host-group", group.id === "dark-side" && "lp-host-group--dark"]}>
               <h3 class="lp-host-group__title">
                 <span class:list={["lp-dot", `lp-dot--${group.tone}`]} aria-hidden="true" />
                 {group.label}
@@ -904,6 +904,15 @@ const jsonLd = {
   }
   .lp-dot--pine {
     background: var(--c-pine);
+  }
+  .lp-dot--gold {
+    background: var(--c-accent);
+  }
+  .lp-dot--fire {
+    background: var(--c-fire);
+  }
+  .lp-host-group--dark .lp-host-group__title {
+    color: var(--c-fire);
   }
   .lp-host-grid {
     list-style: none;

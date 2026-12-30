@@ -8,6 +8,7 @@ function mountAiAppsDom(): HTMLElement {
   const clientNames = JSON.stringify({ hermes: "Hermes Desktop", jan: "Jan Desktop", claude: "Claude Desktop / Cowork / Code" });
   document.body.innerHTML = `<div id="root">
     <div data-ai-apps-section data-ai-client-names='${clientNames}'>
+      <span data-ai-apps-alignment-badge data-force-alignment="unaligned">Force Alignment: Unaligned</span>
       <span data-ai-apps-connected-badge>0 connected</span>
       <p data-ai-apps-verify-note hidden></p>
       <p data-ai-apps-status hidden></p>
@@ -163,6 +164,8 @@ describe("initAiAppsTab (WEB-2B)", () => {
     await ctrl.hydrate({ email_verified: true });
 
     expect(root.querySelector("[data-ai-apps-connected-badge]")?.textContent).toBe("1 connected");
+    expect(root.querySelector("[data-ai-apps-alignment-badge]")?.textContent).toBe("Force Alignment: Light Side");
+    expect(root.querySelector("[data-ai-apps-alignment-badge]")?.getAttribute("data-force-alignment")).toBe("light");
     expect(
       root.querySelector<HTMLImageElement>('[data-ai-apps-grants-list] img')?.getAttribute("src"),
     ).toBe("/art/clients/hermes.svg");
@@ -251,5 +254,47 @@ describe("initAiAppsTab (WEB-2B)", () => {
     expect(root.querySelector("[data-ai-pair-code]")?.textContent).toBe("");
     expect(root.querySelector<HTMLElement>("[data-ai-pair-result]")?.hidden).toBe(true);
     expect(root.querySelector<HTMLButtonElement>("[data-ai-pair-submit]")?.disabled).toBe(false);
+  });
+
+  it("updates Force Alignment pill across unaligned, light, dark, and balanced grant mixes", async () => {
+    const root = mountAiAppsDom();
+    const makeGrant = (id: string, ai_client_id: string) => ({
+      id,
+      ai_client_id,
+      client_id: null,
+      label: null,
+      link_method: "pairing_code" as const,
+      scopes: ["mcp:read"],
+      resource: "https://coloradostartups.org/mcp",
+      created_at: "2026-12-26T00:00:00Z",
+      updated_at: "2026-12-26T00:00:00Z",
+      last_used_at: null,
+      access_expires_at: "2026-12-26T01:00:00Z",
+      revoked_at: null,
+    });
+    let currentGrants: ReturnType<typeof makeGrant>[] = [];
+    const apiJson: SecurityApiJsonFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      data: { grants: currentGrants } as never,
+    }));
+    const ctrl = initAiAppsTab(root, { apiJson, formatDate: (v) => String(v ?? ""), showFeedback });
+    const badge = () => root.querySelector<HTMLElement>("[data-ai-apps-alignment-badge]")!;
+
+    await ctrl.hydrate({ email_verified: true });
+    expect(badge().textContent).toBe("Force Alignment: Unaligned");
+    expect(badge().dataset.forceAlignment).toBe("unaligned");
+
+    currentGrants = [makeGrant("g-dark", "claude")];
+    await ctrl.hydrate({ email_verified: true });
+    expect(badge().textContent).toBe("Force Alignment: Dark Side");
+    expect(badge().dataset.forceAlignment).toBe("dark");
+    expect(badge().className).toContain("hall-badge--fire");
+
+    currentGrants = [makeGrant("g-light", "hermes"), makeGrant("g-dark", "claude")];
+    await ctrl.hydrate({ email_verified: true });
+    expect(badge().textContent).toBe("Force Alignment: Balanced (Light & Dark)");
+    expect(badge().dataset.forceAlignment).toBe("balanced");
+    expect(badge().className).toContain("hall-badge--sky");
   });
 });

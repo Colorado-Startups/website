@@ -46,7 +46,10 @@ describe("/knowstor-app/ config", () => {
   });
 
   it("leads with Hermes, OpenCode, and Devin", () => {
-    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_HOST_GROUPS[0]!.hosts.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Zed"]);
+    expect(AI_HOST_GROUPS[0]!.hosts).not.toContain("Devin");
+    expect(AI_HOST_GROUPS[1]!.hosts).toContain("Devin");
   });
 
   it("keeps META_DESCRIPTION concise (50 to 160 chars) and AI_HOST_GROUPS synced without pricing", () => {
@@ -54,6 +57,7 @@ describe("/knowstor-app/ config", () => {
     expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
     expect(META_DESCRIPTION).not.toMatch(/\$99\.99|\$499\.99/);
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
-    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Zed");
+    expect(HOST_ARCHITECTURE.summary).toContain("Devin");
   });
 });

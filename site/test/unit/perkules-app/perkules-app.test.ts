@@ -33,7 +33,10 @@ describe("/perkules-app/ config", () => {
     expect(isPlaceholder(STORES[1]!)).toBe(false);
     expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9N40BR42MJND");
     expect(storeProblem(STORES[1]!)).toBeNull();
-    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_HOST_GROUPS[0]!.hosts.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Zed"]);
+    expect(AI_HOST_GROUPS[0]!.hosts).not.toContain("Devin");
+    expect(AI_HOST_GROUPS[1]!.hosts).toContain("Devin");
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
@@ -71,6 +74,7 @@ describe("/perkules-app/ config", () => {
     expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
     expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
-    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Zed");
+    expect(HOST_ARCHITECTURE.summary).toContain("Devin");
   });
 });

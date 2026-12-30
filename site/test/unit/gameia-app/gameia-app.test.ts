@@ -35,7 +35,10 @@ describe("/gameia-app/ config", () => {
   it("lists Mac App Store and Microsoft Store without pricing, leads with Hermes/OpenCode/Devin, and keeps zero Linux or Stripe rows in app column", () => {
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES.every(isPlaceholder)).toBe(true);
-    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_HOST_GROUPS[0]!.hosts.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Zed"]);
+    expect(AI_HOST_GROUPS[0]!.hosts).not.toContain("Devin");
+    expect(AI_HOST_GROUPS[1]!.hosts).toContain("Devin");
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
@@ -79,6 +82,7 @@ describe("/gameia-app/ config", () => {
     expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
     expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
-    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Zed");
+    expect(HOST_ARCHITECTURE.summary).toContain("Devin");
   });
 });

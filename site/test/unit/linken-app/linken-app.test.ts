@@ -142,11 +142,15 @@ describe("page facts", () => {
     expect(linken.disclosure).toMatch(/Hero Agent/);
   });
 
-  it("leads AI_APPS and AI_HOST_GROUPS with Cloudflare Workers AI (Open-Weight), Hermes, OpenCode, and Devin", () => {
-    expect(AI_APPS.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Devin"]);
+  it("splits AI_HOST_GROUPS into Light Side (open-weight first) and Dark Side (Devin, Claude, etc.)", () => {
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_APPS.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Zed"]);
+    expect(AI_HOST_GROUPS[0]!.hosts).not.toContain("Devin");
+    expect(AI_HOST_GROUPS[1]!.hosts[0]).toBe("Devin");
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
     expect(HOST_ARCHITECTURE.summary).toContain("open-weight model on Cloudflare Workers AI");
-    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode");
+    expect(HOST_ARCHITECTURE.summary).toContain("Devin");
     expect(HOST_ARCHITECTURE.summary).toContain("/mcp");
     expect(HOST_ARCHITECTURE.summary).toContain("SKILL.md");
     expect(HOST_ARCHITECTURE.summary).toContain(LINKEN_SERVER_ID);

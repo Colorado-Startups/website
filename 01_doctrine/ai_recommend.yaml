@@ -1,67 +1,99 @@
-# Recommended AI setup order (Colorado, the Open State).
-# Reference guide for product pages and /connect/. No word-ban regex tests.
+# Recommended AI setup order (Colorado, the Open State: Light Side vs. Dark Side).
+# Classify strictly by model/data openness, never geography (BoodleBox is Dark Side;
+# Zed and Crusoe are Light Side). Reference guide for product pages and /connect/.
+# No word-ban regex tests.
 
 open_state:
   lead: >-
-    Run open-weight models on Cloudflare Workers AI, Denver's Crusoe Managed
-    Inference, or locally, paired with each character's built-in docs, then
-    connect the AI apps you already use.
+    Choose the Light Side (Open Weight Models & Open Training Data): run open-weight
+    models on Cloudflare Workers AI, Denver's Crusoe Managed Inference, or locally,
+    paired with each character's built-in docs. Dark Side (Closed Weight Models &
+    Closed Training Data) apps are still supported alongside them.
   examples:
     - Hermes
     - Zed
     - OpenCode
     - OpenHands
+    - Goose
+  dark_side_examples:
     - Devin
+    - Claude
+    - ChatGPT
     - BoodleBox
 
 recommend:
   - name: Open-weight models on Cloudflare
+    side: light
     covers: [Workers AI, open-weight models]
   - name: Crusoe Managed Inference
+    side: light
     covers: [Crusoe, Crusoe Managed Inference]
   - name: Hermes
+    side: light
     covers: [Hermes, Hermes Agent, Hermes Desktop, Hermes CLI]
   - name: Goose
+    side: light
     covers: [Goose, Goose Desktop, Goose CLI]
   - name: OpenClaw
+    side: light
     covers: [OpenClaw, OpenClaw Desktop, OpenClaw CLI]
   - name: OpenHands
+    side: light
     covers: [OpenHands, Agent Canvas, OpenHands CLI]
   - name: OpenCode
+    side: light
     covers: [OpenCode, OpenCode Desktop, OpenCode CLI]
   - name: Mistral Vibe
+    side: light
     covers: [Mistral Vibe, Vibe Desktop, vibe CLI, vibe-acp]
   - name: Kilo Code
+    side: light
     covers: [Kilo Code, Kilo Desktop, Kilo CLI]
   - name: Cline
+    side: light
     covers: [Cline, Cline Desktop, Cline CLI]
   - name: Jan
+    side: light
     covers: [Jan, Jan Desktop, Jan CLI]
   - name: Zed
+    side: light
     covers: [Zed, Zed Desktop, Zed IDE]
   - name: AnythingLLM
+    side: light
     covers: [AnythingLLM]
   - name: Ollama
+    side: light
     covers: [Ollama, ollmcp, mcphost]
   - name: LM Studio
+    side: light
     covers: [LM Studio]
   - name: BoodleBox
+    side: dark
     covers: [BoodleBox, BoodleBox Connectors]
   - name: Claude
+    side: dark
     covers: [claude.ai, Claude Desktop, Cowork, Claude Code]
   - name: Gemini
+    side: dark
     covers: [Gemini, Gemini Desktop, Gemini CLI]
   - name: Antigravity
+    side: dark
     covers: [Antigravity, agy, Windsurf]
   - name: ChatGPT & Codex
+    side: dark
     covers: [ChatGPT, Codex Desktop, Codex CLI]
   - name: Grok Build
+    side: dark
     covers: [Grok Build, Grok, Cursor]
   - name: Devin
+    side: dark
     covers: [Devin, Devin Desktop, Devin CLI, Windsurf]
   - name: GitHub Copilot
+    side: dark
     covers: [GitHub Copilot, GitHub Copilot Desktop, Copilot Desktop, VS Code, Copilot CLI]
   - name: Microsoft Copilot
+    side: dark
     covers: [Microsoft Copilot, Microsoft 365 Copilot, Teams, wiqd]
   - name: Kiro
+    side: dark
     covers: [Kiro, Kiro IDE, kiro-cli]

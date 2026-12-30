@@ -231,11 +231,12 @@ const jsonLd = {
 
   <section class="section section--lit" id="models" aria-labelledby="models-title">
     <div class="wrap stack">
-      <h2 id="models-title">AI model lanes and Colorado, the Open State</h2>
+      <h2 id="models-title">AI model lanes: Light Side vs. Dark Side</h2>
       <p>
-        No one but you sees your data. Prompts go to a cloud provider only when you opt in. Start with your own
-        open-weight model on Cloudflare, run local Ollama on <code>127.0.0.1</code>, or connect optional cloud providers
-        ({providerList}) using write-only OS credential storage.
+        No one but you sees your data. Prompts go to a cloud provider only when you opt in. Choose the{" "}
+        <strong>Light Side</strong> with your own open-weight model on Cloudflare or local Ollama on{" "}
+        <code>127.0.0.1</code>, or connect optional <strong>Dark Side</strong> closed-weight cloud providers (
+        {providerList}) using write-only OS credential storage.
       </p>
 
       <div class="lane-grid" data-model-lanes>
@@ -470,6 +471,9 @@ const jsonLd = {
     flex-direction: column;
     gap: var(--s-2);
     border-top: var(--size-ledge) solid var(--c-accent);
+  }
+  .lane-card[data-lane="byok-cloud"] {
+    border-top-color: var(--c-fire);
   }
   .lane-card h3,
   .cap-grid h3,

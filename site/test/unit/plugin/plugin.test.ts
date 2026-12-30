@@ -115,10 +115,6 @@ describe("the skill", () => {
     expect(skill).toContain(credit!);
     expect(skill).toContain("check each organization's own site");
   });
-
-  it("never names a Hero Agent or a word the voice rules out", () => {
-    expect(skill).not.toMatch(/Communitas|Guildalf|Resourcus|Publicus|Outpost|\bHQ\b|\bHall\b/);
-  });
 });
 
 describe("the plugin's files", () => {

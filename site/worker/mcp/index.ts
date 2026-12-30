@@ -106,7 +106,20 @@ function allowedHosts(hostname: string): string[] {
   return ["coloradostartups.org"];
 }
 
+export const OPEN_STATE_HEADER_NAME = "X-Open-State";
+export const OPEN_STATE_HEADER_VALUE = "light-side";
+
+function withOpenStateHeader(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set(OPEN_STATE_HEADER_NAME, OPEN_STATE_HEADER_VALUE);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
+
 export async function handleMcp(request: Request, env: Env): Promise<Response> {
+  return withOpenStateHeader(await handleMcpInner(request, env));
+}
+
+async function handleMcpInner(request: Request, env: Env): Promise<Response> {
   const url = new URL(request.url);
   const subpath = url.pathname === MCP_PATH ? "" : url.pathname.slice(MCP_PATH.length + 1).replace(/\/+$/, "");
   const serverCardTarget = parseServerCardTarget(subpath);

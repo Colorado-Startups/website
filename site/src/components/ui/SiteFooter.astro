@@ -2,6 +2,7 @@
 // Site footer. Orchestrator-owned; L12 owns its look. The colophon carries
 // the LTX-2.5 AI-art notice so it appears on every page; Hero Agents are
 // disclosed on the surfaces where they appear.
+import { isLegalPage } from "../../lib/legal-pages";
 import { joinAttrs } from "../../lib/track-attrs";
 import { brandArt } from "../art/art-assets";
 import { POSTAL_ADDRESS } from "../info/links";
@@ -9,6 +10,10 @@ import { FOOTER_GROUPS, FOOTER_LEGAL, FOOTER_SOCIAL, isFooterCurrent } from "./f
 
 const emblem = brandArt("brand/emblem-512")!;
 const here = Astro.url.pathname;
+const legalPage = isLegalPage(here);
+const colophonText = legalPage
+  ? "© Colorado Startups, Ltd. · Site art is AI-generated."
+  : "© Colorado Startups, Ltd. · Colorado is the Open State: Choose the Light Side (Open Weight Models & Open Training Data). · Site art is AI-generated.";
 ---
 
 <footer class="site-footer section section--night">
@@ -69,7 +74,7 @@ const here = Astro.url.pathname;
   </div>
   <div class="wrap notes">
     <div class="colophon">
-      <p class="meta copyright">© Colorado Startups, Ltd. · Site art is AI-generated.</p>
+      <p class="meta copyright">{colophonText}</p>
       <nav class="legal-nav" aria-label="Legal">
         <ul>
           {
