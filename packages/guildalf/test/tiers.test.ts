@@ -25,6 +25,21 @@ describe("@cs/guildalf tiers and regional halls", () => {
   it("includes all seven canonical regional halls and valid guild URLs", () => {
     assert.equal(CANONICAL_TIERS.length, 6);
     assert.equal(REGIONAL_HALLS.length, 7);
+    assert.deepEqual(
+      REGIONAL_HALLS.map((h) => h.regionId),
+      [
+        "photon-mountain",
+        "plasma-prairie",
+        "fluxon-ridge",
+        "neuron-basin",
+        "graviton-upland",
+        "therma-mesa",
+        "zeolite-plateau",
+      ],
+    );
+    for (const hall of REGIONAL_HALLS) {
+      assert.equal(hall.hallUrl, `${GUILD_URL}/halls/${hall.regionId}`);
+    }
     assert.equal(hallForRegion("therma-mesa")?.name, "Therma Mesa Hall");
     assert.equal(hallForRegion("therma-mesa")?.hallUrl, `${GUILD_URL}/halls/therma-mesa`);
     assert.equal(hallForRegion("unknown"), undefined);
