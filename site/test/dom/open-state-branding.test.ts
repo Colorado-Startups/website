@@ -45,10 +45,14 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(connect.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
     expect(connect.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
     expect((connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").replace(/\s+/g, " ").trim()).toContain(DARK_NUDGE);
+    expect(connect.querySelector('img[src="/art/open-state/light-side-128.webp"]')).not.toBeNull();
+    expect(connect.querySelector('img[src="/art/open-state/dark-side-128.webp"]')).not.toBeNull();
 
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
     const tpl = home.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]")!;
     expect((tpl.content.querySelector("[data-dark-side-note]")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(DARK_NUDGE);
+    expect(tpl.content.querySelector('img[src="/art/open-state/light-side-128.webp"]')).not.toBeNull();
+    expect(tpl.content.querySelector('img[src="/art/open-state/dark-side-128.webp"]')).not.toBeNull();
   });
 
   it("classifies Zed as Light Side and BoodleBox as Dark Side strictly by openness", () => {
@@ -84,6 +88,9 @@ describe("Light Side vs. Dark Side branding rollout", () => {
       const html = readDist(rel);
       expect(html, `${rel} Light Side`).not.toMatch(/light side/i);
       expect(html, `${rel} Dark Side`).not.toMatch(/dark side/i);
+      expect(html, `${rel} open-state art`).not.toContain("/art/open-state/");
+      expect(html, `${rel} Rayla`).not.toMatch(/rayla/i);
+      expect(html, `${rel} Lord Silos`).not.toMatch(/lord silos/i);
       expect(html, `${rel} Open State comment`).not.toContain(OPEN_STATE_COMMENT);
       const doc = new DOMParser().parseFromString(html, "text/html");
       expect(doc.querySelectorAll("[data-mcp-side]"), `${rel} data-mcp-side`).toHaveLength(0);
