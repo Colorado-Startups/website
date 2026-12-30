@@ -378,6 +378,7 @@ export function applyConnectorSelection(
     const deeplinkSlot = root.querySelector<HTMLElement>("[data-deeplink-card]");
     if (deeplinkSlot && isValidAiClientId(canonical)) {
       const app = CONNECTOR_APP_BY_ID[canonical];
+      deeplinkSlot.dataset.appGroup = app.group;
       const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
       if (banner) {
         banner.dataset.activeSide = app.group === "desktop" ? "dark" : "light";
@@ -625,7 +626,9 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
           scrollIntoView: true,
         });
         if (resolved) {
-          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus({ preventScroll: true });
+          const isNarrow =
+            typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 63.99rem)").matches);
+          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus({ preventScroll: isNarrow });
         }
       });
     }

@@ -496,6 +496,7 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     initConnectorSwitcher(document);
 
     expect(banner.dataset.activeSide).toBe("dark");
+    expect(slot.dataset.appGroup).toBe("desktop");
     expect(slot.hidden).toBe(false);
     expect(slot.querySelector("h3")?.textContent).toBe("Kiro");
 
