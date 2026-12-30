@@ -377,7 +377,13 @@ export function applyConnectorSelection(
   if (!matchedCard && options.scrollToAnyOnMissing) {
     const deeplinkSlot = root.querySelector<HTMLElement>("[data-deeplink-card]");
     if (deeplinkSlot && isValidAiClientId(canonical)) {
-      renderDeeplinkCard(root, deeplinkSlot, CONNECTOR_APP_BY_ID[canonical], options.mode);
+      const app = CONNECTOR_APP_BY_ID[canonical];
+      deeplinkSlot.dataset.appGroup = app.group;
+      const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
+      if (banner) {
+        banner.dataset.activeSide = app.group === "desktop" ? "dark" : "light";
+      }
+      renderDeeplinkCard(root, deeplinkSlot, app, options.mode);
       return canonical;
     }
     const anySection =
@@ -405,6 +411,11 @@ export function applyConnectorSelection(
 
   for (const tile of tiles) {
     tile.setAttribute("aria-pressed", tile.dataset.connectorTile === resolvedClientId ? "true" : "false");
+  }
+
+  const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
+  if (banner) {
+    banner.dataset.activeSide = targetCard.dataset.appGroup === "desktop" ? "dark" : "light";
   }
 
   if (options.mode) {
@@ -597,6 +608,28 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
       btn.addEventListener("click", () => {
         const mode = btn.dataset.variantBtn ?? "desktop";
         applyVariantSelection(card, mode);
+      });
+    }
+    for (const nudgeBtn of card.querySelectorAll<HTMLButtonElement>("button[data-switch-light]")) {
+      nudgeBtn.addEventListener("click", () => {
+        const targetId = nudgeBtn.dataset.switchLight || "hermes";
+        const targetTile = tiles.find((t) => t.dataset.connectorTile === targetId);
+        if (targetTile?.hidden) {
+          currentFilter = "all";
+          if (searchInput) searchInput.value = "";
+          applyExplorerFilters(doc, "all", "");
+        }
+        const preferSurfaceKind =
+          currentFilter === "cli" || currentFilter === "desktop" ? currentFilter : undefined;
+        const resolved = applyConnectorSelection(doc, targetId, {
+          preferSurfaceKind,
+          scrollIntoView: true,
+        });
+        if (resolved) {
+          const isNarrow =
+            typeof window !== "undefined" && Boolean(window.matchMedia?.("(max-width: 63.99rem)").matches);
+          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus({ preventScroll: isNarrow });
+        }
       });
     }
   }

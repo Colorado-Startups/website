@@ -29,12 +29,12 @@ const GROUPS = [
   {
     id: "open",
     title: "Light Side · Open Models & Open Data",
-    lede: "Open Weight Models & Open Training Data first. Use a 1-time pairing code to link an app to your account, or connect keyless via /mcp.",
+    lede: "Pair an app with a 1-time code, or connect keyless via /connect/.",
   },
   {
     id: "desktop",
     title: "Dark Side · Closed Models & Closed Data",
-    lede: "Closed Weight Models & Closed Training Data. Using closed models (including Colorado Springs's BoodleBox, because alignment follows openness, never geography)? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
+    lede: "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Alignment follows openness, never geography (including Colorado Springs's BoodleBox).",
   },
 ] as const;
 
@@ -53,12 +53,39 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
     <div class="acct-panel-head">
       <h2>Connected AI Apps &amp; CLIs</h2>
       <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
-        <p>
-          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
-          <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
-          <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
-          your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
+        <p class="acct-open-state__anchor">
+          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
         </p>
+        <div class="acct-open-state__poles">
+          <span class="acct-open-state__pole acct-open-state__pole--light">
+            <svg class="acct-open-state__emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+              <circle cx="8" cy="8" r="2.75" fill="#001970" />
+              <path
+                d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+                stroke="#001970"
+                stroke-width="1.15"
+                stroke-linecap="round"
+              />
+            </svg>
+            <span><strong>Light Side:</strong> Open Weight Models &amp; Open Training Data</span>
+          </span>
+          <span class="acct-open-state__pole acct-open-state__pole--dark">
+            <svg class="acct-open-state__emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="#C3002F" />
+              <path
+                d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-width="1.35"
+                stroke-linecap="round"
+              />
+              <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+              <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+            </svg>
+            <span><strong>Dark Side:</strong> Closed Weight Models &amp; Closed Training Data</span>
+          </span>
+        </div>
       </aside>
       <p class="meta">
         Connect, inspect, and revoke optional member pairings across all {TOTAL_APP_COUNT} AI apps (with verified
@@ -291,7 +318,67 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
   .acct-modes-note p {
     margin: 0;
   }
+  .acct-open-state {
+    display: grid;
+    gap: var(--s-2);
+    padding: var(--s-3) var(--s-4);
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-inline-start: 5px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-ground);
+    color: var(--c-text);
+  }
+  .acct-open-state__anchor {
+    margin: 0;
+    font-size: var(--t-step--1);
+  }
+  .acct-open-state__poles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .acct-open-state__pole {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--r-bevel-sm);
+    font-size: 0.82rem;
+    color: var(--c-text);
+  }
+  .acct-open-state__pole--light {
+    border: 1px solid var(--c-accent-ledge);
+    background: var(--c-molten);
+  }
+  .acct-open-state__pole--dark {
+    border: 1px solid #DE565D;
+    background: #FEEFEF;
+  }
+  .acct-open-state__pole--dark strong {
+    color: var(--c-fire);
+  }
+  .acct-open-state__emblem {
+    flex: none;
+    display: block;
+  }
+  [data-ai-apps-group="open"] {
+    padding: var(--s-3);
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-inline-start: 5px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 45%);
+  }
+  [data-ai-apps-group="desktop"] {
+    padding: var(--s-3);
+    border: var(--line-hair) solid #DE565D;
+    border-inline-start: 5px solid var(--c-fire);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 45%);
+  }
   [data-ai-apps-group="desktop"] h4 {
     color: var(--c-fire);
+  }
+  [data-ai-apps-group="desktop"] .acct-ai-apps-group__head .meta {
+    color: var(--c-text);
   }
 </style>

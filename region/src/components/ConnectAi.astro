@@ -39,13 +39,41 @@ const facts = [
     Use our read-only, keyless MCP endpoint at <code>{endpoint}</code>. Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>.
   </p>
   <p class="ai-note">Colorado Startups keepers are Hero Agents powered by AI and run by Colorado Startups. Open data is CC0 1.0.</p>
-  <p class="open-state-note" data-open-state-banner>
-    <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
-    <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data, including Boulder's Zed) first. Reaching
-    for <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps like Colorado Springs's
-    BoodleBox? Well that's your choice (alignment follows openness, never geography), we're here to give you a steady
-    nudge back toward the Light Side.
-  </p>
+  <aside class="open-state-note" data-open-state-banner aria-label="Open State commitment">
+    <p class="open-state-note__anchor">
+      <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
+    </p>
+    <div class="open-state-note__poles">
+      <span class="open-state-pole open-state-pole--light">
+        <svg class="open-state-emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+          <circle cx="8" cy="8" r="2.75" fill="#001970" />
+          <path
+            d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+            stroke="#001970"
+            stroke-width="1.15"
+            stroke-linecap="round"
+          />
+        </svg>
+        <span><strong>Light Side:</strong> Open Weight Models &amp; Open Training Data</span>
+      </span>
+      <span class="open-state-pole open-state-pole--dark">
+        <svg class="open-state-emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+          <circle cx="8" cy="8" r="7" fill="#C3002F" />
+          <path
+            d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+            fill="none"
+            stroke="#FFFFFF"
+            stroke-width="1.35"
+            stroke-linecap="round"
+          />
+          <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+          <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+        </svg>
+        <span><strong>Dark Side:</strong> Closed Weight Models &amp; Closed Training Data</span>
+      </span>
+    </div>
+  </aside>
 
   <dl class="connect-facts" data-facts>
     {facts.map(([k, v]) => (
@@ -64,7 +92,43 @@ const facts = [
 
 {CONNECT_GROUPS.map((g) => (
   <section class="connect-group" aria-labelledby={`group-${g.id}`} data-group={g.id}>
-    <h2 id={`group-${g.id}`}>{g.title}</h2>
+    <div class="connect-group__head">
+      <h2 id={`group-${g.id}`}>
+        {g.id === "open" ? (
+          <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+            <circle cx="8" cy="8" r="2.75" fill="#001970" />
+            <path
+              d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+              stroke="#001970"
+              stroke-width="1.15"
+              stroke-linecap="round"
+            />
+          </svg>
+        ) : (
+          <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+            <circle cx="8" cy="8" r="7" fill="#C3002F" />
+            <path
+              d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+              fill="none"
+              stroke="#FFFFFF"
+              stroke-width="1.35"
+              stroke-linecap="round"
+            />
+            <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+            <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+          </svg>
+        )}
+        <span>{g.title}</span>
+      </h2>
+      {g.id === "open" && <span class="open-state-badge">Start here</span>}
+    </div>
+    {g.id === "desktop" && (
+      <p class="connect-group__nudge">
+        Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.
+        Alignment follows openness, never geography.
+      </p>
+    )}
     <ul class="connect-grid" role="list">
       {cards
         .filter((c) => c.group === g.id)
@@ -197,15 +261,63 @@ const facts = [
     color: var(--c-text-dim);
   }
   .open-state-note {
+    display: grid;
+    gap: var(--s-2);
     margin: 0 0 1rem;
     padding: var(--s-3) var(--s-4);
-    border: var(--line-edge) solid var(--c-accent);
-    border-inline-start-width: 5px;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-inline-start: 5px solid var(--c-accent);
     border-radius: var(--r-bevel-sm);
-    background: var(--c-molten);
+    background: var(--c-ground);
     color: var(--c-text);
     font-size: var(--t-step--1);
-    line-height: 1.45;
+    line-height: 1.4;
+  }
+  .open-state-note__anchor {
+    margin: 0;
+  }
+  .open-state-note__poles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .open-state-pole {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.65rem;
+    border-radius: var(--r-bevel-sm);
+    font-size: 0.82rem;
+    color: var(--c-text);
+  }
+  .open-state-pole--light {
+    border: 1px solid var(--c-accent-ledge);
+    background: var(--c-molten);
+  }
+  .open-state-pole--dark {
+    border: 1px solid #DE565D;
+    background: #FEEFEF;
+  }
+  .open-state-pole--dark strong {
+    color: var(--c-fire);
+  }
+  .open-state-emblem {
+    flex: none;
+    display: block;
+  }
+  .open-state-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: var(--c-accent);
+    border: 1px solid var(--c-accent-ledge);
+    color: var(--c-text);
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
   .connect-facts {
     display: grid;
@@ -237,17 +349,45 @@ const facts = [
   .connect-group {
     margin-top: var(--s-6);
   }
-  .connect-group h2 {
+  .connect-group__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
     margin: 0 0 var(--s-3);
   }
+  .connect-group h2 {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    margin: 0;
+  }
+  .connect-group__nudge {
+    margin: 0 0 var(--s-3);
+    font-size: var(--t-step--1);
+    color: var(--c-text);
+  }
+  .connect-group[data-group="open"] {
+    padding: var(--s-4);
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-inline-start: 5px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 38%);
+  }
+  .connect-group[data-group="desktop"] {
+    padding: var(--s-4);
+    border: var(--line-hair) solid #DE565D;
+    border-inline-start: 5px solid var(--c-fire);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 38%);
+  }
   .connect-group[data-group="open"] h2 {
-    padding-bottom: var(--s-2);
-    border-bottom: 3px solid var(--c-accent);
+    padding-bottom: var(--s-1);
   }
   .connect-group[data-group="desktop"] h2 {
     color: var(--c-fire);
-    padding-bottom: var(--s-2);
-    border-bottom: 3px solid var(--c-fire);
+    padding-bottom: var(--s-1);
   }
   .connect-group[data-group="open"] .card {
     border-inline-start: 4px solid var(--c-accent);

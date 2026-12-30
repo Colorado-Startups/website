@@ -22,6 +22,7 @@ interface ClientItem {
   id: string;
   name: string;
   icon: string;
+  side: "open" | "desktop";
   hint: string;
   code: string;
   kind: "command" | "prompt" | "url";
@@ -42,6 +43,7 @@ function toClientItem(app: ConnectorAppDef): ClientItem {
     id: app.id,
     name: app.name,
     icon: app.logo,
+    side: app.group,
     hint: defaultSurface.hint,
     code: renderTemplate(defaultSurface.template),
     kind: defaultSurface.kind,
@@ -75,29 +77,45 @@ const legalPage = isLegalPage(Astro.url.pathname);
       </ul>
     </details>
 
-    <div class="connect-mcp-dialog__section">
-      <p class="connect-mcp-dialog__open-state">
-        {legalPage ? (
-          <>
-            <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. We work
-            with all AI providers and feature open-weight models and open training data.
-          </>
-        ) : (
-          <>
-            <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
-            <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
-            <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
-            your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
-          </>
-        )}
-      </p>
-
-      <div class="connect-mcp-dialog__group">
-        <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--light"]}>
-          {legalPage
-            ? `Open-weight & open-data (${openClients.length})`
-            : `Light Side · Open Models & Open Data (${openClients.length})`}
+    <div class="connect-mcp-dialog__section" data-active-side={legalPage ? undefined : "light"}>
+      <div class="connect-mcp-dialog__open-state">
+        <p class="connect-mcp-dialog__anchor">
+          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
         </p>
+        {!legalPage && (
+          <div class="connect-mcp-dialog__gauge" data-alignment-meter data-active-side="light" aria-hidden="true">
+            <span class="connect-mcp-dialog__pole connect-mcp-dialog__pole--light">Light Side</span>
+            <span class="connect-mcp-dialog__track">
+              <span class="connect-mcp-dialog__thumb"></span>
+            </span>
+            <span class="connect-mcp-dialog__pole connect-mcp-dialog__pole--dark">Dark Side</span>
+          </div>
+        )}
+      </div>
+
+      <div class="connect-mcp-dialog__group" data-side={legalPage ? undefined : "light"}>
+        <div class="connect-mcp-dialog__group-head">
+          <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--light"]}>
+            {!legalPage && (
+              <svg class="connect-mcp-dialog__emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+                <circle cx="8" cy="8" r="2.75" fill="#001970" />
+                <path
+                  d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+                  stroke="#001970"
+                  stroke-width="1.15"
+                  stroke-linecap="round"
+                />
+              </svg>
+            )}
+            <span>
+              {legalPage
+                ? `Open-weight & open-data (${openClients.length})`
+                : `Light Side · Open Models & Open Data (${openClients.length})`}
+            </span>
+          </p>
+          {!legalPage && <span class="connect-mcp-dialog__badge">Start here</span>}
+        </div>
         <div
           class="connect-mcp-dialog__pills"
           role="group"
@@ -123,12 +141,30 @@ const legalPage = isLegalPage(Astro.url.pathname);
         </div>
       </div>
 
-      <div class="connect-mcp-dialog__group">
-        <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--dark"]}>
-          {legalPage
-            ? `Closed-weight & closed-data (${closedClients.length})`
-            : `Dark Side · Closed Models & Closed Data (${closedClients.length})`}
-        </p>
+      <div class="connect-mcp-dialog__group" data-side={legalPage ? undefined : "dark"}>
+        <div class="connect-mcp-dialog__group-head">
+          <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--dark"]}>
+            {!legalPage && (
+              <svg class="connect-mcp-dialog__emblem" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#C3002F" />
+                <path
+                  d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="1.35"
+                  stroke-linecap="round"
+                />
+                <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+                <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+              </svg>
+            )}
+            <span>
+              {legalPage
+                ? `Closed-weight & closed-data (${closedClients.length})`
+                : `Dark Side · Closed Models & Closed Data (${closedClients.length})`}
+            </span>
+          </p>
+        </div>
         {!legalPage && (
           <p class="connect-mcp-dialog__group-note" data-dark-side-note>
             Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
@@ -173,15 +209,26 @@ const legalPage = isLegalPage(Astro.url.pathname);
                 tabindex="0"
                 aria-label={`${item.name} AI setup`}
               ><code id={`connect-mcp-code-${item.id}`}>{item.code}</code></pre>
-              <button
-                type="button"
-                class="btn btn--gold connect-mcp-dialog__copy"
-                {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
-                data-mcp-copy={`connect-mcp-code-${item.id}`}
-                {...trackAttrs("connect_copy", { where, target: item.target })}
-              >
-                {item.copyLabel}
-              </button>
+              <div class="connect-mcp-dialog__actions">
+                <button
+                  type="button"
+                  class="btn btn--gold connect-mcp-dialog__copy"
+                  {...({ command: "--copy", commandfor: `connect-mcp-code-${item.id}` } as Record<string, string>)}
+                  data-mcp-copy={`connect-mcp-code-${item.id}`}
+                  {...trackAttrs("connect_copy", { where, target: item.target })}
+                >
+                  {item.copyLabel}
+                </button>
+                {!legalPage && item.side === "desktop" && (
+                  <button
+                    type="button"
+                    class="btn btn--stone connect-mcp-dialog__nudge-btn"
+                    data-mcp-switch-light={DEFAULT_CLIENT_ID}
+                  >
+                    Try Hermes (Light Side)
+                  </button>
+                )}
+              </div>
             </div>
           </div>
         ))
@@ -217,7 +264,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
 
 <style is:global>
   .connect-mcp-dialog {
-    width: min(100% - 2 * var(--s-4), 57rem);
+    width: min(100% - 2 * var(--s-4), 60rem);
     max-height: min(100% - 2 * var(--s-4), 56rem);
     margin: max(var(--s-4), 4vh) auto auto;
     padding: var(--s-4) var(--s-5);
@@ -297,18 +344,135 @@ const legalPage = isLegalPage(Astro.url.pathname);
     min-width: 0;
     margin-top: var(--s-3);
   }
+  .connect-mcp-dialog__open-state {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2) var(--s-4);
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-inline-start: 4px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+    font-size: 0.86rem;
+    line-height: 1.3;
+    color: var(--c-text);
+  }
+  .connect-mcp-dialog__anchor {
+    margin: 0;
+  }
+  .connect-mcp-dialog__gauge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex: none;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .connect-mcp-dialog__pole {
+    opacity: 0.86;
+    transition: opacity 160ms ease, color 160ms ease;
+  }
+  .connect-mcp-dialog__pole--light {
+    color: var(--c-text);
+  }
+  .connect-mcp-dialog__pole--dark {
+    color: var(--c-fire);
+  }
+  .connect-mcp-dialog__gauge[data-active-side="light"] .connect-mcp-dialog__pole--light,
+  .connect-mcp-dialog__gauge[data-active-side="dark"] .connect-mcp-dialog__pole--dark {
+    opacity: 1;
+  }
+  .connect-mcp-dialog__track {
+    position: relative;
+    inline-size: 3.1rem;
+    block-size: 0.8rem;
+    border-radius: 999px;
+    border: 1px solid var(--c-border);
+    background: linear-gradient(90deg, var(--c-molten) 0%, var(--c-ground) 50%, #FEEFEF 100%);
+  }
+  .connect-mcp-dialog__thumb {
+    position: absolute;
+    inset-block-start: 1px;
+    inset-inline-start: 1px;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 999px;
+    background: var(--c-accent);
+    border: 1.5px solid var(--c-text);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--c-accent) 75%, transparent);
+    transition: translate 180ms ease-out, background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .connect-mcp-dialog__gauge[data-active-side="dark"] .connect-mcp-dialog__thumb {
+    translate: 2.22rem 0;
+    background: var(--c-fire);
+    border-color: var(--c-ground);
+    box-shadow: 0 0 8px color-mix(in oklab, var(--c-fire) 65%, transparent);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .connect-mcp-dialog__thumb,
+    .connect-mcp-dialog__pole {
+      transition: none;
+    }
+  }
   .connect-mcp-dialog__group {
     display: grid;
-    gap: var(--s-1);
+    gap: 0.35rem;
     min-width: 0;
   }
+  .connect-mcp-dialog__group[data-side="light"] {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid var(--c-accent-ledge);
+    border-inline-start: 5px solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(135deg, var(--c-molten) 0%, var(--c-ground) 75%);
+  }
+  .connect-mcp-dialog__group[data-side="dark"] {
+    padding: var(--s-2) var(--s-3);
+    border: var(--line-hair) solid #DE565D;
+    border-inline-start: 5px solid var(--c-fire);
+    border-radius: var(--r-bevel-sm);
+    background: linear-gradient(135deg, #FEEFEF 0%, var(--c-ground) 82%);
+  }
+  .connect-mcp-dialog__group-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.35rem var(--s-2);
+  }
   .connect-mcp-dialog__group-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
     margin: 0;
     font-size: 0.78rem;
-    font-weight: 700;
+    font-weight: 800;
     letter-spacing: 0.03em;
     text-transform: uppercase;
     color: var(--c-text-dim);
+  }
+  .connect-mcp-dialog__emblem {
+    flex: none;
+    display: block;
+  }
+  .connect-mcp-dialog__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.1rem 0.5rem;
+    border-radius: 999px;
+    background: var(--c-accent);
+    border: 1px solid var(--c-accent-ledge);
+    color: var(--c-text);
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+    white-space: nowrap;
   }
   .connect-mcp-dialog__group-label--light {
     color: var(--c-text);
@@ -317,10 +481,11 @@ const legalPage = isLegalPage(Astro.url.pathname);
     color: var(--c-fire);
   }
   .connect-mcp-dialog__group-note {
+    max-width: none;
     margin: 0;
-    font-size: 0.82rem;
-    line-height: 1.35;
-    color: var(--c-text-dim);
+    font-size: 0.8rem;
+    line-height: 1.3;
+    color: var(--c-text);
   }
   .connect-mcp-dialog__hint {
     margin: 0;
@@ -332,6 +497,12 @@ const legalPage = isLegalPage(Astro.url.pathname);
     gap: var(--s-2);
     justify-items: start;
     min-width: 0;
+  }
+  .connect-mcp-dialog__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s-2);
   }
   .connect-mcp-dialog__code {
     width: 100%;
@@ -355,7 +526,8 @@ const legalPage = isLegalPage(Astro.url.pathname);
   .connect-mcp-dialog__code--prompt code {
     font-family: inherit;
   }
-  .connect-mcp-dialog__copy {
+  .connect-mcp-dialog__copy,
+  .connect-mcp-dialog__nudge-btn {
     flex: none;
     white-space: nowrap;
   }
@@ -437,19 +609,14 @@ const legalPage = isLegalPage(Astro.url.pathname);
   .connect-mcp-dialog__panel {
     min-width: 0;
     margin-top: var(--s-1);
+    padding-inline-start: var(--s-3);
+    border-inline-start: 4px solid var(--c-accent);
+  }
+  .connect-mcp-dialog__section[data-active-side="dark"] .connect-mcp-dialog__panel {
+    border-inline-start-color: var(--c-fire);
   }
   .connect-mcp-dialog__panel[hidden] {
     display: none;
-  }
-  .connect-mcp-dialog__open-state {
-    margin: 0;
-    padding: var(--s-2) var(--s-3);
-    border-inline-start: 4px solid var(--c-accent);
-    border-radius: 0 var(--r-chisel) var(--r-chisel) 0;
-    background: var(--c-molten);
-    font-size: var(--t-step--1);
-    line-height: 1.35;
-    color: var(--c-text);
   }
   .connect-mcp-dialog__foot {
     display: flex;
