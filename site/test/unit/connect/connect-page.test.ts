@@ -327,6 +327,7 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
 
   const makeExplorerDom = () => {
     document.body.innerHTML = `
+      <div data-open-state-banner data-active-side="light"></div>
       <div class="explorer-toolbar">
         <input type="search" data-connector-search />
         <p data-connector-search-status></p>
@@ -354,12 +355,12 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
           <div data-variant-panel="desktop"></div>
           <div data-variant-panel="cli" hidden></div>
         </li>
-        <li data-client="grok" data-default-mode="cli" hidden>
+        <li data-client="grok" data-app-group="desktop" data-default-mode="cli" hidden>
           <img data-card-logo src="/art/clients/grok.svg" alt="" />
           <a data-docs-link href="https://docs.x.ai">Docs</a>
           <button type="button" data-variant-btn="cli" data-surface-kind="cli" data-variant-logo="/art/clients/grok.svg" data-variant-docs="https://docs.x.ai" aria-pressed="true">CLI</button>
           <button type="button" data-variant-btn="desktop" data-surface-kind="desktop" data-variant-logo="/art/clients/grok.svg" data-variant-docs="https://docs.x.ai" aria-pressed="false">Desktop</button>
-          <div data-variant-panel="cli"></div>
+          <div data-variant-panel="cli"><button type="button" data-switch-light="jan">Try Jan (Light Side)</button></div>
           <div data-variant-panel="desktop" hidden></div>
         </li>
         <li data-client="gemini" data-default-mode="cli" hidden>
@@ -391,6 +392,12 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     expect(document.querySelector<HTMLButtonElement>('[data-connector-tile="grok"]')?.hidden).toBe(false);
     expect(document.querySelector<HTMLButtonElement>('[data-connector-tile="jan"]')?.hidden).toBe(true);
     expect(document.querySelector<HTMLElement>('[data-client="grok"]')?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>("[data-open-state-banner]")?.dataset.activeSide).toBe("dark");
+
+    document.querySelector<HTMLButtonElement>('[data-client="grok"] [data-switch-light="jan"]')?.click();
+    expect(document.querySelector<HTMLElement>("[data-open-state-banner]")?.dataset.activeSide).toBe("light");
+    expect(document.querySelector<HTMLElement>('[data-client="jan"]')?.hidden).toBe(false);
+    expect(document.activeElement).toBe(document.querySelector<HTMLButtonElement>('[data-connector-tile="jan"]'));
 
     expect(applyExplorerFilters(document, "cli", "")).toBe(4);
     applyConnectorSelection(document, "jan", { preferSurfaceKind: "cli" });

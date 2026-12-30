@@ -407,6 +407,11 @@ export function applyConnectorSelection(
     tile.setAttribute("aria-pressed", tile.dataset.connectorTile === resolvedClientId ? "true" : "false");
   }
 
+  const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
+  if (banner) {
+    banner.dataset.activeSide = targetCard.dataset.appGroup === "desktop" ? "dark" : "light";
+  }
+
   if (options.mode) {
     applyVariantSelection(targetCard, options.mode);
   } else if (options.preferSurfaceKind) {
@@ -597,6 +602,21 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
       btn.addEventListener("click", () => {
         const mode = btn.dataset.variantBtn ?? "desktop";
         applyVariantSelection(card, mode);
+      });
+    }
+    for (const nudgeBtn of card.querySelectorAll<HTMLButtonElement>("button[data-switch-light]")) {
+      nudgeBtn.addEventListener("click", () => {
+        const targetId = nudgeBtn.dataset.switchLight ?? "hermes";
+        const targetTile = tiles.find((t) => t.dataset.connectorTile === targetId);
+        if (targetTile?.hidden) {
+          currentFilter = "all";
+          if (searchInput) searchInput.value = "";
+          applyExplorerFilters(doc, "all", "");
+        }
+        const resolved = applyConnectorSelection(doc, targetId, { scrollIntoView: true });
+        if (resolved) {
+          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus();
+        }
       });
     }
   }

@@ -38,9 +38,8 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   const openState = dialog(page).locator(".connect-mcp-dialog__open-state");
   await expect(openState).toContainText("Colorado is the Open State.");
   await expect(openState).toContainText("Colorado Startups open-sources everything we build.");
-  await expect(openState).toContainText(
-    "Choose the Light Side (Open Weight Models & Open Training Data) first. Reaching for Dark Side (Closed Weight Models & Closed Training Data) apps below? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
-  );
+  await expect(openState).not.toContainText("steady nudge");
+  await expect(dialog(page).locator("[data-alignment-meter]")).toHaveAttribute("data-active-side", "light");
   await expect(dialog(page).locator("[data-dark-side-note]")).toContainText(
     "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
   );
@@ -105,6 +104,12 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
 
   await expect(dialog(page).locator("[data-mcp-panel='zed']")).not.toContainText("Settings › AI › MCP Servers");
   await expect(dialog(page).locator("[data-mcp-panel='goose']")).not.toContainText("Open the sidebar");
+
+  await dialog(page).getByRole("button", { name: "Claude", exact: true }).click();
+  await expect(dialog(page).locator("[data-alignment-meter]")).toHaveAttribute("data-active-side", "dark");
+  await dialog(page).locator("[data-mcp-panel='claude'] [data-mcp-switch-light='hermes']").click();
+  await expect(dialog(page).locator("[data-alignment-meter]")).toHaveAttribute("data-active-side", "light");
+  await expect(dialog(page).locator("[data-mcp-panel='hermes']")).toBeVisible();
 
   await dialog(page).getByRole("button", { name: "Zed", exact: true }).click();
   const copyBtn = dialog(page).locator("[data-mcp-panel='zed'] button[data-mcp-copy]");

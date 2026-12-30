@@ -50,6 +50,8 @@ describe("/connect/", () => {
     expect(banner?.textContent).toContain("Open Training Data");
     expect(banner?.textContent).toContain("Closed Weight Models");
     expect(banner?.textContent).toContain("Closed Training Data");
+    expect(banner?.textContent).not.toContain("steady nudge");
+    expect(banner?.getAttribute("data-active-side")).toBe("light");
 
     expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
     expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
@@ -298,6 +300,10 @@ describe("/connect/", () => {
 
     expect(dialog.querySelectorAll('[data-mcp-side="light"]')).toHaveLength(7);
     expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);
+    expect(dialog.querySelector(".connect-mcp-dialog__open-state")?.textContent).not.toContain("steady nudge");
+    expect(dialog.querySelector("[data-alignment-meter]")?.getAttribute("data-active-side")).toBe("light");
+    expect(dialog.querySelector('[data-mcp-panel="hermes"] [data-mcp-switch-light]')).toBeNull();
+    expect(dialog.querySelector('[data-mcp-panel="claude"] [data-mcp-switch-light="hermes"]')).not.toBeNull();
     expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain(
       "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
     );

@@ -198,9 +198,7 @@ const jsonLd = {
         <div>
           <h2 id="setup-title">Pick your AI app</h2>
           <p class="meta connect-step-lede">
-            Explore the top {CONNECT_OPEN_COUNT} Light Side (Open Models &amp; Open Data) and top {CONNECT_CLOSED_COUNT}{" "}
-            Dark Side (Closed Models &amp; Closed Data) AI desktop apps. Select any app to switch between its Desktop
-            and CLI setup right next door.
+            Pick an app below to switch between its Desktop and CLI setup right next door.
           </p>
         </div>
         <button
@@ -213,13 +211,51 @@ const jsonLd = {
         </button>
       </div>
 
-      <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
-        <p>
-          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
-          <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
-          <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
-          your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
+      <aside
+        class="open-state-banner"
+        data-open-state-banner
+        data-active-side="light"
+        aria-label="Open State commitment"
+      >
+        <p class="open-state-hud__anchor">
+          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
         </p>
+        <div class="open-state-hud__poles">
+          <div class="open-state-hud__pole open-state-hud__pole--light">
+            <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+              <circle cx="8" cy="8" r="2.75" fill="#001970" />
+              <path
+                d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+                stroke="#001970"
+                stroke-width="1.15"
+                stroke-linecap="round"
+              />
+            </svg>
+            <div>
+              <strong>Light Side</strong>
+              <span>Open Weight Models &amp; Open Training Data</span>
+            </div>
+          </div>
+          <div class="open-state-hud__pole open-state-hud__pole--dark">
+            <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+              <circle cx="8" cy="8" r="7" fill="#C3002F" />
+              <path
+                d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+                fill="none"
+                stroke="#FFFFFF"
+                stroke-width="1.35"
+                stroke-linecap="round"
+              />
+              <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+              <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+            </svg>
+            <div>
+              <strong>Dark Side</strong>
+              <span>Closed Weight Models &amp; Closed Training Data</span>
+            </div>
+          </div>
+        </div>
       </aside>
 
       <div class="panel explorer-toolbar">
@@ -263,13 +299,23 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-open" class="explorer-group__title">
-                  Light Side · Open Models &amp; Open Data ({CONNECT_FEATURED_OPEN_APPS.length})
+                  <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                    <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+                    <circle cx="8" cy="8" r="2.75" fill="#001970" />
+                    <path
+                      d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+                      stroke="#001970"
+                      stroke-width="1.15"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                  <span>Light Side · Open Models &amp; Open Data ({CONNECT_FEATURED_OPEN_APPS.length})</span>
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Open Weight Models &amp; Open Training Data. Run local or open-weight models with community-owned AI
-                  desktop apps first.
+                  Run local or open-weight models with community-owned apps first.
                 </p>
               </div>
+              <span class="connect-chip connect-chip--boulder">Start here</span>
             </div>
 
             <div class="app-tile-grid" role="group" aria-label="Light Side: open models and open data AI apps">
@@ -310,12 +356,24 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-desktop" class="explorer-group__title">
-                  Dark Side · Closed Models &amp; Closed Data ({CONNECT_FEATURED_CLOSED_APPS.length})
+                  <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                    <circle cx="8" cy="8" r="7" fill="#C3002F" />
+                    <path
+                      d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+                      fill="none"
+                      stroke="#FFFFFF"
+                      stroke-width="1.35"
+                      stroke-linecap="round"
+                    />
+                    <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+                    <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+                  </svg>
+                  <span>Dark Side · Closed Models &amp; Closed Data ({CONNECT_FEATURED_CLOSED_APPS.length})</span>
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Closed Weight Models &amp; Closed Training Data. Using closed models? Well that&apos;s your choice,
-                  we&apos;re here to give you a steady nudge back toward the Light Side. Colorado Springs&apos;s
-                  BoodleBox stays here too, because alignment follows openness, never geography.
+                  Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back
+                  toward the Light Side. Alignment follows openness, never geography (Colorado Springs&apos;s BoodleBox
+                  sits here; Boulder&apos;s Zed sits above).
                 </p>
               </div>
             </div>
@@ -469,6 +527,15 @@ const jsonLd = {
                             >
                               {surface.copyLabel}
                             </Button>
+                            {app.group === "desktop" && (
+                              <button
+                                type="button"
+                                class="btn btn--stone connect-card__nudge-btn"
+                                data-switch-light={DEFAULT_CLIENT_ID}
+                              >
+                                Try Hermes (Light Side)
+                              </button>
+                            )}
                           </div>
                           {surface.note && <p class="meta">{surface.note}</p>}
                         </div>
@@ -709,17 +776,76 @@ const jsonLd = {
     max-width: 58ch;
   }
   .open-state-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-4);
     padding: var(--s-3) var(--s-4);
-    border: var(--line-edge) solid var(--c-accent);
-    border-inline-start-width: 5px;
+    border: var(--line-hair) solid var(--c-stone-edge);
+    border-inline-start: 5px solid var(--c-accent);
     border-radius: var(--r-bevel-sm);
-    background: var(--c-molten);
+    background: var(--c-ground);
     color: var(--c-text);
   }
-  .open-state-banner p {
+  .open-state-hud__anchor {
     margin: 0;
+    flex: 1 1 18rem;
     font-size: var(--t-step--1);
-    line-height: 1.45;
+    line-height: 1.4;
+  }
+  .open-state-hud__poles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+  }
+  .open-state-hud__pole {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s-2);
+    padding: 0.4rem 0.7rem;
+    border-radius: var(--r-bevel-sm);
+    border: var(--line-hair) solid var(--c-border);
+    background: var(--c-surface);
+    font-size: 0.78rem;
+    line-height: 1.25;
+    opacity: 0.72;
+    transition: opacity 150ms ease, border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+  }
+  .open-state-hud__pole > div {
+    display: grid;
+    gap: 0.05rem;
+  }
+  .open-state-hud__pole strong {
+    font-size: 0.78rem;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .open-state-hud__pole--light strong {
+    color: var(--c-text);
+  }
+  .open-state-hud__pole--dark strong {
+    color: var(--c-fire);
+  }
+  .open-state-hud__pole span {
+    color: var(--c-text);
+    font-size: 0.74rem;
+  }
+  .open-state-banner[data-active-side="light"] .open-state-hud__pole--light {
+    opacity: 1;
+    border-color: var(--c-accent-ledge);
+    background: var(--c-molten);
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--c-accent) 70%, transparent);
+  }
+  .open-state-banner[data-active-side="dark"] .open-state-hud__pole--dark {
+    opacity: 1;
+    border-color: var(--c-fire);
+    background: #FEEFEF;
+    box-shadow: 0 0 0 2px color-mix(in oklab, var(--c-fire) 28%, transparent);
+  }
+  .open-state-emblem {
+    flex: none;
+    display: block;
   }
   .connect-top-bar {
     display: grid;
@@ -930,15 +1056,20 @@ const jsonLd = {
     display: none;
   }
   .explorer-group--open {
-    border-color: var(--c-stone-edge);
-    box-shadow: inset 0 3px 0 var(--c-accent);
+    border-color: var(--c-accent-ledge);
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 45%);
+    box-shadow: inset 0 4px 0 var(--c-accent);
   }
   .explorer-group--closed {
-    border-color: color-mix(in oklab, var(--c-fire) 40%, var(--c-stone-edge));
-    box-shadow: inset 0 3px 0 var(--c-fire);
+    border-color: #DE565D;
+    background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 45%);
+    box-shadow: inset 0 4px 0 var(--c-fire);
   }
   .explorer-group--closed .explorer-group__title {
     color: var(--c-fire);
+  }
+  .explorer-group--closed .explorer-group__sub {
+    color: var(--c-text);
   }
   .explorer-group__head {
     display: flex;
@@ -948,11 +1079,14 @@ const jsonLd = {
     gap: var(--s-2) var(--s-3);
   }
   .explorer-group__title {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
     margin: 0;
     font-size: var(--t-step-0);
   }
   .explorer-group__sub {
-    margin: 0.15rem 0 0;
+    margin: 0.25rem 0 0;
     font-size: 0.85rem;
   }
 
@@ -1113,13 +1247,15 @@ const jsonLd = {
     gap: var(--s-3);
     padding: var(--s-4);
     border: var(--line-edge) solid var(--c-stone-edge);
+    background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 24%);
     box-shadow:
-      inset 0 3px 0 var(--c-accent),
+      inset 0 4px 0 var(--c-accent),
       var(--sh-ledge);
   }
   .connect-card[data-app-group="desktop"] {
+    background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 24%);
     box-shadow:
-      inset 0 3px 0 var(--c-fire),
+      inset 0 4px 0 var(--c-fire),
       var(--sh-ledge);
   }
   .connect-card[hidden] {

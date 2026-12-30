@@ -76,12 +76,21 @@ export function initConnectMcpDialog(
     document.body.appendChild(made);
 
     const status = made.querySelector<HTMLElement>("[data-mcp-copy-status]");
+    const section = made.querySelector<HTMLElement>(".connect-mcp-dialog__section");
+    const meter = made.querySelector<HTMLElement>("[data-alignment-meter]");
     const pills = [...made.querySelectorAll<HTMLButtonElement>("button[data-mcp-client]")];
     const panels = [...made.querySelectorAll<HTMLElement>("[data-mcp-panel]")];
 
     const selectClient = (id: string) => {
+      let activeSide: string | undefined;
       for (const pill of pills) {
-        pill.setAttribute("aria-pressed", String(pill.dataset.mcpClient === id));
+        const matched = pill.dataset.mcpClient === id;
+        pill.setAttribute("aria-pressed", String(matched));
+        if (matched) activeSide = pill.dataset.mcpSide;
+      }
+      if (activeSide) {
+        section?.setAttribute("data-active-side", activeSide);
+        meter?.setAttribute("data-active-side", activeSide);
       }
       for (const panel of panels) {
         panel.hidden = panel.dataset.mcpPanel !== id;
@@ -92,6 +101,14 @@ export function initConnectMcpDialog(
       pill.addEventListener("click", () => {
         const id = pill.dataset.mcpClient;
         if (id) selectClient(id);
+      });
+    }
+
+    for (const nudgeBtn of made.querySelectorAll<HTMLButtonElement>("button[data-mcp-switch-light]")) {
+      nudgeBtn.addEventListener("click", () => {
+        const targetId = nudgeBtn.dataset.mcpSwitchLight || "hermes";
+        selectClient(targetId);
+        pills.find((pill) => pill.dataset.mcpClient === targetId)?.focus();
       });
     }
 

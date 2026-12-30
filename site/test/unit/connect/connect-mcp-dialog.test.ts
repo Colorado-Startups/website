@@ -21,25 +21,41 @@ const SLOT = `
       <form method="dialog">
         <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
       </form>
-      <div role="group">
-        <button type="button" data-mcp-client="hermes" aria-pressed="true">
-          <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
-          <span>Hermes</span>
-        </button>
-        <button type="button" data-mcp-client="zed" aria-pressed="false">
-          <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
-          <span>Zed</span>
-        </button>
-      </div>
-      <div data-mcp-panel="hermes">
-        <p>Paste into Hermes Desktop chat so Hermes sets it up for you:</p>
-        <pre><code id="connect-mcp-code-hermes">${HERMES_PROMPT}</code></pre>
-        <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy prompt</button>
-      </div>
-      <div data-mcp-panel="zed" hidden>
-        <p>Paste into Zed Agent Panel so Zed sets it up for you:</p>
-        <pre><code id="connect-mcp-code-zed">${ZED_PROMPT}</code></pre>
-        <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy prompt</button>
+      <div class="connect-mcp-dialog__section" data-active-side="light">
+        <div class="connect-mcp-dialog__open-state">
+          <p class="connect-mcp-dialog__anchor">Colorado is the Open State.</p>
+          <div class="connect-mcp-dialog__gauge" data-alignment-meter data-active-side="light" aria-hidden="true"></div>
+        </div>
+        <div role="group">
+          <button type="button" data-mcp-client="hermes" data-mcp-side="light" aria-pressed="true">
+            <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
+            <span>Hermes</span>
+          </button>
+          <button type="button" data-mcp-client="zed" data-mcp-side="light" aria-pressed="false">
+            <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
+            <span>Zed</span>
+          </button>
+          <button type="button" data-mcp-client="claude" data-mcp-side="dark" aria-pressed="false">
+            <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
+            <span>Claude</span>
+          </button>
+        </div>
+        <div data-mcp-panel="hermes">
+          <p>Paste into Hermes Desktop chat so Hermes sets it up for you:</p>
+          <pre><code id="connect-mcp-code-hermes">${HERMES_PROMPT}</code></pre>
+          <button type="button" command="--copy" commandfor="connect-mcp-code-hermes" data-mcp-copy="connect-mcp-code-hermes">Copy prompt</button>
+        </div>
+        <div data-mcp-panel="zed" hidden>
+          <p>Paste into Zed Agent Panel so Zed sets it up for you:</p>
+          <pre><code id="connect-mcp-code-zed">${ZED_PROMPT}</code></pre>
+          <button type="button" command="--copy" commandfor="connect-mcp-code-zed" data-mcp-copy="connect-mcp-code-zed">Copy prompt</button>
+        </div>
+        <div data-mcp-panel="claude" hidden>
+          <p>Paste into Claude:</p>
+          <pre><code id="connect-mcp-code-claude">${MCP_URL}</code></pre>
+          <button type="button" command="--copy" commandfor="connect-mcp-code-claude" data-mcp-copy="connect-mcp-code-claude">Copy URL</button>
+          <button type="button" data-mcp-switch-light="hermes">Try Hermes (Light Side)</button>
+        </div>
       </div>
       <a href="/account/#ai-apps" data-mcp-account-link hidden>Manage paired AI apps</a>
       <p role="status" data-mcp-copy-status></p>
@@ -133,6 +149,34 @@ describe("Connect your AI dialog", () => {
     expect(zedPill.getAttribute("aria-pressed")).toBe("true");
     expect(hermesPanel.hidden).toBe(true);
     expect(zedPanel.hidden).toBe(false);
+  });
+
+  it("syncs alignment meter and section side state, and switches back to Hermes on nudge click", () => {
+    const slot = setUp({ writeText: vi.fn().mockResolvedValue(undefined) });
+    slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!.click();
+    const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
+
+    const section = dialog.querySelector<HTMLElement>(".connect-mcp-dialog__section")!;
+    const meter = dialog.querySelector<HTMLElement>("[data-alignment-meter]")!;
+    const hermesPill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='hermes']")!;
+    const claudePill = dialog.querySelector<HTMLButtonElement>("[data-mcp-client='claude']")!;
+    const claudePanel = dialog.querySelector<HTMLElement>("[data-mcp-panel='claude']")!;
+    const nudgeBtn = dialog.querySelector<HTMLButtonElement>("[data-mcp-switch-light='hermes']")!;
+
+    expect(section.dataset.activeSide).toBe("light");
+    expect(meter.dataset.activeSide).toBe("light");
+
+    claudePill.click();
+    expect(section.dataset.activeSide).toBe("dark");
+    expect(meter.dataset.activeSide).toBe("dark");
+    expect(claudePanel.hidden).toBe(false);
+
+    nudgeBtn.click();
+    expect(section.dataset.activeSide).toBe("light");
+    expect(meter.dataset.activeSide).toBe("light");
+    expect(hermesPill.getAttribute("aria-pressed")).toBe("true");
+    expect(claudePanel.hidden).toBe(true);
+    expect(document.activeElement).toBe(hermesPill);
   });
 
   it("copies prompt text, appends a no-break space on repeat announcement, and restores the label", async () => {
