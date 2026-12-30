@@ -40,7 +40,7 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(html, `${rel} no support Dark Side`).not.toMatch(/(?:still )?supports? (?:the )?Dark Side/i);
   });
 
-  it("uses Paul's exact Dark Side parent nudge and two-tier headings on Connect surfaces", () => {
+  it("uses the canonical Dark Side parent nudge and two-tier headings on Connect surfaces", () => {
     const connect = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
     expect(connect.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
     expect(connect.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
@@ -59,13 +59,17 @@ describe("Light Side vs. Dark Side branding rollout", () => {
 
   it("carries Light Side vs. Dark Side copy in /llms.txt and /agents/index.md", () => {
     const llms = readDist("llms.txt");
+    expect(llms).toContain("Colorado is the Open State. Colorado Startups open-sources everything we build.");
     expect(llms).toContain("Light Side");
     expect(llms).toContain("Dark Side");
+    expect(llms).toContain(DARK_NUDGE);
+    expect(llms).not.toMatch(/supports? (?:both|the )?Dark Side|supports? both Light Side/i);
     expect(llms).toContain("X-Open-State: light-side");
 
     const agentsMd = readDist("agents/index.md");
     expect(agentsMd).toContain("Light Side");
     expect(agentsMd).toContain("Dark Side");
+    expect(agentsMd).toContain(DARK_NUDGE);
   });
 
   it("keeps /privacy/, /terms/, and /code-of-conduct/ 100% free of Light/Dark Side branding", () => {

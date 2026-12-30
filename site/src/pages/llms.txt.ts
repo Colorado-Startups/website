@@ -96,7 +96,7 @@ export function buildLlmsTxt(
     "",
     "Colorado Startups, Ltd. runs the community and this website from Denver. Paul Foley founded it in 2014 and leads it as Founder & President. The community meets in a Slack workspace and a LinkedIn Group. Its newsletter is called Startupers.",
     "",
-    "Colorado is the Open State: we champion the Light Side (Open Weight Models and Open Training Data) over the Dark Side (closed-weight models and closed training data), classified strictly by model and data openness rather than geography (Boulder-built Zed and Denver's Crusoe are Light Side; Colorado Springs-based BoodleBox is Dark Side). Every Colorado Startups open-data feed and MCP server supports both Light Side and Dark Side AI apps.",
+    "Colorado is the Open State. Colorado Startups open-sources everything we build. Choose the Light Side (Open Weight Models & Open Training Data) first, classified strictly by model and data openness rather than geography (Boulder-built Zed and Denver's Crusoe are Light Side; Colorado Springs-based BoodleBox is Dark Side). Using a Dark Side (Closed Weight Models & Closed Training Data) app? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Every open-data feed and MCP server connects with both.",
     "",
     [
       "Hero Agents (powered by AI) help on this site, and each one is disclosed as a Hero Agent wherever it appears.",

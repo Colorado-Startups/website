@@ -1,6 +1,6 @@
 // /connect/ over the built site (run `npm run build` first):
-// quest-first hero with Knowstor, curated Top 7 open-source & open-weight
-// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 closed-weight & commercial apps
+// quest-first hero with Knowstor, curated Top 7 Open Models & Open Data
+// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 Closed Models & Closed Data apps
 // (Devin #1 .. BoodleBox [Colorado Springs] #7), Desktop-first workbench tabs,
 // unified "Any other app that speaks MCP" block with URL/facts/modes, Keeper
 // Armory, and 5 Ask-your-AI rows.
@@ -298,7 +298,9 @@ describe("/connect/", () => {
 
     expect(dialog.querySelectorAll('[data-mcp-side="light"]')).toHaveLength(7);
     expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);
-    expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain("closed weights");
+    expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain(
+      "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
+    );
     expect(dialog.textContent).toContain("Light Side");
     expect(dialog.textContent).toContain("Dark Side");
   });

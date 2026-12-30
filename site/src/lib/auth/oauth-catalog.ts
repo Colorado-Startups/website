@@ -147,7 +147,7 @@ export const OAUTH_PROVIDERS: Readonly<Record<OAuthProviderId, OAuthProviderMeta
 };
 
 // Plane A (Human Community Login): Open Core 7 displayed first, ranked by
-// impact on Open Weight Models and Open Source Training Data.
+// impact on Open Weight Models and Open Training Data.
 export const OPEN_CORE_PROVIDER_IDS = [
   "huggingface",
   "github",
