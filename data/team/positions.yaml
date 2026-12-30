@@ -511,7 +511,7 @@
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/events repository on GitHub.
     - Review submitted startup meetups, demo days, and founder events for the live directory and calendar.
-    - Keep regional event feeds accurate with AI desktop tools and work alongside Eventus.
+    - Keep regional event feeds accurate with AI desktop tools and work alongside Calendriel, a Hero Agent.
   status: open
   apply:
     open: true
@@ -528,7 +528,7 @@
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/investor-leaderboard repository on GitHub.
     - Review pull requests for Colorado angel groups, venture funds, and directory updates with AI desktop tools.
-    - Keep the Investor Leaderboard, directory listings, and Venturus data accurate and current.
+    - Keep the Investor Leaderboard and directory listings accurate and current alongside Leaderbeard, a Hero Agent.
   status: open
   apply:
     open: true
@@ -544,7 +544,7 @@
   summary: Meet founders and ecosystem partners statewide, steward the public Perks and Perkules repositories, and carry the Perks Maintainer title on LinkedIn.
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/perks and Colorado-Startups/perkules repositories on GitHub.
-    - Review credit updates, provider trap warnings, and freshness checks using AI desktop tools alongside Perkus.
+    - Review credit updates, provider trap warnings, and freshness checks using AI desktop tools alongside Perkules, a Hero Agent.
     - Keep verified startup credit programs and open Perks Hub releases accurate and easy for founders to use.
   status: open
   apply:
@@ -562,7 +562,7 @@
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/resources repository on GitHub.
     - Review suggested founder programs, accelerators, grants, and workspaces using AI desktop tools.
-    - Flag broken links or missing local resources and coordinate with Resourcus, a Hero Agent.
+    - Flag broken links or missing local resources and coordinate with Knowstor, a Hero Agent.
   status: open
   apply:
     open: true
@@ -579,7 +579,7 @@
   what_you_do:
     - Serve as the point person for the public Colorado-Startups/startup-leaderboard repository on GitHub.
     - Review pull requests, new company nominations, and directory entries using AI desktop tools.
-    - Keep the Startups Leaderboard, directory metadata, and Ascendus honors reliable.
+    - Keep the Startups Leaderboard, directory metadata, and honors reliable alongside Leaderbeard, a Hero Agent.
   status: open
   apply:
     open: true
