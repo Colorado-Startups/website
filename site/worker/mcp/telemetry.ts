@@ -36,6 +36,8 @@ const ALLOWED_TARGET_TYPES = new Set<string>([
   "mentors",
   "economic-development",
   "contributors",
+  "firms",
+  "angels",
 ]);
 
 const ALLOWED_TOOLS = new Set<string>([
@@ -93,8 +95,8 @@ const ALLOWED_RESOURCES = new Set<string>([
   "coloradostartups://overview",
   "coloradostartups://agents",
   "coloradostartups://regions",
-  THIS_WEEK_UI.uri,
-  REGION_UI.uri,
+  THIS_WEEK_UI,
+  REGION_UI,
 ]);
 
 // Coarse client categories matched against ai_client_id, initialize clientInfo.name, or User-Agent.
