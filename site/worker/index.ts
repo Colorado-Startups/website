@@ -91,7 +91,7 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === MCP_PATH || url.pathname.startsWith(`${MCP_PATH}/`)) {
       try {
-        return withSecurityHeaders(await handleMcp(request, env));
+        return withSecurityHeaders(await handleMcp(request, env, ctx));
       } catch (err) {
         console.error(`${MCP_PATH} failed:`, errText(err));
         return withSecurityHeaders(json({ error: "unavailable" }, 503));

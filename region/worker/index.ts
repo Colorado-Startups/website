@@ -3,6 +3,12 @@
  * Serves /mcp JSON-RPC 2.0 requests backed by static /data/*.json assets.
  */
 
+import {
+  extractRegionalTelemetryCalls,
+  recordRegionalMcpTelemetry,
+  type ExecutionContextLike,
+} from "./telemetry.ts";
+
 export interface Fetcher {
   fetch(input: Request | string): Promise<Response>;
 }
@@ -11,6 +17,8 @@ export interface Env {
   ASSETS: Fetcher;
   CS_REGION?: string;
   CS_SITE_DOMAIN?: string;
+  POSTHOG_PROJECT_TOKEN?: string;
+  ANON_ID_SALT?: string;
 }
 
 interface JsonRpcRequest {
@@ -372,7 +380,12 @@ async function dispatchRpc(
   };
 }
 
-export async function handleMcpRequest(request: Request, env: Env): Promise<Response> {
+export async function handleMcpRequest(
+  request: Request,
+  env: Env,
+  ctx?: ExecutionContextLike,
+): Promise<Response> {
+  const startedAt = Date.now();
   const url = new URL(request.url);
   if (!isAllowedHost(url.hostname, env)) {
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden host" } }, 403);
@@ -413,21 +426,62 @@ export async function handleMcpRequest(request: Request, env: Env): Promise<Resp
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
   }
 
+  const shouldTrack = Boolean(
+    env.POSTHOG_PROJECT_TOKEN && env.ANON_ID_SALT && request.headers.get("CF-Connecting-IP"),
+  );
+
   if (Array.isArray(parsed)) {
     if (parsed.length === 0 || parsed.length > MAX_BATCH_SIZE) {
       return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid batch" } }, 400);
     }
+    const telemetryCalls = shouldTrack
+      ? extractRegionalTelemetryCalls(
+          parsed,
+          request.headers.get("MCP-Protocol-Version"),
+          request.headers.get("User-Agent") ?? "",
+        )
+      : [];
     const results = await Promise.all(parsed.map((item) => dispatchRpc(item, env, url.origin)));
     const bodies = results.filter((r): r is { status: number; body: unknown } => r !== null).map((r) => r.body);
+    const status = bodies.length === 0 ? 202 : 200;
+    if (telemetryCalls.length > 0) {
+      recordRegionalMcpTelemetry({
+        request,
+        env,
+        ctx,
+        calls: telemetryCalls,
+        responseBody: bodies,
+        httpStatus: status,
+        durationMs: Date.now() - startedAt,
+      });
+    }
     if (bodies.length === 0) {
       return new Response(null, { status: 202, headers: MCP_HEADERS });
     }
     return jsonResponse(bodies, 200);
   }
 
+  const telemetryCalls = shouldTrack
+    ? extractRegionalTelemetryCalls(
+        parsed,
+        request.headers.get("MCP-Protocol-Version"),
+        request.headers.get("User-Agent") ?? "",
+      )
+    : [];
   const res = await dispatchRpc(parsed, env, url.origin);
   if (res === null) {
     return new Response(null, { status: 202, headers: MCP_HEADERS });
+  }
+  if (telemetryCalls.length > 0) {
+    recordRegionalMcpTelemetry({
+      request,
+      env,
+      ctx,
+      calls: telemetryCalls,
+      responseBody: res.body,
+      httpStatus: res.status,
+      durationMs: Date.now() - startedAt,
+    });
   }
   return jsonResponse(res.body, res.status);
 }
@@ -483,13 +537,13 @@ function handleServerCard(request: Request, env: Env, url: URL): Response {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === "/mcp/server-card" || url.pathname === "/mcp/server-card/") {
       return handleServerCard(request, env, url);
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
-      return handleMcpRequest(request, env);
+      return handleMcpRequest(request, env, ctx);
     }
     return env.ASSETS.fetch(request);
   },
