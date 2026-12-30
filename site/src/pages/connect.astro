@@ -1056,12 +1056,12 @@ const jsonLd = {
   .explorer-group--open {
     border-color: var(--c-accent-ledge);
     background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 45%);
-    box-shadow: inset 0 4px 0 var(--c-accent);
+    box-shadow: inset 0 var(--size-ledge) 0 var(--c-accent);
   }
   .explorer-group--closed {
     border-color: #DE565D;
     background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 45%);
-    box-shadow: inset 0 4px 0 var(--c-fire);
+    box-shadow: inset 0 var(--size-ledge) 0 var(--c-fire);
   }
   .explorer-group--closed .explorer-group__title {
     color: var(--c-fire);
@@ -1247,13 +1247,13 @@ const jsonLd = {
     border: var(--line-edge) solid var(--c-stone-edge);
     background: linear-gradient(180deg, var(--c-molten) 0%, var(--c-ground) 24%);
     box-shadow:
-      inset 0 4px 0 var(--c-accent),
+      inset 0 var(--size-ledge) 0 var(--c-accent),
       var(--sh-ledge);
   }
   .connect-card[data-app-group="desktop"] {
     background: linear-gradient(180deg, #FEEFEF 0%, var(--c-ground) 24%);
     box-shadow:
-      inset 0 4px 0 var(--c-fire),
+      inset 0 var(--size-ledge) 0 var(--c-fire),
       var(--sh-ledge);
   }
   .connect-card[hidden] {
