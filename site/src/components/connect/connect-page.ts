@@ -377,7 +377,12 @@ export function applyConnectorSelection(
   if (!matchedCard && options.scrollToAnyOnMissing) {
     const deeplinkSlot = root.querySelector<HTMLElement>("[data-deeplink-card]");
     if (deeplinkSlot && isValidAiClientId(canonical)) {
-      renderDeeplinkCard(root, deeplinkSlot, CONNECTOR_APP_BY_ID[canonical], options.mode);
+      const app = CONNECTOR_APP_BY_ID[canonical];
+      const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
+      if (banner) {
+        banner.dataset.activeSide = app.group === "desktop" ? "dark" : "light";
+      }
+      renderDeeplinkCard(root, deeplinkSlot, app, options.mode);
       return canonical;
     }
     const anySection =
@@ -606,16 +611,21 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
     }
     for (const nudgeBtn of card.querySelectorAll<HTMLButtonElement>("button[data-switch-light]")) {
       nudgeBtn.addEventListener("click", () => {
-        const targetId = nudgeBtn.dataset.switchLight ?? "hermes";
+        const targetId = nudgeBtn.dataset.switchLight || "hermes";
         const targetTile = tiles.find((t) => t.dataset.connectorTile === targetId);
         if (targetTile?.hidden) {
           currentFilter = "all";
           if (searchInput) searchInput.value = "";
           applyExplorerFilters(doc, "all", "");
         }
-        const resolved = applyConnectorSelection(doc, targetId, { scrollIntoView: true });
+        const preferSurfaceKind =
+          currentFilter === "cli" || currentFilter === "desktop" ? currentFilter : undefined;
+        const resolved = applyConnectorSelection(doc, targetId, {
+          preferSurfaceKind,
+          scrollIntoView: true,
+        });
         if (resolved) {
-          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus();
+          tiles.find((t) => t.dataset.connectorTile === resolved)?.focus({ preventScroll: true });
         }
       });
     }

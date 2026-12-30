@@ -403,6 +403,13 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     applyConnectorSelection(document, "jan", { preferSurfaceKind: "cli" });
     expect(document.querySelector<HTMLElement>('[data-client="jan"] [data-variant-panel="cli"]')?.hidden).toBe(false);
 
+    // Switching back to Light Side while CLI filter is active keeps CLI surface selected.
+    document.querySelector<HTMLButtonElement>('[data-surface-filter="cli"]')?.click();
+    document.querySelector<HTMLButtonElement>('[data-connector-tile="grok"]')?.click();
+    expect(document.querySelector<HTMLElement>('[data-client="grok"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+    document.querySelector<HTMLButtonElement>('[data-client="grok"] [data-switch-light="jan"]')?.click();
+    expect(document.querySelector<HTMLElement>('[data-client="jan"] [data-variant-panel="cli"]')?.hidden).toBe(false);
+
     applyVariantSelection(document.querySelector<HTMLElement>('[data-client="jan"]')!, "desktop");
     expect(document.querySelector<HTMLElement>('[data-client="jan"] [data-variant-panel="desktop"]')?.hidden).toBe(false);
 
@@ -473,8 +480,9 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     expect(document.querySelector<HTMLElement>('[data-client="hermes"]')?.hidden).toBe(false);
   });
 
-  it("renders non-featured deep-linked app instructions inside [data-deeplink-card] (e.g. Ollama CLI bridge)", () => {
+  it("renders non-featured deep-linked app instructions inside [data-deeplink-card] and syncs HUD side", () => {
     document.body.innerHTML = `
+      <div data-open-state-banner data-active-side="light"></div>
       <ul data-connector-stage data-show-all="false">
         <li data-client="hermes" data-default-mode="desktop"></li>
       </ul>
@@ -482,18 +490,38 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
       <h2 id="any-title">Any other app that speaks MCP</h2>
     `;
     const slot = document.querySelector<HTMLElement>("[data-deeplink-card]")!;
+    const banner = document.querySelector<HTMLElement>("[data-open-state-banner]")!;
+
+    window.history.replaceState(null, "", "/connect/?client=kiro&mode=cli");
+    initConnectorSwitcher(document);
+
+    expect(banner.dataset.activeSide).toBe("dark");
+    expect(slot.hidden).toBe(false);
+    expect(slot.querySelector("h3")?.textContent).toBe("Kiro");
+
+    document.body.innerHTML = `
+      <div data-open-state-banner data-active-side="dark"></div>
+      <ul data-connector-stage data-show-all="false">
+        <li data-client="hermes" data-default-mode="desktop"></li>
+      </ul>
+      <div data-deeplink-card hidden></div>
+      <h2 id="any-title">Any other app that speaks MCP</h2>
+    `;
+    const slot2 = document.querySelector<HTMLElement>("[data-deeplink-card]")!;
+    const banner2 = document.querySelector<HTMLElement>("[data-open-state-banner]")!;
 
     window.history.replaceState(null, "", "/connect/?client=ollama&mode=cli");
     initConnectorSwitcher(document);
 
-    expect(slot.hidden).toBe(false);
-    expect(slot.querySelector("h3")?.textContent).toBe("Ollama");
-    expect(slot.querySelector("code")?.textContent).toBe(
+    expect(banner2.dataset.activeSide).toBe("light");
+    expect(slot2.hidden).toBe(false);
+    expect(slot2.querySelector("h3")?.textContent).toBe("Ollama");
+    expect(slot2.querySelector("code")?.textContent).toBe(
       "ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp",
     );
-    expect(slot.textContent).toContain("Ollama Desktop has no native MCP client yet");
-    expect(slot.querySelector("button")?.textContent).toBe("Copy command");
-    expect(document.activeElement).toBe(slot.querySelector("h3"));
+    expect(slot2.textContent).toContain("Ollama Desktop has no native MCP client yet");
+    expect(slot2.querySelector("button")?.textContent).toBe("Copy command");
+    expect(document.activeElement).toBe(slot2.querySelector("h3"));
   });
 
   it("maps legacy resourzeus fragment to knowstor in applyKeeperSelection", () => {
