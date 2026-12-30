@@ -61,7 +61,11 @@ const out = (where: string, href: string | null, source?: string) =>
       <div class="cal-top-bar">
         <InfoHeader kicker="Gatherings across Colorado" title="Event calendar" />
         <div class="cal-top-bar__side">
-          <a class="btn btn--stone" href="/event-calendar/submit/">Add Your Event</a>
+          <a
+            class="btn btn--stone"
+            href="/event-calendar/submit/"
+            data-require-account-href="/login/?next=%2Fevent-calendar%2Fsubmit%2F"
+          >Add Your Event</a>
         </div>
       </div>
       <CalendarHeaderVisual
@@ -168,7 +172,11 @@ const out = (where: string, href: string | null, source?: string) =>
         the open JSON feed, and Calendriel MCP.
       </p>
       <p class="btn-row">
-        <a class="btn btn--gold" href="/event-calendar/submit/">Add your event automatically</a>
+        <a
+          class="btn btn--gold"
+          href="/event-calendar/submit/"
+          data-require-account-href="/login/?next=%2Fevent-calendar%2Fsubmit%2F"
+        >Add your event automatically</a>
       </p>
       <p>The form publishes these details (no manual email needed; notes and optional email stay private):</p>
       <ul>
@@ -189,6 +197,12 @@ const out = (where: string, href: string | null, source?: string) =>
     </div>
   </section>
 </BaseLayout>
+
+<script>
+  import { initAuthGatedSubmitLinks } from "../components/forms/account-submit-gate.client";
+
+  initAuthGatedSubmitLinks(document);
+</script>
 
 <style>
   .full-cal > summary {

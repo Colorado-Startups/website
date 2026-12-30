@@ -151,9 +151,13 @@ const groups = groupByStage(cards);
     <section class="section section--band" aria-labelledby="missing-title">
       <div class="wrap stack">
         <h2 id="missing-title">Missing something?</h2>
-        <p>A person reviews every suggestion before it goes in.</p>
+        <p>Every suggestion is reviewed before it goes in.</p>
         <p class="btn-row">
-          <a class="btn btn--gold" href="/ecosystem-canvas/suggest/">Suggest a resource</a>
+          <a
+            class="btn btn--gold"
+            href="/ecosystem-canvas/suggest/"
+            data-require-account-href="/login/?next=%2Fecosystem-canvas%2Fsuggest%2F"
+          >Suggest a resource</a>
           <a class="btn btn--stone" href="/connect/#knowstor">Connect Knowstor MCP</a>
           <a class="btn btn--quiet" href="https://github.com/Colorado-Startups/resources">GitHub</a>
           <a class="btn btn--quiet" href="https://github.com/orgs/Colorado-Startups/projects/21">Project Board #21</a>
@@ -182,6 +186,12 @@ const groups = groupByStage(cards);
     </section>
   </div>
 </BaseLayout>
+
+<script>
+  import { initAuthGatedSubmitLinks } from "../../components/forms/account-submit-gate.client";
+
+  initAuthGatedSubmitLinks(document);
+</script>
 
 <style>
   /* The first screen holds the title, the search and the chips, so the band

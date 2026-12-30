@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { initAccountSubmitGate } from "../../../src/components/forms/account-submit-gate.client";
+import {
+  initAccountSubmitGate,
+  initAuthGatedSubmitLinks,
+} from "../../../src/components/forms/account-submit-gate.client";
 
 function mount(emailFieldName: "email" | "submitter_email" = "email"): Document {
   document.body.innerHTML = `
@@ -82,4 +85,71 @@ describe("initAccountSubmitGate", () => {
       );
     },
   );
+
+  it("stays on guest gate without clearing cookie on HTTP 500 or network error", async () => {
+    const doc = mount();
+    const clearCookieFn = vi.fn();
+    const state500 = await initAccountSubmitGate(doc, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(async () => new Response("err", { status: 500 })) as unknown as typeof fetch,
+      clearCookieFn,
+    });
+    expect(state500).toBe("guest");
+    expect(clearCookieFn).not.toHaveBeenCalled();
+
+    const stateNet = await initAccountSubmitGate(doc, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(async () => {
+        throw new Error("offline");
+      }) as unknown as typeof fetch,
+      clearCookieFn,
+    });
+    expect(stateNet).toBe("guest");
+    expect(clearCookieFn).not.toHaveBeenCalled();
+  });
+
+  it("stays on guest gate when a 200 payload omits member", async () => {
+    const doc = mount();
+    const state = await initAccountSubmitGate(doc, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(async () => new Response(JSON.stringify({}), { status: 200 })) as unknown as typeof fetch,
+    });
+    expect(state).toBe("guest");
+    expect((doc.querySelector("[data-submit-guest-gate]") as HTMLElement).hidden).toBe(false);
+    expect((doc.querySelector("[data-submit-unverified-gate]") as HTMLElement).hidden).toBe(true);
+  });
+});
+
+describe("initAuthGatedSubmitLinks", () => {
+  it("rewrites guest CTAs to /login/?next=... and keeps direct href for signed-in members", () => {
+    document.body.innerHTML = `
+      <a id="res" href="/ecosystem-canvas/suggest/" data-require-account-href="/login/?next=%2Fecosystem-canvas%2Fsuggest%2F">Suggest</a>
+      <a id="ev" href="/event-calendar/submit/" data-require-account-href="/login/?next=%2Fevent-calendar%2Fsubmit%2F">Add event</a>
+    `;
+    const res = document.getElementById("res") as HTMLAnchorElement;
+    const ev = document.getElementById("ev") as HTMLAnchorElement;
+
+    expect(initAuthGatedSubmitLinks(document, { cookie: "", win: null })).toBe(2);
+    expect(res.getAttribute("href")).toBe("/login/?next=%2Fecosystem-canvas%2Fsuggest%2F");
+    expect(ev.getAttribute("href")).toBe("/login/?next=%2Fevent-calendar%2Fsubmit%2F");
+
+    expect(initAuthGatedSubmitLinks(document, { cookie: "cs_logged_in=1", win: null })).toBe(2);
+    expect(res.getAttribute("href")).toBe("/ecosystem-canvas/suggest/");
+    expect(ev.getAttribute("href")).toBe("/event-calendar/submit/");
+  });
+
+  it("updates CTA href when cs:auth-state fires after cookie changes", () => {
+    document.body.innerHTML = `
+      <a id="res" href="/ecosystem-canvas/suggest/" data-require-account-href="/login/?next=%2Fecosystem-canvas%2Fsuggest%2F">Suggest</a>
+    `;
+    const res = document.getElementById("res") as HTMLAnchorElement;
+    const bus = new EventTarget();
+    document.cookie = "cs_logged_in=1; path=/";
+    initAuthGatedSubmitLinks(document, { win: bus });
+    expect(res.getAttribute("href")).toBe("/ecosystem-canvas/suggest/");
+
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+    bus.dispatchEvent(new Event("cs:auth-state"));
+    expect(res.getAttribute("href")).toBe("/login/?next=%2Fecosystem-canvas%2Fsuggest%2F");
+  });
 });

@@ -106,6 +106,10 @@ test.describe("/ecosystem-canvas/", () => {
     }
     const closing = page.getByRole("region", { name: "Missing something?" });
     await expect(closing.getByRole("link", { name: "Founder Institute" })).toHaveAttribute("href", "https://fi.co/");
+    await expect(closing.getByRole("link", { name: "Suggest a resource" })).toHaveAttribute(
+      "href",
+      "/login/?next=%2Fecosystem-canvas%2Fsuggest%2F",
+    );
     await expect(count(page)).toHaveText(/^All \d+ resources\.$/);
     await expect(visibleCards(page)).toHaveCount(24);
     // Hidden means not drawn: a row past the first page takes no room.
