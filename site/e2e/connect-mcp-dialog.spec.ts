@@ -15,6 +15,14 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
 
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page).locator("#connect-mcp-url")).toHaveCount(0);
+  await expect(dialog(page).locator(".connect-mcp-dialog__label")).toHaveCount(0);
+  await expect(dialog(page).locator(".connect-mcp-dialog__close")).toBeFocused();
+  expect(await dialog(page).evaluate((el) => el.scrollTop)).toBe(0);
+
+  const details = dialog(page).locator(".connect-mcp-dialog__details");
+  await expect(details).not.toHaveAttribute("open", "");
+  await details.locator(".connect-mcp-dialog__details-summary").click();
+  await expect(details).toHaveAttribute("open", "");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Live Colorado data");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Contribute to the community");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("GitHub repos");
@@ -24,6 +32,8 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Colympus");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Founders Guild");
   await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Zero manual setup");
+  await details.locator(".connect-mcp-dialog__details-summary").click();
+  await expect(details).not.toHaveAttribute("open", "");
 
   const openState = dialog(page).locator(".connect-mcp-dialog__open-state");
   await expect(openState).toContainText("Colorado is the Open State.");
@@ -33,8 +43,7 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   const sectionChildren = await dialog(page)
     .locator(".connect-mcp-dialog__section > *")
     .evaluateAll((els) => els.map((el) => el.className));
-  expect(sectionChildren.slice(0, 4)).toEqual([
-    "connect-mcp-dialog__label",
+  expect(sectionChildren.slice(0, 3)).toEqual([
     "connect-mcp-dialog__open-state",
     "connect-mcp-dialog__group",
     "connect-mcp-dialog__group",
@@ -71,7 +80,9 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
     const img = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon img`);
     await expect(img).toHaveAttribute("src", `/art/clients/${client.id}.svg`);
   }
-  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText("Want CLI commands, another MCP app");
+  await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText(
+    "Need CLI commands, more MCP apps, or Hero Agent servers?",
+  );
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 
@@ -134,12 +145,71 @@ for (const width of [1200, 1280, 1440]) {
   });
 }
 
+test("at 1280x900 desktop the full quick-connect flow fits above the fold with zero vertical scroll", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto("/");
+  await opener(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator(".connect-mcp-dialog__close")).toBeFocused();
+
+  const metrics = await dialog(page).evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    const footCopy = el.querySelector<HTMLElement>(".connect-mcp-dialog__foot-copy")!;
+    const range = document.createRange();
+    range.selectNodeContents(footCopy);
+    const rects = [...range.getClientRects()].filter((r) => r.width > 0 && r.height > 0);
+    const lineTops = new Set(rects.map((r) => Math.round(r.top)));
+    const selectors = [
+      "#connect-mcp-dialog-title",
+      ".connect-mcp-dialog__lede",
+      ".connect-mcp-dialog__open-state",
+      '[data-mcp-pill-group="open"]',
+      '[data-mcp-pill-group="desktop"]',
+      "[data-mcp-panel]:not([hidden]) .connect-mcp-dialog__code",
+      "[data-mcp-panel]:not([hidden]) [data-mcp-copy]",
+      ".connect-mcp-dialog__foot",
+    ];
+    const bottoms = Object.fromEntries(
+      selectors.map((sel) => [sel, Math.round(el.querySelector(sel)!.getBoundingClientRect().bottom)]),
+    );
+    return {
+      scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+      footCopyLines: lineTops.size,
+      bottoms,
+    };
+  });
+
+  expect(metrics.scrollTop).toBe(0);
+  expect(metrics.scrollHeight).toBeLessThanOrEqual(metrics.clientHeight);
+  expect(metrics.top).toBeGreaterThanOrEqual(0);
+  expect(metrics.bottom).toBeLessThanOrEqual(900);
+  expect(metrics.footCopyLines).toBe(1);
+  for (const [, bottom] of Object.entries(metrics.bottoms)) {
+    expect(bottom).toBeLessThanOrEqual(900);
+  }
+});
+
 test("in the phone menu, Escape closes Connect your AI and keeps the menu open", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/");
   await page.getByRole("button", { name: "Menu" }).click();
   await opener(page).click();
   await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator(".connect-mcp-dialog__close")).toBeFocused();
+  expect(await dialog(page).evaluate((el) => el.scrollTop)).toBe(0);
+  const mobileMetrics = await dialog(page).evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    minPillHeight: Math.min(...[...el.querySelectorAll(".connect-mcp-dialog__pill")].map((p) => p.getBoundingClientRect().height)),
+    summaryHeight: el.querySelector(".connect-mcp-dialog__details-summary")!.getBoundingClientRect().height,
+  }));
+  expect(mobileMetrics.scrollWidth).toBeLessThanOrEqual(mobileMetrics.clientWidth);
+  expect(mobileMetrics.minPillHeight).toBeGreaterThanOrEqual(44);
+  expect(mobileMetrics.summaryHeight).toBeGreaterThanOrEqual(44);
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
