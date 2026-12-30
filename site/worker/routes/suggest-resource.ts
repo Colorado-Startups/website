@@ -3,17 +3,29 @@
 // and link checks run offline in scripts/canvas/ when someone promotes a
 // suggestion into a data PR (runbook ops/runbooks/promote-submissions.md).
 //
-// Pipeline (worker/lib/forms.ts): formIntake (rate limit -> parse ->
-// honeypot -> speed check) -> validate -> turnstileError -> store in D1 ->
+// Pipeline: CSRF -> per-IP rate limit -> verified member session ->
+// per-member rate limit -> readFormCapped -> honeypot -> speed check ->
+// validate -> turnstileError -> store in D1 (using verified member email) ->
 // 303 to the thanks page, with the notice to Paul sent after the response
-// (best effort). D1 is the record, so a failed insert tells the visitor; a
+// (best effort). D1 is the record, so a failed insert tells the member; a
 // failed email does not.
 
 import { parseWebLink, STAGES } from "@cs/shared";
 
+import { checkSameOriginCsrf, normalizeEmail, readSessionMember } from "../lib/auth";
 import { FIELD_LIMITS } from "../lib/config";
-import { formIntake, makeSafeReturnTo, redirect, turnstileError, type FormError } from "../lib/forms";
+import {
+  honeypotTripped,
+  json,
+  makeSafeReturnTo,
+  readFormCapped,
+  redirect,
+  submittedTooFast,
+  turnstileError,
+  type FormError,
+} from "../lib/forms";
 import { notify } from "../lib/notify";
+import { isRateLimited, webKey } from "../lib/ratelimit";
 import { isPlausibleEmail, singleLine } from "../lib/validate";
 import { recordVerifiedQuestFromSession } from "./quests";
 
@@ -106,18 +118,44 @@ function noteBody(s: Suggestion, rowId: number | null): string {
 
 export { noteBody };
 
-// Takes one resource suggestion form post. Answers 303: to the thanks page, or
-// back to the form with ?error=<reason>.
+// Takes one resource suggestion form post from an email-verified member.
+// Answers 401/403 JSON when unauthenticated, unverified, or cross-origin, and
+// 303 to the thanks page (or back to the form with ?error=<reason>) otherwise.
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const intake = await formIntake(request, env, {
-    path: SUGGEST_PATH,
-    formPath: SUGGEST_FORM_PATH,
-    thanksPath: SUGGEST_THANKS_PATH,
-    returnTo: (form) => safeReturnTo(form.get("return_to")),
-  });
-  if (intake instanceof Response) return intake;
-  const { url, form, returnTo } = intake;
+  if (!checkSameOriginCsrf(request)) {
+    return json({ error: "forbidden" }, 403);
+  }
+
+  const url = new URL(request.url);
+  if (await isRateLimited(env.FORM_RATE_LIMIT, webKey(request, SUGGEST_PATH))) {
+    return redirect(url, SUGGEST_FORM_PATH, "ratelimit");
+  }
+
+  const sessionMember = await readSessionMember(env.DB, request);
+  if (!sessionMember) {
+    return json({ error: "auth_required" }, 401);
+  }
+  if (sessionMember.email_verified_at === null) {
+    return json({ error: "verification_required" }, 403);
+  }
+
+  if (await isRateLimited(env.FORM_RATE_LIMIT, `member:${sessionMember.id}:${SUGGEST_PATH}`)) {
+    return redirect(url, SUGGEST_FORM_PATH, "ratelimit");
+  }
+
+  const form = await readFormCapped(request);
+  if (!form) {
+    return redirect(url, SUGGEST_FORM_PATH, "invalid");
+  }
+  const returnTo = safeReturnTo(form.get("return_to"));
   const back = (error: FormError) => redirect(url, returnTo, error);
+
+  if (honeypotTripped(form)) {
+    return redirect(url, SUGGEST_THANKS_PATH);
+  }
+  if (submittedTooFast(form)) {
+    return back("verification");
+  }
 
   const suggestion = parseSuggestion(form);
   if (!suggestion) return back("invalid");
@@ -125,6 +163,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const botCheck = await turnstileError(form, request, env);
   if (botCheck) return back(botCheck);
 
+  const verifiedEmail = normalizeEmail(sessionMember.email);
   let rowId: number | null = null;
   try {
     const result = await env.DB.prepare(
@@ -136,7 +175,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         suggestion.name,
         suggestion.url,
         suggestion.note,
-        suggestion.email,
+        verifiedEmail,
         suggestion.stage,
         suggestion.city,
       )

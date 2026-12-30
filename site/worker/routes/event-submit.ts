@@ -14,9 +14,19 @@ import {
   EVENT_SUBMIT_THANKS_PATH,
   parseEventSubmissionForm,
 } from "../../src/lib/events/submit";
+import { checkSameOriginCsrf, normalizeEmail, readSessionMember } from "../lib/auth";
 import { errText } from "../lib/errors";
-import { formIntake, makeSafeReturnTo, redirect, turnstileError } from "../lib/forms";
+import {
+  honeypotTripped,
+  json,
+  makeSafeReturnTo,
+  readFormCapped,
+  redirect,
+  submittedTooFast,
+  turnstileError,
+} from "../lib/forms";
 import { notify } from "../lib/notify";
+import { isRateLimited, webKey } from "../lib/ratelimit";
 import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/event-submit";
@@ -53,14 +63,38 @@ export async function purgeEventSubmissions(db: D1Database): Promise<number> {
 }
 
 export async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const intake = await formIntake(request, env, {
-    path: ROUTE_PATH,
-    formPath: EVENT_SUBMIT_PATH,
-    thanksPath: EVENT_SUBMIT_THANKS_PATH,
-    returnTo: (form) => safeReturnTo(form.get("return_to")),
-  });
-  if (intake instanceof Response) return intake;
-  const { url, form, returnTo } = intake;
+  if (!checkSameOriginCsrf(request)) {
+    return json({ error: "forbidden" }, 403);
+  }
+
+  const url = new URL(request.url);
+  if (await isRateLimited(env.FORM_RATE_LIMIT, webKey(request, ROUTE_PATH))) {
+    return redirect(url, EVENT_SUBMIT_PATH, "ratelimit");
+  }
+
+  const sessionMember = await readSessionMember(env.DB, request);
+  if (!sessionMember) {
+    return json({ error: "auth_required" }, 401);
+  }
+  if (sessionMember.email_verified_at === null) {
+    return json({ error: "verification_required" }, 403);
+  }
+
+  if (await isRateLimited(env.FORM_RATE_LIMIT, `member:${sessionMember.id}:${ROUTE_PATH}`)) {
+    return redirect(url, EVENT_SUBMIT_PATH, "ratelimit");
+  }
+
+  const form = await readFormCapped(request);
+  if (!form) {
+    return redirect(url, EVENT_SUBMIT_PATH, "invalid");
+  }
+  const returnTo = safeReturnTo(form.get("return_to"));
+  if (honeypotTripped(form)) {
+    return redirect(url, EVENT_SUBMIT_THANKS_PATH);
+  }
+  if (submittedTooFast(form)) {
+    return redirect(url, returnTo, "verification");
+  }
 
   const parsed = parseEventSubmissionForm(form);
   if (!parsed.ok) {
@@ -76,6 +110,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const botCheck = await turnstileError(form, request, env);
   if (botCheck) return redirect(url, returnTo, botCheck);
 
+  const verifiedEmail = normalizeEmail(sessionMember.email);
   const startIso = formatDenverIso(Date.parse(event.start_iso));
   const endIso = event.end_iso ? formatDenverIso(Date.parse(event.end_iso)) : null;
   const canonicalUrl = event.url ? new URL(event.url).href : null;
@@ -113,7 +148,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         event.organizer,
         event.region,
         event.notes,
-        event.submitter_email,
+        verifiedEmail,
       )
       .first<{ id: number }>();
     id = row?.id;

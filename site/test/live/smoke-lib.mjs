@@ -45,8 +45,8 @@ const stamp = (now) => String(now - 10_000);
 // The HTML form routes that accept anonymous POSTs. Field values are fixed
 // test values on the reserved example.com and example.org domains (RFC 2606),
 // never contact data.
-// Note: /api/subscribe and /api/join now require a verified community account
-// session and return 401 before Turnstile.
+// Note: /api/subscribe, /api/join, /api/suggest-resource, and /api/event-submit
+// require a verified community account session and return 401 before Turnstile.
 export const FORM_ROUTES = [
   {
     path: "/api/nominate",
@@ -70,21 +70,6 @@ export const FORM_ROUTES = [
       consent_to_publish: "on",
       attestation: "on",
       return_to: "/leaderboard/nominate/",
-      ts: stamp(now),
-      "cf-turnstile-response": BAD_TOKEN,
-    }),
-  },
-  {
-    path: "/api/suggest-resource",
-    thanks: "/ecosystem-canvas/suggest/thanks/",
-    limiter: "FORM_RATE_LIMIT",
-    unavailable: "fail",
-    writes: "a resource_suggestions row",
-    fields: (now) => ({
-      name: "Smoke test resource",
-      url: "https://example.org/smoke",
-      note: "Sent by site/test/live/smoke.mjs. Not a real suggestion.",
-      return_to: "/ecosystem-canvas/suggest/",
       ts: stamp(now),
       "cf-turnstile-response": BAD_TOKEN,
     }),
@@ -316,8 +301,8 @@ export const SELF_TEST_CASES = [
   ["header missing", () => judgeHeaders([["X-Frame-Options", "DENY"]], new Headers(), "t")[0], "FAIL"],
   ["token rejected", () => judgeFormToken(FORM_ROUTES[0], 303, "https://h/leaderboard/nominate/?error=verification"), "ok"],
   ["token accepted", () => judgeFormToken(FORM_ROUTES[0], 303, "https://h/leaderboard/nominate/thanks/"), "FAIL"],
-  ["secret unset", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/ecosystem-canvas/suggest/?error=unavailable"), "FAIL"],
-  ["stale payload", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/ecosystem-canvas/suggest/?error=invalid"), "CANNOT"],
+  ["secret unset", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/get-involved/apply/?error=unavailable"), "FAIL"],
+  ["stale payload", () => judgeFormToken(FORM_ROUTES[1], 303, "https://h/get-involved/apply/?error=invalid"), "CANNOT"],
   ["ask rejected", () => judgeAskToken(403, { error: "verification" }), "ok"],
   ["ask answered", () => judgeAskToken(200, { answer: "x" }), "FAIL"],
   ["burst limited", () => judgeBurst("/api/nominate", ["verification", "ratelimit"], 10), "ok"],

@@ -6,15 +6,30 @@ import { env } from "cloudflare:workers";
 import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
+import { createMemberSession, SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
 import { handle, normalizeSuggestedUrl, noteBody, parseSuggestion } from "../../../worker/routes/suggest-resource";
-import { expectLimitedBeforeRead, sendBrokenUploads } from "../broken-upload";
+import { expectLimitedBeforeRead } from "../broken-upload";
 import { burstOver, FORM_LIMIT } from "../rate-limit";
 import { server } from "../server";
 import { turnstileAccepting, turnstileDown } from "./turnstile-handlers";
 
-const ENDPOINT = "https://coloradostartups.org/api/suggest-resource";
+const ORIGIN = "https://coloradostartups.org";
+const ENDPOINT = `${ORIGIN}/api/suggest-resource`;
 const GOOD = "good-token";
 let ipCounter = 0;
+
+async function seedMember(email = `member-${++ipCounter}@example.org`, verified = true) {
+  const id = crypto.randomUUID();
+  const nowIso = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO community_members (id, email, created_at, updated_at, email_verified_at)
+     VALUES (?, ?, ?, ?, ?)`,
+  )
+    .bind(id, email.toLowerCase(), nowIso, nowIso, verified ? nowIso : null)
+    .run();
+  const session = await createMemberSession(env.DB, id);
+  return { id, email: email.toLowerCase(), cookie: `${SESSION_COOKIE_NAME}=${session.token}` };
+}
 
 function form(fields: Record<string, string>): FormData {
   const f = new FormData();
@@ -36,12 +51,20 @@ const valid = (overrides: Record<string, string> = {}) => ({
 });
 
 // Each request gets its own visitor IP so the per-IP form limit never trips
-// by accident.
-async function post(fields: Record<string, string>, ip = `203.0.113.${(ipCounter % 250) + 1}`) {
+// by accident. Pass an explicit cookie or omit to test auth gating.
+async function post(
+  fields: Record<string, string>,
+  ip = `203.0.113.${(ipCounter % 250) + 1}`,
+  opts: { cookie?: string; origin?: string | null } = {},
+) {
+  const cookie = opts.cookie ?? (await seedMember()).cookie;
+  const headers: Record<string, string> = { "CF-Connecting-IP": ip };
+  if (cookie) headers.Cookie = cookie;
+  if (opts.origin !== null) headers.Origin = opts.origin ?? ORIGIN;
   return SELF.fetch(ENDPOINT, {
     method: "POST",
     body: form(fields),
-    headers: { "CF-Connecting-IP": ip },
+    headers,
     redirect: "manual",
   });
 }
@@ -51,11 +74,70 @@ async function rowFor(name: string) {
 }
 
 describe("POST /api/suggest-resource", () => {
-  it("stores a valid suggestion and redirects to the thanks page", async () => {
+  it("rejects cross-origin and missing-Origin CSRF attempts with 403", async () => {
+    const member = await seedMember();
+    for (const origin of ["https://evil.example", null]) {
+      const fields = valid();
+      const res = await post(fields, undefined, { cookie: member.cookie, origin });
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "forbidden" });
+      expect(await rowFor(fields.name)).toBeNull();
+    }
+  });
+
+  it("rejects guests (401) and unverified members (403) without storing rows", async () => {
+    server.use(turnstileAccepting(GOOD));
+    const guestFields = valid();
+    const guestRes = await SELF.fetch(ENDPOINT, {
+      method: "POST",
+      body: form(guestFields),
+      headers: { "CF-Connecting-IP": "198.51.100.88", Origin: ORIGIN },
+      redirect: "manual",
+    });
+    expect(guestRes.status).toBe(401);
+    expect(await guestRes.json()).toEqual({ error: "auth_required" });
+    expect(await rowFor(guestFields.name)).toBeNull();
+
+    const unverified = await seedMember(`unverified-${++ipCounter}@example.org`, false);
+    const unverifiedFields = valid();
+    const unverifiedRes = await post(unverifiedFields, "198.51.100.89", { cookie: unverified.cookie });
+    expect(unverifiedRes.status).toBe(403);
+    expect(await unverifiedRes.json()).toEqual({ error: "verification_required" });
+    expect(await rowFor(unverifiedFields.name)).toBeNull();
+  });
+
+  it("enforces per-member rate limit", async () => {
+    const member = await seedMember(`limited-${++ipCounter}@example.org`, true);
+    const seenKeys: string[] = [];
+    const req = new Request(ENDPOINT, {
+      method: "POST",
+      body: form(valid()),
+      headers: { "CF-Connecting-IP": "192.0.2.55", Origin: ORIGIN, Cookie: member.cookie },
+    });
+    const res = await handle(
+      req,
+      {
+        ...env,
+        FORM_RATE_LIMIT: {
+          limit: async ({ key }: { key: string }) => {
+            seenKeys.push(key);
+            return { success: !key.startsWith(`member:${member.id}:`) };
+          },
+        },
+      } as unknown as Env,
+      createExecutionContext(),
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe("https://coloradostartups.org/ecosystem-canvas/suggest/?error=ratelimit");
+    expect(seenKeys.some((k) => k === `member:${member.id}:/api/suggest-resource`)).toBe(true);
+  });
+
+  it("stores a valid suggestion with verified member email and redirects to the thanks page", async () => {
     const seen: FormData[] = [];
     server.use(turnstileAccepting(GOOD, seen));
-    const fields = valid();
-    const res = await post(fields, "198.51.100.7");
+    const member = await seedMember("Verified@Example.org", true);
+    const fields = valid({ email: "spoofed@example.org" });
+    const res = await post(fields, "198.51.100.7", { cookie: member.cookie });
     expect(res.status).toBe(303);
     expect(res.headers.get("Location")).toBe("https://coloradostartups.org/ecosystem-canvas/suggest/thanks/");
     const row = await rowFor(fields.name);
@@ -65,7 +147,7 @@ describe("POST /api/suggest-resource", () => {
       stage: "launch",
       city: "Denver",
       note: "Free office hours on incorporation.\nTuesdays.",
-      submitter_email: "founder@example.org",
+      submitter_email: "verified@example.org",
     });
     expect(seen[0].get("secret")).toBe("test-secret");
     expect(seen[0].get("remoteip")).toBe("198.51.100.7");
@@ -93,11 +175,17 @@ describe("POST /api/suggest-resource", () => {
     expect((await rowFor(fields.name))?.url).toBe("https://acme-coworking.example/");
   });
 
-  it("stores empty optional fields as NULL", async () => {
+  it("stores empty optional fields as NULL while keeping verified member email", async () => {
     server.use(turnstileAccepting(GOOD));
+    const member = await seedMember("blank-fields@example.org", true);
     const fields = valid({ stage: "", city: "", note: "", email: "" });
-    await post(fields);
-    expect(await rowFor(fields.name)).toMatchObject({ stage: null, city: null, note: null, submitter_email: null });
+    await post(fields, undefined, { cookie: member.cookie });
+    expect(await rowFor(fields.name)).toMatchObject({
+      stage: null,
+      city: null,
+      note: null,
+      submitter_email: "blank-fields@example.org",
+    });
   });
 
   it("answers a filled honeypot with the thanks page and stores nothing", async () => {
@@ -147,8 +235,13 @@ describe("POST /api/suggest-resource", () => {
   });
 
   it("closes the form with error=unavailable when the Turnstile secret is missing", async () => {
+    const member = await seedMember();
     const fields = valid();
-    const request = new Request(ENDPOINT, { method: "POST", body: form(fields), headers: { "CF-Connecting-IP": "192.0.2.42" } });
+    const request = new Request(ENDPOINT, {
+      method: "POST",
+      body: form(fields),
+      headers: { "CF-Connecting-IP": "192.0.2.42", Origin: ORIGIN, Cookie: member.cookie },
+    });
     const res = await handle(request, { ...env, TURNSTILE_SECRET_KEY: undefined }, createExecutionContext());
     expect(res.headers.get("Location")).toBe("https://coloradostartups.org/ecosystem-canvas/suggest/?error=unavailable");
     expect(await rowFor(fields.name)).toBeNull();
@@ -156,6 +249,7 @@ describe("POST /api/suggest-resource", () => {
 
   it("redirects without waiting on the notice to Paul, which runs through waitUntil", async () => {
     server.use(turnstileAccepting(GOOD));
+    const member = await seedMember();
     const sent: unknown[] = [];
     let release = () => {};
     // A send that never settles until released. A route that awaited it
@@ -167,7 +261,11 @@ describe("POST /api/suggest-resource", () => {
       },
     };
     const fields = valid();
-    const request = new Request(ENDPOINT, { method: "POST", body: form(fields), headers: { "CF-Connecting-IP": "192.0.2.43" } });
+    const request = new Request(ENDPOINT, {
+      method: "POST",
+      body: form(fields),
+      headers: { "CF-Connecting-IP": "192.0.2.43", Origin: ORIGIN, Cookie: member.cookie },
+    });
     const ctx = createExecutionContext();
     const answered = await Promise.race([
       handle(request, { ...env, FORM_EMAIL } as unknown as Env, ctx),
@@ -190,10 +288,30 @@ describe("POST /api/suggest-resource", () => {
   });
 
   it("turns away a visitor over the per-IP limit before reading the body", async () => {
-    // Every body breaks off mid-read (broken-upload.ts). Posts under the limit
-    // are read and answered invalid; posts over it must be answered ratelimit
-    // with the body never read (#351).
-    const answers = await sendBrokenUploads(burstOver(FORM_LIMIT), ENDPOINT, "192.0.2.99", (req) => handle(req, env, createExecutionContext()));
+    const member = await seedMember();
+    const answers = [];
+    for (let i = 0; i < burstOver(FORM_LIMIT); i += 1) {
+      const req = new Request(ENDPOINT, {
+        method: "POST",
+        body: new ReadableStream<Uint8Array>({
+          start(c) {
+            c.enqueue(new TextEncoder().encode("name=Sam&website="));
+            c.error(new Error("connection reset"));
+          },
+        }),
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          "CF-Connecting-IP": "192.0.2.99",
+          Origin: ORIGIN,
+          Cookie: member.cookie,
+        },
+        // @ts-expect-error duplex is required for a streamed request body
+        duplex: "half",
+        redirect: "manual",
+      });
+      const res = await handle(req, env, createExecutionContext());
+      answers.push({ location: res.headers.get("Location"), read: req.bodyUsed });
+    }
     expectLimitedBeforeRead(
       answers,
       "https://coloradostartups.org/ecosystem-canvas/suggest/?error=invalid",
