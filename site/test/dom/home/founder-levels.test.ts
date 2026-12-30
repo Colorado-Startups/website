@@ -5,7 +5,13 @@ import { gzipSync } from "node:zlib";
 import axe from "axe-core";
 import { describe, expect, it } from "vitest";
 
-import { TIER_ASCENT, TIER_ORDER, applyLevelQueryToWaitlist, wireFounderLevels } from "../../../src/components/home/founder-levels";
+import {
+  TIER_ASCENT,
+  TIER_ORDER,
+  applyLevelQueryToWaitlist,
+  normalizeTrack,
+  wireFounderLevels,
+} from "../../../src/components/home/founder-levels";
 import { DIST_DIR, SITE_DIR, readDist } from "../pages";
 
 const REPO_DIR = path.resolve(SITE_DIR, "..");
@@ -155,6 +161,47 @@ describe("Your founder level band moved off home to /founders/", () => {
     const banner = doc.querySelector<HTMLElement>("[data-crest-preview]")!;
     expect(banner.hidden).toBe(false);
     expect(text(banner)).toContain("Level 3 Timberline (Capital-Led Crest)");
+
+    // Canonical guildalf track param (capital_led) maps cleanly to capital.
+    const doc2 = foundersDoc();
+    const form2 = doc2.querySelector<HTMLFormElement>("[data-waitlist-form]")!;
+    const applied2 = applyLevelQueryToWaitlist(form2, doc2, "?level=L3&track=capital_led");
+    expect(applied2).toBe("growth");
+    expect(text(doc2.querySelector<HTMLElement>("[data-crest-preview]")!)).toContain("Level 3 Timberline (Capital-Led Crest)");
+
+    // Invalid ?level= returns null and leaves the preview banner hidden.
+    const doc3 = foundersDoc();
+    const form3 = doc3.querySelector<HTMLFormElement>("[data-waitlist-form]")!;
+    expect(applyLevelQueryToWaitlist(form3, doc3, "?level=L9&track=capital")).toBeNull();
+    expect(doc3.querySelector<HTMLElement>("[data-crest-preview]")!.hidden).toBe(true);
+  });
+
+  it("normalizes short and canonical track names and initializes FounderLevels + Enter Guild CTA from query", () => {
+    expect(normalizeTrack("capital")).toBe("capital");
+    expect(normalizeTrack("capital_led")).toBe("capital");
+    expect(normalizeTrack("capital-led")).toBe("capital");
+    expect(normalizeTrack("CAPITAL_LED")).toBe("capital");
+    expect(normalizeTrack("revenue")).toBe("revenue");
+    expect(normalizeTrack("revenue_led")).toBe("revenue");
+    expect(normalizeTrack("revenue-led")).toBe("revenue");
+    expect(normalizeTrack("exploring")).toBe("revenue");
+    expect(normalizeTrack(null)).toBe("revenue");
+
+    const clone = foundersDoc().querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]')!;
+    wireFounderLevels(clone, "?level=L3&track=capital_led");
+    expect(text(clone.querySelector("[data-level-title]"))).toBe("Level 3 Timberline (Capital-Led Crest)");
+    expect(clone.querySelector<HTMLAnchorElement>("[data-level-cta]")?.getAttribute("href")).toBe(
+      "/founders/?level=L3&track=capital#waitlist",
+    );
+    expect(clone.querySelector<HTMLAnchorElement>("[data-guild-cta]")?.getAttribute("href")).toBe(
+      "https://guild.coloradostartups.org/?level=L3&track=capital",
+    );
+
+    clone.querySelector<HTMLButtonElement>('[data-tier="L4"]')!.click();
+    clone.querySelector<HTMLButtonElement>('[data-level-track="revenue"]')!.click();
+    expect(clone.querySelector<HTMLAnchorElement>("[data-guild-cta]")?.getAttribute("href")).toBe(
+      "https://guild.coloradostartups.org/?level=L4&track=revenue",
+    );
   });
 
   it("uses no inline script or handler, stays light-only, and passes axe structure/ARIA checks", async () => {
