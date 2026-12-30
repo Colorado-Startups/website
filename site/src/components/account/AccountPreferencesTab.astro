@@ -93,16 +93,16 @@ const clientsJson = JSON.stringify(clients);
       <h3>MCP AI-of-choice</h3>
       <p class="meta">
         Pick the AI app you use most to copy a ready-to-run setup command or AI setup prompt for the keyless Colorado Startups MCP server.
-        Light Side (open-weight &amp; open-source) apps lead below; Dark Side (closed-weight) apps are still supported too.
+        Light Side (Open Models &amp; Open Data) apps lead below. Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
         Your choice is remembered in this browser only.
       </p>
       <div class="field">
         <label for="pref-mcp-client">Preferred AI app</label>
         <select id="pref-mcp-client" name="mcp_client" data-mcp-select>
-          <optgroup label="Light Side · Open-weight & open-source">
+          <optgroup label="Light Side · Open Models & Open Data">
             {openClients.map((c) => <option value={c.id}>{c.name}</option>)}
           </optgroup>
-          <optgroup label="Dark Side · Closed-weight & commercial">
+          <optgroup label="Dark Side · Closed Models & Closed Data">
             {desktopClients.map((c) => <option value={c.id}>{c.name}</option>)}
           </optgroup>
         </select>

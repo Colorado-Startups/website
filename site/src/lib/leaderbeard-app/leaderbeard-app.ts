@@ -72,13 +72,13 @@ export const LEADERBEARD_DISCLOSURE = "Leaderbeard is a Colorado Startups Hero A
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
     id: "light-side",
-    label: "Light Side · Open Weight Models & Open Training Data",
+    label: "Light Side · Open Models & Open Data",
     tone: "gold",
     hosts: ["Hermes", "OpenCode", "Zed", "Goose", "open-weight models"],
   },
   {
     id: "dark-side",
-    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    label: "Dark Side · Closed Models & Closed Data",
     tone: "fire",
     hosts: ["Devin", "Claude", "Gemini", "Copilot"],
   },
@@ -87,7 +87,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: "Works with Light Side apps (Hermes, OpenCode, Zed), Dark Side apps (Devin), and any Streamable HTTP MCP client over Remote /mcp on free Cloudflare Workers, D1, and R2.",
+  summary: "Built for Light Side apps (Hermes, OpenCode, Zed). Using a Dark Side app (like Devin)? Well that's your choice, it connects here too, and any Streamable HTTP MCP client works over Remote /mcp on free Cloudflare Workers, D1, and R2.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your leaderboard records, D1 tables, and Turnstile keys stay in approved jurisdictions.",
 };

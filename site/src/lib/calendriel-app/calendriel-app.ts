@@ -63,13 +63,13 @@ export const CALENDRIEL_DISCLOSURE = "Calendriel is an open-source Hero Agent fr
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
     id: "light-side",
-    label: "Light Side · Open Weight Models & Open Training Data",
+    label: "Light Side · Open Models & Open Data",
     tone: "gold",
     hosts: ["Hermes", "OpenCode", "Zed", "Goose"],
   },
   {
     id: "dark-side",
-    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    label: "Dark Side · Closed Models & Closed Data",
     tone: "fire",
     hosts: ["Devin", "Claude", "Gemini", "Antigravity", "Copilot"],
   },
@@ -78,7 +78,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: "Works with Light Side apps (Hermes, OpenCode, Zed) and Dark Side apps (Devin and other closed-weight clients) over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.",
+  summary: "Built for Light Side apps (Hermes, OpenCode, Zed). Using a Dark Side app (like Devin)? Well that's your choice, it connects here too over Streamable HTTP Remote MCP on free Cloudflare Workers and SQLite Durable Objects.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your feed configs, Durable Object snapshots, and sync secrets stay in approved jurisdictions.",
 };

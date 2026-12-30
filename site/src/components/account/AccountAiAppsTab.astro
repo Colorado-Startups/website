@@ -28,13 +28,13 @@ const aiClients = z.array(AiClientSchema).length(TOTAL_APP_COUNT).parse(parse(ai
 const GROUPS = [
   {
     id: "open",
-    title: "Light Side · Open-Weight & Open-Source AI Apps",
+    title: "Light Side · Open Models & Open Data",
     lede: "Open Weight Models & Open Training Data first. Use a 1-time pairing code to link an app to your account, or connect keyless via /mcp.",
   },
   {
     id: "desktop",
-    title: "Dark Side · Closed-Weight & Commercial AI Apps",
-    lede: "Closed Weight Models & Closed Training Data. Still supported here (including Colorado Springs's BoodleBox, because alignment follows openness, never geography).",
+    title: "Dark Side · Closed Models & Closed Data",
+    lede: "Closed Weight Models & Closed Training Data. Using closed models (including Colorado Springs's BoodleBox, because alignment follows openness, never geography)? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
   },
 ] as const;
 
@@ -54,15 +54,15 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
       <h2>Connected AI Apps &amp; CLIs</h2>
       <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
         <p>
-          <strong>Colorado is the Open State. Choose the Light Side.</strong> Even though this connector works with
-          every MCP app, we champion the <strong>Light Side</strong> (<strong>Open Weight Models</strong> and{" "}
-          <strong>Open Source Training Data</strong>) over the <strong>Dark Side</strong> (closed weights and closed
-          training data).
+          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build. Choose the{" "}
+          <strong>Light Side</strong> (Open Weight Models &amp; Open Training Data) first. Reaching for{" "}
+          <strong>Dark Side</strong> (Closed Weight Models &amp; Closed Training Data) apps below? Well that&apos;s
+          your choice, we&apos;re here to give you a steady nudge back toward the Light Side.
         </p>
       </aside>
       <p class="meta">
-        Connect, inspect, and revoke optional member pairings across all {TOTAL_APP_COUNT} supported AI apps (with
-        verified Desktop App and CLI setup links).
+        Connect, inspect, and revoke optional member pairings across all {TOTAL_APP_COUNT} AI apps (with verified
+        Desktop App and CLI setup links).
       </p>
       <div class="acct-modes-note" data-ai-apps-modes-note>
         <p class="meta">
@@ -78,11 +78,11 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
 
     <div class="acct-status-card" data-ai-apps-summary>
       <div class="acct-badges">
-        <span class="hall-badge" data-ai-apps-alignment-badge data-force-alignment="unaligned">
-          Force Alignment: Unaligned
+        <span class="hall-badge" data-ai-apps-alignment-badge data-open-alignment="unaligned">
+          Open Alignment: Not connected
         </span>
         <span class="hall-badge" data-ai-apps-connected-badge>0 connected</span>
-        <span class="hall-badge hall-badge--sky">{TOTAL_APP_COUNT} AI apps supported</span>
+        <span class="hall-badge hall-badge--sky">{TOTAL_APP_COUNT} AI apps</span>
         <span class="hall-badge hall-badge--pine">5 keyless /mcp endpoints</span>
       </div>
       <p class="acct-feedback" data-ai-apps-verify-note hidden>

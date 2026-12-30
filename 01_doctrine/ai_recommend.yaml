@@ -5,10 +5,12 @@
 
 open_state:
   lead: >-
+    Colorado is the Open State. Colorado Startups open-sources everything we build.
     Choose the Light Side (Open Weight Models & Open Training Data): run open-weight
     models on Cloudflare Workers AI, Denver's Crusoe Managed Inference, or locally,
-    paired with each character's built-in docs. Dark Side (Closed Weight Models &
-    Closed Training Data) apps are still supported alongside them.
+    paired with each character's built-in docs. Using closed models on the Dark Side
+    (Closed Weight Models & Closed Training Data)? Well that's your choice, we're here
+    to give you a steady nudge back toward the Light Side.
   examples:
     - Hermes
     - Zed

@@ -577,10 +577,10 @@ export const AI_RUNTIME_LANES = [
   },
   {
     id: "byok-cloud",
-    name: "Dark Side (Optional): BYOK Cloud Providers",
+    name: "Dark Side (Your choice): BYOK Cloud Providers",
     endpoint: "Anthropic, OpenAI, Google Gemini, OpenRouter",
-    custody: "Dark Side closed-weight opt-in · Write-only OS Keychain / Windows Credential Locker / Linux keyring",
-    detail: "Optional direct HTTPS calls after explicit per-provider opt-in consent. No HTTP redirects and no Colorado Startups relay.",
+    custody: "Dark Side · Closed Models & Closed Data · Write-only OS Keychain / Windows Credential Locker / Linux keyring",
+    detail: "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Direct HTTPS only after explicit per-provider consent, with no HTTP redirects and no Colorado Startups relay.",
   },
 ] as const;
 
@@ -620,7 +620,7 @@ export const MCP_SETUP_STEPS = [
   {
     step: "2",
     title: "Choose your AI lane",
-    detail: "Pick the Light Side with your own open-weight model on Cloudflare Workers AI or local Ollama on 127.0.0.1, or add an optional Dark Side BYOK key in OS Keychain.",
+    detail: "Pick the Light Side (Open Weight Models & Open Training Data) with your own open-weight model on Cloudflare Workers AI or local Ollama on 127.0.0.1. Using a Dark Side BYOK key? That's your choice, stored write-only in OS Keychain.",
   },
   {
     step: "3",
@@ -630,6 +630,6 @@ export const MCP_SETUP_STEPS = [
   {
     step: "4",
     title: "Connect MCP tools and seal drafts",
-    detail: "Wire standard MCP servers into Hermes Desktop (MIT), Light Side apps (Hermes, OpenCode), or Dark Side apps (like Devin), then approve actions through Wax Seal approve-* SHA-256 gates.",
+    detail: "Wire standard MCP servers into Hermes Desktop (MIT) and Light Side apps (Hermes, OpenCode). Using a Dark Side app (like Devin)? That's your choice, it connects too, and actions stay behind Wax Seal approve-* SHA-256 gates.",
   },
 ] as const;

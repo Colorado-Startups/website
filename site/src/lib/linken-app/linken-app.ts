@@ -163,7 +163,7 @@ export interface AiHostGroup {
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
     id: "light-side",
-    label: "Light Side · Open Weight Models & Open Training Data",
+    label: "Light Side · Open Models & Open Data",
     tone: "gold",
     hosts: [
       "Cloudflare Workers AI (Open-Weight)",
@@ -177,7 +177,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   },
   {
     id: "dark-side",
-    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    label: "Dark Side · Closed Models & Closed Data",
     tone: "fire",
     hosts: [
       "Devin",
@@ -197,7 +197,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE = {
-  summary: `Spin up your own Light Side open-weight model on Cloudflare Workers AI guided by Linken's documentation, or connect Light Side apps (Hermes, OpenCode) and Dark Side apps (Devin) over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
+  summary: `Spin up your own Light Side open-weight model on Cloudflare Workers AI guided by Linken's documentation, or connect Light Side apps (Hermes, OpenCode); if you pick a Dark Side app (like Devin), that's your choice, it connects too over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your LinkedIn tokens, exports, and drafts never leave approved jurisdictions.",
 } as const;

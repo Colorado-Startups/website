@@ -139,10 +139,10 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Light Side");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Dark Side");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
-    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Training Data");
     const alignBadge = aiAppsPanel.querySelector("[data-ai-apps-alignment-badge]");
-    expect(alignBadge?.textContent?.trim()).toBe("Force Alignment: Unaligned");
-    expect(alignBadge?.getAttribute("data-force-alignment")).toBe("unaligned");
+    expect(alignBadge?.textContent?.trim()).toBe("Open Alignment: Not connected");
+    expect(alignBadge?.getAttribute("data-open-alignment")).toBe("unaligned");
     expect(aiAppsPanel.querySelector('[data-ai-apps-group="open"] h4')?.textContent).toContain("Light Side");
     expect(aiAppsPanel.querySelector('[data-ai-apps-group="desktop"] h4')?.textContent).toContain("Dark Side");
     expect(aiAppsPanel.querySelector('[data-ai-apps-filter="open"]')?.textContent).toContain("Light Side");
@@ -245,7 +245,7 @@ describe("/login/ and /account/ built pages", () => {
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Light Side");
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
-    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Training Data");
     expect(doc.getElementById("oauth-primary-heading")?.textContent).toContain("Light Side");
     expect(doc.getElementById("oauth-standard-heading")?.textContent).toContain("Dark Side");
     const primary = [...primaryGroup.querySelectorAll("[data-provider]")].map((el) =>

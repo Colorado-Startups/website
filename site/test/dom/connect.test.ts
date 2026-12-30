@@ -1,6 +1,6 @@
 // /connect/ over the built site (run `npm run build` first):
-// quest-first hero with Knowstor, curated Top 7 open-source & open-weight
-// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 closed-weight & commercial apps
+// quest-first hero with Knowstor, curated Top 7 Open Models & Open Data
+// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 Closed Models & Closed Data apps
 // (Devin #1 .. BoodleBox [Colorado Springs] #7), Desktop-first workbench tabs,
 // unified "Any other app that speaks MCP" block with URL/facts/modes, Keeper
 // Armory, and 5 Ask-your-AI rows.
@@ -43,13 +43,16 @@ describe("/connect/", () => {
 
     const banner = setupEl.querySelector<HTMLElement>("[data-open-state-banner]");
     expect(banner?.textContent).toContain("Colorado is the Open State.");
+    expect(banner?.textContent).toContain("Colorado Startups open-sources everything we build.");
     expect(banner?.textContent).toContain("Light Side");
     expect(banner?.textContent).toContain("Dark Side");
     expect(banner?.textContent).toContain("Open Weight Models");
-    expect(banner?.textContent).toContain("Open Source Training Data");
+    expect(banner?.textContent).toContain("Open Training Data");
+    expect(banner?.textContent).toContain("Closed Weight Models");
+    expect(banner?.textContent).toContain("Closed Training Data");
 
-    expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side");
-    expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side");
+    expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
+    expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
     expect(setupEl.querySelector('[data-surface-filter="open"]')?.textContent?.trim()).toBe("Light Side (7)");
 
     expect(page.querySelector('[data-open-weight-host="crusoe"]')).toBeNull();
@@ -295,7 +298,9 @@ describe("/connect/", () => {
 
     expect(dialog.querySelectorAll('[data-mcp-side="light"]')).toHaveLength(7);
     expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);
-    expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain("closed weights");
+    expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain(
+      "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
+    );
     expect(dialog.textContent).toContain("Light Side");
     expect(dialog.textContent).toContain("Dark Side");
   });
