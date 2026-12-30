@@ -6,7 +6,7 @@
 // Copy rules (Decision 67, site/test/dom/l38/seats.test.ts):
 // - Zero banned words (paid, pay, salary, stipend, hiring, hire, job, contributor).
 // - Zero digits in copy (write numbers in words).
-// - Every mention of Guildalf, Resourcus, or Publicus says "Hero Agent" in the same sentence.
+// - Every mention of Guildalf, Resourcus, Publicus, Knowstor, Calendriel, Perkules, or Leaderbeard says "Hero Agent" in the same sentence.
 import type { ApplyRoleId, Position } from "@cs/shared";
 
 import { REGIONS } from "../regions/match";
@@ -104,7 +104,7 @@ const EXTRA_SEAT_META: Readonly<
     eyebrow: "Open source, statewide",
     where: "GitHub and online, across Colorado",
     oneLiner:
-      "Keep the public Startup Resources directory fresh alongside Resourcus, a Hero Agent, so every founder finds real help in their city.",
+      "Keep the public Startup Resources directory fresh alongside Knowstor, a Hero Agent, so every founder finds real help in their city.",
     bring: [
       "You enjoy discovering programs, grants, and workspaces in Colorado.",
       "You like testing links and reviewing suggestions with AI desktop tools.",

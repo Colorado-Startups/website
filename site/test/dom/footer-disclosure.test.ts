@@ -111,7 +111,7 @@ describe("pages mentioning keepers disclose them outside the footer", () => {
     expect(mainText("community/index.html")).toMatch(/Ask Resourcus in Startup Resources\s*\(a Hero Agent\)/);
   });
 
-  it("labels Resourcus inline on /get-involved/", () => {
-    expect(mainText("get-involved/index.html")).toContain("coordinate with Resourcus, a Hero Agent");
+  it("labels Knowstor inline on /get-involved/", () => {
+    expect(mainText("get-involved/index.html")).toContain("coordinate with Knowstor, a Hero Agent");
   });
 });

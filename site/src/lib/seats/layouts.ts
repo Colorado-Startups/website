@@ -98,7 +98,7 @@ export const SEAT_LAYOUTS: Readonly<Record<ApplyRoleId, SeatLayout>> = {
   "resources-maintainer": buildRepoMaintainerLayout("Colorado-Startups/resources", "Startup Resources", [
     { icon: "compass", label: "Review new resource entries" },
     { icon: "link", label: "Catch broken program links" },
-    { icon: "spark", label: "Pair with Resourcus, Hero Agent" },
+    { icon: "spark", label: "Pair with Knowstor, Hero Agent" },
     { icon: "hammer", label: "Keep categories clear" },
     { icon: "people", label: "Spot missing local programs" },
     { icon: "chat", label: "Answer listing questions" },
