@@ -364,7 +364,7 @@ export const CAPABILITIES = [
   },
   {
     name: "Colorado, the Open State",
-    detail: "Start with your own open-weight model on Cloudflare paired with each character's built-in docs, then connect the AI apps you already use (like Hermes, OpenCode, and Devin). Only you see your data.",
+    detail: "Choose the Light Side: start with your own open-weight model on Cloudflare paired with each character's built-in docs, then connect Light Side apps (Hermes, OpenCode) or optional Dark Side apps (like Devin). Only you see your data.",
   },
   {
     name: "Cross-character handoffs",
@@ -563,23 +563,23 @@ export const STORE_CHANNELS = [
 export const AI_RUNTIME_LANES = [
   {
     id: "cloudflare-workers-ai",
-    name: "Cloudflare Workers AI (Open-Weight)",
+    name: "Light Side: Cloudflare Workers AI (Open-Weight)",
     endpoint: "Open-weight model + built-in character docs",
-    custody: "Colorado, the Open State default",
+    custody: "Light Side · Colorado, the Open State default",
     detail: "Start with your own open-weight model on Cloudflare paired with each teammate's built-in docs. Only you see your data.",
   },
   {
     id: "ollama-local",
-    name: "Local Ollama",
+    name: "Light Side: Local Ollama",
     endpoint: "http://127.0.0.1:11434 (loopback only)",
-    custody: "Stays on your device",
+    custody: "Light Side · Stays on your device",
     detail: "Connect directly to your local Ollama server on 127.0.0.1 so prompts and replies never leave your machine.",
   },
   {
     id: "byok-cloud",
-    name: "BYOK Cloud Providers",
+    name: "Dark Side (Optional): BYOK Cloud Providers",
     endpoint: "Anthropic, OpenAI, Google Gemini, OpenRouter",
-    custody: "Write-only OS Keychain / Windows Credential Locker / Linux keyring",
+    custody: "Dark Side closed-weight opt-in · Write-only OS Keychain / Windows Credential Locker / Linux keyring",
     detail: "Optional direct HTTPS calls after explicit per-provider opt-in consent. No HTTP redirects and no Colorado Startups relay.",
   },
 ] as const;
@@ -620,7 +620,7 @@ export const MCP_SETUP_STEPS = [
   {
     step: "2",
     title: "Choose your AI lane",
-    detail: "Start with your own open-weight model on Cloudflare Workers AI, point to local Ollama on 127.0.0.1, or add an optional BYOK key in OS Keychain.",
+    detail: "Pick the Light Side with your own open-weight model on Cloudflare Workers AI or local Ollama on 127.0.0.1, or add an optional Dark Side BYOK key in OS Keychain.",
   },
   {
     step: "3",
@@ -630,6 +630,6 @@ export const MCP_SETUP_STEPS = [
   {
     step: "4",
     title: "Connect MCP tools and seal drafts",
-    detail: "Wire standard MCP servers into Hermes Desktop (MIT) or the AI apps you already use (like Hermes, OpenCode, and Devin), then approve actions through Wax Seal approve-* SHA-256 gates.",
+    detail: "Wire standard MCP servers into Hermes Desktop (MIT), Light Side apps (Hermes, OpenCode), or Dark Side apps (like Devin), then approve actions through Wax Seal approve-* SHA-256 gates.",
   },
 ] as const;

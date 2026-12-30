@@ -28,13 +28,13 @@ const aiClients = z.array(AiClientSchema).length(TOTAL_APP_COUNT).parse(parse(ai
 const GROUPS = [
   {
     id: "open",
-    title: "Open-source & open-weight AI apps",
-    lede: "Local and open-weight AI apps listed first. Use a 1-time pairing code to link an app to your account, or connect keyless via /mcp.",
+    title: "Light Side · Open-Weight & Open-Source AI Apps",
+    lede: "Open Weight Models & Open Training Data first. Use a 1-time pairing code to link an app to your account, or connect keyless via /mcp.",
   },
   {
     id: "desktop",
-    title: "Commercial & cloud AI apps",
-    lede: "Commercial editors, cloud agents, and assistants using their latest 2026 names.",
+    title: "Dark Side · Closed-Weight & Commercial AI Apps",
+    lede: "Closed Weight Models & Closed Training Data. Still supported here (including Colorado Springs's BoodleBox, because alignment follows openness, never geography).",
   },
 ] as const;
 
@@ -54,8 +54,10 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
       <h2>Connected AI Apps &amp; CLIs</h2>
       <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
         <p>
-          <strong>Colorado is the Open State.</strong> Even though this connector works with every MCP app, we support{" "}
-          <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+          <strong>Colorado is the Open State. Choose the Light Side.</strong> Even though this connector works with
+          every MCP app, we champion the <strong>Light Side</strong> (<strong>Open Weight Models</strong> and{" "}
+          <strong>Open Source Training Data</strong>) over the <strong>Dark Side</strong> (closed weights and closed
+          training data).
         </p>
       </aside>
       <p class="meta">
@@ -76,6 +78,9 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
 
     <div class="acct-status-card" data-ai-apps-summary>
       <div class="acct-badges">
+        <span class="hall-badge" data-ai-apps-alignment-badge data-force-alignment="unaligned">
+          Force Alignment: Unaligned
+        </span>
         <span class="hall-badge" data-ai-apps-connected-badge>0 connected</span>
         <span class="hall-badge hall-badge--sky">{TOTAL_APP_COUNT} AI apps supported</span>
         <span class="hall-badge hall-badge--pine">5 keyless /mcp endpoints</span>
@@ -111,10 +116,10 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
             All ({TOTAL_APP_COUNT})
           </button>
           <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="open" aria-pressed="false">
-            Open-source ({OPEN_APP_COUNT})
+            Light Side ({OPEN_APP_COUNT})
           </button>
           <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="desktop" aria-pressed="false">
-            Commercial ({desktopGroupCount})
+            Dark Side ({desktopGroupCount})
           </button>
           <button type="button" class="btn btn--stone acct-ai-filter" data-ai-apps-filter="connected" aria-pressed="false">
             Connected (0)
@@ -153,7 +158,11 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
                           <strong>{app.name}</strong>
                         </span>
                         <div class="acct-badges">
-                          {app.group === "open" && <span class="hall-badge">Open source</span>}
+                          {app.group === "open" ? (
+                            <span class="hall-badge hall-badge--gold">Light Side</span>
+                          ) : (
+                            <span class="hall-badge hall-badge--fire">Dark Side</span>
+                          )}
                           {app.coloradoCity && <span class="hall-badge hall-badge--gold">{app.coloradoCity}</span>}
                           {app.formerName && <span class="hall-badge">{app.formerName}</span>}
                           <span class="hall-badge hall-badge--sky">{app.surfaceSummary}</span>
@@ -281,5 +290,8 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
   }
   .acct-modes-note p {
     margin: 0;
+  }
+  [data-ai-apps-group="desktop"] h4 {
+    color: var(--c-fire);
   }
 </style>

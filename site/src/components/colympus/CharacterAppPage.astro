@@ -409,7 +409,7 @@ const jsonLd = {
   <section class="section section--lit" id="hosts" aria-labelledby="hosts-title">
     <div class="wrap stack">
       <div class="lp-head">
-        <p class="kicker">One shared endpoint</p>
+        <p class="kicker">Light Side &amp; Dark Side · One shared endpoint</p>
         <h2 id="hosts-title">{hosts.title}</h2>
         <p class="lede" data-apps>{hosts.architecture.summary}</p>
       </div>
@@ -417,7 +417,7 @@ const jsonLd = {
       <div class="lp-host-groups">
         {
           hosts.groups.map((group) => (
-            <div class="lp-host-group">
+            <div class:list={["lp-host-group", group.id === "dark-side" && "lp-host-group--dark"]}>
               <h3 class="lp-host-group__title">
                 <span class:list={["lp-dot", `lp-dot--${group.tone}`]} aria-hidden="true" />
                 {group.label}
@@ -982,6 +982,15 @@ const jsonLd = {
   }
   .lp-dot--pine {
     background: var(--c-pine);
+  }
+  .lp-dot--gold {
+    background: var(--c-accent);
+  }
+  .lp-dot--fire {
+    background: var(--c-fire);
+  }
+  .lp-host-group--dark .lp-host-group__title {
+    color: var(--c-fire);
   }
   .lp-host-grid {
     list-style: none;

@@ -33,7 +33,8 @@ describe("/leaderbeard-app/ config", () => {
     expect(STORES.map((s) => s.os)).toEqual(["mac", "windows"]);
     expect(STORES[0]!.url).toBe("");
     expect(STORES[1]!.url).toBe("https://apps.microsoft.com/detail/9P7JGK30560N");
-    expect(AI_APPS).toEqual(["Hermes", "OpenCode", "Devin", "Zed", "Goose", "Claude", "Gemini", "Copilot", "open-weight models"]);
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_APPS).toEqual(["Hermes", "OpenCode", "Zed", "Goose", "open-weight models", "Devin", "Claude", "Gemini", "Copilot"]);
     for (const bad of NEVER_OFFER) {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }

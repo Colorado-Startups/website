@@ -35,13 +35,15 @@ const text = (el: Element | null | undefined) => (el?.textContent ?? "").replace
 const buy = buyState(CHECKOUT);
 
 describe("/linken-app/", () => {
-  it("is titled Linken App and leads with LinkedIn Hero, Cloudflare open-weight model, and bolded AI apps you already use", () => {
+  it("is titled Linken App and leads with LinkedIn Hero, Light Side Cloudflare open-weight model, and Dark Side apps", () => {
     expect(text(main.querySelector("h1"))).toBe("Linken App");
-    expect(text(main)).toContain("Become a LinkedIn Hero, fight comment trolls, and be a Top Voice. Spin up");
+    expect(text(main)).toContain("Become a LinkedIn Hero, fight comment trolls, and be a Top Voice.");
+    expect(text(main)).toContain("Light Side");
     expect(text(main)).toContain("your own open-weight model on Cloudflare");
-    expect(text(main)).toContain("the AI apps you already use");
+    expect(text(main)).toContain("Dark Side");
     const bolded = [...main.querySelectorAll(".lp-hero .lede strong")].map(text);
-    expect(bolded).toContain("the AI apps you already use");
+    expect(bolded).toContain("Light Side");
+    expect(bolded).toContain("Dark Side");
     expect(bolded.some((s) => /Hermes|OpenCode|Devin/.test(s))).toBe(false);
     expect(text(main)).not.toContain("Nothing posts without your click");
     expect(text(main)).not.toContain("Nothing posts until you click Publish.");
@@ -116,12 +118,14 @@ describe("/linken-app/", () => {
     expect(text(own)).toContain(OWN_ACCOUNT.note);
   });
 
-  it("lists Cloudflare Workers AI (Open-Weight), Hermes, OpenCode, and Devin first with no hardcoded count", () => {
+  it("lists Light Side (Cloudflare Workers AI, Hermes, OpenCode, Zed) before Dark Side (Devin, etc.) with no hardcoded count", () => {
     expect(text(main.querySelector("[data-apps]"))).toBe(HOST_ARCHITECTURE.summary);
     expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
     const hostCards = [...main.querySelectorAll("[data-host-group] > li")].map(text);
     expect(hostCards).toEqual([...AI_APPS]);
-    expect(hostCards.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Devin"]);
+    expect(hostCards.slice(0, 4)).toEqual(["Cloudflare Workers AI (Open-Weight)", "Hermes", "OpenCode", "Zed"]);
+    expect([...main.querySelectorAll('[data-host-group="light-side"] > li')].map(text)).not.toContain("Devin");
+    expect([...main.querySelectorAll('[data-host-group="dark-side"] > li')].map(text)[0]).toBe("Devin");
     expect(text(main)).not.toMatch(/13\+|14 AI apps/i);
   });
 

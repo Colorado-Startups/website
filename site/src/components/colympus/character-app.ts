@@ -33,7 +33,7 @@ export interface CharacterNpcConfig {
 export interface AiHostGroup {
   id: string;
   label: string;
-  tone: "copper" | "sky" | "pine";
+  tone: "copper" | "sky" | "pine" | "gold" | "fire";
   hosts: readonly string[];
 }
 

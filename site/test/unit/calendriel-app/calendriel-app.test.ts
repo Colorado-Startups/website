@@ -36,7 +36,8 @@ describe("/calendriel-app/ config", () => {
       expect(AI_APPS.join(" ")).not.toMatch(new RegExp(`\\b${bad}\\b`, "i"));
     }
     expect(AI_APPS).not.toContain("Cursor");
-    expect(AI_APPS).toEqual(["Hermes", "OpenCode", "Devin", "Zed", "Goose", "Claude", "Gemini", "Antigravity", "Copilot"]);
+    expect(AI_HOST_GROUPS.map((g) => g.id)).toEqual(["light-side", "dark-side"]);
+    expect(AI_APPS).toEqual(["Hermes", "OpenCode", "Zed", "Goose", "Devin", "Claude", "Gemini", "Antigravity", "Copilot"]);
     expect(ADVENTURES.map((a) => a.name)).toEqual([
       "Local Topic & Region Calendar",
       "Edge Mirror & /mcp (2026-07-28)",
@@ -78,6 +79,7 @@ describe("/calendriel-app/ config", () => {
     expect(META_DESCRIPTION.length).toBeGreaterThanOrEqual(50);
     expect(META_DESCRIPTION.length).toBeLessThanOrEqual(160);
     expect(AI_HOST_GROUPS.flatMap((g) => g.hosts)).toEqual([...AI_APPS]);
-    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Devin");
+    expect(HOST_ARCHITECTURE.summary).toContain("Hermes, OpenCode, Zed");
+    expect(HOST_ARCHITECTURE.summary).toContain("Devin");
   });
 });

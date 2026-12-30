@@ -24,8 +24,8 @@ export interface ConnectClientCard {
 }
 
 export const CONNECT_GROUPS: readonly ConnectClientGroup[] = [
-  { id: "open", title: "Open-source & open-weight AI apps" },
-  { id: "desktop", title: "Commercial & cloud AI apps" },
+  { id: "open", title: "Light Side: Open-Weight & Open-Source AI Apps" },
+  { id: "desktop", title: "Dark Side: Closed-Weight & Commercial AI Apps" },
 ];
 
 export const CONNECT_CLIENT_IDS = [

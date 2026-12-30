@@ -1,7 +1,7 @@
 ---
 // /connect/: Clear, quest-first Connect your AI page and curated Open State AI Explorer.
-// Shows the top 7 open-source & open-weight apps (Hermes #1 .. Zed [Boulder] #7)
-// and top 7 closed-weight & commercial apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
+// Shows the top 7 Light Side (open-weight & open-source) apps (Hermes #1 .. Zed [Boulder] #7)
+// and top 7 Dark Side (closed-weight & commercial) apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
 // Desktop first and CLI second inside every workbench card, plus the unified
 // Remote MCP URL & facts block under "Any other app that speaks MCP".
 import { parse } from "yaml";
@@ -90,7 +90,7 @@ const jsonLd = {
       "@type": "WebPage",
       name: "Connect your AI",
       description:
-        "Connect your AI to Colorado Startups open data. Explore the top 7 open-source and top 7 closed-weight AI desktop apps with verified Desktop and CLI MCP setup.",
+        "Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (open-weight and open-source) and top 7 Dark Side (closed-weight) AI desktop apps with verified Desktop and CLI MCP setup.",
       url: abs("/connect/"),
       isPartOf: { "@id": websiteId(site) },
       publisher: organizationRef(site),
@@ -118,7 +118,7 @@ const jsonLd = {
 
 <BaseLayout
   title="Connect your AI"
-  description="Connect your AI to Colorado Startups open data. Explore the top 7 open-source and top 7 closed-weight AI desktop apps with verified Desktop and CLI MCP setup."
+  description="Connect your AI to Colorado Startups open data. Explore the top 7 Light Side (open-weight and open-source) and top 7 Dark Side (closed-weight) AI desktop apps with verified Desktop and CLI MCP setup."
   ogImage="connect"
   customQuestHeader={true}
   jsonLd={jsonLd}
@@ -198,8 +198,9 @@ const jsonLd = {
         <div>
           <h2 id="setup-title">Pick your AI app</h2>
           <p class="meta connect-step-lede">
-            Explore the top {CONNECT_OPEN_COUNT} open-source and top {CONNECT_CLOSED_COUNT} closed-weight AI desktop
-            apps. Select any app to switch between its Desktop and CLI setup right next door.
+            Explore the top {CONNECT_OPEN_COUNT} Light Side (open-weight &amp; open-source) and top {CONNECT_CLOSED_COUNT}{" "}
+            Dark Side (closed-weight) AI desktop apps. Select any app to switch between its Desktop and CLI setup right
+            next door.
           </p>
         </div>
         <button
@@ -214,9 +215,10 @@ const jsonLd = {
 
       <aside class="open-state-banner" data-open-state-banner aria-label="Open State commitment">
         <p>
-          <strong>Colorado is the Open State.</strong> Even though this connector works with every MCP app, we champion{" "}
-          <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>. Open-source apps lead
-          below.
+          <strong>Colorado is the Open State. Choose the Light Side.</strong> Even though this connector works with
+          every MCP app, we champion the <strong>Light Side</strong> (<strong>Open Weight Models</strong> and{" "}
+          <strong>Open Source Training Data</strong>) over the <strong>Dark Side</strong> (closed weights and closed
+          training data).
         </p>
       </aside>
 
@@ -241,7 +243,7 @@ const jsonLd = {
             All ({CONNECT_TOTAL_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="open" aria-pressed="false">
-            Open-Source ({CONNECT_OPEN_COUNT})
+            Light Side ({CONNECT_OPEN_COUNT})
           </button>
           <button type="button" class="explorer-filter-btn" data-surface-filter="desktop" aria-pressed="false">
             Desktop ({CONNECT_DESKTOP_COUNT})
@@ -261,15 +263,16 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-open" class="explorer-group__title">
-                  Open-source &amp; open-weight ({CONNECT_FEATURED_OPEN_APPS.length})
+                  Light Side · Open-Weight &amp; Open-Source ({CONNECT_FEATURED_OPEN_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Run local or open-weight models with community-owned AI desktop apps first.
+                  Open Weight Models &amp; Open Training Data. Run local or open-weight models with community-owned AI
+                  desktop apps first.
                 </p>
               </div>
             </div>
 
-            <div class="app-tile-grid" role="group" aria-label="Open-source and open-weight AI apps">
+            <div class="app-tile-grid" role="group" aria-label="Light Side: open-weight and open-source AI apps">
               {
                 CONNECT_FEATURED_OPEN_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
@@ -307,15 +310,17 @@ const jsonLd = {
             <div class="explorer-group__head">
               <div>
                 <h3 id="group-desktop" class="explorer-group__title">
-                  Closed-weight &amp; commercial ({CONNECT_FEATURED_CLOSED_APPS.length})
+                  Dark Side · Closed-Weight &amp; Commercial ({CONNECT_FEATURED_CLOSED_APPS.length})
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Connect the most used commercial AI desktop apps and CLIs.
+                  Closed Weight Models &amp; Closed Training Data. Still supported here when the empire's tools are
+                  already on your desk (Colorado Springs's BoodleBox stays here too, because alignment follows openness,
+                  never geography).
                 </p>
               </div>
             </div>
 
-            <div class="app-tile-grid" role="group" aria-label="Closed-weight and commercial AI apps">
+            <div class="app-tile-grid" role="group" aria-label="Dark Side: closed-weight and commercial AI apps">
               {
                 CONNECT_FEATURED_CLOSED_APPS.map((app) => {
                   const surfaceKinds = [...new Set(app.surfaces.map((s) => s.surfaceKind))].join(",");
@@ -367,6 +372,7 @@ const jsonLd = {
                   <li
                     class="panel stack connect-card"
                     data-client={c.id}
+                    data-app-group={app.group}
                     data-effort={c.effort}
                     data-default-mode={app.defaultMode}
                     hidden={!isDefault}
@@ -401,9 +407,9 @@ const jsonLd = {
 
                     <div class="connect-card__badges">
                       {app.group === "open" ? (
-                        <span class="connect-chip connect-chip--open">Open source / weight</span>
+                        <span class="connect-chip connect-chip--open">Light Side · Open weight</span>
                       ) : (
-                        <span class="connect-chip">Closed weight</span>
+                        <span class="connect-chip connect-chip--dark">Dark Side · Closed weight</span>
                       )}
                       {app.coloradoCity && <span class="connect-chip connect-chip--boulder">{app.coloradoCity}</span>}
                       {app.formerName && <span class="connect-chip">{app.formerName}</span>}
@@ -928,8 +934,11 @@ const jsonLd = {
     box-shadow: inset 0 3px 0 var(--c-accent);
   }
   .explorer-group--closed {
-    border-color: var(--c-stone-edge);
-    box-shadow: inset 0 3px 0 var(--c-stone-edge);
+    border-color: color-mix(in oklab, var(--c-fire) 40%, var(--c-stone-edge));
+    box-shadow: inset 0 3px 0 var(--c-fire);
+  }
+  .explorer-group--closed .explorer-group__title {
+    color: var(--c-fire);
   }
   .explorer-group__head {
     display: flex;
@@ -1009,17 +1018,27 @@ const jsonLd = {
     outline-offset: 2px;
   }
   .app-tile[aria-pressed="true"] {
-    border-color: var(--c-text);
-    background: color-mix(in oklab, var(--c-accent) 12%, var(--c-ground));
-    box-shadow: inset 4px 0 0 var(--c-accent);
+    border-color: var(--c-link);
+    background: color-mix(in oklab, var(--c-accent) 14%, var(--c-ground));
+    box-shadow:
+      inset 4px 0 0 var(--c-accent),
+      0 0 0 1px var(--c-link);
+  }
+  .app-tile[data-app-group="desktop"][aria-pressed="true"] {
+    border-color: var(--c-fire);
+    background: color-mix(in oklab, var(--c-fire) 8%, var(--c-ground));
+    box-shadow: inset 4px 0 0 var(--c-fire);
   }
   .app-tile[aria-pressed="true"]::after {
     content: "";
     position: absolute;
     inset: 0;
-    border: 1.5px solid var(--c-text);
+    border: 1.5px solid var(--c-link);
     border-radius: inherit;
     pointer-events: none;
+  }
+  .app-tile[data-app-group="desktop"][aria-pressed="true"]::after {
+    border-color: var(--c-fire);
   }
   .app-tile__body {
     display: grid;
@@ -1098,6 +1117,11 @@ const jsonLd = {
       inset 0 3px 0 var(--c-accent),
       var(--sh-ledge);
   }
+  .connect-card[data-app-group="desktop"] {
+    box-shadow:
+      inset 0 3px 0 var(--c-fire),
+      var(--sh-ledge);
+  }
   .connect-card[hidden] {
     display: none;
   }
@@ -1153,7 +1177,13 @@ const jsonLd = {
   }
   .connect-chip--open {
     background: color-mix(in oklab, var(--c-accent) 20%, var(--c-ground));
-    border-color: var(--c-stone-edge);
+    border-color: var(--c-link);
+    color: var(--c-text);
+  }
+  .connect-chip--dark {
+    background: color-mix(in oklab, var(--c-fire) 9%, var(--c-ground));
+    border-color: var(--c-fire);
+    color: var(--c-fire);
   }
   .connect-chip--boulder {
     background: var(--c-accent);

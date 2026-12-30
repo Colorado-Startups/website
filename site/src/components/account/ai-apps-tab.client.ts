@@ -135,6 +135,7 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
     return Object.hasOwn(clientNames, id) ? clientNames[id]! : id;
   };
 
+  const alignmentBadge = asHtml(section.querySelector("[data-ai-apps-alignment-badge]"));
   const connectedBadge = asHtml(section.querySelector("[data-ai-apps-connected-badge]"));
   const verifyNote = asHtml(section.querySelector("[data-ai-apps-verify-note]"));
   const statusEl = asHtml(section.querySelector("[data-ai-apps-status]"));
@@ -149,6 +150,11 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
   );
   const cards = [...section.querySelectorAll("[data-ai-app-card]")].filter(
     (node): node is HTMLElement => node instanceof HTMLElement,
+  );
+  const groupByClientId = new Map<string, string>(
+    cards
+      .map((card) => [card.dataset.aiAppCard ?? "", card.dataset.aiAppGroup ?? ""] as const)
+      .filter(([id]) => id.length > 0),
   );
 
   // Pairing dialog elements.
@@ -236,6 +242,32 @@ export function initAiAppsTab(root: HTMLElement, deps: AiAppsTabDeps): AiAppsTab
     );
     const totalCount = grants.length;
 
+    if (alignmentBadge) {
+      let hasLight = false;
+      let hasDark = false;
+      for (const id of connectedIds) {
+        const group = groupByClientId.get(id);
+        if (group === "open") hasLight = true;
+        else if (group === "desktop") hasDark = true;
+      }
+      if (hasLight && hasDark) {
+        alignmentBadge.textContent = "Force Alignment: Balanced (Light & Dark)";
+        alignmentBadge.dataset.forceAlignment = "balanced";
+        alignmentBadge.className = "hall-badge hall-badge--sky";
+      } else if (hasLight) {
+        alignmentBadge.textContent = "Force Alignment: Light Side";
+        alignmentBadge.dataset.forceAlignment = "light";
+        alignmentBadge.className = "hall-badge hall-badge--gold";
+      } else if (hasDark) {
+        alignmentBadge.textContent = "Force Alignment: Dark Side";
+        alignmentBadge.dataset.forceAlignment = "dark";
+        alignmentBadge.className = "hall-badge hall-badge--fire";
+      } else {
+        alignmentBadge.textContent = "Force Alignment: Unaligned";
+        alignmentBadge.dataset.forceAlignment = "unaligned";
+        alignmentBadge.className = "hall-badge";
+      }
+    }
     if (connectedBadge) {
       connectedBadge.textContent = `${totalCount} connected`;
       connectedBadge.className = totalCount > 0 ? "hall-badge hall-badge--pine" : "hall-badge";
