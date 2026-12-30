@@ -18,6 +18,14 @@ export interface SeenResendEmail {
   body: Record<string, unknown>;
 }
 
+export interface SeenResendBatch {
+  path: string;
+  auth: string | null;
+  userAgent: string | null;
+  idempotencyKey: string | null;
+  body: Record<string, unknown>[];
+}
+
 export interface MockResendListContact {
   id: string;
   email: string;
@@ -29,6 +37,7 @@ export function resendHandlers(
   opts: {
     contactStatus?: number;
     emailStatus?: number;
+    batchStatus?: number;
     unsubscribeStatus?: number;
     deleteStatus?: number;
     listStatus?: number;
@@ -39,6 +48,7 @@ export function resendHandlers(
 ) {
   const contacts: SeenResendContact[] = [];
   const emails: SeenResendEmail[] = [];
+  const batches: SeenResendBatch[] = [];
   const unsubscribes: SeenResendContact[] = [];
   const deletes: SeenResendContact[] = [];
   const listRequests: string[] = [];
@@ -114,8 +124,28 @@ export function resendHandlers(
       if (opts.network) return HttpResponse.error();
       return reply(opts.emailStatus ?? 200, { id: "em_test_1" });
     }),
+    http.post("https://api.resend.com/emails/batch", async ({ request }) => {
+      const items = (await request.json()) as Record<string, unknown>[];
+      batches.push({
+        path: new URL(request.url).pathname,
+        auth: request.headers.get("Authorization"),
+        userAgent: request.headers.get("User-Agent"),
+        idempotencyKey: request.headers.get("Idempotency-Key"),
+        body: items,
+      });
+      if (opts.network) return HttpResponse.error();
+      if ((opts.batchStatus ?? 200) >= 400) {
+        return reply(opts.batchStatus!, {});
+      }
+      return HttpResponse.json(
+        {
+          data: items.map((_, i) => ({ id: `em_batch_${batches.length}_${i + 1}` })),
+        },
+        { status: opts.batchStatus ?? 200 },
+      );
+    }),
   ];
-  return { handlers, contacts, emails, unsubscribes, deletes, listRequests };
+  return { handlers, contacts, emails, batches, unsubscribes, deletes, listRequests };
 }
 
 export function turnstileHandler(success: boolean) {
