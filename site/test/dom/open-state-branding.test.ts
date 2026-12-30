@@ -63,7 +63,7 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(llms).toContain("Light Side");
     expect(llms).toContain("Dark Side");
     expect(llms).toContain(DARK_NUDGE);
-    expect(llms).not.toMatch(/supports? (?:both|the )?Dark Side|supports? both Light Side/i);
+    expect(llms).not.toMatch(/(?:still )?supports? (?:the )?Dark Side|supports? both/i);
     expect(llms).toContain("X-Open-State: light-side");
 
     const agentsMd = readDist("agents/index.md");
