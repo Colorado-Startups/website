@@ -9,7 +9,6 @@
 //   - Logs counts or HTTP statuses only (never emails, tokens, or response bodies).
 
 import { normalizeEmail, sha256Hex } from "../lib/auth";
-import { errText } from "../lib/errors";
 import { json, readBodyCapped } from "../lib/forms";
 import { verifyUnsubscribeToken } from "../lib/newsletter";
 import { isRateLimited, webKey } from "../lib/ratelimit";
@@ -148,15 +147,17 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     .first<{ id: string; email: string; resend_synced: number }>();
 
   if (member) {
-    const memberHash = await sha256Hex(normalizeEmail(member.email));
+    const memberNormalized = normalizeEmail(member.email);
+    const memberHash = await sha256Hex(memberNormalized);
     if (memberHash === verified.emailSha256) {
       await env.DB.batch([
         env.DB.prepare(
           `INSERT INTO member_preferences
-             (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
-           VALUES (?, 0, 0, 0, 'private', ?)
+             (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at)
+           VALUES (?, 0, 0, 0, 'private', NULL, ?)
            ON CONFLICT(member_id) DO UPDATE SET
              newsletter_opt_in = 0,
+             reopted_in_at = NULL,
              updated_at = excluded.updated_at`,
         ).bind(member.id, nowIso),
         env.DB.prepare(
@@ -165,8 +166,8 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
                resend_claim_token = NULL,
                resend_claim_expires_at = NULL,
                updated_at = ?
-           WHERE id = ?`,
-        ).bind(nowIso, member.id),
+           WHERE id = ? AND LOWER(TRIM(email)) = ?`,
+        ).bind(nowIso, member.id, memberNormalized),
       ]);
 
       if (member.resend_synced === 1 && env.RESEND_API_KEY) {
@@ -176,7 +177,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
           { memberId: member.id, email: member.email },
           now,
         ).catch((err) => {
-          console.error("newsletter unsubscribe resend sync failed:", errText(err));
+          console.error("newsletter unsubscribe resend sync failed:", err instanceof Error ? err.name : "error");
         });
         ctx?.waitUntil(resendWork);
         await resendWork;

@@ -5,6 +5,7 @@
 
 import * as z from "zod";
 
+import { SITE_ORIGIN } from "../lib/config";
 import { json, readBodyCapped } from "../lib/forms";
 import { runNewsletterCampaignBatch, verifyBearerSecret } from "../lib/newsletter";
 
@@ -63,7 +64,6 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   const data = parsed.data;
-  const origin = new URL(request.url).origin;
   const result = await runNewsletterCampaignBatch(env.DB, env, {
     campaignId: data.campaign_id,
     subject: data.subject,
@@ -79,7 +79,7 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     cohort: data.cohort,
     excludeEmailSha256: data.exclude_email_sha256,
     allowlistEmailSha256: data.allowlist_email_sha256,
-    origin: origin.startsWith("https://") ? origin : undefined,
+    origin: SITE_ORIGIN,
   });
 
   if (!result.ok) {

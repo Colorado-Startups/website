@@ -21,8 +21,8 @@ import { resendHandlers } from "./resend-handlers";
 const ORIGIN = "https://coloradostartups.org";
 const UNSUB_SECRET = "test-newsletter-unsub-secret-32-bytes";
 const ADMIN_SECRET = "test-newsletter-admin-secret-32-bytes";
-const WEBHOOK_SECRET = "whsec_dGVzdC1yZXNlbmQtd2ViaG9vay1zZWNyZXQtMzJi";
-const ALT_WEBHOOK_SECRET = "whsec_YWx0ZXJuYXRlLXN2aXgtdGVzdC1zZWNyZXQtMzI=";
+const WEBHOOK_SECRET = `whsec_${btoa("test-resend-webhook-secret-32b")}`;
+const ALT_WEBHOOK_SECRET = `whsec_${btoa("alternate-svix-test-secret-32")}`;
 
 let ipSeq = 0;
 
@@ -599,5 +599,105 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     // Marketing contact slots and suppression ledger stay completely untouched.
     const slots = await env.DB.prepare("SELECT COUNT(*) AS n FROM resend_contact_slots").first<{ n: number }>();
     expect(slots?.n).toBe(0);
+  });
+
+  it("escalates soft opt-out on permanent bounce/complaint and matches email_normalized = NULL members", async () => {
+    const m = await seedMember({ id: "nl-esc-1", email: "escalate@example.org", verified: true, optIn: 1 });
+    await env.DB.batch([
+      env.DB.prepare("UPDATE community_members SET email_normalized = NULL WHERE id = ?").bind(m.id),
+      env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'user_opt_out', '2026-12-01T00:00:00.000Z')").bind(m.hash),
+      env.DB.prepare("UPDATE member_preferences SET reopted_in_at = '2026-12-25T00:00:00.000Z' WHERE member_id = ?").bind(m.id),
+    ]);
+
+    const nowS = Math.floor(Date.now() / 1000);
+    const body = JSON.stringify({
+      type: "email.bounced",
+      data: { email_id: "em_esc_1", to: [m.email], bounce: { type: "Permanent" } },
+    });
+    const sig = await signSvix(body, "msg_esc_1", nowS, WEBHOOK_SECRET);
+    const res = await handleWebhook(
+      new Request(`${ORIGIN}/api/resend/webhook`, {
+        method: "POST",
+        body,
+        headers: { "svix-id": "msg_esc_1", "svix-timestamp": String(nowS), "svix-signature": sig },
+      }),
+      testEnv(),
+    );
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ received: true, suppressed: 1 });
+
+    const sup = await env.DB.prepare("SELECT reason FROM email_suppressions WHERE email_sha256 = ?")
+      .bind(m.hash)
+      .first<{ reason: string }>();
+    expect(sup?.reason).toBe("resend_bounced");
+
+    const mem = await env.DB.prepare("SELECT resend_sync_status FROM community_members WHERE id = ?")
+      .bind(m.id)
+      .first<{ resend_sync_status: string }>();
+    expect(mem?.resend_sync_status).toBe("suppressed");
+
+    const pref = await env.DB.prepare("SELECT newsletter_opt_in, reopted_in_at FROM member_preferences WHERE member_id = ?")
+      .bind(m.id)
+      .first<{ newsletter_opt_in: number; reopted_in_at: string | null }>();
+    expect(pref?.newsletter_opt_in).toBe(0);
+    expect(pref?.reopted_in_at).toBeNull();
+  });
+
+  it("halts on batch 500 failure, reuses persisted Idempotency-Key on retry, and blocks non-'1' live gate values", async () => {
+    for (const val of ["true", "0", "yes", ""]) {
+      const res = await handleSend(
+        new Request(`${ORIGIN}/api/newsletter/send`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${ADMIN_SECRET}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ ...basePayload, dry_run: false }),
+        }),
+        testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: val }),
+      );
+      expect(res.status).toBe(403);
+      expect(await res.json()).toEqual({ error: "live_send_disabled" });
+    }
+
+    await seedMember({ id: "nl-r-1", email: "retry1@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-r-2", email: "retry2@example.org", verified: true, optIn: 1 });
+
+    const failMock = resendHandlers({ batchStatus: 500 });
+    server.use(...failMock.handlers);
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const first = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-retry-idem",
+      subject: "Retry Test",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      batchSize: 100,
+    });
+    expect(first.ok).toBe(true);
+    if (!first.ok) return;
+    expect(first.recipientsFailed).toBe(2);
+    expect(failMock.batches).toHaveLength(1);
+    const firstKey = failMock.batches[0]!.idempotencyKey;
+    expect(firstKey).toBe("newsletter/camp-retry-idem/batch-0");
+
+    const okMock = resendHandlers({ batchStatus: 200 });
+    server.use(...okMock.handlers);
+    const second = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-retry-idem",
+      subject: "Retry Test",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      batchSize: 100,
+    });
+    expect(second.ok).toBe(true);
+    if (!second.ok) return;
+    expect(second.recipientsSent).toBe(2);
+    expect(okMock.batches).toHaveLength(1);
+    expect(okMock.batches[0]!.idempotencyKey).toBe(firstKey);
+
+    const camp = await env.DB.prepare("SELECT status, target_count, sent_count, failed_count FROM newsletter_campaigns WHERE id = 'camp-retry-idem'")
+      .first<{ status: string; target_count: number; sent_count: number; failed_count: number }>();
+    expect(camp).toEqual({ status: "sent", target_count: 2, sent_count: 2, failed_count: 0 });
   });
 });

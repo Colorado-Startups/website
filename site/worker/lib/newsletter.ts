@@ -196,7 +196,7 @@ export async function verifySvixWebhookSignature(
   const key = await hmacKeyFromBytes(keyBytes, "verify");
   const signedBytes = encoder.encode(`${id}.${timestamp}.${rawBody}`);
 
-  const parts = headers.signature.trim().split(/\s+/);
+  const parts = headers.signature.trim().split(/\s+/).slice(0, 10);
   for (const part of parts) {
     if (!part.startsWith("v1,")) continue;
     const sigBytes = base64ToBytes(part.slice(3));
@@ -417,6 +417,10 @@ export async function runNewsletterCampaignBatch(
     ? new Set(input.allowlistEmailSha256.map((h) => h.toLowerCase()))
     : null;
 
+  const excludedStatuses = dryRun
+    ? "('sent', 'queued', 'dry_run', 'skipped_suppressed')"
+    : "('sent', 'queued', 'skipped_suppressed')";
+
   const candidatesRes = await db
     .prepare(
       `SELECT m.id, m.email, m.email_verified_at, m.resend_sync_status, p.reopted_in_at
@@ -430,7 +434,7 @@ export async function runNewsletterCampaignBatch(
            SELECT 1 FROM newsletter_deliveries nd
            WHERE nd.campaign_id = ?
              AND nd.member_id = m.id
-             AND nd.status IN ('sent', 'dry_run', 'skipped_suppressed')
+             AND nd.status IN ${excludedStatuses}
          )
        ORDER BY m.id ASC
        LIMIT ?`,
@@ -496,7 +500,62 @@ export async function runNewsletterCampaignBatch(
     .prepare("SELECT COALESCE(MAX(batch_index), -1) AS max_idx FROM newsletter_deliveries WHERE campaign_id = ?")
     .bind(input.campaignId)
     .first<{ max_idx: number }>();
-  const startBatchIndex = (maxBatchRow?.max_idx ?? -1) + 1;
+  let nextBatchIndex = (maxBatchRow?.max_idx ?? -1) + 1;
+
+  // Reuse persisted batch_index + idempotency_key when retrying previously failed
+  // deliveries so Resend deduplicates requests within its 24h idempotency window.
+  const priorFailedByMember = new Map<string, { batchIndex: number; idempotencyKey: string }>();
+  if (!dryRun && eligible.length > 0) {
+    const eligibleIds = eligible.map((e) => e.row.id);
+    for (let i = 0; i < eligibleIds.length; i += D1_IN_CHUNK_SIZE) {
+      const chunkIds = eligibleIds.slice(i, i + D1_IN_CHUNK_SIZE);
+      const placeholders = chunkIds.map(() => "?").join(", ");
+      const failedRows = await db
+        .prepare(
+          `SELECT member_id, batch_index, idempotency_key
+           FROM newsletter_deliveries
+           WHERE campaign_id = ? AND status = 'failed' AND member_id IN (${placeholders})`,
+        )
+        .bind(input.campaignId, ...chunkIds)
+        .all<{ member_id: string; batch_index: number; idempotency_key: string }>();
+      for (const fr of failedRows.results ?? []) {
+        priorFailedByMember.set(fr.member_id, {
+          batchIndex: fr.batch_index,
+          idempotencyKey: fr.idempotency_key,
+        });
+      }
+    }
+  }
+
+  const groupedMembers: Array<{ batchIndex: number; idempotencyKey: string; members: typeof eligible }> = [];
+  const retryGroups = new Map<string, { batchIndex: number; idempotencyKey: string; members: typeof eligible }>();
+  const freshEligible: typeof eligible = [];
+
+  for (const item of eligible) {
+    const prior = priorFailedByMember.get(item.row.id);
+    if (prior) {
+      let group = retryGroups.get(prior.idempotencyKey);
+      if (!group) {
+        group = { batchIndex: prior.batchIndex, idempotencyKey: prior.idempotencyKey, members: [] };
+        retryGroups.set(prior.idempotencyKey, group);
+      }
+      group.members.push(item);
+    } else {
+      freshEligible.push(item);
+    }
+  }
+  for (const g of retryGroups.values()) {
+    groupedMembers.push(g);
+  }
+  for (let i = 0; i < freshEligible.length; i += batchSize) {
+    const members = freshEligible.slice(i, i + batchSize);
+    const batchIndex = nextBatchIndex++;
+    groupedMembers.push({
+      batchIndex,
+      idempotencyKey: `newsletter/${input.campaignId}/batch-${batchIndex}`,
+      members,
+    });
+  }
 
   const chunks: Array<{
     batchIndex: number;
@@ -505,12 +564,9 @@ export async function runNewsletterCampaignBatch(
     payloads: ResendBatchEmailItem[];
   }> = [];
 
-  for (let i = 0; i < eligible.length; i += batchSize) {
-    const members = eligible.slice(i, i + batchSize);
-    const batchIndex = startBatchIndex + chunks.length;
-    const idempotencyKey = `newsletter/${input.campaignId}/batch-${batchIndex}`;
+  for (const group of groupedMembers) {
     const payloads: ResendBatchEmailItem[] = [];
-    for (const m of members) {
+    for (const m of group.members) {
       const token = await signUnsubscribeToken(
         { memberId: m.row.id, emailSha256: m.emailSha256, exp: expS },
         unsubscribeSecret,
@@ -534,7 +590,7 @@ export async function runNewsletterCampaignBatch(
         tags: [{ name: "campaign_id", value: input.campaignId }],
       });
     }
-    chunks.push({ batchIndex, idempotencyKey, members, payloads });
+    chunks.push({ batchIndex: group.batchIndex, idempotencyKey: group.idempotencyKey, members: group.members, payloads });
   }
 
   const batchPlan: BatchPlanItem[] = chunks.map((c) => ({
@@ -548,20 +604,43 @@ export async function runNewsletterCampaignBatch(
   let recipientsDryRun = 0;
   let recipientsFailed = 0;
 
-  const upsertCampaign = async (status: "dry_run" | "sending" | "sent" | "paused", deltaSent: number, deltaFailed: number, deltaSkipped: number, targetDelta: number) => {
+  const syncCampaignStats = async (status: "dry_run" | "sending" | "sent" | "paused") => {
+    const agg = await db
+      .prepare(
+        `SELECT
+           COUNT(CASE WHEN status IN ('dry_run', 'queued', 'sent', 'failed', 'bounced', 'complained') THEN 1 END) AS target_count,
+           COUNT(CASE WHEN status IN ('sent', 'bounced', 'complained') THEN 1 END) AS sent_count,
+           COUNT(CASE WHEN status = 'skipped_suppressed' THEN 1 END) AS skipped_suppressed_count,
+           COUNT(CASE WHEN status = 'failed' THEN 1 END) AS failed_count
+         FROM newsletter_deliveries
+         WHERE campaign_id = ?`,
+      )
+      .bind(input.campaignId)
+      .first<{
+        target_count: number;
+        sent_count: number;
+        skipped_suppressed_count: number;
+        failed_count: number;
+      }>();
+    const targetCount = agg?.target_count ?? 0;
+    const sentCount = agg?.sent_count ?? 0;
+    const skippedCount = agg?.skipped_suppressed_count ?? 0;
+    const failedCount = agg?.failed_count ?? 0;
+
     await db
       .prepare(
         `INSERT INTO newsletter_campaigns
            (id, subject, from_address, status, dry_run, target_count, sent_count, skipped_suppressed_count, failed_count, created_at, updated_at, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            status = excluded.status,
            dry_run = excluded.dry_run,
-           target_count = newsletter_campaigns.target_count + excluded.target_count,
-           sent_count = newsletter_campaigns.sent_count + excluded.sent_count,
-           skipped_suppressed_count = newsletter_campaigns.skipped_suppressed_count + excluded.skipped_suppressed_count,
-           failed_count = newsletter_campaigns.failed_count + excluded.failed_count,
-           updated_at = excluded.updated_at`,
+           target_count = excluded.target_count,
+           sent_count = excluded.sent_count,
+           skipped_suppressed_count = excluded.skipped_suppressed_count,
+           failed_count = excluded.failed_count,
+           updated_at = excluded.updated_at,
+           completed_at = excluded.completed_at`,
       )
       .bind(
         input.campaignId,
@@ -569,20 +648,23 @@ export async function runNewsletterCampaignBatch(
         from,
         status,
         dryRun ? 1 : 0,
-        targetDelta,
-        deltaSent,
-        deltaSkipped,
-        deltaFailed,
+        targetCount,
+        sentCount,
+        skippedCount,
+        failedCount,
         nowIso,
         nowIso,
+        status === "sent" ? nowIso : null,
       )
       .run();
   };
 
+  const suppressedBatchIndex = (maxBatchRow?.max_idx ?? -1) + 1;
+
   if (dryRun) {
     recipientsDryRun = eligible.length;
     if (persist) {
-      await upsertCampaign("dry_run", 0, 0, suppressedSkipped.length, eligible.length);
+      await syncCampaignStats("dry_run");
       const stmts: D1PreparedStatement[] = [];
       for (const s of suppressedSkipped) {
         stmts.push(
@@ -599,7 +681,7 @@ export async function runNewsletterCampaignBatch(
               input.campaignId,
               s.row.id,
               s.emailSha256,
-              startBatchIndex,
+              suppressedBatchIndex,
               `newsletter/${input.campaignId}/suppressed`,
               nowIso,
               nowIso,
@@ -625,9 +707,10 @@ export async function runNewsletterCampaignBatch(
         }
       }
       await runStatementsBatched(db, stmts);
+      await syncCampaignStats("dry_run");
     }
   } else {
-    await upsertCampaign("sending", 0, 0, suppressedSkipped.length, eligible.length);
+    await syncCampaignStats("sending");
     if (suppressedSkipped.length > 0) {
       const supStmts = suppressedSkipped.map((s) =>
         db
@@ -643,7 +726,7 @@ export async function runNewsletterCampaignBatch(
             input.campaignId,
             s.row.id,
             s.emailSha256,
-            startBatchIndex,
+            suppressedBatchIndex,
             `newsletter/${input.campaignId}/suppressed`,
             nowIso,
             nowIso,
@@ -654,57 +737,68 @@ export async function runNewsletterCampaignBatch(
 
     let halted = false;
     for (const c of chunks) {
-      const sendRes = await sendResendEmailBatch(env.RESEND_API_KEY!, c.payloads, c.idempotencyKey);
-      if (sendRes.outcome === "ok") {
-        const sentStmts = c.members.map((m, idx) =>
+      // Atomically claim 'queued' delivery rows BEFORE calling Resend so
+      // concurrent requests cannot dispatch the same recipients twice.
+      const claimedMembers: typeof eligible = [];
+      const claimedPayloads: ResendBatchEmailItem[] = [];
+      for (let i = 0; i < c.members.length; i += D1_BATCH_CHUNK_SIZE) {
+        const sliceMembers = c.members.slice(i, i + D1_BATCH_CHUNK_SIZE);
+        const claimStmts = sliceMembers.map((m) =>
           db
             .prepare(
               `INSERT INTO newsletter_deliveries
                  (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, 'sent', ?, ?, ?)
+               VALUES (?, ?, ?, ?, ?, 'queued', NULL, ?, ?)
                ON CONFLICT(campaign_id, member_id) DO UPDATE SET
                  batch_index = excluded.batch_index,
                  idempotency_key = excluded.idempotency_key,
-                 status = 'sent',
-                 resend_email_id = excluded.resend_email_id,
-                 updated_at = excluded.updated_at`,
-            )
-            .bind(
-              input.campaignId,
-              m.row.id,
-              m.emailSha256,
-              c.batchIndex,
-              c.idempotencyKey,
-              sendRes.ids[idx]!,
-              nowIso,
-              nowIso,
-            ),
-        );
-        await runStatementsBatched(db, sentStmts);
-        batchesSent += 1;
-        recipientsSent += c.members.length;
-      } else {
-        const failStmts = c.members.map((m) =>
-          db
-            .prepare(
-              `INSERT INTO newsletter_deliveries
-                 (campaign_id, member_id, email_sha256, batch_index, idempotency_key, status, resend_email_id, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, 'failed', NULL, ?, ?)
-               ON CONFLICT(campaign_id, member_id) DO UPDATE SET
-                 batch_index = excluded.batch_index,
-                 idempotency_key = excluded.idempotency_key,
-                 status = 'failed',
-                 updated_at = excluded.updated_at`,
+                 status = 'queued',
+                 updated_at = excluded.updated_at
+               WHERE newsletter_deliveries.status IN ('dry_run', 'failed')`,
             )
             .bind(input.campaignId, m.row.id, m.emailSha256, c.batchIndex, c.idempotencyKey, nowIso, nowIso),
         );
+        const results = await db.batch(claimStmts);
+        for (let j = 0; j < results.length; j++) {
+          if ((results[j]?.meta?.changes ?? 0) > 0) {
+            claimedMembers.push(sliceMembers[j]!);
+            claimedPayloads.push(c.payloads[i + j]!);
+          }
+        }
+      }
+      if (claimedMembers.length === 0) continue;
+
+      const sendRes = await sendResendEmailBatch(env.RESEND_API_KEY!, claimedPayloads, c.idempotencyKey);
+      if (sendRes.outcome === "ok") {
+        const sentStmts = claimedMembers.map((m, idx) =>
+          db
+            .prepare(
+              `UPDATE newsletter_deliveries
+               SET status = 'sent', resend_email_id = ?, updated_at = ?
+               WHERE campaign_id = ? AND member_id = ? AND status = 'queued'`,
+            )
+            .bind(sendRes.ids[idx]!, nowIso, input.campaignId, m.row.id),
+        );
+        await runStatementsBatched(db, sentStmts);
+        batchesSent += 1;
+        recipientsSent += claimedMembers.length;
+      } else {
+        const failStmts = claimedMembers.map((m) =>
+          db
+            .prepare(
+              `UPDATE newsletter_deliveries
+               SET status = 'failed', updated_at = ?
+               WHERE campaign_id = ? AND member_id = ? AND status = 'queued'`,
+            )
+            .bind(nowIso, input.campaignId, m.row.id),
+        );
         await runStatementsBatched(db, failStmts);
-        recipientsFailed += c.members.length;
+        recipientsFailed += claimedMembers.length;
         halted = true;
         break;
       }
     }
-    await upsertCampaign(halted ? "paused" : "sent", recipientsSent, recipientsFailed, 0, 0);
+    await syncCampaignStats(halted ? "paused" : "sent");
   }
 
   return {

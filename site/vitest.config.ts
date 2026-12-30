@@ -41,7 +41,7 @@ export default defineConfig(async () => {
                   RESEND_AUDIENCE_ID: "aud_test_1234",
                   NEWSLETTER_UNSUBSCRIBE_SECRET: "test-newsletter-unsub-secret-32-bytes",
                   NEWSLETTER_ADMIN_SECRET: "test-newsletter-admin-secret-32-bytes",
-                  RESEND_WEBHOOK_SECRET: "whsec_dGVzdC1yZXNlbmQtd2ViaG9vay1zZWNyZXQtMzJi",
+                  RESEND_WEBHOOK_SECRET: `whsec_${btoa("test-resend-webhook-secret-32b")}`,
                   SLACK_INVITE_URL: "https://join.slack.com/t/example/shared_invite/zt-test-invite",
                   // Only tests may answer from the 20 fictional fixture cards;
                   // production with no resources.json answers with no cards.

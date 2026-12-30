@@ -7,7 +7,7 @@
 //   - Rejects stale timestamps (> 5 minutes) and tampered payloads (400).
 //   - Logs only event type and integer counts (never emails, bodies, or headers).
 
-import { normalizeEmail, recordEmailSuppression, sha256Hex } from "../lib/auth";
+import { normalizeEmail, sha256Hex } from "../lib/auth";
 import { json, readBodyCapped } from "../lib/forms";
 import { verifySvixWebhookSignature } from "../lib/newsletter";
 
@@ -97,24 +97,37 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   for (const rawEmail of recipients) {
     const normalized = normalizeEmail(rawEmail);
-    const added = await recordEmailSuppression(env.DB, normalized, reason, now);
-    if (added) suppressedCount += 1;
     const emailHash = await sha256Hex(normalized);
+    // Escalate prior soft opt-outs (e.g. user_opt_out / one_click_unsubscribe)
+    // to permanent resend_bounced / resend_complained so verified re-opt-in
+    // can never override a hard bounce or spam complaint. Never deletes rows.
+    const supRes = await env.DB.prepare(
+      `INSERT INTO email_suppressions (email_sha256, reason, created_at)
+       VALUES (?, ?, ?)
+       ON CONFLICT(email_sha256) DO UPDATE SET
+         reason = excluded.reason,
+         created_at = excluded.created_at
+       WHERE email_suppressions.reason NOT IN ('resend_bounced', 'resend_complained')`,
+    )
+      .bind(emailHash, reason, nowIso)
+      .run();
+    if ((supRes.meta?.changes ?? 0) > 0) suppressedCount += 1;
 
     const member = await env.DB.prepare(
-      "SELECT id FROM community_members WHERE email_normalized = ?",
+      "SELECT id FROM community_members WHERE email_normalized = ? OR (email_normalized IS NULL AND LOWER(TRIM(email)) = ?)",
     )
-      .bind(normalized)
+      .bind(normalized, normalized)
       .first<{ id: string }>();
 
     if (member) {
       await env.DB.batch([
         env.DB.prepare(
           `INSERT INTO member_preferences
-             (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, updated_at)
-           VALUES (?, 0, 0, 0, 'private', ?)
+             (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at)
+           VALUES (?, 0, 0, 0, 'private', NULL, ?)
            ON CONFLICT(member_id) DO UPDATE SET
              newsletter_opt_in = 0,
+             reopted_in_at = NULL,
              updated_at = excluded.updated_at`,
         ).bind(member.id, nowIso),
         env.DB.prepare(
