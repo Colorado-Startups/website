@@ -43,7 +43,7 @@ for (const size of WIDTHS) {
 test("an unknown path answers 404 with the Hall's not-found page", async ({ page }) => {
   const response = await page.goto("/a-page-that-does-not-exist/");
   expect(response?.status()).toBe(404);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("This passage leads nowhere");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("These aren't the pages you're looking for");
   // A way back leads (2026-11-16): the site search, then the main sections.
   const main = page.locator("main");
   await expect(main.getByRole("search").getByRole("searchbox", { name: "Search the site" })).toBeVisible();

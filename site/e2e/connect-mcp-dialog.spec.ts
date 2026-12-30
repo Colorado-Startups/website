@@ -38,7 +38,7 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   const openState = dialog(page).locator(".connect-mcp-dialog__open-state");
   await expect(openState).toContainText("Colorado is the Open State.");
   await expect(openState).toContainText(
-    "We work with all AI providers, but feature Open Weight Models and Open Source Training Data.",
+    "Choose the Light Side (Open Weight Models & Open Training Data) first. We still support Dark Side closed-weight apps below.",
   );
   const sectionChildren = await dialog(page)
     .locator(".connect-mcp-dialog__section > *")
