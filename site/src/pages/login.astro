@@ -30,11 +30,11 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
       <div class="panel panel--lg login-card">
         <div class="oauth-hub" aria-label="Sign in with a connected account">
           <div class="oauth-section" role="group" aria-labelledby="oauth-primary-heading" data-oauth-group="primary">
-            <h2 id="oauth-primary-heading" class="oauth-heading">Open Core sign-in (Primary)</h2>
+            <h2 id="oauth-primary-heading" class="oauth-heading">Light Side sign-in · Open Core (Primary)</h2>
             <aside class="login-open-state" data-open-state-banner aria-label="Open State commitment">
               <p>
-                <strong>Colorado is the Open State.</strong> Sign-in providers are ranked by impact on{" "}
-                <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+                <strong>Colorado is the Open State. Choose the Light Side.</strong> Sign-in providers are ranked by
+                impact on <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
               </p>
             </aside>
             <ul class="oauth-primary-grid" role="list">
@@ -69,7 +69,11 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
             aria-labelledby="oauth-standard-heading"
             data-oauth-group="standard"
           >
-            <h2 id="oauth-standard-heading" class="oauth-heading">More sign-in providers</h2>
+            <h2 id="oauth-standard-heading" class="oauth-heading oauth-heading--dark">Dark Side &amp; standard sign-in providers</h2>
+            <p class="meta oauth-group-note">
+              Closed-platform and mainstream identity providers. Still welcome here whenever you need a quick pass
+              through the outer rim.
+            </p>
             <ul class="oauth-pill-grid" role="list">
               {
                 standardProviders.map((provider) => (
@@ -487,6 +491,13 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--c-text-dim);
+  }
+  .oauth-heading--dark {
+    color: var(--c-fire);
+  }
+  .oauth-group-note {
+    margin: 0;
+    font-size: var(--t-step--1);
   }
   .oauth-primary-grid,
   .oauth-pill-grid {

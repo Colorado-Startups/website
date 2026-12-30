@@ -3,6 +3,7 @@
 // Derives all 14 featured pills directly from /connect/'s locked Top 7 Open +
 // Top 7 Closed lists in client-variants.ts, and reveals a direct shortcut to
 // /account/#ai-apps when cs_logged_in=1 (zero anonymous Worker calls).
+import { isLegalPage } from "../../lib/legal-pages";
 import { trackAttrs } from "../../lib/track-attrs";
 import {
   CONNECT_FEATURED_APPS,
@@ -52,6 +53,7 @@ function toClientItem(app: ConnectorAppDef): ClientItem {
 const openClients: readonly ClientItem[] = CONNECT_FEATURED_OPEN_APPS.map(toClientItem);
 const closedClients: readonly ClientItem[] = CONNECT_FEATURED_CLOSED_APPS.map(toClientItem);
 const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
+const legalPage = isLegalPage(Astro.url.pathname);
 ---
 
 <template data-connect-mcp-template>
@@ -75,18 +77,38 @@ const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
 
     <div class="connect-mcp-dialog__section">
       <p class="connect-mcp-dialog__open-state">
-        <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models and Open Source Training Data.
+        {legalPage ? (
+          <>
+            <strong>Colorado is the Open State.</strong> We work with all AI providers, but feature Open Weight Models
+            and Open Source Training Data.
+          </>
+        ) : (
+          <>
+            <strong>Colorado is the Open State.</strong> Choose the <strong>Light Side</strong> (Open Weight Models
+            &amp; Open Training Data) first. We still support <strong>Dark Side</strong> closed-weight apps below.
+          </>
+        )}
       </p>
 
       <div class="connect-mcp-dialog__group">
-        <p class="connect-mcp-dialog__group-label">Open-source &amp; open-weight ({openClients.length})</p>
-        <div class="connect-mcp-dialog__pills" role="group" aria-label="Open-source and open-weight AI apps" data-mcp-pill-group="open">
+        <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--light"]}>
+          {legalPage
+            ? `Open-source & open-weight (${openClients.length})`
+            : `Light Side · Open Weight & Open Training Data (${openClients.length})`}
+        </p>
+        <div
+          class="connect-mcp-dialog__pills"
+          role="group"
+          aria-label={legalPage ? "Open-source and open-weight AI apps" : "Light Side: open-weight and open-source AI apps"}
+          data-mcp-pill-group="open"
+        >
           {
             openClients.map((item) => (
               <button
                 type="button"
                 class="connect-mcp-dialog__pill"
                 data-mcp-client={item.id}
+                data-mcp-side={legalPage ? undefined : "light"}
                 aria-pressed={item.id === DEFAULT_CLIENT_ID ? "true" : "false"}
               >
                 <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
@@ -100,14 +122,29 @@ const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
       </div>
 
       <div class="connect-mcp-dialog__group">
-        <p class="connect-mcp-dialog__group-label">Closed-weight &amp; commercial ({closedClients.length})</p>
-        <div class="connect-mcp-dialog__pills" role="group" aria-label="Closed-weight and commercial AI apps" data-mcp-pill-group="desktop">
+        <p class:list={["connect-mcp-dialog__group-label", !legalPage && "connect-mcp-dialog__group-label--dark"]}>
+          {legalPage
+            ? `Closed-weight & commercial (${closedClients.length})`
+            : `Dark Side · Closed Weight & Closed Training Data (${closedClients.length})`}
+        </p>
+        {!legalPage && (
+          <p class="connect-mcp-dialog__group-note" data-dark-side-note>
+            Tempted by closed weights? We still support them here, with gentle Force nudges back toward open models.
+          </p>
+        )}
+        <div
+          class="connect-mcp-dialog__pills"
+          role="group"
+          aria-label={legalPage ? "Closed-weight and commercial AI apps" : "Dark Side: closed-weight and commercial AI apps"}
+          data-mcp-pill-group="desktop"
+        >
           {
             closedClients.map((item) => (
               <button
                 type="button"
                 class="connect-mcp-dialog__pill"
                 data-mcp-client={item.id}
+                data-mcp-side={legalPage ? undefined : "dark"}
                 aria-pressed="false"
               >
                 <span class="connect-mcp-dialog__pill-icon" aria-hidden="true">
@@ -271,6 +308,18 @@ const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
     text-transform: uppercase;
     color: var(--c-text-dim);
   }
+  .connect-mcp-dialog__group-label--light {
+    color: var(--c-text);
+  }
+  .connect-mcp-dialog__group-label--dark {
+    color: var(--c-fire);
+  }
+  .connect-mcp-dialog__group-note {
+    margin: 0;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    color: var(--c-text-dim);
+  }
   .connect-mcp-dialog__hint {
     margin: 0;
     font-size: var(--t-step--1);
@@ -363,6 +412,25 @@ const clients: readonly ClientItem[] = CONNECT_FEATURED_APPS.map(toClientItem);
     inset: auto 0 0;
     border-block-end: 3px solid var(--c-accent);
     border-radius: 0 0 7px 7px;
+  }
+  .connect-mcp-dialog__pill[data-mcp-side="light"][aria-pressed="true"] {
+    background: var(--c-text);
+    border-color: var(--c-link);
+    color: var(--c-ground);
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--c-accent) 70%, transparent),
+      0 0 14px color-mix(in oklab, var(--c-link) 42%, transparent);
+  }
+  .connect-mcp-dialog__pill[data-mcp-side="dark"][aria-pressed="true"] {
+    background: var(--c-fire);
+    border-color: var(--c-fire);
+    color: var(--c-ground);
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--c-fire) 35%, transparent),
+      0 0 14px color-mix(in oklab, var(--c-fire) 45%, transparent);
+  }
+  .connect-mcp-dialog__pill[data-mcp-side="dark"][aria-pressed="true"]::after {
+    border-block-end-color: var(--c-ground);
   }
   .connect-mcp-dialog__panel {
     min-width: 0;

@@ -34,7 +34,7 @@ const jsonLd = {
   <section class="section section--band">
     <div class="wrap stack">
       <h1>Startup credits</h1>
-      <p class="lede">Verified cloud, GPU, and AI inference credit programs for Colorado startups, with the traps called out before you apply.</p>
+      <p class="lede">Verified cloud, GPU, and AI inference credit programs for Colorado startups, pairing Light Side open-weight compute with Dark Side closed-API credits and calling out every trap before you apply.</p>
       <dl class="kpis">
         <div class="panel"><dt>Programs</dt><dd>{creditItems.length}</dd></div>
         <div class="panel"><dt>Incorporated only</dt><dd>{creditItems.filter((p) => p.bucket === "incorporated").length}</dd></div>
@@ -42,6 +42,14 @@ const jsonLd = {
         <div class="panel"><dt>Catalog stated caps</dt><dd>{viewSummary.programsCapLabel}</dd></div>
       </dl>
       <p class="meta">Caps total ${viewSummary.programsCap.toLocaleString("en-US")} from first-party sources checked 2026-12-12.</p>
+      <aside class="open-state-banner" data-open-state-banner aria-label="Open State compute guidance">
+        <p>
+          <strong>Colorado is the Open State: Choose the Light Side for your compute runway.</strong> Use cloud GPU and
+          open-inference credits (including Together AI, Cerebras, Baseten, RunPod, Lambda, and Denver's Crusoe) to
+          train and host <strong>Open Weight Models &amp; Open Training Data</strong>. Closed-weight API credits (the{" "}
+          <strong>Dark Side</strong>) are listed alongside them with billing and data-training traps flagged up front.
+        </p>
+      </aside>
       <p class="meta" data-credits-notice>Terms change, so check each provider's own page first. Colorado Startups is not affiliated with these programs. Nothing here is legal, tax or financial advice.</p>
       <p class="btn-row">
         <a class="btn btn--gold" href={PERKS_PATH}>Startup Perks ({viewSummary.perksCapLabel})</a>
@@ -143,4 +151,6 @@ const jsonLd = {
   .pills button { min-height: var(--size-tap); border: var(--line-hair) solid var(--c-border); border-radius: 999px; padding: var(--s-1) var(--s-3); background: white; font-weight: 700; }
   .pills button[aria-pressed="true"] { background: var(--c-accent); border-color: var(--c-text); }
   .perk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: var(--s-4); }
+  .open-state-banner { padding: var(--s-3) var(--s-4); border: var(--line-edge) solid var(--c-accent); border-inline-start-width: 5px; border-radius: var(--r-bevel-sm); background: var(--c-molten); color: var(--c-text); }
+  .open-state-banner p { margin: 0; font-size: var(--t-step--1); line-height: 1.45; }
 </style>

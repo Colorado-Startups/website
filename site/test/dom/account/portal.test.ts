@@ -136,8 +136,17 @@ describe("/login/ and /account/ built pages", () => {
 
     const aiAppsPanel = doc.getElementById("panel-ai-apps")!;
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Light Side");
+    expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Dark Side");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
     expect(aiAppsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    const alignBadge = aiAppsPanel.querySelector("[data-ai-apps-alignment-badge]");
+    expect(alignBadge?.textContent?.trim()).toBe("Force Alignment: Unaligned");
+    expect(alignBadge?.getAttribute("data-force-alignment")).toBe("unaligned");
+    expect(aiAppsPanel.querySelector('[data-ai-apps-group="open"] h4')?.textContent).toContain("Light Side");
+    expect(aiAppsPanel.querySelector('[data-ai-apps-group="desktop"] h4')?.textContent).toContain("Dark Side");
+    expect(aiAppsPanel.querySelector('[data-ai-apps-filter="open"]')?.textContent).toContain("Light Side");
+    expect(aiAppsPanel.querySelector('[data-ai-apps-filter="desktop"]')?.textContent).toContain("Dark Side");
     const modesNote = aiAppsPanel.querySelector("[data-ai-apps-modes-note]")?.textContent ?? "";
     expect(modesNote).toContain("keyless");
     expect(modesNote).toContain("/connect/");
@@ -168,6 +177,11 @@ describe("/login/ and /account/ built pages", () => {
     expect(settingsPanel.querySelector("[data-open-state-banner]")?.textContent).toContain(
       "Colorado is the Open State.",
     );
+    expect(settingsPanel.querySelector('[data-oauth-link-group="primary"]')?.textContent).toContain("Light Side");
+    expect(settingsPanel.querySelector('[data-oauth-link-group="standard"]')?.textContent).toContain("Dark Side");
+    const prefsPanel = doc.getElementById("panel-preferences")!;
+    expect(prefsPanel.querySelector('optgroup[label*="Light Side"]')).not.toBeNull();
+    expect(prefsPanel.querySelector('optgroup[label*="Dark Side"]')).not.toBeNull();
     const settingsPrimaryImgs = [
       ...settingsPanel.querySelectorAll<HTMLImageElement>(
         '[data-oauth-link-group="primary"] .acct-oauth-primary-btn img',
@@ -229,8 +243,11 @@ describe("/login/ and /account/ built pages", () => {
 
     const primaryGroup = doc.querySelector('[data-oauth-group="primary"]')!;
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Colorado is the Open State.");
+    expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Light Side");
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Weight Models");
     expect(primaryGroup.querySelector("[data-open-state-banner]")?.textContent).toContain("Open Source Training Data");
+    expect(doc.getElementById("oauth-primary-heading")?.textContent).toContain("Light Side");
+    expect(doc.getElementById("oauth-standard-heading")?.textContent).toContain("Dark Side");
     const primary = [...primaryGroup.querySelectorAll("[data-provider]")].map((el) =>
       el.getAttribute("data-provider"),
     );

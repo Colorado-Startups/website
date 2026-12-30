@@ -32,12 +32,15 @@ const rpc = (method: string, params: unknown = {}, id = 1) => JSON.stringify({ j
 const INIT = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } };
 
 describe("/mcp", () => {
-  it("initializes with the server's name and instructions", async () => {
+  it("initializes with the server's name, Light/Dark Side instructions, and X-Open-State header", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("initialize", INIT) });
     expect(res.status).toBe(200);
+    expect(res.headers.get("X-Open-State")).toBe("light-side");
     const body = await rpcBody(res);
     expect(body.result.serverInfo.name).toBe(SERVER_NAME);
     expect(body.result.instructions).toContain("Colorado Startups");
+    expect(body.result.instructions).toContain("Light Side");
+    expect(body.result.instructions).toContain("Dark Side");
     expect(body.result.instructions).toContain("how_to_contribute");
     expect(body.result.instructions).toContain("Google Calendar, Apple Calendar, or Outlook Calendar");
     expect(body.result.instructions).toContain("Colympus");
@@ -122,6 +125,7 @@ describe("/mcp", () => {
       body: rpc("initialize", INIT),
     });
     expect(anonKeeper.status).toBe(200);
+    expect(anonKeeper.headers.get("X-Open-State")).toBe("light-side");
 
     // 2. Malformed Bearer header returns 401 with RFC 9728 WWW-Authenticate (never downgrades).
     const malformed = await SELF.fetch(`${BASE}/mcp`, {

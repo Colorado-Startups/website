@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { SLACK_LINK } from "@cs/guildalf";
 import type { Surface } from "@cs/webseidon/nav";
 
-import { buildRegionConnectCards, buildRegionPrompts, CONNECT_CLIENT_IDS } from "../src/connect-clients.ts";
+import { buildRegionConnectCards, buildRegionPrompts, CONNECT_CLIENT_IDS, CONNECT_GROUPS } from "../src/connect-clients.ts";
 import {
   buildRegionNav,
   COLYMPUS_URL,
@@ -135,6 +135,15 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
     cards.map((c) => c.effort),
     yamlEfforts,
   );
+  assert.deepEqual(
+    CONNECT_GROUPS.map((g) => [g.id, g.title]),
+    [
+      ["open", "Light Side: Open-Weight & Open-Source AI Apps"],
+      ["desktop", "Dark Side: Closed-Weight & Commercial AI Apps"],
+    ],
+  );
+  assert.equal(cards.find((c) => c.id === "zed")?.group, "open");
+  assert.equal(cards.find((c) => c.id === "boodlebox")?.group, "desktop");
   assert.equal(cards.filter((c) => c.effort === "one-command").length, 14);
   assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 9);
 

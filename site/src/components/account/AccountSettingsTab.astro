@@ -152,11 +152,11 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
         <p class="meta">Loading connected providers...</p>
       </div>
       <div class="acct-oauth-group" data-oauth-link-group="primary">
-        <p class="acct-oauth-group__label">Open Core sign-in (Primary)</p>
+        <p class="acct-oauth-group__label">Light Side sign-in · Open Core (Primary)</p>
         <aside class="acct-open-state" data-open-state-banner aria-label="Open State commitment">
           <p>
-            <strong>Colorado is the Open State.</strong> Sign-in providers are ranked by impact on{" "}
-            <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
+            <strong>Colorado is the Open State. Choose the Light Side.</strong> Sign-in providers are ranked by impact
+            on <strong>Open Weight Models</strong> and <strong>Open Source Training Data</strong>.
           </p>
         </aside>
         <ul class="acct-oauth-primary-grid" role="list">
@@ -185,7 +185,7 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
         </ul>
       </div>
       <div class="acct-oauth-group" data-oauth-link-group="standard">
-        <p class="acct-oauth-group__label">More sign-in providers</p>
+        <p class="acct-oauth-group__label acct-oauth-group__label--dark">Dark Side &amp; standard sign-in providers</p>
         <ul class="acct-oauth-pill-grid" role="list">
           {
             standardProviders.map((provider) => (
@@ -231,6 +231,9 @@ const standardProviders = STANDARD_IDENTITY_PROVIDER_IDS.map((id) => OAUTH_PROVI
     letter-spacing: 0.04em;
     text-transform: uppercase;
     color: var(--c-text-dim);
+  }
+  .acct-oauth-group__label--dark {
+    color: var(--c-fire);
   }
   .acct-oauth-primary-grid,
   .acct-oauth-pill-grid {

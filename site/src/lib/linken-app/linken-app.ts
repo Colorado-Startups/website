@@ -156,46 +156,39 @@ export function linkenAgent() {
 export interface AiHostGroup {
   id: string;
   label: string;
-  tone: "copper" | "sky" | "pine";
+  tone: "copper" | "sky" | "pine" | "gold" | "fire";
   hosts: readonly string[];
 }
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
-    id: "open-recommended",
-    label: "Cloudflare Open-Weight & Open Apps",
-    tone: "pine",
+    id: "light-side",
+    label: "Light Side · Open Weight Models & Open Training Data",
+    tone: "gold",
     hosts: [
       "Cloudflare Workers AI (Open-Weight)",
       "Hermes",
       "OpenCode",
-      "Devin",
       "Zed",
       "Goose",
+      "Ollama",
+      "LM Studio & AnythingLLM",
     ],
   },
   {
-    id: "desktop-frontier",
-    label: "Desktop & Frontier AI",
-    tone: "copper",
+    id: "dark-side",
+    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    tone: "fire",
     hosts: [
+      "Devin",
       "Claude Desktop, Cowork & Code",
       "OpenAI ChatGPT & Codex",
       "xAI Grok Build",
       "Antigravity & Gemini",
-    ],
-  },
-  {
-    id: "ide-enterprise-local",
-    label: "IDEs, Enterprise & Local",
-    tone: "sky",
-    hosts: [
       "Microsoft 365 Copilot",
       "GitHub Copilot",
       "Cursor",
       "Windsurf",
-      "Ollama",
-      "LM Studio & AnythingLLM",
     ],
   },
 ];
@@ -204,7 +197,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE = {
-  summary: `Spin up your own open-weight model on Cloudflare Workers AI guided by Linken's documentation, or connect Hermes, OpenCode, Devin, and other AI apps over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
+  summary: `Spin up your own Light Side open-weight model on Cloudflare Workers AI guided by Linken's documentation, or connect Light Side apps (Hermes, OpenCode) and Dark Side apps (Devin) over one shared /mcp endpoint, SKILL.md, and server.json (${LINKEN_SERVER_ID}).`,
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your LinkedIn tokens, exports, and drafts never leave approved jurisdictions.",
 } as const;

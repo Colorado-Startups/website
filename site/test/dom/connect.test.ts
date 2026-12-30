@@ -43,8 +43,14 @@ describe("/connect/", () => {
 
     const banner = setupEl.querySelector<HTMLElement>("[data-open-state-banner]");
     expect(banner?.textContent).toContain("Colorado is the Open State.");
+    expect(banner?.textContent).toContain("Light Side");
+    expect(banner?.textContent).toContain("Dark Side");
     expect(banner?.textContent).toContain("Open Weight Models");
     expect(banner?.textContent).toContain("Open Source Training Data");
+
+    expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side");
+    expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side");
+    expect(setupEl.querySelector('[data-surface-filter="open"]')?.textContent?.trim()).toBe("Light Side (7)");
 
     expect(page.querySelector('[data-open-weight-host="crusoe"]')).toBeNull();
     expect(page.querySelector("[data-connector-other]")).toBeNull();
@@ -286,5 +292,11 @@ describe("/connect/", () => {
     expect(manageLink).not.toBeNull();
     expect(manageLink?.getAttribute("href")).toBe("/account/#ai-apps");
     expect(manageLink?.hasAttribute("hidden")).toBe(true);
+
+    expect(dialog.querySelectorAll('[data-mcp-side="light"]')).toHaveLength(7);
+    expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);
+    expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain("closed weights");
+    expect(dialog.textContent).toContain("Light Side");
+    expect(dialog.textContent).toContain("Dark Side");
   });
 });

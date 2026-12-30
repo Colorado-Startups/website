@@ -632,6 +632,10 @@
   --_wash: var(--c-pine-wash);
   --_ink: var(--c-pine);
 }
+.hall-badge--fire {
+  --_wash: color-mix(in oklab, var(--c-fire) 9%, var(--c-ground));
+  --_ink: var(--c-fire);
+}
 .hall-badge--night {
   --_wash: var(--c-night);
   --_ink: var(--c-gold-on-night);

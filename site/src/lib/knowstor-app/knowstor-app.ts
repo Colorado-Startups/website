@@ -65,23 +65,23 @@ export const KNOWSTOR_DISCLOSURE = "Knowstor is an open-source Hero Agent from C
 
 export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
   {
-    id: "open-recommended",
-    label: "Open & Recommended",
-    tone: "pine",
-    hosts: ["Hermes", "OpenCode", "Devin", "Zed", "Goose"],
+    id: "light-side",
+    label: "Light Side · Open Weight Models & Open Training Data",
+    tone: "gold",
+    hosts: ["Hermes", "OpenCode", "Zed", "Goose"],
   },
   {
-    id: "desktop-frontier",
-    label: "Desktop & Frontier AI",
-    tone: "copper",
-    hosts: ["Claude", "Gemini", "Antigravity", "Copilot"],
+    id: "dark-side",
+    label: "Dark Side · Closed Weight & Commercial AI Apps",
+    tone: "fire",
+    hosts: ["Devin", "Claude", "Gemini", "Antigravity", "Copilot"],
   },
 ];
 
 export const AI_APPS = AI_HOST_GROUPS.flatMap((g) => g.hosts);
 
 export const HOST_ARCHITECTURE: HostArchitecture = {
-  summary: "Works with Hermes, OpenCode, Devin, and your other AI apps over Streamable HTTP MCP on free Cloudflare Workers Static Assets.",
+  summary: "Works with Light Side apps (Hermes, OpenCode, Zed) and Dark Side apps (Devin and other closed-weight clients) over Streamable HTTP MCP on free Cloudflare Workers Static Assets.",
   guardrail:
     "China-hosted platforms are excluded by data-sovereignty policy so your directory records, tokens, and pull requests stay in approved jurisdictions.",
 };

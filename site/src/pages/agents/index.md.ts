@@ -16,7 +16,7 @@ export function GET({ site }: APIContext): Response {
   const lines = [
     "# Colorado Startups Hero Agents",
     "",
-    "> Ten open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only Colorado open-data MCP servers.",
+    "> Ten Light Side open-source Hero Agents powering features across coloradostartups.org, Colympus, and live read-only Colorado open-data MCP servers. Built for Open Weight Models & Open Training Data, and ready to pair with Dark Side closed-weight apps too.",
     "",
     `Canonical page: ${abs("/agents/")}`,
     `Structured JSON: ${abs("/data/agents.json")}`,

@@ -48,7 +48,7 @@ describe("/legallas-app/ DOM", () => {
     expect([...main.querySelectorAll("[data-install] h3")].map(text)).toEqual(INSTALL_STEPS.map((s) => s.title));
     expect([...main.querySelectorAll("[data-needs] li strong")].map(text)).toEqual(NEEDS.map((n) => n.what));
 
-    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Devin"]);
+    expect(AI_APPS.slice(0, 3)).toEqual(["Hermes", "OpenCode", "Zed"]);
     expect(text(main.querySelector("[data-apps]"))).toBe(HOST_ARCHITECTURE.summary);
     expect(text(main.querySelector("[data-sovereignty]"))).toBe(HOST_ARCHITECTURE.guardrail);
     expect([...main.querySelectorAll("[data-host-group] > li")].map(text).sort()).toEqual([...AI_APPS].sort());
