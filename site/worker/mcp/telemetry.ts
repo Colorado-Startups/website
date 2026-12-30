@@ -1,13 +1,16 @@
 // Probe-filtered, zero-PII PostHog usage telemetry for /mcp, /mcp/*, and /mcp/message:send.
 // Reuses the same daily rotating anonId() hash, POSTHOG_CAPTURE_URL, and privacy guarantees
-// as POST /api/e: no cookies, no IP stored or sent, $process_person_profile: false,
-// $geoip_disable: true, no raw User-Agent, and zero free-text search queries or prompts.
-import { REGION_IDS } from "@cs/shared";
+// as POST /api/e: no cookies, no IP or location stored or sent, $process_person_profile: false,
+// $geoip_disable: true, strict allow-lists for every emitted identifier, no raw User-Agent,
+// and zero free-text search queries or prompts.
+import { INVESTOR_STAGES, REGION_IDS, RESOURCE_TYPES, STAGES } from "@cs/shared";
 
 import { anonId } from "../lib/anon-id";
 import { errText } from "../lib/errors";
 import { readBodyCapped } from "../lib/forms";
 import { POSTHOG_CAPTURE_URL } from "../routes/e";
+import { CONTRIBUTION_AREAS, SEARCH_TYPES } from "./tools";
+import { REGION_UI, THIS_WEEK_UI } from "./ui/index";
 
 export const MAX_TELEMETRY_BODY_BYTES = 64 * 1024;
 export const MAX_TELEMETRY_RESPONSE_BYTES = 256 * 1024;
@@ -15,12 +18,126 @@ export const MAX_TELEMETRY_BATCH = 20;
 export const MCP_EVENT_NAME = "mcp_call";
 
 const FORWARD_TIMEOUT_MS = 3000;
-const SLUG_TOKEN = /^[a-z0-9._-]{1,40}$/;
-const ENUM_TOKEN = /^[a-z0-9_-]{1,32}$/;
-const TOOL_TOKEN = /^[a-z0-9._-]{1,64}$/;
-const URI_TOKEN = /^[a-z0-9:/._-]{1,64}$/;
+const PROTOCOL_VERSION_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ALLOWED_REGIONS = new Set<string>([...REGION_IDS, "elsewhere", "all"]);
 const KEPT_METHODS = new Set<string>(["initialize", "tools/call", "resources/read", "prompts/get"]);
+
+const ALLOWED_TARGET_TYPES = new Set<string>([
+  ...SEARCH_TYPES,
+  ...RESOURCE_TYPES,
+  ...STAGES,
+  ...INVESTOR_STAGES,
+  ...CONTRIBUTION_AREAS,
+  "all",
+  "startups",
+  "investors",
+  "angel-investors",
+  "sponsors",
+  "mentors",
+  "economic-development",
+  "contributors",
+]);
+
+const ALLOWED_TOOLS = new Set<string>([
+  // Umbrella /mcp tools
+  "search",
+  "events",
+  "region",
+  "path",
+  "company",
+  "guide",
+  "this_week",
+  "regions_ranking",
+  "how_to_contribute",
+  "hero_agents",
+  "site_directory",
+  // Authenticated member tools
+  "my_quests",
+  "my_account_summary",
+  // Calendriel
+  "search_events",
+  "events_by_region",
+  "calendar_subscribe_links",
+  "event_details",
+  // Knowstor
+  "search_resources",
+  "founder_path",
+  "by_category",
+  "by_region",
+  "resource_details",
+  // Perkules
+  "match_perks",
+  "search_perks",
+  "compare_credits",
+  "check_traps",
+  "perk_details",
+  // Leaderbeard
+  "search_directory",
+  "match_capital",
+  "entity_profile",
+  "proof_leaderboard_status",
+  "karma_leaderboard",
+  "contributor_leaderboard",
+  "leaderboard_stats",
+  // A2A
+  "a2a_search",
+]);
+
+const ALLOWED_PROMPTS = new Set<string>([
+  "plan_my_founder_week",
+  "find_my_first_resources",
+  "contribute_to_colorado_startups",
+]);
+
+const ALLOWED_RESOURCES = new Set<string>([
+  "coloradostartups://overview",
+  "coloradostartups://agents",
+  "coloradostartups://regions",
+  THIS_WEEK_UI.uri,
+  REGION_UI.uri,
+]);
+
+// Coarse client categories matched against ai_client_id, initialize clientInfo.name, or User-Agent.
+// Arbitrary caller strings always collapse to "other".
+const KNOWN_CLIENT_BUCKETS: ReadonlyArray<readonly [needle: string, bucket: string]> = [
+  ["claude-desktop", "claude-desktop"],
+  ["claude desktop", "claude-desktop"],
+  ["claude-code", "claude-code"],
+  ["claude code", "claude-code"],
+  ["claude-user", "claude-user"],
+  ["claude-ai", "claude-user"],
+  ["claude", "claude-user"],
+  ["chatgpt-user", "chatgpt-user"],
+  ["chatgpt", "chatgpt-user"],
+  ["openai", "chatgpt-user"],
+  ["perplexity-user", "perplexity-user"],
+  ["perplexity", "perplexity-user"],
+  ["gemini", "gemini"],
+  ["antigravity", "antigravity"],
+  ["opencode", "opencode"],
+  ["cursor", "cursor"],
+  ["goose", "goose"],
+  ["vscode", "vscode"],
+  ["vs code", "vscode"],
+  ["windsurf", "windsurf"],
+  ["cline", "cline"],
+  ["roo-code", "roo"],
+  ["codex", "codex"],
+  ["zed", "zed"],
+  ["devin", "devin"],
+  ["copilot", "copilot"],
+  ["grok", "grok"],
+  ["mcp-inspector", "mcp-inspector"],
+  ["python-httpx", "python-httpx"],
+  ["httpx", "python-httpx"],
+  ["python-requests", "python-requests"],
+  ["go-http-client", "go-http"],
+  ["bun/", "bun"],
+  ["curl/", "curl"],
+  ["node/", "node"],
+  ["undici", "node"],
+  ["mozilla/", "browser"],
+];
 
 const KNOWN_MCP_PROBES: readonly string[] = [
   "sentineloracle",
@@ -64,7 +181,8 @@ export interface McpRpcCallDescriptor {
   id: string | number | null;
   method: string;
   toolName?: string;
-  clientInfoName?: string;
+  clientBucket?: string;
+  isProbe?: boolean;
   protocolVersion?: string;
   regionFilter?: string;
   targetType?: string;
@@ -86,25 +204,32 @@ export interface McpTelemetryParams {
   authAiClientId?: string | null;
   authenticated?: boolean;
   legacyAlias?: boolean;
+  precomputedOutcome?: McpCallOutcome;
   now?: Date;
 }
 
-function sanitizeSlug(raw: unknown, pattern: RegExp = SLUG_TOKEN): string | undefined {
+function sanitizeProtocolVersion(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
-  const cleaned = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9:/._-]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-  if (!cleaned) return undefined;
-  const maxLen = pattern === TOOL_TOKEN || pattern === URI_TOKEN ? 64 : pattern === ENUM_TOKEN ? 32 : 40;
-  const sliced = cleaned.slice(0, maxLen);
-  return pattern.test(sliced) ? sliced : undefined;
+  const trimmed = raw.trim();
+  return PROTOCOL_VERSION_RE.test(trimmed) ? trimmed : undefined;
 }
 
-/** True when a User-Agent or initialize clientInfo.name matches a known MCP directory/liveness probe. */
+function bucketClientString(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (!lower) return undefined;
+  if (lower === "node") return "node";
+  if (lower === "bun") return "bun";
+  if (lower === "curl") return "curl";
+  for (const [needle, bucket] of KNOWN_CLIENT_BUCKETS) {
+    if (lower.includes(needle)) return bucket;
+  }
+  return undefined;
+}
+
+/** True when a User-Agent or raw initialize clientInfo.name matches a known MCP directory/liveness probe. */
 export function isKnownMcpProbe(userAgent: string, clientName?: string | null): boolean {
-  const ua = userAgent.toLowerCase();
+  const ua = (userAgent ?? "").toLowerCase();
   const cn = (clientName ?? "").toLowerCase();
   for (const probe of KNOWN_MCP_PROBES) {
     if (ua.includes(probe) || (cn && cn.includes(probe))) return true;
@@ -112,36 +237,18 @@ export function isKnownMcpProbe(userAgent: string, clientName?: string | null): 
   return false;
 }
 
-/** Coarse client bucket with precedence: OAuth ai_client_id -> initialize clientInfo.name -> UA bucket. */
+/** Coarse client bucket with precedence: OAuth ai_client_id -> initialize clientInfo.name -> UA bucket -> "other". */
 export function classifyMcpClient(opts: {
   aiClientId?: string | null;
   clientInfoName?: string | null;
   userAgent?: string | null;
 }): string {
-  const oauthClient = sanitizeSlug(opts.aiClientId, SLUG_TOKEN);
-  if (oauthClient) return oauthClient;
-
-  const initName = sanitizeSlug(opts.clientInfoName, SLUG_TOKEN);
-  if (initName) return initName;
-
-  const ua = (opts.userAgent ?? "").toLowerCase();
-  if (!ua) return "other";
-  if (ua.includes("claude-user") || ua.includes("claude")) return "claude-user";
-  if (ua.includes("chatgpt-user") || ua.includes("chatgpt") || ua.includes("openai")) return "chatgpt-user";
-  if (ua.includes("perplexity-user") || ua.includes("perplexity")) return "perplexity-user";
-  if (ua.includes("cursor")) return "cursor";
-  if (ua.includes("antigravity")) return "antigravity";
-  if (ua.includes("opencode")) return "opencode";
-  if (ua.includes("goose")) return "goose";
-  if (ua.includes("vscode") || ua.includes("vs code")) return "vscode";
-  if (ua.includes("python-httpx") || ua.includes("httpx")) return "python-httpx";
-  if (ua.includes("python-requests")) return "python-requests";
-  if (ua.includes("go-http-client")) return "go-http";
-  if (ua.includes("bun/")) return "bun";
-  if (ua.includes("curl/")) return "curl";
-  if (ua === "node" || ua.includes("node/") || ua.includes("undici")) return "node";
-  if (ua.includes("mozilla/")) return "browser";
-  return "other";
+  return (
+    bucketClientString(opts.aiClientId) ??
+    bucketClientString(opts.clientInfoName) ??
+    bucketClientString(opts.userAgent) ??
+    "other"
+  );
 }
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
@@ -167,7 +274,7 @@ function extractEnumFilters(
     const value = args[key];
     if (typeof value === "string") {
       const normalized = value.trim().toLowerCase();
-      if (ENUM_TOKEN.test(normalized)) {
+      if (ALLOWED_TARGET_TYPES.has(normalized)) {
         targetType = normalized;
         break;
       }
@@ -179,13 +286,14 @@ function extractEnumFilters(
   };
 }
 
-/** Clones and parses a JSON-RPC POST request to extract qualifying telemetry descriptors (drops list/ping/notifications). */
+/** Clones and parses a JSON-RPC POST request to extract allow-listed telemetry descriptors (drops list/ping/notifications). */
 export async function extractMcpTelemetryCalls(request: Request): Promise<McpRpcCallDescriptor[]> {
   if (request.method !== "POST") return [];
   const ct = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (!ct.includes("application/json")) return [];
 
-  const headerProto = sanitizeSlug(request.headers.get("MCP-Protocol-Version"), SLUG_TOKEN);
+  const headerProto = sanitizeProtocolVersion(request.headers.get("MCP-Protocol-Version"));
+  const ua = request.headers.get("User-Agent") ?? "";
 
   let parsed: unknown;
   try {
@@ -214,24 +322,28 @@ export async function extractMcpTelemetryCalls(request: Request): Promise<McpRpc
 
     if (method === "initialize") {
       const clientInfo = isPlainRecord(params.clientInfo) ? params.clientInfo : {};
-      const clientInfoName = sanitizeSlug(clientInfo.name, SLUG_TOKEN);
-      const protocolVersion = sanitizeSlug(params.protocolVersion, SLUG_TOKEN) ?? headerProto;
+      const rawClientName = typeof clientInfo.name === "string" ? clientInfo.name : null;
+      const isProbe = isKnownMcpProbe(ua, rawClientName);
+      const clientBucket = bucketClientString(rawClientName);
+      const protocolVersion = sanitizeProtocolVersion(params.protocolVersion) ?? headerProto;
       calls.push({
         id,
         method,
-        ...(clientInfoName ? { clientInfoName } : {}),
+        ...(isProbe ? { isProbe: true } : {}),
+        ...(clientBucket ? { clientBucket } : {}),
         ...(protocolVersion ? { protocolVersion } : {}),
       });
       continue;
     }
 
     if (method === "tools/call") {
-      const toolName = sanitizeSlug(params.name, TOOL_TOKEN);
+      const rawTool = typeof params.name === "string" ? params.name.trim() : "";
+      const toolName = ALLOWED_TOOLS.has(rawTool) ? rawTool : "other";
       const filters = extractEnumFilters(toolName, params.arguments);
       calls.push({
         id,
         method,
-        ...(toolName ? { toolName } : {}),
+        toolName,
         ...(headerProto ? { protocolVersion: headerProto } : {}),
         ...filters,
       });
@@ -239,22 +351,24 @@ export async function extractMcpTelemetryCalls(request: Request): Promise<McpRpc
     }
 
     if (method === "prompts/get") {
-      const toolName = sanitizeSlug(params.name, TOOL_TOKEN);
+      const rawPrompt = typeof params.name === "string" ? params.name.trim() : "";
+      const toolName = ALLOWED_PROMPTS.has(rawPrompt) ? rawPrompt : "other";
       calls.push({
         id,
         method,
-        ...(toolName ? { toolName } : {}),
+        toolName,
         ...(headerProto ? { protocolVersion: headerProto } : {}),
       });
       continue;
     }
 
     if (method === "resources/read") {
-      const toolName = sanitizeSlug(params.uri, URI_TOKEN);
+      const rawUri = typeof params.uri === "string" ? params.uri.trim() : "";
+      const toolName = ALLOWED_RESOURCES.has(rawUri) ? rawUri : "other";
       calls.push({
         id,
         method,
-        ...(toolName ? { toolName } : {}),
+        toolName,
         ...(headerProto ? { protocolVersion: headerProto } : {}),
       });
     }
@@ -282,49 +396,52 @@ function outcomeFromRpcItem(item: unknown): McpCallOutcome {
 export async function inspectMcpResponse(
   response: Response,
   calls: readonly McpRpcCallDescriptor[],
-): Promise<Map<string | number | null, McpCallOutcome>> {
-  const outcomes = new Map<string | number | null, McpCallOutcome>();
-  if (calls.length === 0) return outcomes;
+): Promise<McpCallOutcome[]> {
+  if (calls.length === 0) return [];
 
   if (response.status >= 400) {
     const err = { ok: false, errorType: `http_${response.status}` };
-    for (const call of calls) outcomes.set(call.id, err);
-    return outcomes;
+    return calls.map(() => err);
   }
 
   const ct = (response.headers.get("Content-Type") ?? "").toLowerCase();
   if (!ct.includes("application/json")) {
-    for (const call of calls) outcomes.set(call.id, { ok: true });
-    return outcomes;
+    return calls.map(() => ({ ok: true }));
+  }
+
+  const contentLength = Number(response.headers.get("Content-Length") ?? "");
+  if (Number.isFinite(contentLength) && contentLength > MAX_TELEMETRY_RESPONSE_BYTES) {
+    return calls.map(() => ({ ok: true }));
   }
 
   try {
     const cloned = response.clone();
     const text = await readResponseTextCapped(cloned, MAX_TELEMETRY_RESPONSE_BYTES);
     if (text === null) {
-      for (const call of calls) outcomes.set(call.id, { ok: true });
-      return outcomes;
+      return calls.map(() => ({ ok: true }));
     }
     const parsed: unknown = JSON.parse(text);
     if (Array.isArray(parsed)) {
-      const byId = new Map<string | number | null, McpCallOutcome>();
+      const queues = new Map<string | number | null, McpCallOutcome[]>();
       for (const item of parsed) {
         if (!isPlainRecord(item)) continue;
         const itemId =
           typeof item.id === "string" || (typeof item.id === "number" && Number.isFinite(item.id)) ? item.id : null;
-        byId.set(itemId, outcomeFromRpcItem(item));
+        const list = queues.get(itemId);
+        const outcome = outcomeFromRpcItem(item);
+        if (list) list.push(outcome);
+        else queues.set(itemId, [outcome]);
       }
-      for (const call of calls) {
-        outcomes.set(call.id, byId.get(call.id) ?? { ok: true });
-      }
-      return outcomes;
+      return calls.map((call) => {
+        const list = queues.get(call.id);
+        return list && list.length > 0 ? list.shift()! : { ok: true };
+      });
     }
     const singleOutcome = outcomeFromRpcItem(parsed);
-    for (const call of calls) outcomes.set(call.id, singleOutcome);
+    return calls.map(() => singleOutcome);
   } catch {
-    for (const call of calls) outcomes.set(call.id, { ok: true });
+    return calls.map(() => ({ ok: true }));
   }
-  return outcomes;
 }
 
 async function readResponseTextCapped(response: Response, maxBytes: number): Promise<string | null> {
@@ -373,29 +490,41 @@ async function forwardOneEvent(payload: unknown): Promise<void> {
 
 /** Builds and sends filtered, zero-PII PostHog `mcp_call` events. Returns count forwarded. */
 export async function recordMcpTelemetryAsync(params: McpTelemetryParams): Promise<number> {
-  const { request, env, server, calls, response, durationMs, authAiClientId, authenticated, legacyAlias } = params;
+  const {
+    request,
+    env,
+    server,
+    calls,
+    response,
+    durationMs,
+    authAiClientId,
+    authenticated,
+    legacyAlias,
+    precomputedOutcome,
+  } = params;
   if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT || calls.length === 0) return 0;
 
   const ip = request.headers.get("CF-Connecting-IP");
   if (!ip) return 0;
 
   const ua = request.headers.get("User-Agent") ?? "";
-  const eligible = calls.filter((call) => !isKnownMcpProbe(ua, call.clientInfoName));
+  const eligible = calls.filter((call) => !call.isProbe && !isKnownMcpProbe(ua));
   if (eligible.length === 0) return 0;
 
-  const outcomes = await inspectMcpResponse(response, eligible);
+  const outcomes = precomputedOutcome
+    ? eligible.map(() => precomputedOutcome)
+    : await inspectMcpResponse(response, eligible);
   const now = params.now ?? new Date();
   const distinctId = await anonId(env.ANON_ID_SALT, ip, ua, now);
-  const cfCountryRaw = (request as Request & { cf?: { country?: unknown } }).cf?.country;
-  const country = typeof cfCountryRaw === "string" && /^[A-Z]{2}$/.test(cfCountryRaw) ? cfCountryRaw : undefined;
   const safeDuration = Number.isFinite(durationMs) && durationMs >= 0 ? Math.round(durationMs) : 0;
 
   const sends: Promise<void>[] = [];
-  for (const call of eligible) {
-    const outcome = outcomes.get(call.id) ?? { ok: response.status < 400 };
+  for (let i = 0; i < eligible.length; i += 1) {
+    const call = eligible[i]!;
+    const outcome = outcomes[i] ?? { ok: response.status < 400 };
     const clientName = classifyMcpClient({
       aiClientId: authAiClientId,
-      clientInfoName: call.clientInfoName,
+      clientInfoName: call.clientBucket,
       userAgent: ua,
     });
     const properties: Record<string, string | number | boolean> = {
@@ -413,7 +542,6 @@ export async function recordMcpTelemetryAsync(params: McpTelemetryParams): Promi
     if (call.protocolVersion) properties.protocol_version = call.protocolVersion;
     if (call.regionFilter) properties.region_filter = call.regionFilter;
     if (call.targetType) properties.target_type = call.targetType;
-    if (country) properties.country = country;
     if (!outcome.ok && outcome.errorType) properties.error_type = outcome.errorType;
     if (legacyAlias) properties.legacy_alias = true;
 

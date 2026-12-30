@@ -1,17 +1,17 @@
 /**
  * Self-contained, probe-filtered, zero-PII PostHog usage telemetry for regional .co MCP Workers.
  * Zero node:* imports. Mirrors site/worker/mcp/telemetry.ts privacy guarantees:
- * no cookies, no IP stored or sent, daily rotating anonId hash, $process_person_profile: false,
- * $geoip_disable: true, no raw User-Agent, and no free-text arguments.
+ * no cookies, no IP or location stored or sent, daily rotating anonId hash,
+ * $process_person_profile: false, $geoip_disable: true, strict allow-lists,
+ * no raw User-Agent, and no free-text arguments.
  */
 
 export const POSTHOG_CAPTURE_URL = "https://us.i.posthog.com/i/v0/e/";
 export const MCP_EVENT_NAME = "mcp_call";
 
 const FORWARD_TIMEOUT_MS = 3000;
-const SLUG_TOKEN = /^[a-z0-9._-]{1,40}$/;
+const PROTOCOL_VERSION_RE = /^\d{4}-\d{2}-\d{2}$/;
 const ENUM_TOKEN = /^[a-z0-9_-]{1,32}$/;
-const TOOL_TOKEN = /^[a-z0-9._-]{1,64}$/;
 const KEPT_METHODS = new Set<string>(["initialize", "tools/call", "resources/read", "prompts/get"]);
 const ALLOWED_REGIONS = new Set<string>([
   "photon-mountain",
@@ -24,6 +24,58 @@ const ALLOWED_REGIONS = new Set<string>([
   "elsewhere",
   "all",
 ]);
+
+const ALLOWED_TOOLS = new Set<string>([
+  "list_startups",
+  "list_investors",
+  "list_angel_investors",
+  "list_sponsors",
+  "list_mentors",
+  "list_resources",
+  "list_events",
+  "get_region_summary",
+  "list_anchors",
+]);
+
+const KNOWN_CLIENT_BUCKETS: ReadonlyArray<readonly [needle: string, bucket: string]> = [
+  ["claude-desktop", "claude-desktop"],
+  ["claude desktop", "claude-desktop"],
+  ["claude-code", "claude-code"],
+  ["claude code", "claude-code"],
+  ["claude-user", "claude-user"],
+  ["claude-ai", "claude-user"],
+  ["claude", "claude-user"],
+  ["chatgpt-user", "chatgpt-user"],
+  ["chatgpt", "chatgpt-user"],
+  ["openai", "chatgpt-user"],
+  ["perplexity-user", "perplexity-user"],
+  ["perplexity", "perplexity-user"],
+  ["gemini", "gemini"],
+  ["antigravity", "antigravity"],
+  ["opencode", "opencode"],
+  ["cursor", "cursor"],
+  ["goose", "goose"],
+  ["vscode", "vscode"],
+  ["vs code", "vscode"],
+  ["windsurf", "windsurf"],
+  ["cline", "cline"],
+  ["roo-code", "roo"],
+  ["codex", "codex"],
+  ["zed", "zed"],
+  ["devin", "devin"],
+  ["copilot", "copilot"],
+  ["grok", "grok"],
+  ["mcp-inspector", "mcp-inspector"],
+  ["python-httpx", "python-httpx"],
+  ["httpx", "python-httpx"],
+  ["python-requests", "python-requests"],
+  ["go-http-client", "go-http"],
+  ["bun/", "bun"],
+  ["curl/", "curl"],
+  ["node/", "node"],
+  ["undici", "node"],
+  ["mozilla/", "browser"],
+];
 
 const KNOWN_MCP_PROBES: readonly string[] = [
   "sentineloracle",
@@ -73,7 +125,8 @@ export interface RegionalRpcDescriptor {
   id: string | number | null;
   method: string;
   toolName?: string;
-  clientInfoName?: string;
+  clientBucket?: string;
+  isProbe?: boolean;
   protocolVersion?: string;
   regionFilter?: string;
 }
@@ -82,19 +135,27 @@ function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === "object" && !Array.isArray(value);
 }
 
-function sanitizeSlug(raw: unknown, pattern: RegExp = SLUG_TOKEN, maxLen = 40): string | undefined {
+function sanitizeProtocolVersion(raw: unknown): string | undefined {
   if (typeof raw !== "string") return undefined;
-  const cleaned = raw
-    .trim()
-    .toLowerCase()
-    .replace(/[^a-z0-9._-]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, maxLen);
-  return cleaned && pattern.test(cleaned) ? cleaned : undefined;
+  const trimmed = raw.trim();
+  return PROTOCOL_VERSION_RE.test(trimmed) ? trimmed : undefined;
+}
+
+function bucketClientString(raw: string | null | undefined): string | undefined {
+  if (!raw) return undefined;
+  const lower = raw.trim().toLowerCase();
+  if (!lower) return undefined;
+  if (lower === "node") return "node";
+  if (lower === "bun") return "bun";
+  if (lower === "curl") return "curl";
+  for (const [needle, bucket] of KNOWN_CLIENT_BUCKETS) {
+    if (lower.includes(needle)) return bucket;
+  }
+  return undefined;
 }
 
 export function isKnownMcpProbe(userAgent: string, clientName?: string | null): boolean {
-  const ua = userAgent.toLowerCase();
+  const ua = (userAgent ?? "").toLowerCase();
   const cn = (clientName ?? "").toLowerCase();
   for (const probe of KNOWN_MCP_PROBES) {
     if (ua.includes(probe) || (cn && cn.includes(probe))) return true;
@@ -106,27 +167,7 @@ export function classifyMcpClient(opts: {
   clientInfoName?: string | null;
   userAgent?: string | null;
 }): string {
-  const initName = sanitizeSlug(opts.clientInfoName, SLUG_TOKEN, 40);
-  if (initName) return initName;
-
-  const ua = (opts.userAgent ?? "").toLowerCase();
-  if (!ua) return "other";
-  if (ua.includes("claude-user") || ua.includes("claude")) return "claude-user";
-  if (ua.includes("chatgpt-user") || ua.includes("chatgpt") || ua.includes("openai")) return "chatgpt-user";
-  if (ua.includes("perplexity-user") || ua.includes("perplexity")) return "perplexity-user";
-  if (ua.includes("cursor")) return "cursor";
-  if (ua.includes("antigravity")) return "antigravity";
-  if (ua.includes("opencode")) return "opencode";
-  if (ua.includes("goose")) return "goose";
-  if (ua.includes("vscode") || ua.includes("vs code")) return "vscode";
-  if (ua.includes("python-httpx") || ua.includes("httpx")) return "python-httpx";
-  if (ua.includes("python-requests")) return "python-requests";
-  if (ua.includes("go-http-client")) return "go-http";
-  if (ua.includes("bun/")) return "bun";
-  if (ua.includes("curl/")) return "curl";
-  if (ua === "node" || ua.includes("node/") || ua.includes("undici")) return "node";
-  if (ua.includes("mozilla/")) return "browser";
-  return "other";
+  return bucketClientString(opts.clientInfoName) ?? bucketClientString(opts.userAgent) ?? "other";
 }
 
 async function anonId(salt: string, ip: string, userAgent: string, now: Date): Promise<string> {
@@ -136,9 +177,13 @@ async function anonId(salt: string, ip: string, userAgent: string, now: Date): P
   return Array.from(digest.subarray(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-export function extractRegionalTelemetryCalls(parsed: unknown, headerProto?: string | null): RegionalRpcDescriptor[] {
+export function extractRegionalTelemetryCalls(
+  parsed: unknown,
+  headerProto?: string | null,
+  userAgent = "",
+): RegionalRpcDescriptor[] {
   const messages = Array.isArray(parsed) ? parsed.slice(0, 20) : [parsed];
-  const proto = sanitizeSlug(headerProto, SLUG_TOKEN, 40);
+  const proto = sanitizeProtocolVersion(headerProto);
   const calls: RegionalRpcDescriptor[] = [];
 
   for (const msg of messages) {
@@ -152,16 +197,20 @@ export function extractRegionalTelemetryCalls(parsed: unknown, headerProto?: str
 
     if (method === "initialize") {
       const clientInfo = isPlainRecord(params.clientInfo) ? params.clientInfo : {};
-      const clientInfoName = sanitizeSlug(clientInfo.name, SLUG_TOKEN, 40);
-      const protocolVersion = sanitizeSlug(params.protocolVersion, SLUG_TOKEN, 40) ?? proto;
+      const rawClientName = typeof clientInfo.name === "string" ? clientInfo.name : null;
+      const isProbe = isKnownMcpProbe(userAgent, rawClientName);
+      const clientBucket = bucketClientString(rawClientName);
+      const protocolVersion = sanitizeProtocolVersion(params.protocolVersion) ?? proto;
       calls.push({
         id,
         method,
-        ...(clientInfoName ? { clientInfoName } : {}),
+        ...(isProbe ? { isProbe: true } : {}),
+        ...(clientBucket ? { clientBucket } : {}),
         ...(protocolVersion ? { protocolVersion } : {}),
       });
     } else if (method === "tools/call") {
-      const toolName = sanitizeSlug(params.name, TOOL_TOKEN, 64);
+      const rawTool = typeof params.name === "string" ? params.name.trim() : "";
+      const toolName = ALLOWED_TOOLS.has(rawTool) ? rawTool : "other";
       const args = isPlainRecord(params.arguments) ? params.arguments : {};
       const rawRegion = typeof args.region === "string" ? args.region.trim().toLowerCase() : undefined;
       const regionFilter = rawRegion && ALLOWED_REGIONS.has(rawRegion) && ENUM_TOKEN.test(rawRegion)
@@ -170,15 +219,17 @@ export function extractRegionalTelemetryCalls(parsed: unknown, headerProto?: str
       calls.push({
         id,
         method,
-        ...(toolName ? { toolName } : {}),
+        toolName,
         ...(proto ? { protocolVersion: proto } : {}),
         ...(regionFilter ? { regionFilter } : {}),
       });
-    } else if (method === "prompts/get") {
-      const toolName = sanitizeSlug(params.name, TOOL_TOKEN, 64);
-      calls.push({ id, method, ...(toolName ? { toolName } : {}), ...(proto ? { protocolVersion: proto } : {}) });
-    } else if (method === "resources/read") {
-      calls.push({ id, method, ...(proto ? { protocolVersion: proto } : {}) });
+    } else if (method === "prompts/get" || method === "resources/read") {
+      calls.push({
+        id,
+        method,
+        toolName: "other",
+        ...(proto ? { protocolVersion: proto } : {}),
+      });
     }
   }
 
@@ -216,38 +267,40 @@ export async function recordRegionalMcpTelemetryAsync(params: {
   if (!ip) return 0;
 
   const ua = request.headers.get("User-Agent") ?? "";
-  const eligible = calls.filter((c) => !isKnownMcpProbe(ua, c.clientInfoName));
+  const eligible = calls.filter((c) => !c.isProbe && !isKnownMcpProbe(ua));
   if (eligible.length === 0) return 0;
 
   const now = params.now ?? new Date();
   const distinctId = await anonId(env.ANON_ID_SALT, ip, ua, now);
-  const server = `region:${sanitizeSlug(env.CS_REGION, ENUM_TOKEN, 32) ?? "unknown"}`;
-  const cfCountryRaw = (request as Request & { cf?: { country?: unknown } }).cf?.country;
-  const country = typeof cfCountryRaw === "string" && /^[A-Z]{2}$/.test(cfCountryRaw) ? cfCountryRaw : undefined;
+  const rawRegion = (env.CS_REGION ?? "").trim().toLowerCase();
+  const server = `region:${ALLOWED_REGIONS.has(rawRegion) ? rawRegion : "unknown"}`;
   const safeDuration = Number.isFinite(durationMs) && durationMs >= 0 ? Math.round(durationMs) : 0;
 
-  const byId = new Map<string | number | null, { ok: boolean; errorType?: string }>();
+  const queues = new Map<string | number | null, Array<{ ok: boolean; errorType?: string }>>();
   if (Array.isArray(responseBody)) {
     for (const item of responseBody) {
       if (!isPlainRecord(item)) continue;
       const itemId =
         typeof item.id === "string" || (typeof item.id === "number" && Number.isFinite(item.id)) ? item.id : null;
-      byId.set(itemId, outcomeFromRpcBody(item));
+      const list = queues.get(itemId);
+      const outcome = outcomeFromRpcBody(item);
+      if (list) list.push(outcome);
+      else queues.set(itemId, [outcome]);
     }
-  } else {
-    const single = outcomeFromRpcBody(responseBody);
-    for (const call of eligible) byId.set(call.id, single);
   }
+
+  const singleOutcome = Array.isArray(responseBody) ? null : outcomeFromRpcBody(responseBody);
 
   const sends: Promise<void>[] = [];
   for (const call of eligible) {
+    const queued = queues.get(call.id);
     const outcome = httpStatus >= 400
       ? { ok: false, errorType: `http_${httpStatus}` }
-      : (byId.get(call.id) ?? { ok: true });
+      : singleOutcome ?? (queued && queued.length > 0 ? queued.shift()! : { ok: true });
     const properties: Record<string, string | number | boolean> = {
       mcp_server: server,
       mcp_method: call.method,
-      client_name: classifyMcpClient({ clientInfoName: call.clientInfoName, userAgent: ua }),
+      client_name: classifyMcpClient({ clientInfoName: call.clientBucket, userAgent: ua }),
       auth_mode: "anonymous",
       http_status: httpStatus,
       ok: outcome.ok,
@@ -258,7 +311,6 @@ export async function recordRegionalMcpTelemetryAsync(params: {
     if (call.toolName) properties.tool_name = call.toolName;
     if (call.protocolVersion) properties.protocol_version = call.protocolVersion;
     if (call.regionFilter) properties.region_filter = call.regionFilter;
-    if (country) properties.country = country;
     if (!outcome.ok && outcome.errorType) properties.error_type = outcome.errorType;
 
     sends.push(

@@ -83,12 +83,13 @@ describe("MCP PostHog telemetry helpers", () => {
 
     expect(classifyMcpClient({ aiClientId: "cursor", clientInfoName: "claude", userAgent: "curl/8.7.1" })).toBe("cursor");
     expect(classifyMcpClient({ clientInfoName: "Claude Desktop", userAgent: "node" })).toBe("claude-desktop");
+    expect(classifyMcpClient({ clientInfoName: "alice@example.com secret client", userAgent: "other" })).toBe("other");
     expect(classifyMcpClient({ userAgent: "Mozilla/5.0 (compatible; Claude-User/1.0)" })).toBe("claude-user");
     expect(classifyMcpClient({ userAgent: "python-httpx/0.28.1" })).toBe("python-httpx");
     expect(classifyMcpClient({ userAgent: "unknown-custom-agent/9.9 (secret@example.com)" })).toBe("other");
   });
 
-  it("extracts only qualifying methods and allow-listed enums, never free text", async () => {
+  it("extracts only allow-listed methods, tools, URIs, and enum filters, and catches slash probes in clientInfo.name", async () => {
     const req = mcpReq("/mcp", [
       { jsonrpc: "2.0", id: 1, method: "tools/list" },
       { jsonrpc: "2.0", id: 2, method: "resources/list" },
@@ -120,10 +121,28 @@ describe("MCP PostHog telemetry helpers", () => {
         method: "prompts/get",
         params: { name: "plan_my_founder_week", arguments: { region: "fluxon-ridge" } },
       },
+      {
+        jsonrpc: "2.0",
+        id: 8,
+        method: "tools/call",
+        params: { name: "alice-secret-tool", arguments: { type: "303-555-0199" } },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 9,
+        method: "initialize",
+        params: { protocolVersion: "2025-06-18", clientInfo: { name: "Glama/1.0" } },
+      },
+      {
+        jsonrpc: "2.0",
+        id: 10,
+        method: "resources/read",
+        params: { uri: "coloradostartups://secret?token=abc" },
+      },
     ]);
 
     const calls = await extractMcpTelemetryCalls(req);
-    expect(calls).toHaveLength(3);
+    expect(calls).toHaveLength(6);
     expect(calls[0]).toEqual({
       id: 5,
       method: "tools/call",
@@ -141,8 +160,26 @@ describe("MCP PostHog telemetry helpers", () => {
       method: "prompts/get",
       toolName: "plan_my_founder_week",
     });
+    expect(calls[3]).toEqual({
+      id: 8,
+      method: "tools/call",
+      toolName: "other",
+    });
+    expect(calls[4]).toEqual({
+      id: 9,
+      method: "initialize",
+      isProbe: true,
+      protocolVersion: "2025-06-18",
+    });
+    expect(calls[5]).toEqual({
+      id: 10,
+      method: "resources/read",
+      toolName: "other",
+    });
     expect(JSON.stringify(calls)).not.toContain("alice@example.com");
+    expect(JSON.stringify(calls)).not.toContain("303-555-0199");
     expect(JSON.stringify(calls)).not.toContain("secret founder");
+    expect(JSON.stringify(calls)).not.toContain("token=abc");
   });
 });
 
@@ -218,6 +255,7 @@ describe("MCP PostHog telemetry integration", () => {
     expect(props.http_status).toBe(200);
     expect(props.$process_person_profile).toBe(false);
     expect(props.$geoip_disable).toBe(true);
+    expect(props.country).toBeUndefined();
     expect(JSON.stringify(searchEvent)).not.toContain(IP);
     expect(JSON.stringify(searchEvent)).not.toContain("private query text");
     expect(JSON.stringify(searchEvent)).not.toContain("Claude-User/1.0");
@@ -261,6 +299,24 @@ describe("MCP PostHog telemetry integration", () => {
       );
     }
 
+    await Promise.all(pending);
+    expect(seen).toHaveLength(0);
+
+    // Glama/1.0 in clientInfo.name with generic UA is also blocked
+    await handleMcp(
+      mcpReq(
+        "/mcp",
+        {
+          jsonrpc: "2.0",
+          id: 10,
+          method: "initialize",
+          params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "Glama/1.0", version: "1.0" } },
+        },
+        { "User-Agent": "python-httpx/0.28.1" },
+      ),
+      configured,
+      ctx,
+    );
     await Promise.all(pending);
     expect(seen).toHaveLength(0);
   });

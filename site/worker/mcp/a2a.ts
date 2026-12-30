@@ -145,6 +145,7 @@ export async function handleA2aSendMessage(
     calls: [{ id: null, method: "a2a/message:send", toolName: "a2a_search" }],
     response,
     durationMs: Date.now() - startedAt,
+    precomputedOutcome: { ok: true },
   });
   return response;
 }

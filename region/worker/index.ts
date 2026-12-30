@@ -426,15 +426,21 @@ export async function handleMcpRequest(
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } }, 400);
   }
 
-  const telemetryCalls =
-    env.POSTHOG_PROJECT_TOKEN && env.ANON_ID_SALT && request.headers.get("CF-Connecting-IP")
-      ? extractRegionalTelemetryCalls(parsed, request.headers.get("MCP-Protocol-Version"))
-      : [];
+  const shouldTrack = Boolean(
+    env.POSTHOG_PROJECT_TOKEN && env.ANON_ID_SALT && request.headers.get("CF-Connecting-IP"),
+  );
 
   if (Array.isArray(parsed)) {
     if (parsed.length === 0 || parsed.length > MAX_BATCH_SIZE) {
       return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid batch" } }, 400);
     }
+    const telemetryCalls = shouldTrack
+      ? extractRegionalTelemetryCalls(
+          parsed,
+          request.headers.get("MCP-Protocol-Version"),
+          request.headers.get("User-Agent") ?? "",
+        )
+      : [];
     const results = await Promise.all(parsed.map((item) => dispatchRpc(item, env, url.origin)));
     const bodies = results.filter((r): r is { status: number; body: unknown } => r !== null).map((r) => r.body);
     const status = bodies.length === 0 ? 202 : 200;
@@ -455,6 +461,13 @@ export async function handleMcpRequest(
     return jsonResponse(bodies, 200);
   }
 
+  const telemetryCalls = shouldTrack
+    ? extractRegionalTelemetryCalls(
+        parsed,
+        request.headers.get("MCP-Protocol-Version"),
+        request.headers.get("User-Agent") ?? "",
+      )
+    : [];
   const res = await dispatchRpc(parsed, env, url.origin);
   if (res === null) {
     return new Response(null, { status: 202, headers: MCP_HEADERS });

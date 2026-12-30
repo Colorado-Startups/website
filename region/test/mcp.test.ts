@@ -348,10 +348,24 @@ test("region worker forwards filtered zero-PII PostHog mcp_call events only when
       telemetryEnv,
       ctx,
     );
+    await worker.fetch(
+      new Request("https://neuron-basin.coloradostartups.org/mcp", {
+        method: "POST",
+        headers: { ...reqHeaders, "User-Agent": "python-httpx/0.28.1" },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 30,
+          method: "initialize",
+          params: { protocolVersion: "2025-06-18", clientInfo: { name: "Glama/1.0" } },
+        }),
+      }),
+      telemetryEnv,
+      ctx,
+    );
     await Promise.all(pending);
     assert.equal(sent.length, 0);
 
-    // Real tools/call forwards zero-PII event
+    // Real tools/call forwards zero-PII event (no country)
     const okRes = await worker.fetch(
       new Request("https://neuron-basin.coloradostartups.org/mcp", {
         method: "POST",
@@ -377,6 +391,7 @@ test("region worker forwards filtered zero-PII PostHog mcp_call events only when
     assert.equal(props.region_filter, "neuron-basin");
     assert.equal(props.client_name, "claude-user");
     assert.equal(props.ok, true);
+    assert.equal(props.country, undefined);
     assert.equal(props.$process_person_profile, false);
     assert.equal(props.$geoip_disable, true);
     assert.ok(!JSON.stringify(sent[0]).includes("198.51.100.77"));

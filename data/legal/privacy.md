@@ -217,9 +217,9 @@ How we use what you send:
   - PostHog keeps events for one year on its free plan, which we use, and may delete them at any time after that (PostHog's events retention documentation, read 2026-11-16).
   - The request that carries an event is in Cloudflare's request logs above, like every request to `/api/`.
 - **MCP usage events.** When an AI client connects (`initialize`) or calls a tool, resource, prompt, or A2A search on `/mcp`, `/mcp/*`, or `/mcp/message:send`, our server forwards an anonymous usage event (`mcp_call`) to PostHog.
-  - Each event holds only the server name, MCP method, tool/prompt/resource identifier, coarse client category (or connected AI app ID when authenticated), allow-listed enum filter slugs (such as region or type), HTTP status, outcome/error code, and duration.
+  - Each event holds only the server name, MCP method, allow-listed tool/prompt/resource identifier (`other` when unrecognized), coarse client category (`other` when unrecognized), `auth_mode` (`anonymous` or `oauth21`), `protocol_version`, optional `legacy_alias` flag, allow-listed enum filter slugs (such as region, type, kind, stage, or area), HTTP status, outcome/error code, and duration.
   - Automated directory liveness probes and list calls (`tools/list`, `resources/list`, `prompts/list`, `ping`, and notifications) are excluded.
-  - Search terms, prompts, personal data, cookies, raw User-Agent headers, and IP addresses are never stored or sent to PostHog. We use the same daily rotating anonymous hash (`$process_person_profile: false`, `$geoip_disable: true`) as click events above.
+  - Search terms, prompts, personal data, cookies, raw User-Agent headers, location, and IP addresses are never stored or sent to PostHog. We use the same daily rotating anonymous hash (`$process_person_profile: false`, `$geoip_disable: true`) as click events above.
 - **The event calendar.** Our events page shows a Google Calendar. Google provides it and may collect information when it loads, under Google's privacy policy.
 
 ### Cookies and browser signals
@@ -254,7 +254,7 @@ Download the Colympus app free ($0) on macOS, Windows, or Linux and join the Col
 | Resend | Sends automated Slack invite emails, holds the Startupers newsletter subscriber list and sends the newsletter |
 | Slack | Hosts our community workspace, where Guildalf runs |
 | Google | Our email (Google Workspace) and the embedded event calendar |
-| PostHog | Counts the anonymous click events our server passes on |
+| PostHog | Counts the anonymous click events and anonymous MCP usage events our server passes on |
 | Stripe | Runs checkout if we sell a download, as the seller of record |
 | External OAuth/OIDC providers | Verifies optional third-party sign-in or linking (Hugging Face, Apple, GitHub, Claude, ChatGPT, Google, Microsoft, X, CivitAI, Discord, GitLab, Kaggle, LinkedIn, Slack, ORCID); provider tokens are discarded immediately |
 | Apple App Store & Microsoft Store | Processes optional desktop app purchases, billing, and purchase restoration for Colympus |
