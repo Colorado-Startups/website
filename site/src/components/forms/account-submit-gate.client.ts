@@ -24,13 +24,15 @@ export async function initAccountSubmitGate(
   deps: AccountSubmitGateDeps = {},
 ): Promise<AccountSubmitGateState> {
   const shell = doc.querySelector("[data-account-submit-shell]");
-  const guestGate = doc.querySelector("[data-submit-guest-gate]");
-  const unverifiedGate = doc.querySelector("[data-submit-unverified-gate]");
-  const form = doc.querySelector("form[data-account-submit-form]");
-  const banner = doc.querySelector("[data-submit-verified-banner]");
+  if (!(shell instanceof HTMLElement)) {
+    return "guest";
+  }
+  const guestGate = shell.querySelector("[data-submit-guest-gate]");
+  const unverifiedGate = shell.querySelector("[data-submit-unverified-gate]");
+  const form = shell.querySelector("form[data-account-submit-form]");
+  const banner = shell.querySelector("[data-submit-verified-banner]");
 
   if (
-    !(shell instanceof HTMLElement) ||
     !(guestGate instanceof HTMLElement) ||
     !(unverifiedGate instanceof HTMLElement) ||
     !(form instanceof HTMLFormElement)
@@ -63,7 +65,10 @@ export async function initAccountSubmitGate(
     return "guest";
   }
 
-  if (!member || member.email_verified !== true) {
+  if (!member) {
+    return "guest";
+  }
+  if (member.email_verified !== true) {
     guestGate.hidden = true;
     unverifiedGate.hidden = false;
     form.hidden = true;
@@ -88,4 +93,49 @@ export async function initAccountSubmitGate(
   }
 
   return "verified";
+}
+
+const boundAuthLinkDocs = new WeakSet<EventTarget>();
+
+export interface AuthGatedSubmitLinksDeps {
+  cookie?: string;
+  win?: EventTarget | null;
+}
+
+/**
+ * Rewrites submit CTA links carrying `data-require-account-href` so guests
+ * without `cs_logged_in=1` go straight to `/login/?next=...` (login or account
+ * creation), while signed-in members and no-JS HTML keep the direct form href.
+ */
+export function initAuthGatedSubmitLinks(
+  doc: Document = document,
+  deps: AuthGatedSubmitLinksDeps = {},
+): number {
+  const links = [...doc.querySelectorAll<HTMLAnchorElement>("a[data-require-account-href]")];
+  if (links.length === 0) return 0;
+
+  const sync = (cookieOverride?: string) => {
+    const loggedIn = hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "");
+    for (const a of links) {
+      const loginHref = a.dataset.requireAccountHref?.trim() ?? "";
+      if (!loginHref) continue;
+      if (a.dataset.submitDirectHref === undefined) {
+        a.dataset.submitDirectHref = a.getAttribute("href") ?? "";
+      }
+      const nextHref = loggedIn ? a.dataset.submitDirectHref : loginHref;
+      if (nextHref) {
+        a.setAttribute("href", nextHref);
+      }
+    }
+  };
+
+  sync(deps.cookie);
+
+  const target = deps.win === undefined ? (typeof window !== "undefined" ? window : null) : deps.win;
+  if (target && !boundAuthLinkDocs.has(target)) {
+    boundAuthLinkDocs.add(target);
+    target.addEventListener("cs:auth-state", () => sync());
+  }
+
+  return links.length;
 }

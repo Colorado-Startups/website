@@ -118,12 +118,22 @@ const offset = guide.upcoming ? 1 : 0;
         ))
       }
     </div>
-    <p>Missing a Colorado resource? A person reviews every suggestion.</p>
+    <p>Missing a Colorado resource? Every suggestion is reviewed before it goes in.</p>
     <p class="btn-row">
-      <a class="btn btn--stone" href="/ecosystem-canvas/suggest/">Suggest a resource</a>
+      <a
+        class="btn btn--stone"
+        href="/ecosystem-canvas/suggest/"
+        data-require-account-href="/login/?next=%2Fecosystem-canvas%2Fsuggest%2F"
+      >Suggest a resource</a>
     </p>
   </div>
 </section>
+
+<script>
+  import { initAuthGatedSubmitLinks } from "../forms/account-submit-gate.client";
+
+  initAuthGatedSubmitLinks(document);
+</script>
 
 <style>
   /* The chart beside the guide's picture on a wide screen, the picture under
