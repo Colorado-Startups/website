@@ -84,7 +84,7 @@ test.describe("/get-involved/", () => {
       "href",
       "/get-involved/apply/?role=community-organizer",
     );
-    await expect(page.getByRole("link", { name: "Apply for this seat (Golden Host)" })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: "Apply for this seat (Golden Lead)" })).toHaveAttribute(
       "href",
       "/get-involved/apply/?role=golden-host",
     );

@@ -870,7 +870,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
       summary:
         "Join founders and builders across Colorado via Slack, LinkedIn, the Startupers newsletter, an optional Community Account, GitHub Sponsors, or 33 open unpaid volunteer leadership seats.",
       open_seats_summary:
-        "33 open unpaid volunteer seats (3 Community Captains, 7 Regional Connectors, 17 City Hosts, and 6 Public Repo Maintainers). Every seat requires 4 free zero-coding courses and has its own role guide page at /get-involved/<seat>/.",
+        "33 open unpaid volunteer seats (3 Community Captains, 7 Regional Connectors, 17 City Leads, and 6 Public Repo Maintainers). Every seat requires 4 free zero-coding courses and has its own role guide page at /get-involved/<seat>/.",
       links: {
         community_hub: abs("/community/"),
         slack: abs(WAYS_IN.slack),

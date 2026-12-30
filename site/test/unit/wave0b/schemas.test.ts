@@ -48,7 +48,7 @@ describe("open positions", () => {
     }
   });
 
-  it("gives every region one connector and two to three city hosts", () => {
+  it("gives every region one connector and two to three city leads", () => {
     for (const region of REGION_IDS) {
       expect(positions.filter((p) => p.area === "region" && p.region === region)).toHaveLength(1);
       const hosts = positions.filter((p) => p.area === "city" && p.region === region);
