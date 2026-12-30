@@ -42,3 +42,6 @@ CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_resend_email_id
 
 CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_email_sha256
   ON newsletter_deliveries(email_sha256);
+
+CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_status_updated
+  ON newsletter_deliveries(status, updated_at);

@@ -554,7 +554,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
       await env.DB.batch(stmts.slice(i, i + 100));
     }
 
-    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "200" });
     const res1 = await runNewsletterCampaignBatch(env.DB, liveEnv, {
       campaignId: "camp-batch-105",
       subject: "Startupers 105",
@@ -672,7 +672,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     // Confirmed 429 rejection -> status 'failed', retryable under fresh monotonic batch_index.
     const rejectMock = resendHandlers({ batchStatus: 429 });
     server.use(...rejectMock.handlers);
-    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "200" });
     const rejected = await runNewsletterCampaignBatch(env.DB, liveEnv, {
       campaignId: "camp-retry-429",
       subject: "Retry 429",
@@ -789,7 +789,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
       .run();
     const okMock = resendHandlers({ batchStatus: 200 });
     server.use(...okMock.handlers);
-    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "200" });
     const liveReopt = await runNewsletterCampaignBatch(env.DB, liveEnv, {
       campaignId: "camp-reopt-after-dry",
       subject: "Reopt Test",
@@ -868,7 +868,7 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     // Multi-batch halt: batch 0 fails on a full page -> nextCursor must stay null (input cursor).
     const failFirst = resendHandlers({ batchStatus: 500 });
     server.use(...failFirst.handlers);
-    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1" });
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "200" });
     const haltedRes = await runNewsletterCampaignBatch(env.DB, liveEnv, {
       campaignId: "camp-halt-cursor",
       subject: "Halt Cursor",
@@ -919,5 +919,154 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(sentTo).not.toContain(m2.email);
     expect(midRun.recipientsSent).toBe(2);
     expect(midRun.recipientsSkippedSuppressed).toBe(1);
+  });
+
+  it("enforces UTC daily_cap_reached and monthly_cap_reached with HTTP 429 and zero Resend calls", async () => {
+    const resend = resendHandlers();
+    server.use(...resend.handlers);
+    await seedMember({ id: "nl-cap-1", email: "cap1@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-cap-2", email: "cap2@example.org", verified: true, optIn: 1 });
+
+    // Daily cap of 1 blocks a 2-recipient batch before any Resend call.
+    const dailyRes = await handleSend(
+      new Request(`${ORIGIN}/api/newsletter/send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN_SECRET}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...basePayload, campaign_id: "camp-daily-cap", dry_run: false, max_recipients: 10 }),
+      }),
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "1", NEWSLETTER_MONTHLY_SEND_CAP: "500" }),
+    );
+    expect(dailyRes.status).toBe(429);
+    expect(await dailyRes.json()).toEqual({ error: "daily_cap_reached" });
+    expect(resend.batches).toHaveLength(0);
+
+    // Monthly cap of 1 blocks a 2-recipient batch before any Resend call.
+    const monthlyRes = await handleSend(
+      new Request(`${ORIGIN}/api/newsletter/send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN_SECRET}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...basePayload, campaign_id: "camp-monthly-cap", dry_run: false, max_recipients: 10 }),
+      }),
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "50", NEWSLETTER_MONTHLY_SEND_CAP: "1" }),
+    );
+    expect(monthlyRes.status).toBe(429);
+    expect(await monthlyRes.json()).toEqual({ error: "monthly_cap_reached" });
+    expect(resend.batches).toHaveLength(0);
+
+    // Malformed explicit cap fails closed to 0 -> HTTP 429.
+    const badCapRes = await handleSend(
+      new Request(`${ORIGIN}/api/newsletter/send`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${ADMIN_SECRET}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ ...basePayload, campaign_id: "camp-bad-cap", dry_run: false, max_recipients: 10 }),
+      }),
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_MONTHLY_SEND_CAP: "not-a-number" }),
+    );
+    expect(badCapRes.status).toBe(429);
+    expect(await badCapRes.json()).toEqual({ error: "monthly_cap_reached" });
+    expect(resend.batches).toHaveLength(0);
+  });
+
+  it("assigns distinct dry-run preview keys across pages, resolves opted-out failed rows, and refreshes email_sha256 on claim", async () => {
+    const m1 = await seedMember({ id: "nl-p-1", email: "prev1@example.org", verified: true, optIn: 1 });
+    const m2 = await seedMember({ id: "nl-p-2", email: "prev2@example.org", verified: true, optIn: 1 });
+    const liveEnv = testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "200" });
+
+    // Distinct preview batch keys across paginated dry runs.
+    const p1 = await runNewsletterCampaignBatch(env.DB, testEnv(), {
+      campaignId: "camp-preview-pages",
+      subject: "Preview Pages",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: true,
+      persist: true,
+      maxRecipients: 1,
+      batchSize: 1,
+    });
+    expect(p1.ok).toBe(true);
+    if (!p1.ok) return;
+    expect(p1.batchPlan[0]?.idempotencyKey).toBe("newsletter/camp-preview-pages/dry-run-batch-0");
+    const p2 = await runNewsletterCampaignBatch(env.DB, testEnv(), {
+      campaignId: "camp-preview-pages",
+      subject: "Preview Pages",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: true,
+      persist: true,
+      maxRecipients: 1,
+      batchSize: 1,
+      cursor: p1.nextCursor,
+    });
+    expect(p2.ok).toBe(true);
+    if (!p2.ok) return;
+    expect(p2.batchPlan[0]?.idempotencyKey).toBe("newsletter/camp-preview-pages/dry-run-batch-1");
+
+    // Opt-out after confirmed 429 rejection resolves failed row to skipped_suppressed so campaign finishes 'sent'.
+    const fail429 = resendHandlers({ batchStatus: 429 });
+    server.use(...fail429.handlers);
+    await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-optout-after-429",
+      subject: "Optout 429",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      allowlistEmailSha256: [m1.hash, m2.hash],
+    });
+    await env.DB.prepare("UPDATE member_preferences SET newsletter_opt_in = 0 WHERE member_id = ?").bind(m1.id).run();
+    const okMock = resendHandlers({ batchStatus: 200 });
+    server.use(...okMock.handlers);
+    const retryDone = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-optout-after-429",
+      subject: "Optout 429",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      allowlistEmailSha256: [m1.hash, m2.hash],
+    });
+    expect(retryDone.ok).toBe(true);
+    if (retryDone.ok) expect(retryDone.unresolvedDeliveries).toBe(0);
+    const campRow = await env.DB.prepare("SELECT status FROM newsletter_campaigns WHERE id = 'camp-optout-after-429'").first<{ status: string }>();
+    expect(campRow?.status).toBe("sent");
+    const optedOutRow = await env.DB.prepare("SELECT status FROM newsletter_deliveries WHERE campaign_id = 'camp-optout-after-429' AND member_id = ?").bind(m1.id).first<{ status: string }>();
+    expect(optedOutRow?.status).toBe("skipped_suppressed");
+
+    // Address change after dry_run_skipped refreshes email_sha256 on live claim.
+    const mSwap = await seedMember({ id: "nl-swap-1", email: "oldswap@example.org", verified: true, optIn: 1 });
+    await env.DB.prepare("INSERT INTO email_suppressions (email_sha256, reason, created_at) VALUES (?, 'resend_bounced', '2026-12-01T00:00:00.000Z')")
+      .bind(mSwap.hash)
+      .run();
+    await runNewsletterCampaignBatch(env.DB, testEnv(), {
+      campaignId: "camp-swap-hash",
+      subject: "Swap Hash",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: true,
+      persist: true,
+      allowlistEmailSha256: [mSwap.hash],
+    });
+    const newEmail = "newswap@example.org";
+    const newHash = await sha256Hex(normalizeEmail(newEmail));
+    await env.DB.prepare("UPDATE community_members SET email = ?, email_normalized = ? WHERE id = ?")
+      .bind(newEmail, newEmail, mSwap.id)
+      .run();
+    const swapOk = resendHandlers({ batchStatus: 200 });
+    server.use(...swapOk.handlers);
+    const swapSend = await runNewsletterCampaignBatch(env.DB, liveEnv, {
+      campaignId: "camp-swap-hash",
+      subject: "Swap Hash",
+      text: "Body",
+      html: "<p>Body</p>",
+      dryRun: false,
+      persist: true,
+      allowlistEmailSha256: [newHash],
+    });
+    expect(swapSend.ok).toBe(true);
+    if (swapSend.ok) expect(swapSend.recipientsSent).toBe(1);
+    const swapDeliv = await env.DB.prepare("SELECT email_sha256, status FROM newsletter_deliveries WHERE campaign_id = 'camp-swap-hash' AND member_id = ?")
+      .bind(mSwap.id)
+      .first<{ email_sha256: string; status: string }>();
+    expect(swapDeliv).toEqual({ email_sha256: newHash, status: "sent" });
   });
 });

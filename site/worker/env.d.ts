@@ -15,6 +15,9 @@ interface Env {
   NEWSLETTER_FROM?: string;
   // Hard $0 spend gate: must equal "1" to allow non-dry-run /emails/batch sends.
   NEWSLETTER_LIVE_SEND_ENABLED?: string;
+  // Cohort warm-up daily cap (UTC day) and monthly send cap (UTC month, default 48,000).
+  NEWSLETTER_DAILY_SEND_CAP?: string;
+  NEWSLETTER_MONTHLY_SEND_CAP?: string;
   // Resend/Svix webhook signing secret (whsec_...) for email.bounced / email.complained.
   RESEND_WEBHOOK_SECRET?: string;
   // Rotating Slack workspace invite URL, emailed only after Turnstile + D1 consent logging.

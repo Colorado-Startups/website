@@ -11,6 +11,7 @@ import { escapeHtml, RESEND_REPLY_TO, RESEND_TIMEOUT_MS, RESEND_USER_AGENT, rese
 
 export const RESEND_BATCH_API = "https://api.resend.com/emails/batch";
 export const RESEND_BATCH_MAX_SIZE = 100;
+export const DEFAULT_NEWSLETTER_MONTHLY_CAP = 48_000;
 export const NEWSLETTER_DEFAULT_FROM = "Startupers by Colorado Startups <startupers@newsletter.coloradostartups.org>";
 export const NEWSLETTER_POSTAL_ADDRESS = "Colorado Startups, Ltd., 951 20th Street, Unit 2194, Denver, CO 80201";
 export const UNSUBSCRIBE_PATH = "/api/newsletter/unsubscribe";
@@ -339,7 +340,7 @@ export interface BatchPlanItem {
 export type RunNewsletterCampaignResult =
   | {
       readonly ok: false;
-      readonly error: "live_send_disabled" | "unavailable";
+      readonly error: "live_send_disabled" | "unavailable" | "daily_cap_reached" | "monthly_cap_reached";
     }
   | {
       readonly ok: true;
@@ -392,9 +393,29 @@ async function runStatementsBatched(db: D1Database, statements: readonly D1Prepa
  * CAN-SPAM footers, and either records a zero-send dry run or dispatches
  * /emails/batch chunks when NEWSLETTER_LIVE_SEND_ENABLED === "1".
  */
+/**
+ * Parses a positive-integer send cap from env vars. Empty/undefined returns
+ * `fallback`; malformed or non-positive explicit values fail closed to 0.
+ */
+export function parseSendCap(raw: string | undefined, fallback: number | null): number | null {
+  if (raw === undefined || raw.trim() === "") return fallback;
+  const trimmed = raw.trim();
+  if (!/^[1-9]\d*$/.test(trimmed)) return 0;
+  const n = Number(trimmed);
+  return Number.isSafeInteger(n) && n > 0 ? n : 0;
+}
+
 export async function runNewsletterCampaignBatch(
   db: D1Database,
-  env: Pick<Env, "RESEND_API_KEY" | "NEWSLETTER_UNSUBSCRIBE_SECRET" | "NEWSLETTER_FROM" | "NEWSLETTER_LIVE_SEND_ENABLED">,
+  env: Pick<
+    Env,
+    | "RESEND_API_KEY"
+    | "NEWSLETTER_UNSUBSCRIBE_SECRET"
+    | "NEWSLETTER_FROM"
+    | "NEWSLETTER_LIVE_SEND_ENABLED"
+    | "NEWSLETTER_DAILY_SEND_CAP"
+    | "NEWSLETTER_MONTHLY_SEND_CAP"
+  >,
   input: RunNewsletterCampaignInput,
 ): Promise<RunNewsletterCampaignResult> {
   const dryRun = input.dryRun !== false;
@@ -421,6 +442,10 @@ export async function runNewsletterCampaignBatch(
   const batchSize = Math.min(Math.max(1, Math.trunc(input.batchSize ?? RESEND_BATCH_MAX_SIZE)), RESEND_BATCH_MAX_SIZE);
   const cohortFilter = input.cohort === "verified_only" ? "verified" : null;
   const cursor = input.cursor ?? null;
+  const monthlyCap = parseSendCap(env.NEWSLETTER_MONTHLY_SEND_CAP, DEFAULT_NEWSLETTER_MONTHLY_CAP) ?? DEFAULT_NEWSLETTER_MONTHLY_CAP;
+  const dailyCap = parseSendCap(env.NEWSLETTER_DAILY_SEND_CAP, null);
+  const monthStartIso = `${nowIso.slice(0, 7)}-01T00:00:00.000Z`;
+  const dayStartIso = `${nowIso.slice(0, 10)}T00:00:00.000Z`;
 
   // Keep persisted dry runs strictly separated from live campaigns: if the
   // campaign already has a live record or live delivery rows, force read-only
@@ -575,10 +600,27 @@ export async function runNewsletterCampaignBatch(
     payloads: ResendBatchEmailItem[];
   }> = [];
 
+  // Keep persisted preview batch indices in a separate dry-run sequence so
+  // paging a preview never reuses keys or interferes with the live allocator.
+  let previewStartIndex = 0;
+  if (dryRun) {
+    if (effectivePersist) {
+      const maxPreviewRow = await db
+        .prepare("SELECT COALESCE(MAX(batch_index), -1) AS max_idx FROM newsletter_deliveries WHERE campaign_id = ? AND status = 'dry_run'")
+        .bind(input.campaignId)
+        .first<{ max_idx: number }>();
+      previewStartIndex = (maxPreviewRow?.max_idx ?? -1) + 1;
+    } else {
+      previewStartIndex = readOnlyBatchIndex;
+    }
+  }
+
   for (let i = 0; i < eligible.length; i += batchSize) {
     const members = eligible.slice(i, i + batchSize);
-    const previewBatchIndex = readOnlyBatchIndex + chunks.length;
-    const previewKey = `newsletter/${input.campaignId}/batch-${previewBatchIndex}`;
+    const previewBatchIndex = previewStartIndex + chunks.length;
+    const previewKey = dryRun
+      ? `newsletter/${input.campaignId}/dry-run-batch-${previewBatchIndex}`
+      : `newsletter/${input.campaignId}/batch-${previewBatchIndex}`;
     const payloads: ResendBatchEmailItem[] = [];
     for (const m of members) {
       const token = await signUnsubscribeToken(
@@ -617,6 +659,26 @@ export async function runNewsletterCampaignBatch(
   let extraSkippedSuppressed = 0;
 
   const syncCampaignStats = async (status: "dry_run" | "sending" | "sent" | "paused"): Promise<number> => {
+    // Resolve confirmed-failed deliveries whose members subsequently withdrew
+    // consent so opted-out recipients cannot keep a campaign paused forever.
+    // Keep 'queued' and 'ambiguous' untouched because provider outcomes are unknown.
+    if (!dryRun) {
+      await db
+        .prepare(
+          `UPDATE newsletter_deliveries
+           SET status = 'skipped_suppressed', updated_at = ?
+           WHERE campaign_id = ?
+             AND status = 'failed'
+             AND NOT EXISTS (
+               SELECT 1 FROM member_preferences p
+               WHERE p.member_id = newsletter_deliveries.member_id
+                 AND p.newsletter_opt_in = 1
+             )`,
+        )
+        .bind(nowIso, input.campaignId)
+        .run();
+    }
+
     const agg = await db
       .prepare(
         `SELECT
@@ -756,7 +818,7 @@ export async function runNewsletterCampaignBatch(
       const stmts: D1PreparedStatement[] = writeSuppressedSkipStatements(
         suppressedSkipped,
         "dry_run_skipped",
-        readOnlyBatchIndex,
+        0,
       );
       for (const c of chunks) {
         for (const m of c.members) {
@@ -821,6 +883,7 @@ export async function runNewsletterCampaignBatch(
       }
 
       const activeMembers: typeof eligible = [];
+      const activeRawEmails: string[] = [];
       const activePayloads: ResendBatchEmailItem[] = [];
       const newlySuppressed: Array<{ row: CandidateRow; emailSha256: string }> = [];
       for (let i = 0; i < c.members.length; i++) {
@@ -849,6 +912,7 @@ export async function runNewsletterCampaignBatch(
           newlySuppressed.push({ row: m.row, emailSha256: m.emailSha256 });
         } else {
           activeMembers.push(m);
+          activeRawEmails.push(fresh.email);
           activePayloads.push(c.payloads[i]!);
         }
       }
@@ -857,17 +921,57 @@ export async function runNewsletterCampaignBatch(
       }
       if (activeMembers.length === 0) continue;
 
+      // Cohort warm-up daily cap & monthly send cap guard (UTC windows).
+      const monthlyUsedRow = await db
+        .prepare(
+          `SELECT COUNT(*) AS n FROM newsletter_deliveries
+           WHERE status IN ('queued', 'sent', 'ambiguous', 'bounced', 'complained')
+             AND updated_at >= ?`,
+        )
+        .bind(monthStartIso)
+        .first<{ n: number }>();
+      const monthlyUsed = monthlyUsedRow?.n ?? 0;
+      if (monthlyUsed + activeMembers.length > monthlyCap) {
+        if (batchesSent === 0) {
+          await syncCampaignStats("paused");
+          return { ok: false, error: "monthly_cap_reached" };
+        }
+        halted = true;
+        break;
+      }
+
+      if (dailyCap !== null) {
+        const dailyUsedRow = await db
+          .prepare(
+            `SELECT COUNT(*) AS n FROM newsletter_deliveries
+             WHERE status IN ('queued', 'sent', 'ambiguous', 'bounced', 'complained')
+               AND updated_at >= ?`,
+          )
+          .bind(dayStartIso)
+          .first<{ n: number }>();
+        const dailyUsed = dailyUsedRow?.n ?? 0;
+        if (dailyUsed + activeMembers.length > dailyCap) {
+          if (batchesSent === 0) {
+            await syncCampaignStats("paused");
+            return { ok: false, error: "daily_cap_reached" };
+          }
+          halted = true;
+          break;
+        }
+      }
+
       // Durable atomic batch index allocation independent of member deletion.
       const batchIndex = await allocateBatchIndex();
       const idempotencyKey = `newsletter/${input.campaignId}/batch-${batchIndex}`;
 
       // Atomically claim 'queued' delivery rows with inline existence, opt-in,
-      // and email-match guards BEFORE calling Resend.
+      // and exact raw email match guards BEFORE calling Resend (avoids SQLite
+      // LOWER() mismatch on non-ASCII legacy emails already normalized in JS).
       const claimedMembers: typeof eligible = [];
       const claimedPayloads: ResendBatchEmailItem[] = [];
       for (let i = 0; i < activeMembers.length; i += D1_BATCH_CHUNK_SIZE) {
         const sliceMembers = activeMembers.slice(i, i + D1_BATCH_CHUNK_SIZE);
-        const claimStmts = sliceMembers.map((m) =>
+        const claimStmts = sliceMembers.map((m, idx) =>
           db
             .prepare(
               `INSERT INTO newsletter_deliveries
@@ -876,9 +980,10 @@ export async function runNewsletterCampaignBatch(
                WHERE EXISTS (
                  SELECT 1 FROM community_members m
                  JOIN member_preferences p ON p.member_id = m.id
-                 WHERE m.id = ? AND p.newsletter_opt_in = 1 AND LOWER(TRIM(m.email)) = ?
+                 WHERE m.id = ? AND p.newsletter_opt_in = 1 AND m.email = ?
                )
                ON CONFLICT(campaign_id, member_id) DO UPDATE SET
+                 email_sha256 = excluded.email_sha256,
                  batch_index = excluded.batch_index,
                  idempotency_key = excluded.idempotency_key,
                  status = 'queued',
@@ -894,7 +999,7 @@ export async function runNewsletterCampaignBatch(
               nowIso,
               nowIso,
               m.row.id,
-              m.emailNormalized,
+              activeRawEmails[i + idx]!,
             ),
         );
         const results = await db.batch(claimStmts);

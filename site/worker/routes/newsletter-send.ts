@@ -83,7 +83,13 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   });
 
   if (!result.ok) {
-    return jsonNoStore({ error: result.error }, result.error === "live_send_disabled" ? 403 : 503);
+    const status =
+      result.error === "live_send_disabled"
+        ? 403
+        : result.error === "daily_cap_reached" || result.error === "monthly_cap_reached"
+          ? 429
+          : 503;
+    return jsonNoStore({ error: result.error }, status);
   }
 
   return jsonNoStore(result, 200);
