@@ -50,10 +50,18 @@ describe("Your founder level band moved off home to /founders/", () => {
     expect(home.querySelector('section[aria-labelledby="founder-levels"]')).toBeNull();
   });
 
-  it("renders L0-L5 tiers, dual progression tracks, and tier-only privacy note on /founders/", () => {
+  it("renders Level 0 to Level 5 tiers, dual progression tracks, and tier-only privacy note on /founders/", () => {
     expect(band).not.toBeNull();
     const tiers = [...band.querySelectorAll<HTMLButtonElement>("[data-tier]")];
     expect(tiers.map((b) => b.dataset.tier)).toEqual(["L0", "L1", "L2", "L3", "L4", "L5"]);
+    expect(tiers.map((b) => text(b))).toEqual([
+      "Level 0 Trailhead",
+      "Level 1 Foothills",
+      "Level 2 Basecamp",
+      "Level 3 Timberline",
+      "Level 4 Alpine",
+      "Level 5 14er",
+    ]);
     const tracks = [...band.querySelectorAll<HTMLButtonElement>("[data-level-track]")];
     expect(tracks.map((b) => b.dataset.levelTrack)).toEqual(["revenue", "capital"]);
     expect(text(band)).toContain("no private $$ shown");
@@ -93,6 +101,14 @@ describe("Your founder level band moved off home to /founders/", () => {
     }
     const waypoints = [...band.querySelectorAll("[data-waypoint]")];
     expect(waypoints.map((wp) => wp.getAttribute("data-waypoint"))).toEqual(["L0", "L1", "L2", "L3", "L4", "L5"]);
+    expect(waypoints.map((wp) => text(wp.querySelector(".ascent__wp-code")))).toEqual([
+      "Level 0",
+      "Level 1",
+      "Level 2",
+      "Level 3",
+      "Level 4",
+      "Level 5",
+    ]);
     expect(waypoints[0]?.getAttribute("data-state")).toBe("active");
     expect(waypoints[1]?.getAttribute("data-state")).toBe("ahead");
   });
@@ -102,7 +118,7 @@ describe("Your founder level band moved off home to /founders/", () => {
     wireFounderLevels(clone);
     clone.querySelector<HTMLButtonElement>('[data-tier="L3"]')!.click();
     clone.querySelector<HTMLButtonElement>('[data-level-track="capital"]')!.click();
-    expect(text(clone.querySelector("[data-level-title]"))).toBe("L3 Timberline (Capital-Led Crest)");
+    expect(text(clone.querySelector("[data-level-title]"))).toBe("Level 3 Timberline (Capital-Led Crest)");
     expect(clone.querySelector('[data-tier="L3"]')?.getAttribute("aria-pressed")).toBe("true");
     expect(clone.querySelector('[data-tier="L0"]')?.getAttribute("aria-pressed")).toBe("false");
     expect(clone.querySelector('[data-level-track="capital"]')?.getAttribute("aria-pressed")).toBe("true");
@@ -138,7 +154,7 @@ describe("Your founder level band moved off home to /founders/", () => {
     expect(form.querySelector<HTMLSelectElement>('select[name="stage"]')!.value).toBe("growth");
     const banner = doc.querySelector<HTMLElement>("[data-crest-preview]")!;
     expect(banner.hidden).toBe(false);
-    expect(text(banner)).toContain("L3 Timberline (Capital-Led Crest)");
+    expect(text(banner)).toContain("Level 3 Timberline (Capital-Led Crest)");
   });
 
   it("uses no inline script or handler, stays light-only, and passes axe structure/ARIA checks", async () => {

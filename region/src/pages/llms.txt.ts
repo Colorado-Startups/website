@@ -20,7 +20,7 @@ export const GET: APIRoute = () => {
     `- [Resources](${base}/resources/): Ecosystem resources, grants, and programs`,
     `- [Events](${base}/events/): Upcoming startup events`,
     `- [3D Map](${base}/map/): Interactive 3D regional map`,
-    `- [Community](${base}/community/): Founders Guild Hall, Slack (/join/slack/), Colympus app, and L0 to L5 progression`,
+    `- [Community](${base}/community/): Founders Guild Hall, Slack (/join/slack/), Colympus app, and Level 0 to Level 5 progression`,
     `- [Search](${base}/search/): Site-wide search across all 8 Colorado Startups sites`,
     `- [Connect your AI](${base}/ai/): Keyless MCP server at ${base}/mcp`,
     `- [MCP Server Card](${base}/mcp/server-card): SEP-2127 discovery card for ${base}/mcp`,

@@ -10,6 +10,7 @@ export type TrackKind = "revenue" | "capital";
 
 export interface GuildTier {
   code: TierCode;
+  label: string;
   name: string;
   minUsd: number;
   revLabel: string;
@@ -30,6 +31,7 @@ export interface RegionalHall {
 export const CANONICAL_TIERS: readonly GuildTier[] = [
   {
     code: "L0",
+    label: "Level 0",
     name: "Trailhead",
     minUsd: 0,
     revLabel: "$0 to $10K revenue",
@@ -41,6 +43,7 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
   {
     code: "L1",
+    label: "Level 1",
     name: "Foothills",
     minUsd: 10_000,
     revLabel: "$10K to $200K revenue",
@@ -52,6 +55,7 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
   {
     code: "L2",
+    label: "Level 2",
     name: "Basecamp",
     minUsd: 200_000,
     revLabel: "$200K to $1M revenue",
@@ -63,6 +67,7 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
   {
     code: "L3",
+    label: "Level 3",
     name: "Timberline",
     minUsd: 1_000_000,
     revLabel: "$1M to $10M revenue",
@@ -74,6 +79,7 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
   {
     code: "L4",
+    label: "Level 4",
     name: "Alpine",
     minUsd: 10_000_000,
     revLabel: "$10M to $100M revenue",
@@ -85,6 +91,7 @@ export const CANONICAL_TIERS: readonly GuildTier[] = [
   },
   {
     code: "L5",
+    label: "Level 5",
     name: "14er",
     minUsd: 100_000_000,
     revLabel: "$100M+ revenue / Exit",
@@ -121,6 +128,10 @@ export function tierForMetrics(revenueUsd: number, capitalUsd: number): GuildTie
 
 export function hallForRegion(regionId: string): RegionalHall | undefined {
   return REGIONAL_HALLS.find((h) => h.regionId === regionId);
+}
+
+export function formatLevelLabel(code: string): string {
+  return code.replace(/^L([0-5])$/i, "Level $1");
 }
 
 export function tierUrl(hallSlug: string): string {

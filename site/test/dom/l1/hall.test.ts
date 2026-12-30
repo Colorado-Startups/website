@@ -312,12 +312,12 @@ describe("founders page", () => {
     }
   });
 
-  it("shows Your founder level with L0-L5 tiers and peer links", () => {
+  it("shows Your founder level with Level 0 to Level 5 tiers and peer links", () => {
     const band = main.querySelector("section[aria-labelledby='founder-levels']")!;
     expect(band).not.toBeNull();
     expect(band.querySelectorAll("[data-tier]")).toHaveLength(6);
     expect(band.querySelectorAll("[data-level-track]")).toHaveLength(2);
-    expect(text(band)).toContain("L0 Trailhead");
+    expect(text(band)).toContain("Level 0 Trailhead");
     expect(text(band)).toContain("no private $$ shown");
   });
 

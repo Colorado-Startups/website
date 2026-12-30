@@ -156,7 +156,7 @@ const QUEST_TEMPLATES: Readonly<Record<RegionQuestHubId, QuestTemplate>> = {
     badge: "Guild Quest",
     questTitle: () => "Guildalf's Founders Guild Quest",
     questLine: () =>
-      "Apply to join verified Colorado founders in the Founders Guild from L0 Trailhead to L5 14er and earn Sparks karma.",
+      "Apply to join verified Colorado founders in the Founders Guild from Level 0 Trailhead to Level 5 14er and earn Sparks karma.",
     ctaLabel: "Meet Guildalf in Colympus",
     ctaPath: "/guildalf-app/",
   },

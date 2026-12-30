@@ -1,6 +1,6 @@
 ---
 // FounderLevels: interactive sunlit Colorado 14er mountain ascent visual +
-// L0-L5 ascent SVG crest badges (brand decisions 131 & 143) + resetting
+// Level 0 to Level 5 ascent SVG crest badges (brand decisions 131 & 143) + resetting
 // 30-day Community Karma ("Sparks") note (Colorado-Startups/website#163).
 // Reuses the lazy RiveCanvas runtime for the hero-golden backdrop, degrades
 // cleanly to the sunlit SVG elevation profile under reduced motion and no-JS,
@@ -14,6 +14,7 @@ const goldenBg = brandArt("brand/golden");
 const waypoints = TIER_ORDER.map((id) => ({
   id,
   ...TIER_ASCENT[id],
+  label: TIER_SPECS[id].label,
   name: TIER_SPECS[id].name,
   state: id === "L0" ? "active" : "ahead",
 }));
@@ -106,7 +107,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
             <g class="ascent__wp" data-waypoint={wp.id} data-state={wp.state} transform={`translate(${wp.x} ${wp.y})`}>
               <circle class="ascent__wp-halo" r="11" />
               <circle class="ascent__wp-dot" r="5.5" />
-              <text class="ascent__wp-code" y="24" text-anchor="middle">{wp.id}</text>
+              <text class="ascent__wp-code" y="24" text-anchor="middle">{wp.label}</text>
               <text class="ascent__wp-name" y="38" text-anchor="middle">{wp.name}</text>
             </g>
           ))
@@ -145,7 +146,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
               decoding="async"
               aria-hidden="true"
             />
-            <span>{id} {TIER_SPECS[id].name}</span>
+            <span>{TIER_SPECS[id].label} {TIER_SPECS[id].name}</span>
           </button>
         ))
       }
@@ -165,7 +166,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
         />
       </div>
       <div class="levels__meta">
-        <strong data-level-title>L0 Trailhead (Revenue-Led Crest)</strong>
+        <strong data-level-title>Level 0 Trailhead (Revenue-Led Crest)</strong>
         <span data-level-band>$0 to $10K · Self-reported · Crest only (no private $$ shown)</span>
       </div>
       <div class="btn-row">
