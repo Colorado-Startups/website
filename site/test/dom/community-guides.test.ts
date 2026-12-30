@@ -70,6 +70,6 @@ describe("community guides coverage & machine indexing", () => {
 
   it("shows accurate dynamic seat counts on /get-involved/apply/ description", () => {
     const desc = doc("get-involved/apply/index.html").querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
-    expect(desc).toContain("3 Community Captains, 7 Regional Connectors, 17 City Hosts, and 6 Public Repo Maintainers");
+    expect(desc).toContain("3 Community Captains, 7 Regional Connectors, 17 City Leads, and 6 Public Repo Maintainers");
   });
 });

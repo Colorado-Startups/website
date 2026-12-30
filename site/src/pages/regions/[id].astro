@@ -158,8 +158,8 @@ const jsonLd = {
       {
         cityHosts.length > 0 && (
           <div class="city-hosts stack">
-            <h3 id="city-hosts">City hosts</h3>
-            <p class="meta">Each host builds a welcoming neighborhood founder circle and teams up with the {organizer.position.title}.</p>
+            <h3 id="city-hosts">City leads</h3>
+            <p class="meta">Each lead builds a welcoming neighborhood founder circle and teams up with the {organizer.position.title}.</p>
             <ul class="hall-grid seat-grid" aria-labelledby="city-hosts">
               {cityHosts.map((host) => <SeatCard position={host} holder={holderOf(host, people)} showRegionArt={false} />)}
             </ul>

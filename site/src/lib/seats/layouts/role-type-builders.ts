@@ -1,5 +1,5 @@
 // Shared role-type layout builders for the 25 seats outside data/positions/:
-// 2 Community Captains, 17 City Hosts, and 6 Public Repo Maintainers.
+// 2 Community Captains, 17 City Leads, and 6 Public Repo Maintainers.
 //
 // Copy rules (Decision 67, site/test/dom/l38/seats.test.ts):
 // - Zero banned words (paid, pay, salary, stipend, hiring, hire, job, contributor).
@@ -100,7 +100,7 @@ export function buildCityHostLayout(
     hero: {
       art: art.art,
       alt: art.alt,
-      kicker: `${regionName} · City Host`,
+      kicker: `${regionName} · City Lead`,
       pills,
       cta: "See how to apply",
     },
@@ -111,7 +111,7 @@ export function buildCityHostLayout(
           {
             kind: "tiles",
             tiles: [
-              { icon: "coffee", label: "Host casual founder coffees" },
+              { icon: "coffee", label: "Lead casual founder coffees" },
               { icon: "door", label: "Greet solo and new builders" },
               { icon: "handshake", label: "Make warm peer introductions" },
               { icon: "link", label: `Team up with ${regionName}` },

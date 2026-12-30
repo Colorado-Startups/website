@@ -1,7 +1,7 @@
 // All 33 seat page layouts (lane L38 expanded to full coverage):
 // - 8 original layouts (Slack Basecamp Captain + 7 Regional Connectors)
 // - 2 additional Community Captain layouts
-// - 17 City Host layouts
+// - 17 City Lead layouts
 // - 6 Public Repo Maintainer layouts
 //
 // Each page answers three questions: what you do, why it matters, how to apply.
@@ -51,7 +51,7 @@ export const SEAT_LAYOUTS: Readonly<Record<ApplyRoleId, SeatLayout>> = {
   "therma-mesa-connector": THERMA_CALDERA_CONNECTOR,
   "zeolite-plateau-connector": HELIOS_MESA_CONNECTOR,
 
-  // City Hosts (17)
+  // City Leads (17)
   "boulder-host": buildCityHostLayout("boulder-host", "photon-mountain", "Photon Mountain", ["Boulder", "Photon Mountain"], "Boulder"),
   "denver-host": buildCityHostLayout("denver-host", "photon-mountain", "Photon Mountain", ["Denver", "RiNo", "Photon Mountain"], "Denver"),
   "golden-host": buildCityHostLayout("golden-host", "photon-mountain", "Photon Mountain", ["Golden", "Arvada", "Photon Mountain"], "Golden and Arvada"),
