@@ -171,7 +171,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
       </div>
       <div class="btn-row">
         <a class="btn btn--gold" href="/founders/?level=L0&track=revenue#waitlist" data-level-cta>Apply for the Guild</a>
-        <a class="btn btn--quiet" href="https://guild.coloradostartups.org">Enter Guild</a>
+        <a class="btn btn--quiet" href="https://guild.coloradostartups.org" data-guild-cta>Enter Guild</a>
       </div>
     </div>
   </div>
@@ -181,7 +181,7 @@ const ridgePath = "M84 178 C 148 166, 184 162, 236 154 C 296 144, 338 139, 396 1
   import { wireFounderLevels } from "../founder-levels";
 
   const section = document.querySelector<HTMLElement>('section[aria-labelledby="founder-levels"]');
-  if (section) wireFounderLevels(section);
+  if (section) wireFounderLevels(section, window.location.search);
 </script>
 
 <style>

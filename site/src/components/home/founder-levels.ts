@@ -49,7 +49,8 @@ export function isTierId(value: string | null | undefined): value is TierId {
 }
 
 export function normalizeTrack(value: string | null | undefined): ProgressionTrack {
-  return value === "capital" ? "capital" : "revenue";
+  const norm = (value ?? "").trim().toLowerCase();
+  return norm === "capital" || norm === "capital_led" || norm === "capital-led" ? "capital" : "revenue";
 }
 
 export function trackLabel(track: ProgressionTrack): string {
@@ -60,12 +61,28 @@ export function waitlistHref(tier: TierId, track: ProgressionTrack): string {
   return `/founders/?level=${tier}&track=${track}#waitlist`;
 }
 
-export function wireFounderLevels(root: Element | Document = document): { select: (tier: TierId, track: ProgressionTrack) => void } {
+export function guildHref(tier: TierId, track: ProgressionTrack): string {
+  return `https://guild.coloradostartups.org/?level=${tier}&track=${track}`;
+}
+
+export function wireFounderLevels(
+  root: Element | Document = document,
+  initialSearch?: string,
+): { select: (tier: TierId, track: ProgressionTrack) => void } {
   let selectedTier: TierId = "L0";
   let selectedTrack: ProgressionTrack = "revenue";
+  if (initialSearch) {
+    const params = new URLSearchParams(initialSearch);
+    const rawLevel = params.get("level")?.trim().toUpperCase();
+    if (isTierId(rawLevel)) {
+      selectedTier = rawLevel;
+      selectedTrack = normalizeTrack(params.get("track"));
+    }
+  }
   const titleEl = root.querySelector<HTMLElement>("[data-level-title]");
   const bandEl = root.querySelector<HTMLElement>("[data-level-band]");
   const ctaEl = root.querySelector<HTMLAnchorElement>("[data-level-cta]");
+  const guildCtaEl = root.querySelector<HTMLAnchorElement>("[data-guild-cta]");
   const tierBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-tier]")];
   const trackBtns = [...root.querySelectorAll<HTMLButtonElement>("[data-level-track]")];
   const stageEl = root.querySelector<HTMLElement>("[data-ascent-stage]");
@@ -82,6 +99,7 @@ export function wireFounderLevels(root: Element | Document = document): { select
     if (titleEl) titleEl.textContent = `${info.label} ${info.name} (${trackLabel(selectedTrack)})`;
     if (bandEl) bandEl.textContent = `${info.band} · ${info.verify} · Crest only (no private $$ shown)`;
     if (ctaEl) ctaEl.setAttribute("href", waitlistHref(selectedTier, selectedTrack));
+    if (guildCtaEl) guildCtaEl.setAttribute("href", guildHref(selectedTier, selectedTrack));
     for (const b of tierBtns) {
       const on = b.dataset.tier === selectedTier;
       b.classList.toggle("tier-btn--on", on);
