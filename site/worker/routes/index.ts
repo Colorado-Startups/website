@@ -49,9 +49,12 @@ import * as investorRatings from "./investor-ratings"; // #167 live D1 investor 
 import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
 import * as mentorNominate from "./mentor-nominate"; // rolling mentor hours intake
 import * as mentorRatings from "./mentor-ratings"; // live D1 mentor ratings
+import * as newsletterSend from "./newsletter-send"; // Option B3 D1-backed Resend /emails/batch sender (Work Board #27 P0)
+import * as newsletterUnsubscribe from "./newsletter-unsubscribe"; // RFC 8058 one-click List-Unsubscribe-Post handler
 import * as nominate from "./nominate"; // L2 Leaderboard
 import * as questGo from "./quest-go"; // server-verified quest action redirect gateway
 import * as quests from "./quests"; // unified community quests
+import * as resendWebhook from "./resend-webhook"; // Resend/Svix bounce & complaint suppression webhook
 import * as sponsorNominate from "./sponsor-nominate"; // rolling sponsor USD intake
 import * as sponsorRatings from "./sponsor-ratings"; // live D1 sponsor ratings
 import * as spotlight from "./spotlight"; // orchestrator, "Get featured" for home spotlights (P3a)
@@ -71,6 +74,9 @@ interface Route {
 export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/ask": { methods: ["POST"], handle: ask.handle },
   "/api/subscribe": { methods: ["POST"], handle: subscribe.handle },
+  "/api/newsletter/unsubscribe": { methods: ["GET", "POST"], handle: newsletterUnsubscribe.handle },
+  "/api/newsletter/send": { methods: ["POST"], handle: newsletterSend.handle },
+  "/api/resend/webhook": { methods: ["POST"], handle: resendWebhook.handle },
   "/api/nominate": { methods: ["POST"], handle: nominate.handle },
   "/api/events": { methods: ["GET", "HEAD"], handle: liveEvents.handleApiEvents },
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
