@@ -174,10 +174,12 @@ export function initConnectMcpDialog(
     button.focus();
     returnTo = button;
     dialog.showModal();
+    dialog.scrollTop = 0;
     (
-      dialog.querySelector<HTMLButtonElement>("[data-mcp-panel]:not([hidden]) [data-mcp-copy]") ??
-      dialog.querySelector<HTMLButtonElement>("button[data-mcp-copy]")
-    )?.focus();
+      dialog.querySelector<HTMLButtonElement>(".connect-mcp-dialog__close") ??
+      dialog.querySelector<HTMLButtonElement>('button[data-mcp-client][aria-pressed="true"]') ??
+      dialog.querySelector<HTMLButtonElement>("button[data-mcp-client]")
+    )?.focus({ preventScroll: true });
   };
 
   link.hidden = true;

@@ -18,6 +18,9 @@ const SLOT = `
   <template data-connect-mcp-template>
     <dialog class="connect-mcp-dialog" aria-labelledby="connect-mcp-dialog-title" closedby="any">
       <h2 id="connect-mcp-dialog-title">Connect your AI</h2>
+      <form method="dialog">
+        <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
+      </form>
       <div role="group">
         <button type="button" data-mcp-client="hermes" aria-pressed="true">
           <span class="connect-mcp-dialog__pill-icon" aria-hidden="true"></span>
@@ -70,7 +73,7 @@ describe("Connect your AI dialog", () => {
     return slot;
   };
 
-  it("swaps the fallback link for the button, focuses the active panel Copy prompt button, and remembers selection on reopen", () => {
+  it("swaps the fallback link for the button, focuses the Close button without scrolling, and remembers selection on reopen", () => {
     const slot = setUp({ writeText: vi.fn().mockResolvedValue(undefined) });
     const link = slot.querySelector<HTMLAnchorElement>("[data-connect-mcp-link]")!;
     const open = slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!;
@@ -85,21 +88,29 @@ describe("Connect your AI dialog", () => {
     expect(document.activeElement).toBe(document.body);
     open.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
+    const closeBtn = dialog.querySelector<HTMLButtonElement>(".connect-mcp-dialog__close")!;
     expect(dialog.open).toBe(true);
-    expect(document.activeElement).toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-hermes']"));
+    expect(dialog.scrollTop).toBe(0);
+    expect(document.activeElement).toBe(closeBtn);
+    expect(document.activeElement).not.toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-hermes']"));
 
     // Focus returns to the opener if closing leaves focus on body.
-    dialog.querySelector<HTMLButtonElement>("[data-mcp-copy='connect-mcp-code-hermes']")!.blur();
+    closeBtn.blur();
     expect(document.activeElement).toBe(document.body);
     dialog.close();
     expect(document.activeElement).toBe(open);
 
-    // Switching to Zed and reopening focuses Zed's visible Copy prompt button.
+    // Switching to Zed, scrolling down, and reopening keeps Zed selected while
+    // resetting scrollTop to 0 and focusing the top Close button.
     open.click();
     dialog.querySelector<HTMLButtonElement>("[data-mcp-client='zed']")!.click();
+    dialog.scrollTop = 120;
     dialog.close();
     open.click();
-    expect(document.activeElement).toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-zed']"));
+    expect(dialog.scrollTop).toBe(0);
+    expect(dialog.querySelector<HTMLElement>("[data-mcp-panel='zed']")!.hidden).toBe(false);
+    expect(document.activeElement).toBe(closeBtn);
+    expect(document.activeElement).not.toBe(dialog.querySelector("[data-mcp-copy='connect-mcp-code-zed']"));
   });
 
   it("switches client pills and toggles panel visibility", () => {
