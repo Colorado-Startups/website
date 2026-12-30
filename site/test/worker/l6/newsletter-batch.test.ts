@@ -42,6 +42,7 @@ async function clearNewsletterTables(): Promise<void> {
   await env.DB.batch([
     env.DB.prepare("DELETE FROM newsletter_deliveries"),
     env.DB.prepare("DELETE FROM newsletter_campaigns"),
+    env.DB.prepare("DELETE FROM newsletter_send_quota"),
     env.DB.prepare("DELETE FROM member_preferences WHERE member_id LIKE 'nl-%' OR member_id LIKE 'imp_nl-%'"),
     env.DB.prepare("DELETE FROM community_members WHERE id LIKE 'nl-%' OR id LIKE 'imp_nl-%'"),
     env.DB.prepare("DELETE FROM email_suppressions"),
@@ -114,7 +115,7 @@ describe("unsubscribe tokens and compliance builders", () => {
     const expired = await verifyUnsubscribeToken(tok, UNSUB_SECRET, nowS + 3601);
     expect(expired?.expired).toBe(true);
 
-    expect(await verifyUnsubscribeToken(`${tok.slice(0, -1)}A`, UNSUB_SECRET, nowS)).toBeNull();
+    expect(await verifyUnsubscribeToken(`${tok.slice(0, -1)}${tok.endsWith("A") ? "B" : "A"}`, UNSUB_SECRET, nowS)).toBeNull();
     expect(await verifyUnsubscribeToken(tok, "wrong-secret", nowS)).toBeNull();
     expect(await verifyUnsubscribeToken("bad.token", UNSUB_SECRET, nowS)).toBeNull();
   });
@@ -921,13 +922,20 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(midRun.recipientsSkippedSuppressed).toBe(1);
   });
 
-  it("enforces UTC daily_cap_reached and monthly_cap_reached with HTTP 429 and zero Resend calls", async () => {
+  it("enforces UTC daily_cap_reached and monthly_cap_reached with HTTP 429 and zero Resend calls when exhausted", async () => {
     const resend = resendHandlers();
     server.use(...resend.handlers);
     await seedMember({ id: "nl-cap-1", email: "cap1@example.org", verified: true, optIn: 1 });
     await seedMember({ id: "nl-cap-2", email: "cap2@example.org", verified: true, optIn: 1 });
 
-    // Daily cap of 1 blocks a 2-recipient batch before any Resend call.
+    const nowIso = new Date().toISOString();
+    const dayKey = `day:${nowIso.slice(0, 10)}`;
+    const monthKey = `month:${nowIso.slice(0, 7)}`;
+
+    // Daily cap exhausted (used_count = 1 >= cap = 1) -> HTTP 429, zero Resend calls.
+    await env.DB.prepare("INSERT INTO newsletter_send_quota (period_key, used_count, updated_at) VALUES (?, 1, ?)")
+      .bind(dayKey, nowIso)
+      .run();
     const dailyRes = await handleSend(
       new Request(`${ORIGIN}/api/newsletter/send`, {
         method: "POST",
@@ -940,7 +948,12 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(await dailyRes.json()).toEqual({ error: "daily_cap_reached" });
     expect(resend.batches).toHaveLength(0);
 
-    // Monthly cap of 1 blocks a 2-recipient batch before any Resend call.
+    // Monthly cap exhausted (used_count = 1 >= cap = 1) -> HTTP 429, zero Resend calls.
+    await env.DB.prepare(
+      "INSERT INTO newsletter_send_quota (period_key, used_count, updated_at) VALUES (?, 1, ?) ON CONFLICT(period_key) DO UPDATE SET used_count = 1, updated_at = excluded.updated_at",
+    )
+      .bind(monthKey, nowIso)
+      .run();
     const monthlyRes = await handleSend(
       new Request(`${ORIGIN}/api/newsletter/send`, {
         method: "POST",
@@ -1068,5 +1081,91 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
       .bind(mSwap.id)
       .first<{ email_sha256: string; status: string }>();
     expect(swapDeliv).toEqual({ email_sha256: newHash, status: "sent" });
+  });
+
+  it("clamps default batchSize to daily cap, keeps spent quota on member deletion, and refunds only confirmed rejections", async () => {
+    const q1 = await seedMember({ id: "nl-q-1", email: "q1@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-q-2", email: "q2@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-q-3", email: "q3@example.org", verified: true, optIn: 1 });
+    await seedMember({ id: "nl-q-4", email: "q4@example.org", verified: true, optIn: 1 });
+
+    // Default batchSize (100) clamps to dailyCap (3) and reports haltedReason + nextCursor.
+    const okQ = resendHandlers({ batchStatus: 200 });
+    server.use(...okQ.handlers);
+    const cappedRun = await runNewsletterCampaignBatch(
+      env.DB,
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "3", NEWSLETTER_MONTHLY_SEND_CAP: "10" }),
+      {
+        campaignId: "camp-quota-clamp",
+        subject: "Clamp",
+        text: "Body",
+        html: "<p>Body</p>",
+        dryRun: false,
+        persist: true,
+        maxRecipients: 100,
+        batchSize: 100,
+      },
+    );
+    expect(cappedRun.ok).toBe(true);
+    if (cappedRun.ok) {
+      expect(cappedRun.recipientsSent).toBe(3);
+      expect(cappedRun.haltedReason).toBe("daily_cap_reached");
+      expect(cappedRun.nextCursor).toBe("nl-q-3");
+    }
+
+    // Deleting a sent member must NOT restore spent daily/monthly quota.
+    await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(q1.id).run();
+    const blockedAfterDel = await runNewsletterCampaignBatch(
+      env.DB,
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "3", NEWSLETTER_MONTHLY_SEND_CAP: "10" }),
+      {
+        campaignId: "camp-quota-clamp",
+        subject: "Clamp",
+        text: "Body",
+        html: "<p>Body</p>",
+        dryRun: false,
+        persist: true,
+        maxRecipients: 100,
+        batchSize: 100,
+      },
+    );
+    expect(blockedAfterDel).toEqual({ ok: false, error: "daily_cap_reached" });
+
+    // Confirmed 429 refunds reserved quota; ambiguous 500 keeps quota consumed.
+    const rejMock = resendHandlers({ batchStatus: 429 });
+    server.use(...rejMock.handlers);
+    const qRej = await runNewsletterCampaignBatch(
+      env.DB,
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "4", NEWSLETTER_MONTHLY_SEND_CAP: "10" }),
+      {
+        campaignId: "camp-quota-refund",
+        subject: "Refund",
+        text: "Body",
+        html: "<p>Body</p>",
+        dryRun: false,
+        persist: true,
+      },
+    );
+    expect(qRej.ok).toBe(true);
+    const quotaAfter429 = await env.DB.prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key LIKE 'month:%'").first<{ used_count: number }>();
+    expect(quotaAfter429?.used_count).toBe(3);
+
+    const ambMockQ = resendHandlers({ batchStatus: 500 });
+    server.use(...ambMockQ.handlers);
+    const qAmb = await runNewsletterCampaignBatch(
+      env.DB,
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "4", NEWSLETTER_MONTHLY_SEND_CAP: "10" }),
+      {
+        campaignId: "camp-quota-refund",
+        subject: "Refund",
+        text: "Body",
+        html: "<p>Body</p>",
+        dryRun: false,
+        persist: true,
+      },
+    );
+    expect(qAmb.ok).toBe(true);
+    const quotaAfter500 = await env.DB.prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key LIKE 'month:%'").first<{ used_count: number }>();
+    expect(quotaAfter500?.used_count).toBe(4);
   });
 });

@@ -357,6 +357,7 @@ export type RunNewsletterCampaignResult =
       readonly recipientsSkippedHygiene: number;
       readonly recipientsFailed: number;
       readonly unresolvedDeliveries: number;
+      readonly haltedReason: "daily_cap_reached" | "monthly_cap_reached" | "send_failed" | null;
       readonly nextCursor: string | null;
       readonly batchPlan: readonly BatchPlanItem[];
       readonly compliance: {
@@ -444,8 +445,8 @@ export async function runNewsletterCampaignBatch(
   const cursor = input.cursor ?? null;
   const monthlyCap = parseSendCap(env.NEWSLETTER_MONTHLY_SEND_CAP, DEFAULT_NEWSLETTER_MONTHLY_CAP) ?? DEFAULT_NEWSLETTER_MONTHLY_CAP;
   const dailyCap = parseSendCap(env.NEWSLETTER_DAILY_SEND_CAP, null);
-  const monthStartIso = `${nowIso.slice(0, 7)}-01T00:00:00.000Z`;
-  const dayStartIso = `${nowIso.slice(0, 10)}T00:00:00.000Z`;
+  const monthKey = `month:${nowIso.slice(0, 7)}`;
+  const dayKey = `day:${nowIso.slice(0, 10)}`;
 
   // Keep persisted dry runs strictly separated from live campaigns: if the
   // campaign already has a live record or live delivery rows, force read-only
@@ -656,6 +657,8 @@ export async function runNewsletterCampaignBatch(
   let recipientsFailed = 0;
   let unresolvedDeliveries = 0;
   let halted = false;
+  let haltedReason: "daily_cap_reached" | "monthly_cap_reached" | "send_failed" | null = null;
+  let lastSentMemberId: string | null = null;
   let extraSkippedSuppressed = 0;
 
   const syncCampaignStats = async (status: "dry_run" | "sending" | "sent" | "paused"): Promise<number> => {
@@ -882,9 +885,9 @@ export async function runNewsletterCampaignBatch(
         for (const r of rows.results ?? []) freshSups.set(r.email_sha256, r);
       }
 
-      const activeMembers: typeof eligible = [];
-      const activeRawEmails: string[] = [];
-      const activePayloads: ResendBatchEmailItem[] = [];
+      let activeMembers: typeof eligible = [];
+      let activeRawEmails: string[] = [];
+      let activePayloads: ResendBatchEmailItem[] = [];
       const newlySuppressed: Array<{ row: CandidateRow; emailSha256: string }> = [];
       for (let i = 0; i < c.members.length; i++) {
         const m = c.members[i]!;
@@ -921,41 +924,107 @@ export async function runNewsletterCampaignBatch(
       }
       if (activeMembers.length === 0) continue;
 
-      // Cohort warm-up daily cap & monthly send cap guard (UTC windows).
-      const monthlyUsedRow = await db
+      // Deletion-independent atomic quota reservation (UTC period rows in
+      // newsletter_send_quota) with batch clamping so default batchSize = 100
+      // still sends up to remaining daily/monthly cap cleanly.
+      const ensureQuotaStmts = [
+        db
+          .prepare("INSERT OR IGNORE INTO newsletter_send_quota (period_key, used_count, updated_at) VALUES (?, 0, ?)")
+          .bind(monthKey, nowIso),
+      ];
+      if (dailyCap !== null) {
+        ensureQuotaStmts.push(
+          db
+            .prepare("INSERT OR IGNORE INTO newsletter_send_quota (period_key, used_count, updated_at) VALUES (?, 0, ?)")
+            .bind(dayKey, nowIso),
+        );
+      }
+      await db.batch(ensureQuotaStmts);
+
+      const refundQuota = async (amount: number, includeDaily: boolean): Promise<void> => {
+        if (amount <= 0) return;
+        const stmts = [
+          db
+            .prepare("UPDATE newsletter_send_quota SET used_count = MAX(0, used_count - ?), updated_at = ? WHERE period_key = ?")
+            .bind(amount, nowIso, monthKey),
+        ];
+        if (includeDaily && dailyCap !== null) {
+          stmts.push(
+            db
+              .prepare("UPDATE newsletter_send_quota SET used_count = MAX(0, used_count - ?), updated_at = ? WHERE period_key = ?")
+              .bind(amount, nowIso, dayKey),
+          );
+        }
+        await db.batch(stmts);
+      };
+
+      const monthRow = await db
+        .prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key = ?")
+        .bind(monthKey)
+        .first<{ used_count: number }>();
+      const remainingMonthly = Math.max(0, monthlyCap - (monthRow?.used_count ?? 0));
+      let remainingDaily = Number.MAX_SAFE_INTEGER;
+      if (dailyCap !== null) {
+        const dayRow = await db
+          .prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key = ?")
+          .bind(dayKey)
+          .first<{ used_count: number }>();
+        remainingDaily = Math.max(0, dailyCap - (dayRow?.used_count ?? 0));
+      }
+
+      const allowed = Math.min(activeMembers.length, remainingMonthly, remainingDaily);
+      if (allowed === 0) {
+        const capError: "monthly_cap_reached" | "daily_cap_reached" =
+          remainingMonthly === 0 ? "monthly_cap_reached" : "daily_cap_reached";
+        if (batchesSent === 0) {
+          await syncCampaignStats("paused");
+          return { ok: false, error: capError };
+        }
+        halted = true;
+        haltedReason = capError;
+        break;
+      }
+
+      let trimmedByCap: "monthly_cap_reached" | "daily_cap_reached" | null = null;
+      if (allowed < activeMembers.length) {
+        activeMembers = activeMembers.slice(0, allowed);
+        activeRawEmails = activeRawEmails.slice(0, allowed);
+        activePayloads = activePayloads.slice(0, allowed);
+        trimmedByCap = remainingMonthly <= remainingDaily ? "monthly_cap_reached" : "daily_cap_reached";
+      }
+
+      const reserveCount = activeMembers.length;
+      const monthReserve = await db
         .prepare(
-          `SELECT COUNT(*) AS n FROM newsletter_deliveries
-           WHERE status IN ('queued', 'sent', 'ambiguous', 'bounced', 'complained')
-             AND updated_at >= ?`,
+          "UPDATE newsletter_send_quota SET used_count = used_count + ?, updated_at = ? WHERE period_key = ? AND used_count + ? <= ?",
         )
-        .bind(monthStartIso)
-        .first<{ n: number }>();
-      const monthlyUsed = monthlyUsedRow?.n ?? 0;
-      if (monthlyUsed + activeMembers.length > monthlyCap) {
+        .bind(reserveCount, nowIso, monthKey, reserveCount, monthlyCap)
+        .run();
+      if ((monthReserve.meta?.changes ?? 0) === 0) {
         if (batchesSent === 0) {
           await syncCampaignStats("paused");
           return { ok: false, error: "monthly_cap_reached" };
         }
         halted = true;
+        haltedReason = "monthly_cap_reached";
         break;
       }
 
       if (dailyCap !== null) {
-        const dailyUsedRow = await db
+        const dayReserve = await db
           .prepare(
-            `SELECT COUNT(*) AS n FROM newsletter_deliveries
-             WHERE status IN ('queued', 'sent', 'ambiguous', 'bounced', 'complained')
-               AND updated_at >= ?`,
+            "UPDATE newsletter_send_quota SET used_count = used_count + ?, updated_at = ? WHERE period_key = ? AND used_count + ? <= ?",
           )
-          .bind(dayStartIso)
-          .first<{ n: number }>();
-        const dailyUsed = dailyUsedRow?.n ?? 0;
-        if (dailyUsed + activeMembers.length > dailyCap) {
+          .bind(reserveCount, nowIso, dayKey, reserveCount, dailyCap)
+          .run();
+        if ((dayReserve.meta?.changes ?? 0) === 0) {
+          await refundQuota(reserveCount, false);
           if (batchesSent === 0) {
             await syncCampaignStats("paused");
             return { ok: false, error: "daily_cap_reached" };
           }
           halted = true;
+          haltedReason = "daily_cap_reached";
           break;
         }
       }
@@ -1010,6 +1079,9 @@ export async function runNewsletterCampaignBatch(
           }
         }
       }
+      if (claimedMembers.length < reserveCount) {
+        await refundQuota(reserveCount - claimedMembers.length, true);
+      }
       if (claimedMembers.length === 0) continue;
 
       batchPlan.push({
@@ -1032,10 +1104,19 @@ export async function runNewsletterCampaignBatch(
         await runStatementsBatched(db, sentStmts);
         batchesSent += 1;
         recipientsSent += claimedMembers.length;
+        lastSentMemberId = claimedMembers[claimedMembers.length - 1]!.row.id;
+        if (trimmedByCap) {
+          halted = true;
+          haltedReason = trimmedByCap;
+          break;
+        }
       } else {
-        // Confirmed rejections (4xx) become retryable 'failed'; ambiguous
-        // outcomes (timeout/network/5xx/malformed 2xx) become 'ambiguous' so
-        // automatic retries never duplicate emails Resend may have accepted.
+        // Confirmed rejections (4xx) refund quota and become retryable 'failed';
+        // ambiguous outcomes (timeout/network/5xx/malformed 2xx) keep quota
+        // consumed and become 'ambiguous' so retries never duplicate or overbook.
+        if (sendRes.confirmedRejected) {
+          await refundQuota(claimedMembers.length, true);
+        }
         const nextStatus = sendRes.confirmedRejected ? "failed" : "ambiguous";
         const failStmts = claimedMembers.map((m) =>
           db
@@ -1049,6 +1130,7 @@ export async function runNewsletterCampaignBatch(
         await runStatementsBatched(db, failStmts);
         recipientsFailed += claimedMembers.length;
         halted = true;
+        haltedReason = "send_failed";
         break;
       }
     }
@@ -1071,7 +1153,8 @@ export async function runNewsletterCampaignBatch(
     recipientsSkippedHygiene,
     recipientsFailed,
     unresolvedDeliveries,
-    nextCursor: halted ? cursor : nextCursor,
+    haltedReason,
+    nextCursor: halted ? (lastSentMemberId ?? cursor) : nextCursor,
     batchPlan,
     compliance: {
       listUnsubscribe: true,

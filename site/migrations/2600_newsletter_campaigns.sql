@@ -45,3 +45,11 @@ CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_email_sha256
 
 CREATE INDEX IF NOT EXISTS idx_newsletter_deliveries_status_updated
   ON newsletter_deliveries(status, updated_at);
+
+-- Deletion-independent atomic send quota ledger keyed by UTC period
+-- ('day:YYYY-MM-DD', 'month:YYYY-MM'). Never cascades on member deletion.
+CREATE TABLE IF NOT EXISTS newsletter_send_quota (
+  period_key TEXT PRIMARY KEY,
+  used_count INTEGER NOT NULL DEFAULT 0,
+  updated_at TEXT NOT NULL
+);
