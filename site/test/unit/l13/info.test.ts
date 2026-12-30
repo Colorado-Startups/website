@@ -15,7 +15,13 @@ import {
   mailto,
   MEETUP_GROUPS,
 } from "../../../src/components/info/links";
-import { formatUpdated, isDraftPolicy, stripHtmlComments, wrapScrollableTables } from "../../../src/components/info/privacy";
+import {
+  formatUpdated,
+  isDraftPolicy,
+  splitPolicySections,
+  stripHtmlComments,
+  wrapScrollableTables,
+} from "../../../src/components/info/privacy";
 import { CSP_DIRECTIVES } from "../../../worker/lib/security-headers";
 
 // L13: the pure pieces behind the info pages. The built pages are checked in
@@ -90,6 +96,32 @@ describe("privacy draft switch", () => {
   it("wraps tables in keyboard-focusable scroll containers without region landmarks", () => {
     const out = wrapScrollableTables("<p>Intro</p><table><tr><td>A</td></tr></table><p>End</p>");
     expect(out).toBe('<p>Intro</p><div class="table-scroll" tabindex="0"><table><tr><td>A</td></tr></table></div><p>End</p>');
+  });
+
+  it("splits rendered policy HTML at each H2 without losing content", () => {
+    const html = '<p>Lead</p><h2 id="a">A</h2><ul><li>1</li></ul><h2 id="b">B</h2><p>Body B</p><h2 id="c">C</h2><p>Body C</p>';
+    const headings = [
+      { slug: "a", text: "A" },
+      { slug: "b", text: "B" },
+      { slug: "c", text: "C" },
+    ];
+    const result = splitPolicySections(html, headings);
+    expect(result.intro).toBe('<p>Lead</p><h2 id="a">A</h2><ul><li>1</li></ul>');
+    expect(result.sections).toEqual([
+      { slug: "b", headingHtml: '<h2 id="b">B</h2>', bodyHtml: "<p>Body B</p>" },
+      { slug: "c", headingHtml: '<h2 id="c">C</h2>', bodyHtml: "<p>Body C</p>" },
+    ]);
+  });
+
+  it("falls back safely when fewer than two headings exist or a heading is missing", () => {
+    const html = '<p>Lead</p><h2 id="a">A</h2><p>Only one</p>';
+    expect(splitPolicySections(html, [{ slug: "a", text: "A" }])).toEqual({ intro: html, sections: [] });
+    expect(
+      splitPolicySections(html, [
+        { slug: "a", text: "A" },
+        { slug: "missing", text: "Missing" },
+      ]),
+    ).toEqual({ intro: html, sections: [] });
   });
 });
 

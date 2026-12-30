@@ -1,0 +1,187 @@
+---
+const ROWS = [
+  {
+    window: "5 min",
+    width: "6%",
+    tone: "pine",
+    label: "Verified-member assertions (never saved in DB) and MFA step-up codes",
+  },
+  {
+    window: "7 days",
+    width: "12%",
+    tone: "teal",
+    label: "Cloudflare edge server logs for API and MCP error debugging",
+  },
+  {
+    window: "30 to 37 days",
+    width: "22%",
+    tone: "teal",
+    label: "Revoked AI app grants and database restore points (Time Travel)",
+  },
+  {
+    window: "90 to 97 days",
+    width: "42%",
+    tone: "blue",
+    label: "Slack invites, Resourcus Q&A, event private notes, published nominations, and security reports",
+  },
+  {
+    window: "180 to 187 days",
+    width: "64%",
+    tone: "purple",
+    label: "Unclaimed nominations, seat applications, and Get Featured requests",
+  },
+  {
+    window: "365 to 372 days",
+    width: "85%",
+    tone: "navy",
+    label: "Founders Guild waitlist and Stripe checkout IDs (weekly automated sweep)",
+  },
+  {
+    window: "12+ months",
+    width: "90%",
+    tone: "navy",
+    label: "Email conversations to us (deleted once past 12 months during our periodic inbox review)",
+  },
+  {
+    window: "You decide",
+    width: "100%",
+    tone: "dashed",
+    label: "Community account, passkeys, and opt-in directory profile (delete anytime in Account settings)",
+  },
+] as const;
+---
+
+<figure class="rt-panel" aria-labelledby="retention-chart-title">
+  <div class="rt-head">
+    <strong class="rt-title" id="retention-chart-title">How quickly your data auto-deletes</strong>
+    <span class="rt-chip">Weekly automated sweeps</span>
+  </div>
+  <ol class="rt-list">
+    {
+      ROWS.map((row) => (
+        <li class="rt-row">
+          <span class="rt-window">{row.window}</span>
+          <div class="rt-track" aria-hidden="true">
+            <span class={`rt-bar rt-bar--${row.tone}`} style={`width: ${row.width};`} />
+          </div>
+          <span class="rt-label">{row.label}</span>
+        </li>
+      ))
+    }
+  </ol>
+  <figcaption class="rt-caption">
+    Automated weekly sweeps enforce every timed window above (the extra 7 days covers the gap between weekly runs). Deleted database rows roll off Cloudflare restore points within 30 days.
+  </figcaption>
+</figure>
+
+<style>
+  .rt-panel {
+    margin: var(--s-5) 0 var(--s-6);
+    padding: var(--s-5);
+    background: var(--c-surface);
+    border: var(--line-hair) solid var(--c-rule);
+    border-radius: var(--r-bevel-sm);
+    max-width: 100%;
+  }
+  .rt-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    margin-bottom: var(--s-4);
+    padding-bottom: var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .rt-title {
+    color: var(--c-text);
+    font-size: var(--t-step-0);
+  }
+  .rt-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    border-radius: 999px;
+    background: var(--c-molten);
+    border: var(--line-hair) solid var(--c-accent);
+    color: var(--c-text);
+    font-size: 0.8125rem;
+    font-weight: 700;
+  }
+  .rt-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: var(--s-3);
+    max-width: none;
+  }
+  .rt-row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s-1) var(--s-4);
+    align-items: center;
+    margin: 0;
+    padding: var(--s-2) 0;
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .rt-row:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+  .rt-window {
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    color: var(--c-text);
+    font-variant-numeric: tabular-nums;
+  }
+  .rt-track {
+    width: 100%;
+    height: 0.75rem;
+    border-radius: 999px;
+    background: var(--c-surface-2);
+    overflow: hidden;
+  }
+  .rt-bar {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+  .rt-bar--pine {
+    background: var(--c-pine);
+  }
+  .rt-bar--teal {
+    background: var(--c-community);
+  }
+  .rt-bar--blue {
+    background: var(--c-link);
+  }
+  .rt-bar--purple {
+    background: var(--c-brand-purple);
+  }
+  .rt-bar--navy {
+    background: var(--c-text);
+  }
+  .rt-bar--dashed {
+    background: var(--c-molten);
+    border: 2px dashed var(--c-text);
+  }
+  .rt-label {
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    line-height: 1.4;
+  }
+  .rt-caption {
+    margin-top: var(--s-4);
+    padding-top: var(--s-3);
+    border-top: var(--line-hair) solid var(--c-rule);
+    font-size: var(--t-step--1);
+    color: var(--c-text-dim);
+    line-height: 1.45;
+  }
+  @media (min-width: 48rem) {
+    .rt-row {
+      grid-template-columns: 9.5rem minmax(8rem, 14rem) minmax(0, 1fr);
+    }
+  }
+</style>

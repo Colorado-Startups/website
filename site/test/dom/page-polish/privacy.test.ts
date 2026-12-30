@@ -30,3 +30,32 @@ describe("/privacy/ The short version panel (#245)", () => {
     expect(declFor(css, PANEL, "corner-shape", "@supports (corner-shape:bevel)")).toBe("bevel");
   });
 });
+
+describe("/privacy/ layered visual overview", () => {
+  it("renders promise cards, retention chart, auto-flow strip, Colympus boundary diagram, and clickable control cards", () => {
+    expect(doc.querySelectorAll('[aria-label="Privacy commitments at a glance"] [role="listitem"]')).toHaveLength(4);
+    expect(doc.getElementById("retention-chart-title")?.textContent?.trim()).toBe("How quickly your data auto-deletes");
+    expect(doc.querySelectorAll('[aria-label="What runs behind the scenes"] [role="listitem"]')).toHaveLength(4);
+    expect(doc.getElementById("colympus-boundary-title")?.textContent?.trim()).toBe("Where your Colympus data goes (and never goes)");
+    const controls = [...doc.querySelectorAll<HTMLAnchorElement>('[aria-label="Self-service privacy controls"] a')];
+    expect(controls).toHaveLength(6);
+    expect(controls.map((a) => a.getAttribute("href"))).toEqual([
+      "/account/#privacy",
+      "/account/#settings",
+      "/account/#preferences",
+      "/account/#security",
+      "/account/#ai-apps",
+      "/account/#claims",
+    ]);
+  });
+
+  it("starts all detailed legal drawers closed while keeping full legal text in main", () => {
+    const drawers = [...doc.querySelectorAll<HTMLDetailsElement>("main details.legal-details")];
+    expect(drawers.length).toBeGreaterThanOrEqual(6);
+    for (const d of drawers) expect(d.open).toBe(false);
+    const toggle = doc.querySelector<HTMLButtonElement>("nav[data-privacy-jump] button[data-privacy-toggle]");
+    expect(toggle).not.toBeNull();
+    expect(toggle?.hidden).toBe(true);
+    expect(toggle?.textContent?.trim()).toBe("Expand all legal details");
+  });
+});

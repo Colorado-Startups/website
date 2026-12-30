@@ -38,6 +38,59 @@ export function wrapScrollableTables(html: string): string {
   return html.replace(/<table\b[\s\S]*?<\/table>/g, (table) => `<div class="table-scroll" tabindex="0">${table}</div>`);
 }
 
+export interface PolicySection {
+  slug: string;
+  headingHtml: string;
+  bodyHtml: string;
+}
+
+export interface SplitPolicy {
+  intro: string;
+  sections: PolicySection[];
+}
+
+/**
+ * Splits rendered policy HTML into the opening intro (through the first H2
+ * section, e.g. "The short version") and structured H2 sections so visual
+ * components can render cleanly right beneath each section heading without
+ * altering the Markdown heading outline. Falls back safely to `{ intro: html,
+ * sections: [] }` when fewer than two H2s exist or any heading tag is missing.
+ */
+export function splitPolicySections(
+  html: string,
+  headings: readonly { slug: string; text: string }[],
+): SplitPolicy {
+  if (headings.length < 2) return { intro: html, sections: [] };
+
+  const starts: { slug: string; start: number; bodyStart: number }[] = [];
+  for (const h of headings) {
+    const marker = `<h2 id="${h.slug}"`;
+    const start = html.indexOf(marker);
+    if (start < 0) return { intro: html, sections: [] };
+    const close = html.indexOf("</h2>", start);
+    if (close < 0) return { intro: html, sections: [] };
+    starts.push({ slug: h.slug, start, bodyStart: close + "</h2>".length });
+  }
+
+  for (let i = 1; i < starts.length; i++) {
+    if (starts[i]!.start < starts[i - 1]!.bodyStart) return { intro: html, sections: [] };
+  }
+
+  const intro = html.slice(0, starts[1]!.start);
+  const sections: PolicySection[] = [];
+  for (let i = 1; i < starts.length; i++) {
+    const cur = starts[i]!;
+    const nextStart = i + 1 < starts.length ? starts[i + 1]!.start : html.length;
+    sections.push({
+      slug: cur.slug,
+      headingHtml: html.slice(cur.start, cur.bodyStart),
+      bodyHtml: html.slice(cur.bodyStart, nextStart),
+    });
+  }
+
+  return { intro, sections };
+}
+
 export const DRAFT_NOTICE = {
   title: "This policy is a draft",
   body: "Colorado Startups is still reviewing this policy, and it can change before the new site opens to the public.",
