@@ -241,7 +241,9 @@ export interface SendResendEmailBatchResult {
 }
 
 function isConfirmedBatchRejection(status: number): boolean {
-  return status === 400 || status === 401 || status === 403 || status === 404 || status === 409 || status === 422 || status === 429;
+  // Exclude 409: Resend returns 409 for concurrent_idempotent_requests /
+  // invalid_idempotent_request, which must stay 'ambiguous' to prevent duplicate retries.
+  return status === 400 || status === 401 || status === 403 || status === 404 || status === 422 || status === 429;
 }
 
 /** Sends up to 100 emails in one Resend /emails/batch request. Logs status only. */

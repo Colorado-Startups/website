@@ -1167,5 +1167,27 @@ describe("POST /api/newsletter/send & runNewsletterCampaignBatch", () => {
     expect(qAmb.ok).toBe(true);
     const quotaAfter500 = await env.DB.prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key LIKE 'month:%'").first<{ used_count: number }>();
     expect(quotaAfter500?.used_count).toBe(4);
+
+    // HTTP 409 (idempotency conflict) must stay 'ambiguous' and keep quota consumed.
+    await seedMember({ id: "nl-q-409", email: "q409@example.org", verified: true, optIn: 1 });
+    const conflictMock = resendHandlers({ batchStatus: 409 });
+    server.use(...conflictMock.handlers);
+    const qConflict = await runNewsletterCampaignBatch(
+      env.DB,
+      testEnv({ NEWSLETTER_LIVE_SEND_ENABLED: "1", NEWSLETTER_DAILY_SEND_CAP: "5", NEWSLETTER_MONTHLY_SEND_CAP: "10" }),
+      {
+        campaignId: "camp-quota-conflict-409",
+        subject: "Conflict 409",
+        text: "Body",
+        html: "<p>Body</p>",
+        dryRun: false,
+        persist: true,
+      },
+    );
+    expect(qConflict.ok).toBe(true);
+    const conflictRow = await env.DB.prepare("SELECT status FROM newsletter_deliveries WHERE campaign_id = 'camp-quota-conflict-409'").first<{ status: string }>();
+    expect(conflictRow?.status).toBe("ambiguous");
+    const quotaAfter409 = await env.DB.prepare("SELECT used_count FROM newsletter_send_quota WHERE period_key LIKE 'month:%'").first<{ used_count: number }>();
+    expect(quotaAfter409?.used_count).toBe(5);
   });
 });

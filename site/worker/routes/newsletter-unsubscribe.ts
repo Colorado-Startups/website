@@ -154,20 +154,21 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
         env.DB.prepare(
           `INSERT INTO member_preferences
              (member_id, newsletter_opt_in, product_updates_opt_in, events_opt_in, profile_visibility, reopted_in_at, updated_at)
-           VALUES (?, 0, 0, 0, 'private', NULL, ?)
+           SELECT ?, 0, 0, 0, 'private', NULL, ?
+           WHERE EXISTS (SELECT 1 FROM community_members WHERE id = ? AND email = ?)
            ON CONFLICT(member_id) DO UPDATE SET
              newsletter_opt_in = 0,
              reopted_in_at = NULL,
              updated_at = excluded.updated_at`,
-        ).bind(member.id, nowIso),
+        ).bind(member.id, nowIso, member.id, member.email),
         env.DB.prepare(
           `UPDATE community_members
            SET resend_sync_status = 'suppressed',
                resend_claim_token = NULL,
                resend_claim_expires_at = NULL,
                updated_at = ?
-           WHERE id = ? AND LOWER(TRIM(email)) = ?`,
-        ).bind(nowIso, member.id, memberNormalized),
+           WHERE id = ? AND email = ?`,
+        ).bind(nowIso, member.id, member.email),
       ]);
 
       if (member.resend_synced === 1 && env.RESEND_API_KEY) {
