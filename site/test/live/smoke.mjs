@@ -321,4 +321,28 @@ for (const burst of bursts) {
   record(judgeBurst(burst.path, outcomes, limit));
 }
 
+// 7. Option B3 newsletter endpoints fail closed (no live sends or mutations).
+const newsletterProbes = [
+  { path: "/api/newsletter/unsubscribe", method: "GET", allow: [400, 503] },
+  { path: "/api/newsletter/send", method: "POST", allow: [401, 503], body: "{}", headers: { "Content-Type": "application/json" } },
+  { path: "/api/resend/webhook", method: "POST", allow: [400, 503], body: "{}", headers: { "Content-Type": "application/json" } },
+];
+for (const probe of newsletterProbes) {
+  const check = `option-b3 ${probe.method} ${probe.path}`;
+  try {
+    const res = await send(probe.path, { method: probe.method, body: probe.body, headers: probe.headers });
+    await drain(res);
+    const cache = res.headers.get("cache-control") ?? "";
+    if (probe.allow.includes(res.status) && cache.includes("no-store")) {
+      record({ level: "OK", check, detail: `HTTP ${res.status} no-store` });
+    } else if (res.status === 404 || res.status === 405) {
+      record({ level: "PENDING", check, detail: `HTTP ${res.status} (route not deployed yet)` });
+    } else {
+      record({ level: "FAIL", check, detail: `HTTP ${res.status} cache-control=${cache || "(none)"}` });
+    }
+  } catch (err) {
+    record({ level: "CANNOT", check, detail: reason(err) });
+  }
+}
+
 finish("Your IP stays rate limited on the five routes for up to 60 s (the period in site/wrangler.jsonc).");

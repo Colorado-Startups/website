@@ -9,6 +9,14 @@ interface Env {
   RESEND_AUDIENCE_ID?: string;
   // Optional sender override; defaults to RESEND_DEFAULT_FROM in worker/lib/resend.ts.
   RESEND_FROM?: string;
+  // Option B3 newsletter Batch API & RFC 8058 unsubscribe (worker/lib/newsletter.ts).
+  NEWSLETTER_UNSUBSCRIBE_SECRET?: string;
+  NEWSLETTER_ADMIN_SECRET?: string;
+  NEWSLETTER_FROM?: string;
+  // Hard $0 spend gate: must equal "1" to allow non-dry-run /emails/batch sends.
+  NEWSLETTER_LIVE_SEND_ENABLED?: string;
+  // Resend/Svix webhook signing secret (whsec_...) for email.bounced / email.complained.
+  RESEND_WEBHOOK_SECRET?: string;
   // Rotating Slack workspace invite URL, emailed only after Turnstile + D1 consent logging.
   SLACK_INVITE_URL?: string;
   // PostHog project token for /api/e (routes/e.ts). A write-only capture token.
