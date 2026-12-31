@@ -200,6 +200,9 @@
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
     padding: 0.22rem 0.6rem;
     border-radius: 999px;
     background: rgba(10, 17, 38, 0.84);
@@ -324,12 +327,22 @@
   .duel-arena [hidden] {
     display: none;
   }
+  @media (max-width: 62rem) {
+    .duel-arena__fighter-side {
+      display: none;
+    }
+  }
+  @media (max-width: 56rem) {
+    .duel-arena__fighter-tag {
+      display: none;
+    }
+    .duel-arena__hud {
+      justify-content: center;
+    }
+  }
   @media (max-width: 48rem) {
     .duel-arena__stage {
       height: 240px;
-    }
-    .duel-arena__fighter-tag {
-      display: none;
     }
     .duel-arena__actions {
       gap: 0.28rem;
@@ -340,7 +353,6 @@
       font-size: 0.72rem;
     }
     .duel-arena__hud {
-      justify-content: center;
       inset-inline: var(--s-2);
     }
   }
