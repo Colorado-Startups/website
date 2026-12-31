@@ -161,7 +161,27 @@ describe("InvestorNominationSchema", () => {
       hq_county: "Boulder",
       founded_year: 2019,
       private_independent_for_profit: true,
+      reporting_year: 2026,
+      high_comp_employees_over_220k: 8,
+      fte_headcount: 32,
+      sector: "Software",
+      contact_name: "Sam Founder",
+      contact_email: "sam@example.com",
+      consent_to_publish: true,
+      attestation: true,
+    });
+    expect(startupNomination.high_comp_employees_over_220k).toBe(8);
+    expect(startupNomination.past_year_revenue_usd).toBeUndefined();
+
+    const legacyNomination = NominationSchema.parse({
+      legal_name: "Example Legacy, Inc.",
+      website: "https://example.com",
+      hq_city: "Boulder",
+      hq_county: "Boulder",
+      founded_year: 2019,
+      private_independent_for_profit: true,
       reporting_year: 2025,
+      high_comp_employees_over_220k: 5,
       past_year_revenue_usd: 4800000,
       past_year_funding_usd: 1500000,
       past_year_costs_usd: 2100000,
@@ -172,9 +192,9 @@ describe("InvestorNominationSchema", () => {
       consent_to_publish: true,
       attestation: true,
     });
-    expect(startupNomination.past_year_revenue_usd).toBe(4800000);
-    expect(startupNomination.past_year_funding_usd).toBe(1500000);
-    expect(startupNomination.past_year_costs_usd).toBe(2100000);
+    expect(legacyNomination.past_year_revenue_usd).toBe(4800000);
+    expect(legacyNomination.past_year_funding_usd).toBe(1500000);
+    expect(legacyNomination.past_year_costs_usd).toBe(2100000);
     expect(MENTOR_CRITERIA).toHaveLength(7);
   });
 });

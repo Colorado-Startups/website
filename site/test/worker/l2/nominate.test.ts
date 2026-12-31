@@ -49,8 +49,8 @@ function validFields(): Record<string, string> {
     hq_county: "Boulder",
     founded_year: "2019",
     private_independent_for_profit: "on",
-    reporting_year: "2025",
-    past_year_revenue_usd: "$4,800,000",
+    reporting_year: "2026",
+    high_comp_employees_over_220k: "8",
     fte_headcount: "32",
     sector: "Hardware and robotics",
     contact_name: "Sam Founder",
@@ -105,7 +105,8 @@ describe("POST /api/nominate", () => {
     expect(row?.edition_id).toBeNull();
     const payload = JSON.parse(row!.payload);
     expect(payload.website).toBe("https://example.com");
-    expect(payload.past_year_revenue_usd).toBe(4_800_000);
+    expect(payload.high_comp_employees_over_220k).toBe(8);
+    expect(payload.fte_headcount).toBe(32);
     expect(payload.private_independent_for_profit).toBe(true);
     // Only NominationSchema fields are stored: no honeypot, stamp or token.
     expect(Object.keys(payload).sort()).toEqual(
@@ -116,10 +117,10 @@ describe("POST /api/nominate", () => {
         "contact_name",
         "founded_year",
         "fte_headcount",
+        "high_comp_employees_over_220k",
         "hq_city",
         "hq_county",
         "legal_name",
-        "past_year_revenue_usd",
         "private_independent_for_profit",
         "reporting_year",
         "sector",
@@ -153,9 +154,9 @@ describe("POST /api/nominate", () => {
     ["a website that is not http(s)", { company_website: "javascript:alert(1)" }, "company_website"],
     ["a county outside Colorado", { hq_county: "Los Angeles" }, "hq_county"],
     ["a sector not on the list", { sector: "Crypto moonshots" }, "sector"],
-    ["revenue written in words", { past_year_revenue_usd: "two million" }, "past_year_revenue_usd"],
-    ["revenue as 1.2M", { past_year_revenue_usd: "1.2M" }, "past_year_revenue_usd"],
-    ["negative revenue", { past_year_revenue_usd: "-5" }, "past_year_revenue_usd"],
+    ["headcount written in words", { high_comp_employees_over_220k: "eight" }, "high_comp_employees_over_220k"],
+    ["fractional headcount over 220k", { high_comp_employees_over_220k: "2.5" }, "high_comp_employees_over_220k"],
+    ["negative headcount over 220k", { high_comp_employees_over_220k: "-5" }, "high_comp_employees_over_220k"],
     ["a fractional headcount", { fte_headcount: "3.5" }, "fte_headcount"],
     ["a missing HQ city", { hq_city: "" }, "hq_city"],
     ["a founding date where the year goes", { founded_year: "2019-04-01" }, "founded_year"],
@@ -171,9 +172,9 @@ describe("POST /api/nominate", () => {
 
   it("names every field to fix, in form order, and nothing the visitor typed", async () => {
     server.use(turnstilePasses());
-    const res = await post({ ...validFields(), contact_email: "<script>", legal_name: "", past_year_revenue_usd: "lots" });
+    const res = await post({ ...validFields(), contact_email: "<script>", legal_name: "", high_comp_employees_over_220k: "lots" });
     expect(res.headers.get("Location")).toBe(
-      `${FORM_PAGE}?field=legal_name&field=past_year_revenue_usd&field=contact_email&error=invalid`,
+      `${FORM_PAGE}?field=legal_name&field=high_comp_employees_over_220k&field=contact_email&error=invalid`,
     );
   });
 
@@ -300,6 +301,7 @@ describe("POST /api/nominate", () => {
     const payload = JSON.parse(declined!.payload);
     expect(declined!.status).toBe("declined");
     for (const field of [
+      "high_comp_employees_over_220k",
       "past_year_revenue_usd",
       "past_year_funding_usd",
       "past_year_costs_usd",
@@ -337,6 +339,7 @@ describe("POST /api/nominate", () => {
     }>();
     const payload = JSON.parse(row!.payload);
     for (const field of [
+      "high_comp_employees_over_220k",
       "past_year_revenue_usd",
       "past_year_funding_usd",
       "past_year_costs_usd",

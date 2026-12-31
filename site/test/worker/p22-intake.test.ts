@@ -184,7 +184,7 @@ async function clearTables() {
 }
 
 describe("pure P2.2 parsers", () => {
-  it("parses optional past-year funding and costs fields cleanly", () => {
+  it("parses simplified cash-comp headcount nomination fields cleanly", () => {
     const base = {
       legal_name: "Example Robotics, Inc.",
       company_website: "example.com",
@@ -192,8 +192,8 @@ describe("pure P2.2 parsers", () => {
       hq_county: "Boulder",
       founded_year: "2019",
       private_independent_for_profit: "on",
-      reporting_year: "2025",
-      past_year_revenue_usd: "4800000",
+      reporting_year: "2026",
+      high_comp_employees_over_220k: "8",
       fte_headcount: "32",
       sector: "Software",
       contact_name: "Sam Founder",
@@ -201,26 +201,17 @@ describe("pure P2.2 parsers", () => {
       consent_to_publish: "on",
       attestation: "on",
     };
-    const withoutFunding = parseNominationForm(formBody(base));
-    expect(withoutFunding).toMatchObject({ ok: true });
-    if (withoutFunding.ok) {
-      expect(withoutFunding.data).not.toHaveProperty("past_year_funding_usd");
-      expect(withoutFunding.data).not.toHaveProperty("past_year_costs_usd");
+    const parsed = parseNominationForm(formBody(base));
+    expect(parsed).toMatchObject({ ok: true });
+    if (parsed.ok) {
+      expect(parsed.data.high_comp_employees_over_220k).toBe(8);
+      expect(parsed.data.fte_headcount).toBe(32);
+      expect(parsed.data).not.toHaveProperty("past_year_revenue_usd");
+      expect(parsed.data).not.toHaveProperty("past_year_funding_usd");
+      expect(parsed.data).not.toHaveProperty("past_year_costs_usd");
     }
-    const withFunding = parseNominationForm(
-      formBody({
-        ...base,
-        past_year_funding_usd: "$2,500,000",
-        past_year_costs_usd: "$2,100,000",
-        funding_verification_url: "example.com/funding",
-      }),
-    );
-    expect(withFunding).toMatchObject({ ok: true });
-    if (withFunding.ok) {
-      expect(withFunding.data.past_year_funding_usd).toBe(2_500_000);
-      expect(withFunding.data.past_year_costs_usd).toBe(2_100_000);
-      expect(withFunding.data.funding_verification_url).toBe("https://example.com/funding");
-    }
+    const invalid = parseNominationForm(formBody({ ...base, high_comp_employees_over_220k: "-2" }));
+    expect(invalid).toEqual({ ok: false, fields: ["high_comp_employees_over_220k"] });
   });
 
   it("validates investor nominations and rejects non-Colorado counties", () => {
@@ -567,10 +558,10 @@ describe("POST /api/investor-nominate", () => {
   });
 });
 
-describe("Past-year nomination funding and costs", () => {
+describe("Past-year cash-comp headcount nomination intake", () => {
   beforeEach(clearTables);
 
-  it("stores optional past-year funding and costs fields through POST /api/nominate", async () => {
+  it("stores high_comp_employees_over_220k and fte_headcount through POST /api/nominate", async () => {
     server.use(turnstilePasses());
     const fields = {
       legal_name: "Example Robotics, Inc.",
@@ -579,11 +570,8 @@ describe("Past-year nomination funding and costs", () => {
       hq_county: "Boulder",
       founded_year: "2019",
       private_independent_for_profit: "on",
-      reporting_year: "2025",
-      past_year_revenue_usd: "4800000",
-      past_year_funding_usd: "2500000",
-      past_year_costs_usd: "2100000",
-      funding_verification_url: "https://example.com/funding",
+      reporting_year: "2026",
+      high_comp_employees_over_220k: "11",
       fte_headcount: "32",
       sector: "Software",
       contact_name: "Sam Founder",
@@ -601,15 +589,15 @@ describe("Past-year nomination funding and costs", () => {
     expect(res.headers.get("Location")).toBe(`${ORIGIN}/leaderboard/nominate/thanks/`);
     const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
     const payload = JSON.parse(row!.payload);
-    expect(payload.past_year_revenue_usd).toBe(4_800_000);
-    expect(payload.past_year_funding_usd).toBe(2_500_000);
-    expect(payload.past_year_costs_usd).toBe(2_100_000);
-    expect(payload.funding_verification_url).toBe("https://example.com/funding");
+    expect(payload.high_comp_employees_over_220k).toBe(11);
+    expect(payload.fte_headcount).toBe(32);
+    expect(payload).not.toHaveProperty("past_year_revenue_usd");
   });
 
-  it("the 180-day nomination sweep clears new and legacy funding, revenue, and costs fields", async () => {
+  it("the 180-day nomination sweep clears new headcount and legacy funding, revenue, and costs fields", async () => {
     const payload = JSON.stringify({
       legal_name: "Example Robotics",
+      high_comp_employees_over_220k: 11,
       past_year_revenue_usd: 2,
       past_year_funding_usd: 4,
       past_year_costs_usd: 6,
@@ -629,6 +617,7 @@ describe("Past-year nomination funding and costs", () => {
     const row = await env.DB.prepare("SELECT payload FROM nominations").first<{ payload: string }>();
     const swept = JSON.parse(row!.payload);
     for (const key of [
+      "high_comp_employees_over_220k",
       "past_year_revenue_usd",
       "past_year_funding_usd",
       "past_year_costs_usd",

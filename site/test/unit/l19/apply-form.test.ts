@@ -263,7 +263,8 @@ describe("the sessionStorage draft", () => {
       form({
         legal_name: "Example Robotics",
         company_website: "example.com",
-        reporting_year: "2025",
+        reporting_year: "2026",
+        high_comp_employees_over_220k: "8",
         past_year_revenue_usd: "4,800,000",
         past_year_funding_usd: "1,200,000",
         past_year_costs_usd: "2,100,000",
@@ -277,7 +278,8 @@ describe("the sessionStorage draft", () => {
       }).entries(),
       NOMINATION_DRAFT,
     );
-    expect(draft).toEqual({ legal_name: "Example Robotics", company_website: "example.com", reporting_year: "2025" });
+    expect(draft).toEqual({ legal_name: "Example Robotics", company_website: "example.com", reporting_year: "2026" });
+    expect(parseDraft(JSON.stringify({ legal_name: "X", high_comp_employees_over_220k: "4" }), NOMINATION_DRAFT)).toEqual({ legal_name: "X" });
     expect(parseDraft(JSON.stringify({ legal_name: "X", fte_headcount: "9" }), NOMINATION_DRAFT)).toEqual({ legal_name: "X" });
     expect(parseDraft(JSON.stringify({ legal_name: "X", past_year_revenue_usd: "99" }), NOMINATION_DRAFT)).toEqual({ legal_name: "X" });
   });

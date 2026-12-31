@@ -1,136 +1,181 @@
+import {
+  BAYESIAN_MIN_RATINGS,
+  BAYESIAN_PRIOR_MEAN,
+  INVESTOR_RATING_MIN_PUBLIC,
+  STARTUP_CRITERIA,
+  bayesianScore,
+  tierForTargetScore,
+  tiersFor,
+} from "@cs/shared";
 import { describe, expect, it } from "vitest";
 
 import {
   type ActivityInput,
-  type ActivityScore,
-  ActivityScoreNotWrittenError,
+  CASH_COMP_THRESHOLD_USD,
+  DENVER_COMFORTABLE_LIVING_USD,
+  GROWTH_TIER_MIN_FTE,
+  MIN_HIGH_COMP_EMPLOYEES,
   activityScore,
-  pastYearEconomicActivityUsd,
   rankNominees,
 } from "../../../src/lib/leaderboard/score";
 
 const nominee = (
   legal_name: string,
-  revenue: number,
-  funding = 0,
-  costs = 0,
-  fte = 10,
+  highCompEmployees: number,
+  fte = 20,
 ): ActivityInput => ({
   legal_name,
-  reporting_year: 2025,
-  past_year_revenue_usd: revenue,
-  ...(funding > 0 ? { past_year_funding_usd: funding } : {}),
-  ...(costs > 0 ? { past_year_costs_usd: costs } : {}),
+  reporting_year: 2026,
+  high_comp_employees_over_220k: highCompEmployees,
   fte_headcount: fte,
 });
 
-// A stand-in scorer with fixed, simple rules, so the ranking mechanics are
-// tested independently of the thresholds Paul sets in activityScore().
-const fakeScorer = (n: ActivityInput): ActivityScore | null => {
-  if (n.past_year_revenue_usd < 100) return null;
-  const activityUsd = pastYearEconomicActivityUsd(n);
-  return {
-    tier: activityUsd >= 10_000 ? "growth" : "startup",
-    activityUsd,
-    tieBreak: n.past_year_revenue_usd,
-  };
-};
-
-describe("pastYearEconomicActivityUsd", () => {
-  it("sums past-year revenue, optional funding, and optional operating costs", () => {
-    expect(pastYearEconomicActivityUsd(nominee("RevOnly", 1_000_000))).toBe(1_000_000);
-    expect(pastYearEconomicActivityUsd(nominee("Full", 1_000_000, 2_500_000, 500_000))).toBe(4_000_000);
+describe("April 2027 cash-comp scoring constants", () => {
+  it("pins 2x SmartAsset Denver comfortable living rounded to $220,000, floor >= 1, and Growth >= 50 FTE", () => {
+    expect(DENVER_COMFORTABLE_LIVING_USD).toBe(108_992);
+    expect(CASH_COMP_THRESHOLD_USD).toBe(220_000);
+    expect(MIN_HIGH_COMP_EMPLOYEES).toBe(1);
+    expect(GROWTH_TIER_MIN_FTE).toBe(50);
   });
 });
 
-describe("rankNominees (contract, independent of activityScore)", () => {
-  it("orders by activityUsd, high to low, and numbers ranks from 1 within each tier", () => {
-    const r = rankNominees(
-      [nominee("Slow", 150), nominee("Fast", 900, 500), nominee("Mid", 300, 200)],
-      fakeScorer,
-    );
+describe("activityScore (April 2027 threshold boundaries)", () => {
+  it("returns null below the minimum floor or for invalid headcounts", () => {
+    expect(activityScore(nominee("Zero", 0, 10))).toBeNull();
+    expect(activityScore(nominee("Negative", -1, 10))).toBeNull();
+    expect(activityScore(nominee("Fractional", 1.5, 10))).toBeNull();
+    expect(activityScore(nominee("NaN", Number.NaN, 10))).toBeNull();
+    expect(activityScore(nominee("Inf", Number.POSITIVE_INFINITY, 10))).toBeNull();
+    expect(activityScore(nominee("NegFte", 2, -1))).toBeNull();
+    expect(activityScore(nominee("FracFte", 2, 10.5))).toBeNull();
+    expect(activityScore(nominee("NaNFte", 2, Number.NaN))).toBeNull();
+  });
+
+  it("qualifies at the exact floor of 1 employee paid over $220,000", () => {
+    expect(activityScore(nominee("Floor", 1, 5))).toEqual({
+      tier: "startup",
+      highCompEmployees: 1,
+      tieBreak: 5,
+    });
+    expect(activityScore(nominee("ContractorOnly", 2, 0))).toEqual({
+      tier: "startup",
+      highCompEmployees: 2,
+      tieBreak: 0,
+    });
+  });
+
+  it("splits startup (< 50 FTE) and growth (>= 50 FTE) peer tiers cleanly", () => {
+    expect(activityScore(nominee("ZeroFte", 1, 0))?.tier).toBe("startup");
+    expect(activityScore(nominee("OneFte", 1, 1))?.tier).toBe("startup");
+    expect(activityScore(nominee("EdgeStartup", 10, 49))?.tier).toBe("startup");
+    expect(activityScore(nominee("EdgeGrowth", 10, 50))?.tier).toBe("growth");
+    expect(activityScore(nominee("AboveGrowth", 10, 51))?.tier).toBe("growth");
+    expect(activityScore(nominee("LargeGrowth", 80, 500))?.tier).toBe("growth");
+  });
+
+  it("is stage-neutral and independent of legal_name", () => {
+    const a = activityScore(nominee("Bootstrapped Labs", 6, 18));
+    const b = activityScore(nominee("Venture Rocket Inc.", 6, 18));
+    expect(a).toEqual(b);
+  });
+
+  it("scores more qualifying employees strictly higher with finite outputs", () => {
+    const higher = activityScore(nominee("High", 12, 30))!;
+    const lower = activityScore(nominee("Low", 4, 30))!;
+    expect(Number.isFinite(higher.highCompEmployees)).toBe(true);
+    expect(Number.isFinite(higher.tieBreak)).toBe(true);
+    expect(higher.highCompEmployees).toBeGreaterThan(lower.highCompEmployees);
+  });
+});
+
+describe("rankNominees (contract and tie-break parity)", () => {
+  it("orders by highCompEmployees high to low and numbers ranks from 1 within each tier", () => {
+    const r = rankNominees([
+      nominee("Slow", 2, 10),
+      nominee("Fast", 14, 40),
+      nominee("Mid", 7, 25),
+    ]);
     expect(r.startup.map((e) => e.nominee.legal_name)).toEqual(["Fast", "Mid", "Slow"]);
     expect(r.startup.map((e) => e.rank)).toEqual([1, 2, 3]);
   });
 
-  it("keeps tiers apart, each with its own rank 1", () => {
-    const r = rankNominees([nominee("Small", 5_000), nominee("Big", 10_000, 5_000)], fakeScorer);
-    expect(r.startup.map((e) => [e.nominee.legal_name, e.rank])).toEqual([["Small", 1]]);
-    expect(r.growth.map((e) => [e.nominee.legal_name, e.rank])).toEqual([["Big", 1]]);
+  it("keeps startup (< 50 FTE) and growth (>= 50 FTE) tiers separate with independent rank 1", () => {
+    const r = rankNominees([
+      nominee("Startup Top", 12, 49),
+      nominee("Growth Edge", 5, 50),
+      nominee("Growth Top", 25, 150),
+    ]);
+    expect(r.startup.map((e) => [e.nominee.legal_name, e.rank])).toEqual([["Startup Top", 1]]);
+    expect(r.growth.map((e) => [e.nominee.legal_name, e.rank])).toEqual([
+      ["Growth Top", 1],
+      ["Growth Edge", 2],
+    ]);
   });
 
-  it("leaves out nominees the scorer marks ineligible", () => {
-    const r = rankNominees([nominee("Tiny", 50, 5_000), nominee("Real", 2_000)], fakeScorer);
-    expect([...r.startup, ...r.growth].map((e) => e.nominee.legal_name)).toEqual(["Real"]);
+  it("leaves out nominees below the floor of 1 qualifying employee", () => {
+    const r = rankNominees([nominee("Zero", 0, 80), nominee("One", 1, 10)]);
+    expect([...r.startup, ...r.growth].map((e) => e.nominee.legal_name)).toEqual(["One"]);
   });
 
-  it("breaks an activityUsd tie with tieBreak, high to low", () => {
-    // Both have 4,000 total activity; B has higher past-year revenue.
-    const r = rankNominees([nominee("A", 1_000, 3_000), nominee("B", 3_000, 1_000)], fakeScorer);
-    expect(r.startup.map((e) => e.nominee.legal_name)).toEqual(["B", "A"]);
+  it("breaks equal highCompEmployees ties by total fte_headcount, high to low", () => {
+    const r = rankNominees([
+      nominee("Lean Startup", 5, 15),
+      nominee("Larger Startup", 5, 30),
+      nominee("Mid Growth", 10, 60),
+      nominee("Big Growth", 10, 120),
+    ]);
+    expect(r.startup.map((e) => e.nominee.legal_name)).toEqual(["Larger Startup", "Lean Startup"]);
+    expect(r.growth.map((e) => e.nominee.legal_name)).toEqual(["Big Growth", "Mid Growth"]);
   });
 
-  it("falls back to legal name A to Z when activityUsd and tieBreak both tie", () => {
-    const r = rankNominees([nominee("Zeta", 2_000), nominee("Alpha", 2_000)], fakeScorer);
+  it("falls back to legal name A to Z when highCompEmployees and fte_headcount both tie", () => {
+    const r = rankNominees([nominee("Zeta", 5, 20), nominee("Alpha", 5, 20)]);
     expect(r.startup.map((e) => [e.nominee.legal_name, e.rank])).toEqual([
       ["Alpha", 1],
       ["Zeta", 2],
     ]);
   });
 
-  it("gives the same order whatever order the nominees arrive in", () => {
-    const list = [nominee("C", 300), nominee("A", 300), nominee("B", 900)];
-    const forward = rankNominees(list, fakeScorer).startup.map((e) => e.nominee.legal_name);
-    const backward = rankNominees([...list].reverse(), fakeScorer).startup.map((e) => e.nominee.legal_name);
+  it("gives the same order regardless of arrival order and does not mutate input", () => {
+    const list = [nominee("C", 3, 12), nominee("A", 3, 12), nominee("B", 9, 25)];
+    const forward = rankNominees(list).startup.map((e) => e.nominee.legal_name);
+    const backward = rankNominees([...list].reverse()).startup.map((e) => e.nominee.legal_name);
     expect(forward).toEqual(["B", "A", "C"]);
     expect(backward).toEqual(forward);
+    expect(list.map((n) => n.legal_name)).toEqual(["C", "A", "B"]);
   });
 
   it("drops a score that is not a finite number instead of sorting it", () => {
-    const r = rankNominees([nominee("Broken", 100)], () => ({ tier: "startup", activityUsd: Infinity, tieBreak: 0 }));
+    const r = rankNominees([nominee("Broken", 1, 10)], () => ({
+      tier: "startup",
+      highCompEmployees: Infinity,
+      tieBreak: 0,
+    }));
     expect(r.startup).toEqual([]);
   });
-
-  it("does not modify the input array", () => {
-    const list = [nominee("B", 200), nominee("A", 900)];
-    rankNominees(list, fakeScorer);
-    expect(list.map((n) => n.legal_name)).toEqual(["B", "A"]);
-  });
 });
 
-// activityScore() awaits Paul's April edition thresholds. Until then it throws,
-// and these invariant checks switch on once the body stops throwing.
-const written = (() => {
-  try {
-    activityScore(nominee("Probe", 2_000_000));
-    return true;
-  } catch (err) {
-    return !(err instanceof ActivityScoreNotWrittenError);
-  }
-})();
-
-describe("activityScore placeholder", () => {
-  it.skipIf(written)("throws a named error until Paul writes it", () => {
-    expect(() => activityScore(nominee("X", 2))).toThrow(ActivityScoreNotWrittenError);
-  });
-});
-
-describe.skipIf(!written)("activityScore (invariants any choice must keep)", () => {
-  it("returns finite numbers and a known tier for an eligible company", () => {
-    const s = activityScore(nominee("Solid", 2_000_000, 1_000_000, 500_000));
-    expect(s).not.toBeNull();
-    expect(Number.isFinite(s!.activityUsd)).toBe(true);
-    expect(Number.isFinite(s!.tieBreak)).toBe(true);
-    expect(["startup", "growth"]).toContain(s!.tier);
+describe("Karma and score parity (Pillar 1 and Pillar 2 independence)", () => {
+  it("keeps startup Karma weights summing to 1.0 with locked quorum and Bayesian constants", () => {
+    const weightSum = STARTUP_CRITERIA.reduce((sum, c) => sum + c.weight, 0);
+    expect(weightSum).toBeCloseTo(1, 9);
+    expect(INVESTOR_RATING_MIN_PUBLIC).toBe(5);
+    expect(BAYESIAN_MIN_RATINGS).toBe(10);
+    expect(BAYESIAN_PRIOR_MEAN).toBe(3);
   });
 
-  it("scores higher past-year activity higher for equal revenue", () => {
-    const higher = activityScore(nominee("High", 2_000_000, 4_000_000, 1_000_000))!;
-    const lower = activityScore(nominee("Low", 2_000_000, 0, 500_000))!;
-    expect(higher.activityUsd).toBeGreaterThan(lower.activityUsd);
-  });
+  it("maps five contiguous startup Karma tiers from 1.00 to 5.00 independently of headcount scoring", () => {
+    const tiers = tiersFor("startup");
+    expect(tiers).toHaveLength(5);
+    expect(tiers[0]?.label).toBe("Rocket Titan");
+    expect(tiers[0]?.max).toBe(5);
+    expect(tiers[4]?.min).toBe(1);
+    for (let i = 0; i < tiers.length - 1; i++) {
+      expect(tiers[i]!.min - tiers[i + 1]!.max).toBeCloseTo(0.01, 2);
+    }
 
-  it("does not depend on the company's name", () => {
-    expect(activityScore(nominee("A", 2_000_000, 500_000))).toEqual(activityScore(nominee("B", 2_000_000, 500_000)));
+    const shrunk = bayesianScore(5, 5, BAYESIAN_PRIOR_MEAN, BAYESIAN_MIN_RATINGS);
+    expect(shrunk).toBeCloseTo(3.6666667, 6);
+    expect(tierForTargetScore("startup", shrunk).id).toBe(tiers[1]?.id);
   });
 });

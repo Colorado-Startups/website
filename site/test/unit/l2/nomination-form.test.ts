@@ -25,8 +25,8 @@ const valid = (over: Record<string, string> = {}): FormData => {
     [F.hqCounty]: "Boulder",
     [F.foundedYear]: "2019",
     [F.privateIndependentForProfit]: "on",
-    [F.reportingYear]: "2025",
-    [F.pastYearRevenue]: "4,800,000",
+    [F.reportingYear]: "2026",
+    [F.highCompEmployees]: "8",
     [F.fteHeadcount]: "32",
     [F.sector]: "Hardware and robotics",
     [F.contactName]: "Sam Founder",
@@ -152,8 +152,8 @@ describe("the live smoke run's nomination", () => {
 
 describe("pathWithInvalidFields (#132)", () => {
   it("names each field to fix by its form name, in form order", () => {
-    expect(pathWithInvalidFields(NOMINATE_PATH, ["contact_email", "website", "past_year_revenue_usd"])).toBe(
-      `${NOMINATE_PATH}?field=company_website&field=past_year_revenue_usd&field=contact_email`,
+    expect(pathWithInvalidFields(NOMINATE_PATH, ["contact_email", "website", "high_comp_employees_over_220k"])).toBe(
+      `${NOMINATE_PATH}?field=company_website&field=high_comp_employees_over_220k&field=contact_email`,
     );
   });
 
@@ -166,13 +166,23 @@ describe("pathWithInvalidFields (#132)", () => {
 
   it("covers every field the parser can report", () => {
     const blank = new FormData();
-    // Optional numeric/URL fields are reported only when posted, so make each one invalid.
-    blank.set(F.pastYearFunding, "not-a-number");
-    blank.set(F.pastYearCosts, "not-a-number");
-    blank.set(F.fundingVerificationUrl, "javascript:alert(1)");
     const got = parseNominationForm(blank);
     expect(got.ok).toBe(false);
     const named = new URLSearchParams(pathWithInvalidFields(NOMINATE_PATH, got.ok ? [] : got.fields).split("?")[1]);
     expect(named.getAll("field").sort()).toEqual(Object.values(F).sort());
+  });
+});
+
+describe("high_comp_employees_over_220k validation", () => {
+  it.each(["0", "1", "12", "1,200"])("accepts whole count %s", (count) => {
+    const got = parseNominationForm(valid({ [F.highCompEmployees]: count }));
+    expect(got.ok).toBe(true);
+    expect(got.ok && got.data.high_comp_employees_over_220k).toBe(Number(count.replace(/,/g, "")));
+  });
+
+  it.each(["-1", "2.5", "ten", ""])("rejects invalid count %s", (bad) => {
+    const got = parseNominationForm(valid({ [F.highCompEmployees]: bad }));
+    expect(got.ok).toBe(false);
+    expect(!got.ok && got.fields).toEqual(["high_comp_employees_over_220k"]);
   });
 });

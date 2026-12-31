@@ -28,7 +28,25 @@ export const CompanySchema = z.object({
 });
 export type Company = z.infer<typeof CompanySchema>;
 
-// Public revenue display is a range, never an exact figure.
+/** SmartAsset Denver single-adult comfortable-living salary (50/30/20 rule). */
+export const DENVER_COMFORTABLE_LIVING_USD = 108_992;
+/** Verified Startup Leaderboard cash-comp bar: 2x Denver comfortable living, rounded. */
+export const CASH_COMP_THRESHOLD_USD = 220_000;
+/** Minimum employees paid over CASH_COMP_THRESHOLD_USD required to qualify. */
+export const MIN_HIGH_COMP_EMPLOYEES = 1;
+/** Peer tier cut between "startup" (< 50 FTE) and "growth" (>= 50 FTE). */
+export const GROWTH_TIER_MIN_FTE = 50;
+
+// Public high-compensation employee display is a range, never an exact count.
+export const HIGH_COMP_RANGES = [
+  "1-4",
+  "5-14",
+  "15-49",
+  "50-149",
+  "150-plus",
+] as const;
+
+// Public revenue display is a range, never an exact figure (kept for backwards compatibility).
 export const REVENUE_RANGES = [
   "under-1m",
   "1m-5m",
@@ -43,11 +61,12 @@ export const EditionEntrySchema = z.object({
   // Verified editions only. Honoree editions are unranked.
   rank: z.number().int().positive().optional(),
   tier: z.enum(["startup", "growth"]).optional(),
+  high_comp_range: z.enum(HIGH_COMP_RANGES).optional(),
   growth_pct: z.number().optional(),
   revenue_range: z.enum(REVENUE_RANGES).optional(),
   funding_growth_pct: z.number().optional(),
   funding_range: z.string().min(1).max(60).optional(),
-  track: z.enum(["revenue", "funding", "fan-favorite"]).optional(),
+  track: z.enum(["cash-comp", "revenue", "funding", "fan-favorite"]).optional(),
 });
 
 export const EditionSchema = z
@@ -66,7 +85,8 @@ export const EditionSchema = z
   });
 export type Edition = z.infer<typeof EditionSchema>;
 
-// What the nomination form posts. Past-year revenue, funding, and cost figures
+// What the nomination form posts. Past-year high-compensation headcount and
+// total FTE (plus any legacy revenue, funding, and cost figures on older rows)
 // are private: they stay in D1 for verification and ranking only, never go to
 // investment sourcing, and appear publicly as ranges only.
 export const NominationSchema = z.object({
@@ -81,7 +101,8 @@ export const NominationSchema = z.object({
   founded_year: z.number().int().min(1950).max(2100),
   private_independent_for_profit: z.literal(true),
   reporting_year: z.number().int().min(2000).max(2100),
-  past_year_revenue_usd: z.number().nonnegative(),
+  high_comp_employees_over_220k: z.number().int().nonnegative(),
+  past_year_revenue_usd: z.number().nonnegative().optional(),
   past_year_funding_usd: z.number().nonnegative().optional(),
   past_year_costs_usd: z.number().nonnegative().optional(),
   funding_verification_url: z.url({ protocol: /^https?$/ }).max(2048).optional(),

@@ -27,6 +27,7 @@ const HAVE_RUNBOOK = runbook.trim() !== "";
 const DAY = 86_400_000;
 const daysAgo = (n: number) => new Date(Date.now() - n * DAY).toISOString();
 const CLEARED = [
+  "high_comp_employees_over_220k",
   "past_year_revenue_usd",
   "past_year_funding_usd",
   "past_year_costs_usd",
@@ -54,6 +55,7 @@ describe("sweepNominations", () => {
       legal_name: legalName,
       website: "https://example.org",
       hq_county: "Boulder",
+      high_comp_employees_over_220k: 7,
       past_year_revenue_usd: 2_000_000,
       past_year_funding_usd: 1_200_000,
       past_year_costs_usd: 800_000,

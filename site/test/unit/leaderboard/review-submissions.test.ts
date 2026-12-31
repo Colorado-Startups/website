@@ -6,11 +6,16 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 
-import { EditionEntrySchema, REVENUE_RANGES as SHARED_REVENUE_RANGES } from "@cs/shared";
+import {
+  EditionEntrySchema,
+  HIGH_COMP_RANGES as SHARED_HIGH_COMP_RANGES,
+  REVENUE_RANGES as SHARED_REVENUE_RANGES,
+} from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import {
+  bucketHeadcountRange,
   bucketUsdRange,
   buildAssignEditionCountSql,
   buildAssignEditionSql,
@@ -29,6 +34,7 @@ import {
   EXIT,
   formatRangeLabel,
   formatSummaryOutput,
+  HIGH_COMP_RANGES,
   isPurgeDue,
   main,
   PURGE_AFTER_PUBLISH_DAYS,
@@ -114,6 +120,7 @@ const SYNTHETIC_PAYLOAD = {
   founded_year: 2021,
   private_independent_for_profit: true,
   reporting_year: 2026,
+  high_comp_employees_over_220k: 19,
   past_year_revenue_usd: 4_812_345,
   past_year_funding_usd: 1_234_567,
   past_year_costs_usd: 987_654,
@@ -142,14 +149,40 @@ const FORBIDDEN_LEAKS = [
   "contact_email",
   "fte_headcount",
   "funding_verification_url",
+  "high_comp_employees_over_220k",
   "past_year_revenue_usd",
   "past_year_funding_usd",
   "past_year_costs_usd",
 ];
 
 describe("range bucketing and economic activity", () => {
-  it("matches shared REVENUE_RANGES exactly", () => {
+  it("matches shared REVENUE_RANGES and HIGH_COMP_RANGES exactly", () => {
     expect(REVENUE_RANGES).toEqual([...SHARED_REVENUE_RANGES]);
+    expect(HIGH_COMP_RANGES).toEqual([...SHARED_HIGH_COMP_RANGES]);
+    expect(SENSITIVE_PAYLOAD_FIELDS).toContain("high_comp_employees_over_220k");
+  });
+
+  it.each([
+    [0, null],
+    [1, "1-4"],
+    [4, "1-4"],
+    [5, "5-14"],
+    [14, "5-14"],
+    [15, "15-49"],
+    [49, "15-49"],
+    [50, "50-149"],
+    [149, "50-149"],
+    [150, "150-plus"],
+    [500, "150-plus"],
+  ])("buckets headcount %s to %s", (count, expected) => {
+    expect(bucketHeadcountRange(count)).toBe(expected);
+  });
+
+  it("rejects negative, fractional, and non-finite headcounts", () => {
+    expect(() => bucketHeadcountRange(-1)).toThrow(RangeError);
+    expect(() => bucketHeadcountRange(2.5)).toThrow(RangeError);
+    expect(() => bucketHeadcountRange(Number.NaN)).toThrow(RangeError);
+    expect(() => bucketHeadcountRange(Number.POSITIVE_INFINITY)).toThrow(RangeError);
   });
 
   it.each([
@@ -200,6 +233,7 @@ describe("zero-PII redaction and range-only output", () => {
     };
 
     const redacted = redactNominationRow(rawRow);
+    expect(redacted.high_comp_range).toBe("15-49");
     expect(redacted.revenue_range).toBe("1m-5m");
     expect(redacted.activity_range).toBe("5m-20m");
     expect(redacted.funding_range).toBe("1m-5m");
@@ -306,7 +340,9 @@ describe("SQL builders executed against real SQLite schema", () => {
     expect(Object.keys(row)).not.toContain("contact_name");
     expect(Object.keys(row)).not.toContain("fte_headcount");
     expect(Object.keys(row)).not.toContain("funding_verification_url");
+    expect(Object.keys(row)).not.toContain("high_comp_employees_over_220k");
     expect(Object.keys(row)).not.toContain("past_year_revenue_usd");
+    expect(row.high_comp_range).toBe("15-49");
     expect(row.revenue_range).toBe("1m-5m");
     expect(row.activity_range).toBe("5m-20m");
     expect(row.funding_range).toBe("1m-5m");
@@ -316,6 +352,7 @@ describe("SQL builders executed against real SQLite schema", () => {
     db.exec(buildPurgeEditionSql("2027-verified"));
     const afterRows = db.prepare(sql).all() as Record<string, unknown>[];
     expect(afterRows[0]?.id).toBe(id);
+    expect(afterRows[0]?.high_comp_range).toBeNull();
     expect(afterRows[0]?.revenue_range).toBeNull();
     expect(afterRows[0]?.activity_range).toBeNull();
     expect(afterRows[0]?.funding_range).toBeNull();
@@ -354,7 +391,7 @@ describe("SQL builders executed against real SQLite schema", () => {
     db.close();
   });
 
-  it("declining removes all 11 sensitive fields immediately for that row only", () => {
+  it("declining removes all 12 sensitive fields immediately for that row only", () => {
     const db = createTestDb();
     const declinedId = insertNomination(db, {
       createdAt: "2027-03-10T00:00:00Z",

@@ -100,7 +100,7 @@ Deleted records in Cloudflare D1 can stay in Cloudflare's restore points of our 
 
 **The Startupers newsletter.** Subscribing to Startupers requires a signed-in, email-verified Colorado Startups Community account (via `/newsletter/`, Gameia's quest on `/`, or `/account/#preferences`). We save your opt-in in your account preferences in Cloudflare D1 and sync your verified email address to Resend Contacts only after email verification and under our free-tier cap (`950` contacts). We use it only to send Startupers and occasional news from Colorado Startups, and every email includes a one-click unsubscribe link.
 
-**Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its reporting year, past-year revenue, optional past-year fundraised amount and operating costs, and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
+**Leaderboard nominations.** The nomination form collects the company's name, website, HQ city and county, and founding year. It also asks whether the company is private, independent and for-profit, its sector, its reporting year, its past-year count of employees paid over $220,000 in pre-tax cash (salary, bonuses, and cash proceeds from stock sold that year), and its full-time-equivalent headcount. From you, it collects your name and email, your consent to publish and your signed attestation. We store nominations in our database on Cloudflare (D1), and we do not store your IP address with them.
 
 How we use what you send:
 
@@ -108,16 +108,16 @@ How we use what you send:
 - We never use it for investment sourcing, and we never share it with investors.
 - Only Paul Foley, Founder and President of Colorado Startups, can see it.
 - When an edition is assembled, we email you to ask for documents that verify the figures.
-- We delete the revenue figures and headcount 90 days after the edition they feed is published.
+- We delete the compensation headcount, any legacy financial figures, and full-time headcount 90 days after the edition they feed is published.
 - On the same day, we delete your name and email from the nomination, and the emails we exchanged about it, including your documents (our commitment).
 - If we decline your nomination, we delete the figures, your name and your email when we decide (our commitment).
 - If your nomination is still waiting for an edition when it is 180 days old, a weekly job deletes the figures, your name and your email (our commitment). No nomination waiting for an edition keeps its figures, name or email longer than 187 days (our commitment).
 - Deleted nomination details can stay in Cloudflare's restore points of our database for up to 30 days (Cloudflare's D1 Time Travel documentation, read 2026-10-18).
-- If the company is listed, we may publish its name, website, sector, HQ city and a revenue range, as you agreed on the form.
+- If the company is listed, we may publish its name, website, sector, HQ city and a compensation headcount range, as you agreed on the form.
 - We take the HQ city from the company's own website or press coverage, not from the form. We use the county you give only to check that the company is headquartered in Colorado, and the Leaderboard does not show it.
 - We store the HQ city you give with the nomination. The notice email Paul gets about a new nomination shows the city and county. We use the city, with the county, to check that the company is headquartered in Colorado. The form also uses the city to fill in the county.
 - A listing also shows facts we find in public sources, such as the founding year, with a link to each source.
-- The Leaderboard shows revenue as a range, never an exact figure.
+- The Leaderboard shows compensation headcount as a range, never an exact figure.
 
 **Investor, sponsor, and mentor nominations.** Private intake forms at `/investors/nominate/`, `/sponsor-leaderboard/nominate/`, and `/mentors/nominate/` store submitted organization details, reported capital, sponsored dollars, or mentored hours, optional verification links (stored as text and never fetched), your name, email, consent, and attestation in Cloudflare D1 (`investor_nominations`, `sponsor_nominations`, and `mentor_nominations`) with no IP address.
 

@@ -45,7 +45,7 @@ export const ALL_PUBLIC_REPOS_GROUPS: readonly PublicRepoGroup[] = [
     group: "Leaderboards & Engine",
     repos: [
       { name: "leaderbeard", repoUrl: org("leaderbeard"), boardUrl: board(38), role: "Dual-pillar Proof ($) and World Impact Karma leaderboard engine" },
-      { name: "startup-leaderboard", repoUrl: org("startup-leaderboard"), boardUrl: board(22), role: "Colorado startups and past-year economic activity schema" },
+      { name: "startup-leaderboard", repoUrl: org("startup-leaderboard"), boardUrl: board(22), role: "Colorado startups and past-year $220K+ cash-comp headcount schema" },
       { name: "investor-leaderboard", repoUrl: org("investor-leaderboard"), boardUrl: board(23), role: "107 Colorado investor firms and rubric" },
       { name: "angel-investor-leaderboard", repoUrl: org("angel-investor-leaderboard"), role: "Individual Colorado angel investors writing personal checks and rubric" },
       { name: "sponsor-leaderboard", repoUrl: org("sponsor-leaderboard"), boardUrl: board(40), role: "Colorado community sponsors and Impact Karma rubric" },

@@ -8,7 +8,6 @@ import { clearNamedDrafts, markInvalidFields } from "../../../src/components/app
 import {
   NOMINATION_DRAFT,
   NOMINATION_FIELDS as F,
-  USD_PATTERN,
   WEBSITE_PATTERN,
 } from "../../../src/lib/leaderboard/nomination";
 import { PLACE_COUNTIES } from "../../../src/lib/leaderboard/place-counties";
@@ -30,25 +29,39 @@ describe("/leaderboard/nominate/", () => {
     expect(site.hasAttribute("required")).toBe(true);
   });
 
-  it("checks all past-year dollar fields against the formats the Worker accepts", () => {
-    for (const name of [F.pastYearRevenue, F.pastYearFunding, F.pastYearCosts]) {
-      expect(field(name).getAttribute("pattern"), name).toBe(USD_PATTERN);
-      expect(field(name).getAttribute("title"), name).toBe("Whole US dollars, like 1,200,000");
+  it("asks for whole-number $220K+ cash-comp headcount and FTEs, and removes legacy financial inputs", () => {
+    for (const name of [F.highCompEmployees, F.fteHeadcount]) {
+      const input = field(name);
+      expect(input.getAttribute("type"), name).toBe("number");
+      expect(input.getAttribute("min"), name).toBe("0");
+      expect(input.getAttribute("step"), name).toBe("1");
+      expect(input.hasAttribute("required"), name).toBe(true);
     }
-    for (const legacy of ["base_year", "base_year_revenue_usd", "current_year_revenue_usd", "base_year_funding_usd", "current_3yr_funding_usd"]) {
+    for (const legacy of [
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "funding_verification_url",
+      "base_year",
+      "base_year_revenue_usd",
+      "current_year_revenue_usd",
+      "base_year_funding_usd",
+      "current_3yr_funding_usd",
+    ]) {
       expect(form.querySelector(`[name='${legacy}']`), legacy).toBeNull();
     }
   });
 
-  it("renders the draft spec from NOMINATION_DRAFT, which skips financials and the boxes", () => {
+  it("renders the draft spec from NOMINATION_DRAFT, which skips headcounts, legacy financials, and the boxes", () => {
     expect(form.dataset.draftKey).toBe(NOMINATION_DRAFT.key);
     expect(new Set(form.dataset.draftSkip?.split(" "))).toEqual(new Set(NOMINATION_DRAFT.skip));
     for (const name of [
-      F.pastYearRevenue,
-      F.pastYearFunding,
-      F.pastYearCosts,
-      F.fundingVerificationUrl,
+      F.highCompEmployees,
       F.fteHeadcount,
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "funding_verification_url",
       F.consentToPublish,
       F.attestation,
     ]) {
