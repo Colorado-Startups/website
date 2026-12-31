@@ -74,6 +74,7 @@ export function initRegionSearchDialog(
     root.dataset.searchKey = on ? "on" : "off";
     button.toggleAttribute("aria-keyshortcuts", on);
     if (on) button.setAttribute("aria-keyshortcuts", "/");
+    button.title = on ? "Search (keyboard shortcut: press /)" : "Search";
   };
   setKeyOn(keyOn);
 

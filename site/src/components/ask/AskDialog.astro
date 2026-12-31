@@ -28,10 +28,21 @@ const where = "ask-dialog";
       </div>
     </form>
     {/* WCAG 2.1.4: a one-key shortcut must be possible to turn off. Saved on this device. */}
-    <p class="ask-dialog__key">
-      <input id="ask-dialog-key" type="checkbox" checked data-ask-key-toggle />
-      <label for="ask-dialog-key">Open search with the / key</label>
-    </p>
+    <div class="ask-dialog__key">
+      <input
+        id="ask-dialog-key"
+        type="checkbox"
+        checked
+        aria-describedby="ask-dialog-key-hint"
+        data-ask-key-toggle
+      />
+      <label for="ask-dialog-key">
+        Keyboard shortcut: press <kbd class="ask-dialog__kbd">/</kbd> (slash) to open search
+      </label>
+      <p id="ask-dialog-key-hint" class="ask-dialog__key-hint">
+        Press the slash key on your keyboard from any page to jump straight to search. It will not interrupt you while typing in a form. Uncheck to turn off.
+      </p>
+    </div>
   </dialog>
 </template>
 
@@ -95,18 +106,45 @@ const where = "ask-dialog";
     border-radius: var(--r-chisel);
   }
   .ask-dialog__key {
-    display: flex;
-    align-items: center;
-    gap: var(--s-2);
-    min-height: var(--size-tap);
-    margin: var(--s-3) 0 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: start;
+    column-gap: var(--s-2);
+    row-gap: var(--s-1);
+    margin: var(--s-4) 0 0;
     font-size: var(--t-step--1);
   }
   .ask-dialog__key input {
     width: 1.25rem;
     height: 1.25rem;
-    margin: 0;
+    margin: 0.15rem 0 0;
     accent-color: var(--c-accent-deep);
+  }
+  .ask-dialog__key label {
+    cursor: pointer;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  .ask-dialog__kbd {
+    display: inline-block;
+    min-width: 1.4em;
+    padding: 0.05rem 0.35rem;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-chisel);
+    background: var(--c-surface);
+    color: var(--c-text);
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: center;
+  }
+  .ask-dialog__key-hint {
+    grid-column: 2;
+    margin: 0;
+    color: var(--c-text-dim);
+    font-size: 0.875rem;
+    line-height: 1.45;
   }
   @media (prefers-reduced-motion: no-preference) {
     .ask-dialog[open] {
