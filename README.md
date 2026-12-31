@@ -27,6 +27,38 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 | [Hero Agents](https://coloradostartups.org/agents/) | All 10 interactive 3D Hero Agents, their live site roles, Colympus, and open-data MCP servers | `site/src/pages/agents.astro` |
 | [Connect AI / MCP](https://coloradostartups.org/connect/) | `/mcp` umbrella plus 4 Hero Agent topic servers (`/mcp/leaderbeard`, `/mcp/knowstor`, `/mcp/perkules`, `/mcp/calendriel`) | `site/worker/mcp/` |
 
+## Connect via MCP
+
+The public, keyless, read-only MCP server is live over HTTPS Streamable HTTP at `https://coloradostartups.org/mcp` (`11` tools, `3` prompts, `2` MCP Apps UI cards, CC0 1.0 open data). Four Hero Agent topic servers are also available:
+
+- `https://coloradostartups.org/mcp/leaderbeard` (Leaderbeard, a Hero Agent: 7 leaderboards)
+- `https://coloradostartups.org/mcp/knowstor` (Knowstor, a Hero Agent: Startup Resources and founder paths)
+- `https://coloradostartups.org/mcp/perkules` (Perkules, a Hero Agent: startup perks and credits)
+- `https://coloradostartups.org/mcp/calendriel` (Calendriel, a Hero Agent: Colorado startup events)
+
+For Cline, OpenClaw, OpenHands, AnythingLLM, and other MCP clients that read `mcpServers`:
+
+```json
+{
+  "mcpServers": {
+    "colorado-startups": {
+      "url": "https://coloradostartups.org/mcp"
+    }
+  }
+}
+```
+
+One-line CLI install examples for open-source clients:
+
+```bash
+hermes mcp add coloradostartups --url https://coloradostartups.org/mcp
+opencode mcp add coloradostartups --url https://coloradostartups.org/mcp
+openclaw mcp add coloradostartups --transport streamable-http --url https://coloradostartups.org/mcp
+openhands mcp add coloradostartups --transport http https://coloradostartups.org/mcp
+```
+
+Setup instructions for all 23 AI clients (13 open-source and open-weight first) live at [coloradostartups.org/connect/](https://coloradostartups.org/connect/).
+
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryColor":"#EBF5FE","primaryTextColor":"#001970","primaryBorderColor":"#001970","lineColor":"#001970","textColor":"#001970"}}}%%
 flowchart LR

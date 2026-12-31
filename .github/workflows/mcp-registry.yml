@@ -20,6 +20,12 @@ name: mcp-registry
 #   curl "https://registry.modelcontextprotocol.io/v0.1/servers?search=io.github.Colorado-Startups/coloradostartups"
 on:
   workflow_dispatch:
+    inputs:
+      retire_legacy:
+        description: "Retire 9 legacy/duplicate Official MCP Registry entries under io.github.Colorado-Startups/*"
+        required: false
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -83,5 +89,30 @@ jobs:
         run: ./mcp-publisher login github-oidc
 
       - name: Publish to the MCP Registry
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' && inputs.retire_legacy != true
         run: ./mcp-publisher publish
+
+      - name: Retire legacy MCP Registry entries
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.retire_legacy == true
+        run: |
+          set -euo pipefail
+          for slug in ascendus eventus mentorus perkus resourcus sponsorus venturus; do
+            ./mcp-publisher status \
+              --status deleted \
+              --all-versions \
+              --yes \
+              --message "Retired alias consolidated into io.github.Colorado-Startups/coloradostartups (https://coloradostartups.org/mcp)" \
+              "io.github.Colorado-Startups/${slug}"
+          done
+          ./mcp-publisher status \
+            --status deprecated \
+            --all-versions \
+            --yes \
+            --message "Consolidated into io.github.Colorado-Startups/leaderbeard (https://coloradostartups.org/mcp/leaderbeard)" \
+            "io.github.Colorado-Startups/contributor-leaderboard"
+          ./mcp-publisher status \
+            --status deprecated \
+            --all-versions \
+            --yes \
+            --message "Renamed to io.github.Colorado-Startups/knowstor (Decision 156)" \
+            "io.github.Colorado-Startups/resourzeus"
