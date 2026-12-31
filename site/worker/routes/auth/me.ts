@@ -21,7 +21,8 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     linkedProviders = (rows.results ?? [])
       .map((row) => row.provider)
       .filter((provider): provider is string => typeof provider === "string" && provider.length > 0);
-  } catch {
+  } catch (err) {
+    console.error("failed to load linked oauth providers:", err);
     linkedProviders = [];
   }
   return json(

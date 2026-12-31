@@ -192,8 +192,10 @@ export function initAuthGatedSubmitLinks(
   sync(deps.cookie);
 
   const needsProviderCheck = links.some((a) => Boolean(a.dataset.requireProvider?.trim()));
+  let loadGeneration = 0;
   const loadProviders = (cookieOverride?: string) => {
     if (hasExplicitProviderState || !needsProviderCheck) return;
+    const gen = ++loadGeneration;
     if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) {
       linkedProviders = [];
       configuredProviders = {};
@@ -201,7 +203,8 @@ export function initAuthGatedSubmitLinks(
     }
     const loadFn = deps.fetchSessionMeFn ?? (() => fetchSessionMe());
     void loadFn().then((res) => {
-      if (!res.ok) return;
+      if (gen !== loadGeneration || !res.ok) return;
+      if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) return;
       linkedProviders = res.linkedProviders ?? [];
       configuredProviders = res.configuredProviders ?? {};
       sync(cookieOverride);

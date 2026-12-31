@@ -1077,15 +1077,18 @@ export function initCalendarHeaderVisual(
     return added;
   };
 
+  let loadGeneration = 0;
   const loadProviderLinkState = () => {
     if (!primaryCta?.dataset.requireAccountHref?.trim()) return;
+    const gen = ++loadGeneration;
     if (!hasLoggedInCookie(document.cookie)) {
       linkedProviders = [];
       configuredProviders = {};
       return;
     }
     void fetchSessionMe().then((res) => {
-      if (!res.ok) return;
+      if (gen !== loadGeneration || !res.ok) return;
+      if (!hasLoggedInCookie(document.cookie)) return;
       linkedProviders = res.linkedProviders ?? [];
       configuredProviders = res.configuredProviders ?? {};
       renderProvider();
