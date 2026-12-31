@@ -137,10 +137,10 @@ const out = (where: string, href: string | null, source?: string) =>
             <a class="sub-link" href={CALENDAR_WEBCAL_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="apple" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_WEBCAL_URL, "ical")}>
               Apple / iCal
             </a>
-            <a class="sub-link" href={CALENDAR_OUTLOOK_365_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_OUTLOOK_365_URL, "outlook-365")}>
+            <a class="sub-link" href={CALENDAR_OUTLOOK_365_URL} data-outlook-variant="work" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_OUTLOOK_365_URL, "outlook-365")}>
               Outlook 365
             </a>
-            <a class="sub-link" href={CALENDAR_OUTLOOK_COM_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_OUTLOOK_COM_URL, "outlook-com")}>
+            <a class="sub-link" href={CALENDAR_OUTLOOK_COM_URL} data-outlook-variant="personal" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_OUTLOOK_COM_URL, "outlook-com")}>
               Outlook.com
             </a>
           </nav>

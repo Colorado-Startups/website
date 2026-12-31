@@ -214,6 +214,41 @@ export interface OAuthCredentials {
   clientSecret?: string;
 }
 
+export type MicrosoftAccountType = "work" | "personal" | null;
+
+const PERSONAL_MSA_DOMAIN_RE = /@(?:outlook|hotmail|live|msn|windowslive|passport)\.[a-z.]{2,}$/i;
+const PERSONAL_MSA_CID_RE = /^[0-9a-f]{16}$/i;
+const PERSONAL_MSA_GUID_RE = /^00000000-0000-0000-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Classifies a stored Microsoft OAuth identity row as work (Microsoft 365 /
+ * Entra ID) or personal (Outlook.com / MSA) without extra D1 columns.
+ * Returns null when ambiguous so the UI safely offers both options.
+ */
+export function classifyMicrosoftAccountType(row: {
+  provider_subject?: string | null;
+  provider_username?: string | null;
+  provider_email?: string | null;
+}): MicrosoftAccountType {
+  const email = row.provider_email?.trim() ?? "";
+  const username = row.provider_username?.trim() ?? "";
+  const subject = row.provider_subject?.trim() ?? "";
+  if (PERSONAL_MSA_DOMAIN_RE.test(email) || PERSONAL_MSA_DOMAIN_RE.test(username)) {
+    return "personal";
+  }
+  if (PERSONAL_MSA_CID_RE.test(subject) || PERSONAL_MSA_GUID_RE.test(subject)) {
+    return "personal";
+  }
+  if (/\.onmicrosoft\.com$/i.test(username) || /\.onmicrosoft\.com$/i.test(email)) {
+    return "work";
+  }
+  if (UUID_RE.test(subject) && !PERSONAL_MSA_GUID_RE.test(subject)) {
+    return "work";
+  }
+  return null;
+}
+
 export interface OAuthProfile {
   provider: OAuthProviderId;
   subject: string;

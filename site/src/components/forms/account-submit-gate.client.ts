@@ -4,7 +4,11 @@
 // cs_logged_in=1 is absent. Verified members unlock the form with their
 // verified account email locked to readonly.
 
-import { fetchSessionMe, type SessionMeResult } from "../../lib/auth/session-client";
+import {
+  fetchSessionMe,
+  type MicrosoftAccountType,
+  type SessionMeResult,
+} from "../../lib/auth/session-client";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 
 export type AccountSubmitGateState = "guest" | "unverified" | "verified";
@@ -132,6 +136,7 @@ export interface AuthGatedSubmitLinksDeps {
   win?: EventTarget | null;
   linkedProviders?: readonly string[];
   configuredProviders?: Readonly<Record<string, boolean>>;
+  microsoftAccountType?: MicrosoftAccountType;
   fetchSessionMeFn?: () => Promise<SessionMeResult>;
 }
 
@@ -152,8 +157,11 @@ export function initAuthGatedSubmitLinks(
 
   let linkedProviders: readonly string[] = deps.linkedProviders ?? [];
   let configuredProviders: Readonly<Record<string, boolean>> = deps.configuredProviders ?? {};
+  let microsoftAccountType: MicrosoftAccountType = deps.microsoftAccountType ?? null;
   const hasExplicitProviderState =
-    deps.linkedProviders !== undefined || deps.configuredProviders !== undefined;
+    deps.linkedProviders !== undefined ||
+    deps.configuredProviders !== undefined ||
+    deps.microsoftAccountType !== undefined;
 
   const sync = (cookieOverride?: string) => {
     const loggedIn = hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "");
@@ -186,6 +194,32 @@ export function initAuthGatedSubmitLinks(
           a.removeAttribute("download");
         }
       }
+      const outlookVariant = a.dataset.outlookVariant;
+      if (outlookVariant === "work" || outlookVariant === "personal") {
+        if (a.dataset.submitDirectLabel === undefined) {
+          a.dataset.submitDirectLabel = a.textContent?.trim() ?? "";
+        }
+        const msGated =
+          !loggedIn ||
+          (configuredProviders.microsoft === true && !linkedProviders.includes("microsoft"));
+        if (msGated) {
+          if (outlookVariant === "work") {
+            a.hidden = false;
+            a.textContent = "Outlook";
+          } else {
+            a.hidden = true;
+          }
+        } else if (microsoftAccountType === "work") {
+          a.hidden = outlookVariant !== "work";
+          a.textContent = a.dataset.submitDirectLabel;
+        } else if (microsoftAccountType === "personal") {
+          a.hidden = outlookVariant !== "personal";
+          a.textContent = a.dataset.submitDirectLabel;
+        } else {
+          a.hidden = false;
+          a.textContent = a.dataset.submitDirectLabel;
+        }
+      }
     }
   };
 
@@ -199,6 +233,7 @@ export function initAuthGatedSubmitLinks(
     if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) {
       linkedProviders = [];
       configuredProviders = {};
+      microsoftAccountType = null;
       return;
     }
     const loadFn = deps.fetchSessionMeFn ?? (() => fetchSessionMe());
@@ -207,6 +242,7 @@ export function initAuthGatedSubmitLinks(
       if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) return;
       linkedProviders = res.linkedProviders ?? [];
       configuredProviders = res.configuredProviders ?? {};
+      microsoftAccountType = res.microsoftAccountType ?? null;
       sync(cookieOverride);
     });
   };

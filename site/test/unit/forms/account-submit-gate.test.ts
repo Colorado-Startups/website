@@ -250,6 +250,86 @@ describe("initAuthGatedSubmitLinks", () => {
       "/login/?next=%2Fevent-calendar%2F",
     );
   });
+
+  it("collapses Outlook variants to one link when unlinked and shows only matching type when linked", () => {
+    const html = `
+      <a id="o365" href="https://outlook.office.com/cal" data-outlook-variant="work" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar">Outlook 365</a>
+      <a id="olive" href="https://outlook.live.com/cal" data-outlook-variant="personal" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar">Outlook.com</a>
+    `;
+
+    // Guest: single "Outlook" link -> login.
+    document.body.innerHTML = html;
+    initAuthGatedSubmitLinks(document, { cookie: "", win: null });
+    let o365 = document.getElementById("o365") as HTMLAnchorElement;
+    let olive = document.getElementById("olive") as HTMLAnchorElement;
+    expect(o365.hidden).toBe(false);
+    expect(o365.textContent).toBe("Outlook");
+    expect(olive.hidden).toBe(true);
+
+    // Signed-in unlinked: single "Outlook" link -> Microsoft OAuth link.
+    document.body.innerHTML = html;
+    initAuthGatedSubmitLinks(document, {
+      cookie: "cs_logged_in=1",
+      win: null,
+      linkedProviders: [],
+      configuredProviders: { microsoft: true },
+      microsoftAccountType: null,
+    });
+    o365 = document.getElementById("o365") as HTMLAnchorElement;
+    olive = document.getElementById("olive") as HTMLAnchorElement;
+    expect(o365.hidden).toBe(false);
+    expect(o365.textContent).toBe("Outlook");
+    expect(o365.getAttribute("href")).toBe(
+      "/api/auth/oauth/microsoft/start?intent=link&next=%2Fevent-calendar%2F%23subscribe-calendar",
+    );
+    expect(olive.hidden).toBe(true);
+
+    // Signed-in linked work account: only Outlook 365.
+    document.body.innerHTML = html;
+    initAuthGatedSubmitLinks(document, {
+      cookie: "cs_logged_in=1",
+      win: null,
+      linkedProviders: ["microsoft"],
+      configuredProviders: { microsoft: true },
+      microsoftAccountType: "work",
+    });
+    o365 = document.getElementById("o365") as HTMLAnchorElement;
+    olive = document.getElementById("olive") as HTMLAnchorElement;
+    expect(o365.hidden).toBe(false);
+    expect(o365.textContent).toBe("Outlook 365");
+    expect(o365.getAttribute("href")).toBe("https://outlook.office.com/cal");
+    expect(olive.hidden).toBe(true);
+
+    // Signed-in linked personal account: only Outlook.com.
+    document.body.innerHTML = html;
+    initAuthGatedSubmitLinks(document, {
+      cookie: "cs_logged_in=1",
+      win: null,
+      linkedProviders: ["microsoft"],
+      configuredProviders: { microsoft: true },
+      microsoftAccountType: "personal",
+    });
+    o365 = document.getElementById("o365") as HTMLAnchorElement;
+    olive = document.getElementById("olive") as HTMLAnchorElement;
+    expect(o365.hidden).toBe(true);
+    expect(olive.hidden).toBe(false);
+    expect(olive.textContent).toBe("Outlook.com");
+    expect(olive.getAttribute("href")).toBe("https://outlook.live.com/cal");
+
+    // Signed-in linked ambiguous type: both shown.
+    document.body.innerHTML = html;
+    initAuthGatedSubmitLinks(document, {
+      cookie: "cs_logged_in=1",
+      win: null,
+      linkedProviders: ["microsoft"],
+      configuredProviders: { microsoft: true },
+      microsoftAccountType: null,
+    });
+    o365 = document.getElementById("o365") as HTMLAnchorElement;
+    olive = document.getElementById("olive") as HTMLAnchorElement;
+    expect(o365.hidden).toBe(false);
+    expect(olive.hidden).toBe(false);
+  });
 });
 
 describe("sanitizeReturnPath for /event-calendar/", () => {
