@@ -33,6 +33,7 @@ const thisYear = new Date().getUTCFullYear();
         <div class="field"><label for="sn-type">Sponsor type</label><select id="sn-type" name={F.sponsorType} required><option value="">Choose one</option>{SPONSOR_TYPES.map((t) => <option value={t}>{t.replaceAll("-", " ")}</option>)}</select></div>
       </fieldset>
       <fieldset><legend>Colorado sponsorship (past year)</legend>
+        <p class="meta">Enter 0 for cash if your Colorado support was 100% in-kind founder perks. Report verified founder-redeemed value (not unredeemed credit pool caps) for in-kind support.</p>
         <div class="field"><label for="sn-base-year">Reporting year</label><input id="sn-base-year" name={F.baseYear} type="number" required min="2000" max={thisYear} step="1" /></div>
         <div class="field"><label for="sn-usd">Amount sponsored in Colorado over the past year (USD)</label><input id="sn-usd" name={F.pastYearSponsoredUsd} inputmode="numeric" required pattern={NOMINATION_PATTERNS.usd} /></div>
         <div class="field"><label for="sn-inkind">In-kind support value (USD, optional)</label><input id="sn-inkind" name={F.inKindValueUsd} inputmode="numeric" pattern={NOMINATION_PATTERNS.usd} /></div>

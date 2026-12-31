@@ -84,6 +84,17 @@ const jsonLd = {
       <div class="perk-grid">
         {creditItems.map((p) => <PerkCard perk={p} applyHref={`/api/quests/go/explore_credit_programs?target=${p.id}`} />)}
       </div>
+      <aside class="hall-callout hall-callout--parchment" id="partner-perks-floor" aria-labelledby="partner-perks-title">
+        <p class="hall-callout__title" id="partner-perks-title">Offer a Verified Partner Perk for Colorado founders</p>
+        <p>
+          Lane 2 Verified Partner Perks require at least a <strong>$25,000 committed Colorado founder pool</strong> and{" "}
+          <strong>$1,000 real value per qualifying founder</strong>, with zero undisclosed billing or data-training traps.
+          Verified founder-redeemed value (<code>in_kind_value_usd</code>, never unredeemed pool caps) displays as a
+          separate badge alongside cash standings on <a href="/sponsors/#underwriting">Sponsors</a>. Cloud and software
+          credits are direct provider perks, not IRC §170 charitable deductions. Read the{" "}
+          <a href="/sponsors/#charter">Sponsorship Charter</a>.
+        </p>
+      </aside>
     </div>
   </section>
 </BaseLayout>
