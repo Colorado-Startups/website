@@ -75,47 +75,58 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   // full byte buffer and exact Content-Length, including for HEAD requests.
   const assetRes = await env.ASSETS.fetch(new Request(request.url, { method: "GET" }));
   if (!assetRes.ok) {
-    return isHead
-      ? new Response(null, { status: assetRes.status, statusText: assetRes.statusText })
-      : assetRes;
+    if (isHead) {
+      await assetRes.body?.cancel();
+      return new Response(null, { status: assetRes.status, statusText: assetRes.statusText });
+    }
+    return assetRes;
+  }
+
+  const upstreamType = assetRes.headers.get("Content-Type");
+  const etag = assetRes.headers.get("ETag");
+  const pathname = new URL(request.url).pathname;
+  const cacheControl = pathname.startsWith("/_astro/")
+    ? "public, max-age=31536000, immutable"
+    : "public, max-age=86400, stale-while-revalidate=604800";
+
+  // RFC 9110 §13.2.2: If-None-Match takes precedence over If-Range/Range.
+  const ifNoneMatch = request.headers.get("If-None-Match");
+  if (ifNoneMatch && matchesIfNoneMatch(ifNoneMatch, etag)) {
+    await assetRes.body?.cancel();
+    const notModifiedHeaders = new Headers();
+    notModifiedHeaders.set("Accept-Ranges", "bytes");
+    if (etag) notModifiedHeaders.set("ETag", etag);
+    notModifiedHeaders.set("Cache-Control", cacheControl);
+    return new Response(null, { status: 304, headers: notModifiedHeaders });
   }
 
   const bytes = new Uint8Array(await assetRes.arrayBuffer());
   const total = bytes.byteLength;
-  const upstreamType = assetRes.headers.get("Content-Type");
-  const etag = assetRes.headers.get("ETag");
-  const pathname = new URL(request.url).pathname;
 
   const headers = new Headers();
   headers.set("Content-Type", upstreamType && upstreamType.startsWith("video/") ? upstreamType : "video/mp4");
   headers.set("Accept-Ranges", "bytes");
   if (etag) headers.set("ETag", etag);
-  headers.set(
-    "Cache-Control",
-    pathname.startsWith("/_astro/")
-      ? "public, max-age=31536000, immutable"
-      : "public, max-age=86400, stale-while-revalidate=604800",
-  );
-
-  const rangeHeader = request.headers.get("Range");
-  const ifNoneMatch = request.headers.get("If-None-Match");
-  if (!rangeHeader && ifNoneMatch && matchesIfNoneMatch(ifNoneMatch, etag)) {
-    return new Response(null, { status: 304, headers });
-  }
+  headers.set("Cache-Control", cacheControl);
 
   if (isHead) {
     headers.set("Content-Length", String(total));
     return new Response(null, { status: 200, headers });
   }
 
+  const rangeHeader = request.headers.get("Range");
   if (rangeHeader) {
     const ifRange = request.headers.get("If-Range")?.trim();
     const ifRangeValid = !ifRange || (!ifRange.startsWith("W/") && etag !== null && !etag.startsWith("W/") && ifRange === etag);
     if (ifRangeValid) {
       const parsed = parseSingleByteRange(rangeHeader, total);
       if (parsed.kind === "unsatisfiable") {
-        headers.set("Content-Range", `bytes */${total}`);
-        return new Response(null, { status: 416, headers });
+        const rangeErrorHeaders = new Headers();
+        rangeErrorHeaders.set("Accept-Ranges", "bytes");
+        if (etag) rangeErrorHeaders.set("ETag", etag);
+        rangeErrorHeaders.set("Cache-Control", cacheControl);
+        rangeErrorHeaders.set("Content-Range", `bytes */${total}`);
+        return new Response(null, { status: 416, headers: rangeErrorHeaders });
       }
       if (parsed.kind === "range") {
         const slice = bytes.subarray(parsed.start, parsed.end + 1);

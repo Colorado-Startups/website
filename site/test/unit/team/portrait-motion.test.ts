@@ -177,7 +177,27 @@ describe("initPortraitMotion", () => {
     await flush();
     expect(video.play).toHaveBeenCalledTimes(2);
 
+    // The `playing` event marks the frame even if play() resolved earlier without it.
+    delete frames[0]!.dataset.portraitPlaying;
+    video.dispatchEvent(new Event("playing"));
+    expect(frames[0]!.dataset.portraitPlaying).toBe("true");
+
+    // Visibility changes while hidden do not replay.
+    Object.defineProperty(doc, "visibilityState", { value: "hidden", configurable: true });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+
+    // Visibility changes while user-paused do not replay.
+    const toggle = doc.querySelector<HTMLButtonElement>("[data-portrait-motion-toggle]")!;
+    toggle.click();
+    Object.defineProperty(doc, "visibilityState", { value: "visible", configurable: true });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+
     dispose();
+    toggle.click();
     doc.dispatchEvent(new Event("visibilitychange"));
     await flush();
     expect(video.play).toHaveBeenCalledTimes(2);
