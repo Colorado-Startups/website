@@ -13,10 +13,11 @@ export const CANDIDATE_MODELS = [
 ] as const;
 export type CandidateModel = (typeof CANDIDATE_MODELS)[number];
 
-// Picked by the first live eval on the real Canvas (2026-10-08): fewest false
-// refusals, best hit rate, full groundedness, fastest. evals/resourcus/REPORT.md
-// has the numbers and the reasons.
-export const RESOURCUS_MODEL: CandidateModel = "@cf/qwen/qwen3-30b-a3b-fp8";
+// Cloudflare retired @cf/qwen/qwen3-30b-a3b-fp8 on 2026-11-20 (HTTP 410 Gone,
+// error 5028), so Resourcus runs @cf/openai/gpt-oss-20b: the active non-PRC
+// candidate with 79% citation precision, 100% groundedness, 100% refusals, and
+// 0% errors in evals/resourcus/REPORT.md.
+export const RESOURCUS_MODEL: CandidateModel = "@cf/openai/gpt-oss-20b";
 
 export const MAX_OUTPUT_TOKENS = 400;
 const TEMPERATURE = 0.2;

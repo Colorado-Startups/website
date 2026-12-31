@@ -1,7 +1,7 @@
 # Resourcus model choice
 
 - [x] First live run, 2026-10-08, on `resourcus-staging` with L3's 545 active records. No model met every goal.
-- [x] The site runs `@cf/qwen/qwen3-30b-a3b-fp8`, provisionally (`RESOURCUS_MODEL` in [model.ts](../../site/worker/resourcus/model.ts)); [Recommendation](#recommendation) says why. Method: [`METHOD.md`](METHOD.md); running it, checks and limits: [`RUNNING.md`](RUNNING.md).
+- [x] The site now runs `@cf/openai/gpt-oss-20b` (`RESOURCUS_MODEL` in [model.ts](../../site/worker/resourcus/model.ts)) after Cloudflare retired `@cf/qwen/qwen3-30b-a3b-fp8` on 2026-11-20 (`HTTP 410` / code `5028`); [Recommendation](#recommendation) says why. Method: [`METHOD.md`](METHOD.md); running it, checks and limits: [`RUNNING.md`](RUNNING.md).
 - [ ] Hand-checked `ids:` for each answerable question, then a rerun.
 
 <a id="how-a-run-works"></a><a id="what-is-measured"></a><a id="running-it"></a><a id="known-limits"></a>
@@ -23,7 +23,7 @@ Recommended by the harness: none yet. No live model has met every goal in this r
 
 ## Recommendation
 
-**Run Qwen3 30B (`@cf/qwen/qwen3-30b-a3b-fp8`), provisionally.** The harness picks only a model meeting every goal; none did, so this is the orchestrator's call (decision 41).
+**Run `@cf/openai/gpt-oss-20b` (migrated 2026-12-31).** Cloudflare retired `@cf/qwen/qwen3-30b-a3b-fp8` on 2026-11-20 (`HTTP 410` / code `5028`), causing live generation calls to fall back with `reason: "error"`. The site now uses `@cf/openai/gpt-oss-20b`, the active non-PRC candidate from the 2026-10-09 eval (79% citation precision, 100% groundedness, 100% refusals, 0% errors, 0 leaks). The harness picks only a model meeting every goal; none did in the original run (decision 41).
 
 ```mermaid
 xychart-beta
