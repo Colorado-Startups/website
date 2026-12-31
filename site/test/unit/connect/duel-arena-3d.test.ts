@@ -8,6 +8,7 @@ import {
   resolveCombatAction,
   segmentClosestPoints,
   selectDuelClip,
+  shouldTriggerBeamClash,
 } from "../../../src/components/connect/duel-arena-3d";
 import { initDuelArena } from "../../../src/components/connect/duel-arena.client";
 
@@ -77,16 +78,26 @@ describe("selectDuelClip", () => {
 });
 
 describe("resolveCombatAction", () => {
-  it("routes all 4 actions cleanly across the expanded 11-clip movesets", () => {
+  it("routes all 4 actions cleanly across Ray's slasher moveset, SolarBeam, and hit reactions", () => {
     const lightStrike = resolveCombatAction("light", "strike", 0);
     expect(lightStrike.attacker).toBe("light");
     expect(lightStrike.defender).toBe("dark");
-    expect(lightStrike.attackerClip).toBe("StrikeCombo");
+    expect(lightStrike.attackerClip).toBe("SlashFlurry");
+    expect(lightStrike.defenderClip).toBe("HitStagger");
     expect(lightStrike.special).toBe("none");
     expect(lightStrike.impactTimes.length).toBeGreaterThanOrEqual(2);
 
+    const lightCross = resolveCombatAction("light", "strike", 1);
+    expect(lightCross.attackerClip).toBe("CrossSlash");
+    const lightDance = resolveCombatAction("light", "strike", 2);
+    expect(lightDance.attackerClip).toBe("BladeDance");
+
+    const lightWhirl = resolveCombatAction("light", "aerial", 0);
+    expect(lightWhirl.attackerClip).toBe("WhirlwindSlash");
     const lightAerial = resolveCombatAction("light", "aerial", 1);
-    expect(lightAerial.attackerClip).toBe("JumpSlash");
+    expect(lightAerial.attackerClip).toBe("SpinAttack");
+    const lightJump = resolveCombatAction("light", "aerial", 2);
+    expect(lightJump.attackerClip).toBe("JumpSlash");
 
     const darkAerial = resolveCombatAction("dark", "aerial", 0);
     expect(darkAerial.attackerClip).toBe("GroundSlam");
@@ -99,11 +110,35 @@ describe("resolveCombatAction", () => {
 
     const lightSpecial = resolveCombatAction("light", "special", 0);
     expect(lightSpecial.attacker).toBe("light");
+    expect(lightSpecial.attackerClip).toBe("SolarBeam");
+    expect(lightSpecial.defenderClip).toBe("BeamBlast");
     expect(lightSpecial.special).toBe("light-surge");
 
     const lightParry = resolveCombatAction("light", "parry", 2);
     expect(lightParry.attacker).toBe("dark");
     expect(lightParry.defender).toBe("light");
+
+    const darkParry0 = resolveCombatAction("dark", "parry", 0);
+    expect(darkParry0.defenderClip).toBe("Parry");
+    const darkParry1 = resolveCombatAction("dark", "parry", 1);
+    expect(darkParry1.defenderClip).toBe("TwoHandParry");
+    const darkParry2 = resolveCombatAction("dark", "parry", 2);
+    expect(darkParry2.defenderClip).toBe("RollDodge");
+  });
+
+  it("triggers head-on Beam Clash when opposing specials fire mid-exchange", () => {
+    expect(
+      shouldTriggerBeamClash("exchange", { special: "dark-lightning" }, "light", "special"),
+    ).toBe(true);
+    expect(
+      shouldTriggerBeamClash("exchange", { special: "light-surge" }, "dark", "special"),
+    ).toBe(true);
+    expect(
+      shouldTriggerBeamClash("exchange", { special: "light-surge" }, "light", "special"),
+    ).toBe(false);
+    expect(
+      shouldTriggerBeamClash("idle", { special: "dark-lightning" }, "light", "special"),
+    ).toBe(false);
   });
 
   it("cycles each (side, action) independently so alternating moves reach every variant", () => {
@@ -114,8 +149,10 @@ describe("resolveCombatAction", () => {
       resolveCombatAction("light", "strike", nextMoveIndex(counts, "light", "strike")).attackerClip,
       resolveCombatAction("light", "aerial", nextMoveIndex(counts, "light", "aerial")).attackerClip,
     ];
-    expect(lightSequence[1]).toBe("SpinAttack");
-    expect(lightSequence[3]).toBe("JumpSlash");
+    expect(lightSequence[0]).toBe("SlashFlurry");
+    expect(lightSequence[1]).toBe("WhirlwindSlash");
+    expect(lightSequence[2]).toBe("CrossSlash");
+    expect(lightSequence[3]).toBe("SpinAttack");
 
     const darkAerials = [
       resolveCombatAction("dark", "aerial", nextMoveIndex(counts, "dark", "aerial")).attackerClip,

@@ -3,16 +3,13 @@
 // stays tiny and strict CSP (script-src 'self') is preserved.
 //
 // Features:
-// - 11 real human sword-fighting motion capture clips per fighter (assembled
+// - 12/13 real human sword-fighting motion capture clips per fighter (assembled
 //   in Blender 5.3.1, Meshopt-compressed under 1 MiB each)
 // - Optical HDR bloom (EffectComposer + UnrealBloomPass + OutputPass) with
 //   runtime framebuffer-completeness probing so unsupported GPUs render cleanly
-// - Custom GLSL Fresnel plasma blades with rounded capsule tips
-// - Velocity-stretched HDR spark streaks with arena floor bounce
-// - Crackling 3D Dark Lightning bolts & Light Surge shockwave specials
-// - Smooth Catmull-Rom curved swing-arc ribbons & 65ms hitstop
-// - Grounded 3D Colorado dusk summit arena with reflective slate floor
-// - 4-move playable combat engine controlling whichever side is active
+// - Custom GLSL Fresnel plasma blades with rounded capsule tips & vivid swing arcs
+// - Two-handed Golden Solar Beam charge + blast + head-on Beam Clash vs Dark Lightning
+// - Independent lunge/knockback footwork, hit-stagger reactions, and dynamic FOV camera
 import {
   AdditiveBlending,
   AnimationAction,
@@ -73,20 +70,24 @@ export type DuelSide = "light" | "dark";
 export type DuelAction = "strike" | "aerial" | "parry" | "special";
 export type FighterClipName =
   | "Idle"
+  | "SlashFlurry"
+  | "CrossSlash"
+  | "BladeDance"
+  | "LungeThrust"
   | "StrikeCombo"
   | "StrikeHeavy"
+  | "WhirlwindSlash"
   | "SpinAttack"
   | "JumpSlash"
-  | "SweepAttack"
-  | "UpwardSlash"
-  | "Kick"
+  | "SolarBeam"
   | "GroundSlam"
   | "ThrustSlash"
   | "DarkCast"
   | "Parry"
   | "TwoHandParry"
-  | "DodgeCounter"
   | "RollDodge"
+  | "HitStagger"
+  | "BeamBlast"
   | "SaberLock";
 
 export interface DuelArena3DOptions {
@@ -120,7 +121,7 @@ export interface CombatActionPlan {
   defenderClip: FighterClipName;
   playbackScale: number;
   impactTimes: number[];
-  special: "none" | "dark-lightning" | "light-surge";
+  special: "none" | "dark-lightning" | "light-surge" | "beam-clash";
 }
 
 const FALLBACK_WIDTH = 960;
@@ -130,13 +131,19 @@ const DUEL_HALF_SPAN = 0.8;
 const HILT_TO_EMITTER = 0.14;
 const BLADE_LENGTH = 1.02;
 const CLASH_THRESHOLD = 0.24;
-const TRAIL_MAX_AGE = 0.125;
-const TRAIL_SEGMENTS = 18;
-const SPARK_COUNT = 112;
+const TRAIL_MAX_AGE = 0.165;
+const TRAIL_SEGMENTS = 22;
+const SPARK_COUNT = 128;
 const AMBIENT_EMBERS = 36;
 const FLOOR_Y = 0.018;
 const LIGHTNING_BOLTS = 6;
 const LIGHTNING_SEGMENTS = 10;
+const SOLAR_CHARGE_SEC = 0.62;
+const SOLAR_HOLD_START = 0.96;
+const SOLAR_HOLD_END = 1.62;
+const SOLAR_RING_COUNT = 3;
+const SOLAR_CHARGE_MOTES = 36;
+const SOLAR_ARC_SEGMENTS = 14;
 
 // Exact bone-local attachment calibration from Blender 5.3.1 (RightHand bone HEAD).
 const RAY_CALIB = {
@@ -151,14 +158,15 @@ const PIMP_CALIB = {
 // Measured high-velocity right-hand impact cues (seconds inside each raw 24fps clip)
 const MEASURED_IMPACTS: Record<DuelSide, Partial<Record<FighterClipName, number[]>>> = {
   light: {
+    SlashFlurry: [0.54, 1.29, 2.21],
+    CrossSlash: [0.79, 1.79, 2.46],
+    BladeDance: [1.13, 2.0, 3.0],
+    LungeThrust: [0.75, 1.42, 2.42],
     StrikeCombo: [0.75, 1.54, 2.25],
-    StrikeHeavy: [0.5, 1.17],
+    WhirlwindSlash: [0.38, 0.92],
     SpinAttack: [0.42, 0.83, 1.54],
     JumpSlash: [1.79, 2.33],
-    SweepAttack: [2.58, 3.29, 4.08],
-    UpwardSlash: [1.04, 1.79, 2.25],
-    Kick: [0.58, 1.21],
-    DodgeCounter: [1.2, 2.5],
+    SolarBeam: [0.84, 1.05, 1.22],
   },
   dark: {
     StrikeCombo: [0.54],
@@ -166,17 +174,19 @@ const MEASURED_IMPACTS: Record<DuelSide, Partial<Record<FighterClipName, number[
     SpinAttack: [0.67, 1.21, 1.63],
     GroundSlam: [0.33, 1.67, 2.58],
     ThrustSlash: [0.75, 1.42, 2.33],
-    DarkCast: [0.62, 1.35, 2.05],
+    DarkCast: [0.62, 1.75, 2.29],
     RollDodge: [0.54, 1.08],
+    HitStagger: [0.38],
+    BeamBlast: [2.33],
   },
 };
 
 const LIGHT_STRIKE_POOL: FighterClipName[] = [
+  "SlashFlurry",
+  "CrossSlash",
+  "BladeDance",
+  "LungeThrust",
   "StrikeCombo",
-  "StrikeHeavy",
-  "SweepAttack",
-  "UpwardSlash",
-  "Kick",
 ];
 const DARK_STRIKE_POOL: FighterClipName[] = [
   "StrikeCombo",
@@ -184,10 +194,11 @@ const DARK_STRIKE_POOL: FighterClipName[] = [
   "ThrustSlash",
   "SpinAttack",
 ];
-const LIGHT_AERIAL_POOL: FighterClipName[] = ["SpinAttack", "JumpSlash"];
+const LIGHT_AERIAL_POOL: FighterClipName[] = ["WhirlwindSlash", "SpinAttack", "JumpSlash"];
 const DARK_AERIAL_POOL: FighterClipName[] = ["GroundSlam", "SpinAttack"];
-const LIGHT_DEFEND_POOL: FighterClipName[] = ["Parry", "DodgeCounter"];
-const DARK_DEFEND_POOL: FighterClipName[] = ["Parry", "TwoHandParry", "RollDodge"];
+const LIGHT_DEFEND_POOL: FighterClipName[] = ["Parry"];
+const DARK_DEFEND_POOL: FighterClipName[] = ["HitStagger", "Parry", "TwoHandParry", "RollDodge"];
+const DARK_PARRY_POOL: FighterClipName[] = ["Parry", "TwoHandParry", "RollDodge"];
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -268,9 +279,27 @@ export function nextMoveIndex(
   return idx;
 }
 
+/** Return true when an opposing special should lock into a live head-on Beam Clash. */
+export function shouldTriggerBeamClash(
+  currentPhase: "idle" | "exchange" | "lock",
+  currentPlan: Pick<CombatActionPlan, "special"> | null,
+  incomingSide: DuelSide,
+  incomingAction: DuelAction,
+): boolean {
+  if (currentPhase !== "exchange" || !currentPlan) return false;
+  return (
+    (currentPlan.special === "dark-lightning" &&
+      incomingSide === "light" &&
+      incomingAction === "special") ||
+    (currentPlan.special === "light-surge" &&
+      incomingSide === "dark" &&
+      incomingAction === "special")
+  );
+}
+
 /**
- * Pure combat exchange planner: rotates cleanly through all 11 mocap clips per
- * fighter for "strike", "aerial", "parry", and "special" moves.
+ * Pure combat exchange planner: rotates cleanly through Ray's slasher combos,
+ * two-handed Golden Solar Beam, hit-stagger reactions, and Dark Lightning.
  */
 export function resolveCombatAction(
   side: DuelSide,
@@ -288,25 +317,24 @@ export function resolveCombatAction(
         attackerClip: "DarkCast",
         defenderClip: "Parry",
         playbackScale: 1.15,
-        impactTimes: MEASURED_IMPACTS.dark.DarkCast ?? [0.62, 1.35, 2.05],
+        impactTimes: MEASURED_IMPACTS.dark.DarkCast ?? [0.62, 1.75, 2.29],
         special: "dark-lightning",
       };
     }
     return {
       attacker: "light",
       defender: "dark",
-      attackerClip: idx % 2 === 0 ? "JumpSlash" : "UpwardSlash",
-      defenderClip: idx % 2 === 0 ? "TwoHandParry" : "Parry",
-      playbackScale: 1.45,
-      impactTimes:
-        MEASURED_IMPACTS.light[idx % 2 === 0 ? "JumpSlash" : "UpwardSlash"] ?? [1.0, 1.8],
+      attackerClip: "SolarBeam",
+      defenderClip: "BeamBlast",
+      playbackScale: 1.0,
+      impactTimes: MEASURED_IMPACTS.light.SolarBeam ?? [0.84, 1.32, 1.85],
       special: "light-surge",
     };
   }
 
   if (action === "parry") {
     const atkPool = other === "light" ? LIGHT_STRIKE_POOL : DARK_STRIKE_POOL;
-    const defPool = side === "light" ? LIGHT_DEFEND_POOL : DARK_DEFEND_POOL;
+    const defPool = side === "light" ? LIGHT_DEFEND_POOL : DARK_PARRY_POOL;
     const attackerClip = atkPool[idx % atkPool.length]!;
     const defenderClip = defPool[idx % defPool.length]!;
     return {
@@ -314,7 +342,7 @@ export function resolveCombatAction(
       defender: side,
       attackerClip,
       defenderClip,
-      playbackScale: 1.4,
+      playbackScale: 1.45,
       impactTimes: MEASURED_IMPACTS[other][attackerClip] ?? [0.75],
       special: "none",
     };
@@ -336,7 +364,7 @@ export function resolveCombatAction(
     defender: other,
     attackerClip,
     defenderClip,
-    playbackScale: action === "aerial" ? 1.38 : 1.42,
+    playbackScale: action === "aerial" ? 1.45 : 1.52,
     impactTimes: MEASURED_IMPACTS[side][attackerClip] ?? [0.75],
     special: "none",
   };
@@ -648,7 +676,7 @@ function createPlasmaBladeShader(isLight: boolean): ShaderMaterial {
 }
 
 function createTrailShader(isLight: boolean): ShaderMaterial {
-  const color = isLight ? new Color(2.2, 1.65, 0.15) : new Color(2.5, 0.16, 0.28);
+  const color = isLight ? new Color(3.0, 2.25, 0.25) : new Color(3.2, 0.22, 0.34);
   return new ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -695,6 +723,7 @@ interface SaberRig {
   group: Group;
   baseMarker: Object3D;
   tipMarker: Object3D;
+  bladeMeshes: Mesh[];
   bladeLight: PointLight;
   plasmaShader: ShaderMaterial;
   outerHaloMat: MeshBasicMaterial;
@@ -832,6 +861,7 @@ function createSaberRig(
     group,
     baseMarker,
     tipMarker,
+    bladeMeshes: [coreMesh, plasmaMesh, outerHaloMesh],
     bladeLight,
     plasmaShader,
     outerHaloMat,
@@ -907,7 +937,7 @@ function updateTrailRibbon(
   const prev = saber.trailSamples[1]!;
   const dt = Math.max(0.008, newest.time - prev.time);
   const tipSpeed = newest.tip.distanceTo(prev.tip) / dt;
-  const gain = clamp((tipSpeed - 1.1) / 6.5, 0, 0.52);
+  const gain = clamp((tipSpeed - 0.75) / 4.8, 0, 0.92);
   if (gain <= 0.03) {
     saber.trailMesh.visible = false;
     return;
@@ -1065,6 +1095,465 @@ function updateDarkLightning(
     }
   }
   (sys.mesh.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
+}
+
+interface SolarBeamSystem {
+  group: Group;
+  chargeOrb: Mesh;
+  chargeOrbMat: ShaderMaterial;
+  chargeHalo: Mesh;
+  chargeHaloMat: MeshBasicMaterial;
+  chargeMotes: Points;
+  moteBaseDirs: Float32Array;
+  motePhases: Float32Array;
+  moteTexture: CanvasTexture | null;
+  beamCore: Mesh;
+  beamCoreMat: MeshBasicMaterial;
+  beamSheath: Mesh;
+  beamSheathMat: ShaderMaterial;
+  rings: Mesh[];
+  ringMat: MeshBasicMaterial;
+  arcMesh: Mesh;
+  arcPositions: Float32Array;
+  arcMat: MeshBasicMaterial;
+  impactFlare: Sprite;
+  impactFlareMat: SpriteMaterial;
+  scorch: Mesh;
+  scorchMat: MeshBasicMaterial;
+  light: PointLight;
+  dispose(): void;
+}
+
+function createSolarOrbShader(): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    toneMapped: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uPower: { value: 0 },
+    },
+    vertexShader: `
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewPos = -mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uPower;
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        float ndotv = abs(dot(normalize(vNormalV), normalize(vViewPos)));
+        float core = pow(ndotv, 1.4);
+        float rim = pow(1.0 - ndotv, 2.0) * 0.9;
+        float pulse = 0.88 + 0.12 * sin(uTime * 34.0);
+        vec3 inner = vec3(3.4, 2.9, 1.5);
+        vec3 gold = vec3(2.8, 1.45, 0.04);
+        vec3 col = mix(gold, inner, core) * pulse * uPower;
+        float alpha = clamp((core * 0.92 + rim * 0.55) * uPower, 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+function createSolarBeamSheathShader(): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    toneMapped: false,
+    uniforms: {
+      uTime: { value: 0 },
+      uPower: { value: 0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalV = normalize(normalMatrix * normal);
+        vViewPos = -mvPos.xyz;
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uPower;
+      varying vec2 vUv;
+      varying vec3 vNormalV;
+      varying vec3 vViewPos;
+      void main() {
+        float ndotv = abs(dot(normalize(vNormalV), normalize(vViewPos)));
+        float flow = 0.72 + 0.28 * sin(vUv.y * 28.0 - uTime * 32.0 + sin(vUv.x * 12.56 + uTime * 10.0) * 0.6);
+        float edge = pow(ndotv, 1.15);
+        float ends = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
+        vec3 outer = vec3(2.4, 0.95, 0.01);
+        vec3 mid = vec3(3.1, 2.05, 0.18);
+        vec3 col = mix(outer, mid, edge) * flow * uPower;
+        float alpha = clamp((edge * 0.72 + 0.18 * (1.0 - ndotv)) * ends * uPower, 0.0, 1.0);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+}
+
+function createSolarBeam(scene: Scene, starTexture: CanvasTexture | null): SolarBeamSystem {
+  const group = new Group();
+  group.visible = false;
+  scene.add(group);
+
+  const chargeOrbGeo = new SphereGeometry(0.072, 18, 14);
+  const chargeOrbMat = createSolarOrbShader();
+  const chargeOrb = new Mesh(chargeOrbGeo, chargeOrbMat);
+  group.add(chargeOrb);
+
+  const chargeHaloGeo = new SphereGeometry(0.15, 16, 12);
+  const chargeHaloMat = new MeshBasicMaterial({
+    color: new Color(2.1, 1.15, 0.02),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const chargeHalo = new Mesh(chargeHaloGeo, chargeHaloMat);
+  group.add(chargeHalo);
+
+  const motePositions = new Float32Array(SOLAR_CHARGE_MOTES * 3);
+  const moteBaseDirs = new Float32Array(SOLAR_CHARGE_MOTES * 3);
+  const motePhases = new Float32Array(SOLAR_CHARGE_MOTES);
+  for (let i = 0; i < SOLAR_CHARGE_MOTES; i += 1) {
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+    moteBaseDirs[i * 3] = Math.sin(phi) * Math.cos(theta);
+    moteBaseDirs[i * 3 + 1] = Math.cos(phi);
+    moteBaseDirs[i * 3 + 2] = Math.sin(phi) * Math.sin(theta);
+    motePhases[i] = Math.random();
+  }
+  const moteGeo = new BufferGeometry();
+  moteGeo.setAttribute("position", new BufferAttribute(motePositions, 3));
+  const moteTexture = createEmberTexture();
+  const moteMat = new PointsMaterial({
+    size: 0.075,
+    color: new Color(3.6, 2.7, 0.55),
+    map: moteTexture ?? undefined,
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const chargeMotes = new Points(moteGeo, moteMat);
+  chargeMotes.frustumCulled = false;
+  group.add(chargeMotes);
+
+  // Unit cylinders along Y oriented from beamStart -> beamEnd at runtime.
+  const beamCoreGeo = new CylinderGeometry(0.042, 0.048, 1, 16, 1, true);
+  const beamCoreMat = new MeshBasicMaterial({
+    color: new Color(3.4, 2.85, 1.25),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const beamCore = new Mesh(beamCoreGeo, beamCoreMat);
+  group.add(beamCore);
+
+  const beamSheathGeo = new CylinderGeometry(0.105, 0.125, 1, 20, 8, true);
+  const beamSheathMat = createSolarBeamSheathShader();
+  const beamSheath = new Mesh(beamSheathGeo, beamSheathMat);
+  group.add(beamSheath);
+
+  const ringGeo = new RingGeometry(0.095, 0.145, 28);
+  const ringMat = new MeshBasicMaterial({
+    color: new Color(3.0, 2.0, 0.12),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const rings: Mesh[] = [];
+  for (let i = 0; i < SOLAR_RING_COUNT; i += 1) {
+    const r = new Mesh(ringGeo, ringMat);
+    group.add(r);
+    rings.push(r);
+  }
+
+  // Golden spiral ribbon arcs crackling around the beam shaft.
+  const arcPositions = new Float32Array(SOLAR_ARC_SEGMENTS * 4 * 3);
+  const arcIndices: number[] = [];
+  for (let i = 0; i < SOLAR_ARC_SEGMENTS; i += 1) {
+    const v = i * 4;
+    arcIndices.push(v, v + 1, v + 2, v, v + 2, v + 3);
+  }
+  const arcGeo = new BufferGeometry();
+  arcGeo.setAttribute("position", new BufferAttribute(arcPositions, 3));
+  arcGeo.setIndex(arcIndices);
+  const arcMat = new MeshBasicMaterial({
+    color: new Color(4.2, 3.3, 0.65),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    side: DoubleSide,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const arcMesh = new Mesh(arcGeo, arcMat);
+  arcMesh.frustumCulled = false;
+  group.add(arcMesh);
+
+  const impactFlareMat = new SpriteMaterial({
+    map: starTexture ?? undefined,
+    color: new Color(3.2, 2.3, 0.45),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const impactFlare = new Sprite(impactFlareMat);
+  group.add(impactFlare);
+
+  const scorchGeo = new PlaneGeometry(1.6, 0.72);
+  const scorchMat = new MeshBasicMaterial({
+    map: moteTexture ?? undefined,
+    color: new Color(2.8, 1.8, 0.14),
+    transparent: true,
+    opacity: 0,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const scorch = new Mesh(scorchGeo, scorchMat);
+  scorch.rotation.x = -Math.PI / 2;
+  scorch.position.y = 0.012;
+  group.add(scorch);
+
+  const light = new PointLight(0xffcb2b, 0, 8.2, 1.28);
+  group.add(light);
+
+  return {
+    group,
+    chargeOrb,
+    chargeOrbMat,
+    chargeHalo,
+    chargeHaloMat,
+    chargeMotes,
+    moteBaseDirs,
+    motePhases,
+    moteTexture,
+    beamCore,
+    beamCoreMat,
+    beamSheath,
+    beamSheathMat,
+    rings,
+    ringMat,
+    arcMesh,
+    arcPositions,
+    arcMat,
+    impactFlare,
+    impactFlareMat,
+    scorch,
+    scorchMat,
+    light,
+    dispose() {
+      chargeOrbGeo.dispose();
+      chargeOrbMat.dispose();
+      chargeHaloGeo.dispose();
+      chargeHaloMat.dispose();
+      moteGeo.dispose();
+      moteMat.dispose();
+      moteTexture?.dispose();
+      beamCoreGeo.dispose();
+      beamCoreMat.dispose();
+      beamSheathGeo.dispose();
+      beamSheathMat.dispose();
+      ringGeo.dispose();
+      ringMat.dispose();
+      arcGeo.dispose();
+      arcMat.dispose();
+      impactFlareMat.dispose();
+      scorchGeo.dispose();
+      scorchMat.dispose();
+    },
+  };
+}
+
+const sbDir = new Vector3();
+const sbMid = new Vector3();
+const sbToCam = new Vector3();
+const sbSide = new Vector3();
+const sbUp = new Vector3(0, 1, 0);
+const sbZ = new Vector3(0, 0, 1);
+
+function updateSolarBeam(
+  sys: SolarBeamSystem,
+  mode: "off" | "charge" | "fire",
+  start: Vector3,
+  end: Vector3,
+  chargeFrac: number,
+  fireFrac: number,
+  isClash: boolean,
+  camPos: Vector3,
+  clock: number,
+): void {
+  if (mode === "off") {
+    sys.group.visible = false;
+    sys.light.intensity = 0;
+    return;
+  }
+
+  sys.group.visible = true;
+  sys.chargeOrb.position.copy(start);
+  sys.chargeHalo.position.copy(start);
+  sys.chargeOrbMat.uniforms.uTime!.value = clock;
+  sys.beamSheathMat.uniforms.uTime!.value = clock;
+
+  const mp = sys.chargeMotes.geometry.getAttribute("position") as BufferAttribute;
+  const moteMat = sys.chargeMotes.material as PointsMaterial;
+
+  if (mode === "charge") {
+    const p = clamp(chargeFrac, 0, 1);
+    const pulse = 0.88 + 0.12 * Math.sin(clock * 46);
+    const s = (0.35 + p * 0.72) * pulse;
+    sys.chargeOrb.scale.setScalar(s);
+    sys.chargeHalo.scale.setScalar(s * 1.15);
+    sys.chargeOrbMat.uniforms.uPower!.value = 0.45 + p * 0.75;
+    sys.chargeHaloMat.opacity = 0.2 + p * 0.32;
+    sys.chargeOrb.visible = true;
+    sys.chargeHalo.visible = true;
+
+    for (let i = 0; i < SOLAR_CHARGE_MOTES; i += 1) {
+      const cyc = (clock * 1.9 + sys.motePhases[i]!) % 1;
+      const rad = (1 - cyc) * (0.68 + p * 0.25);
+      mp.setXYZ(
+        i,
+        start.x + sys.moteBaseDirs[i * 3]! * rad,
+        start.y + sys.moteBaseDirs[i * 3 + 1]! * rad,
+        start.z + sys.moteBaseDirs[i * 3 + 2]! * rad,
+      );
+    }
+    mp.needsUpdate = true;
+    moteMat.opacity = 0.35 + p * 0.6;
+    sys.chargeMotes.visible = true;
+
+    sys.beamCore.visible = false;
+    sys.beamSheath.visible = false;
+    sys.arcMesh.visible = false;
+    sys.impactFlare.visible = false;
+    sys.scorch.visible = false;
+    for (const r of sys.rings) r.visible = false;
+
+    sys.light.position.copy(start);
+    sys.light.intensity = 1.6 + p * 3.1;
+    return;
+  }
+
+  // Fire mode: crisp golden plasma beam stretching start -> end!
+  const power = clamp(fireFrac, 0, 1);
+  const pulse = 0.92 + 0.08 * Math.sin(clock * 54);
+  sbDir.subVectors(end, start);
+  const len = Math.max(0.25, sbDir.length());
+  sbDir.normalize();
+  sbMid.lerpVectors(start, end, 0.5);
+
+  sys.chargeOrb.visible = true;
+  sys.chargeHalo.visible = true;
+  sys.chargeOrb.scale.setScalar((0.85 + power * 0.3) * pulse);
+  sys.chargeHalo.scale.setScalar((0.92 + power * 0.36) * pulse);
+  sys.chargeOrbMat.uniforms.uPower!.value = 0.95 * power;
+  sys.chargeHaloMat.opacity = 0.36 * power;
+  sys.chargeMotes.visible = false;
+  moteMat.opacity = 0;
+
+  sys.beamCore.visible = true;
+  sys.beamCore.position.copy(sbMid);
+  sys.beamCore.quaternion.setFromUnitVectors(sbUp, sbDir);
+  sys.beamCore.scale.set(0.75 + power * 0.4 * pulse, len, 0.75 + power * 0.4 * pulse);
+  sys.beamCoreMat.opacity = 0.92 * power;
+
+  sys.beamSheath.visible = true;
+  sys.beamSheath.position.copy(sbMid);
+  sys.beamSheath.quaternion.setFromUnitVectors(sbUp, sbDir);
+  sys.beamSheath.scale.set(0.8 + power * 0.45 * pulse, len, 0.8 + power * 0.45 * pulse);
+  sys.beamSheathMat.uniforms.uPower!.value = 0.95 * power;
+
+  sys.ringMat.opacity = 0.92 * power;
+  for (let i = 0; i < SOLAR_RING_COUNT; i += 1) {
+    const r = sys.rings[i]!;
+    r.visible = true;
+    const t = (clock * 2.4 + i / SOLAR_RING_COUNT) % 1;
+    r.position.lerpVectors(start, end, t);
+    r.quaternion.setFromUnitVectors(sbZ, sbDir);
+    const rs = (0.72 + Math.sin(t * Math.PI) * 0.62) * (0.68 + power * 0.42);
+    r.scale.setScalar(rs);
+  }
+
+  // Golden spiral ribbon arc running down the beam
+  sys.arcMesh.visible = true;
+  sys.arcMat.opacity = 0.9 * power;
+  let vOff = 0;
+  let px = start.x;
+  let py = start.y;
+  let pz = start.z;
+  for (let s = 1; s <= SOLAR_ARC_SEGMENTS; s += 1) {
+    const t = s / SOLAR_ARC_SEGMENTS;
+    const env = Math.sin(t * Math.PI);
+    const spin = t * 14 - clock * 26;
+    const amp = 0.16 * env * power;
+    const nx = start.x + (end.x - start.x) * t;
+    const ny = start.y + (end.y - start.y) * t + Math.sin(spin) * amp;
+    const nz = start.z + (end.z - start.z) * t + Math.cos(spin) * amp;
+
+    sbToCam.set(camPos.x - (px + nx) * 0.5, camPos.y - (py + ny) * 0.5, camPos.z - (pz + nz) * 0.5).normalize();
+    sbSide.crossVectors(sbDir, sbToCam).normalize().multiplyScalar(0.016 * power);
+
+    sys.arcPositions[vOff] = px + sbSide.x;
+    sys.arcPositions[vOff + 1] = py + sbSide.y;
+    sys.arcPositions[vOff + 2] = pz + sbSide.z;
+    sys.arcPositions[vOff + 3] = px - sbSide.x;
+    sys.arcPositions[vOff + 4] = py - sbSide.y;
+    sys.arcPositions[vOff + 5] = pz - sbSide.z;
+    sys.arcPositions[vOff + 6] = nx - sbSide.x;
+    sys.arcPositions[vOff + 7] = ny - sbSide.y;
+    sys.arcPositions[vOff + 8] = nz - sbSide.z;
+    sys.arcPositions[vOff + 9] = nx + sbSide.x;
+    sys.arcPositions[vOff + 10] = ny + sbSide.y;
+    sys.arcPositions[vOff + 11] = nz + sbSide.z;
+    vOff += 12;
+    px = nx;
+    py = ny;
+    pz = nz;
+  }
+  (sys.arcMesh.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
+
+  sys.impactFlare.visible = true;
+  sys.impactFlare.position.copy(end);
+  const fSize = (isClash ? 0.72 : 0.58) * power * pulse;
+  sys.impactFlare.scale.set(fSize, fSize, 1);
+  sys.impactFlareMat.opacity = 0.88 * power;
+
+  sys.scorch.visible = true;
+  sys.scorch.position.set(sbMid.x, 0.012, sbMid.z);
+  sys.scorch.scale.set(Math.max(1, len * 0.92), 0.64 + power * 0.35, 1);
+  sys.scorchMat.opacity = 0.38 * power;
+
+  sys.light.position.copy(sbMid);
+  sys.light.intensity = (isClash ? 5.4 : 4.6) * power * pulse;
 }
 
 interface SparkStreakSystem {
@@ -1548,6 +2037,7 @@ export async function mountDuelArena3D(
 
   const sparks = createSparkStreaks(scene);
   const lightning = createDarkLightning(scene);
+  const solarBeam = createSolarBeam(scene, starTexture);
   const embers = createAmbientEmbers(scene);
 
   const disposeStaticArena = () => {
@@ -1566,6 +2056,7 @@ export async function mountDuelArena3D(
     disposeMaterial(sparks.mesh.material as MeshBasicMaterial);
     lightning.mesh.geometry.dispose();
     disposeMaterial(lightning.mesh.material as MeshBasicMaterial);
+    solarBeam.dispose();
     embers.points.geometry.dispose();
     disposeMaterial(embers.points.material as PointsMaterial);
     embers.texture?.dispose();
@@ -1606,20 +2097,24 @@ export async function mountDuelArena3D(
 
   const ALL_CLIPS: FighterClipName[] = [
     "Idle",
+    "SlashFlurry",
+    "CrossSlash",
+    "BladeDance",
+    "LungeThrust",
     "StrikeCombo",
     "StrikeHeavy",
+    "WhirlwindSlash",
     "SpinAttack",
     "JumpSlash",
-    "SweepAttack",
-    "UpwardSlash",
-    "Kick",
+    "SolarBeam",
     "GroundSlam",
     "ThrustSlash",
     "DarkCast",
     "Parry",
     "TwoHandParry",
-    "DodgeCounter",
     "RollDodge",
+    "HitStagger",
+    "BeamBlast",
     "SaberLock",
   ];
 
@@ -1652,8 +2147,10 @@ export async function mountDuelArena3D(
   const pimpSaber = createSaberRig("dark", scene, PIMP_CALIB);
 
   const rayHand = findBone(rayRoot, /mixamorig:?righthand$/i);
+  const rayLeftHand = findBone(rayRoot, /mixamorig:?lefthand$/i);
   const pimpHand = findBone(pimpRoot, /mixamorig:?righthand$/i);
   const pimpLeftHand = findBone(pimpRoot, /mixamorig:?lefthand$/i);
+  const pimpSpine = findBone(pimpRoot, /mixamorig:?spine2$/i);
   const rayHips = findBone(rayRoot, /mixamorig:?hips$/i);
   const pimpHips = findBone(pimpRoot, /mixamorig:?hips$/i);
   (rayHand ?? rayRoot).add(raySaber.group);
@@ -1709,6 +2206,13 @@ export async function mountDuelArena3D(
   let camX = activeSide === "light" ? -0.18 : 0.18;
   let lookX = activeSide === "light" ? -0.05 : 0.05;
   let camZ = 3.68;
+  let camFov = CAMERA_FOV;
+  let rayX = -DUEL_HALF_SPAN;
+  let pimpX = DUEL_HALF_SPAN;
+  let rayKnockback = 0;
+  let pimpKnockback = 0;
+  let rayBladeVis = 1;
+  let clashBalance = 0;
   let pointerX = 0;
   let pointerY = 0;
   let lightBias = activeSide === "light" ? 1 : 0;
@@ -1719,8 +2223,13 @@ export async function mountDuelArena3D(
   const pimpTipWorld = new Vector3();
   const rayHipsWorld = new Vector3();
   const pimpHipsWorld = new Vector3();
+  const rayLeftWorld = new Vector3();
+  const rayRightWorld = new Vector3();
+  const rayHandsMid = new Vector3();
+  const pimpChestWorld = new Vector3();
   const pimpCastWorld = new Vector3();
   const rayBladeMid = new Vector3();
+  const clashOrbWorld = new Vector3();
 
   const fireClashImpact = (
     midpoint: Vector3,
@@ -1747,17 +2256,47 @@ export async function mountDuelArena3D(
     exchangePhase = "exchange";
     exchangeElapsed = 0;
     impactCursor = 0;
-    const atkDur = playClip(plan.attacker, plan.attackerClip, 0.12, 0, plan.playbackScale);
-    const defDur = playClip(plan.defender, plan.defenderClip, 0.1, 0, plan.playbackScale);
-    // Let both clips play within the exchange duration cap.
-    exchangeDuration = clamp(Math.max(atkDur, defDur), 1.05, 4.5);
-    scaledImpactTimes = plan.impactTimes
-      .map((t) => t / plan.playbackScale)
-      .filter((t) => t < exchangeDuration - 0.1);
+    if (plan.special === "beam-clash") clashBalance = 0;
+    if (plan.special === "light-surge" || plan.special === "beam-clash") {
+      rayBladeVis = 0;
+    }
+    const fade = isPlayer ? 0.08 : 0.12;
+    const atkDur = playClip(plan.attacker, plan.attackerClip, fade, 0, plan.playbackScale);
+    const defDur = playClip(plan.defender, plan.defenderClip, fade, 0, plan.playbackScale);
+    if (plan.special === "light-surge") {
+      // Trim trailing crouch-down so the Solar Beam ends right after the heroic full-thrust blast.
+      exchangeDuration = 2.38;
+    } else if (plan.special === "beam-clash") {
+      exchangeDuration = 2.85;
+    } else {
+      // Let both clips play within the exchange duration cap.
+      exchangeDuration = clamp(Math.max(atkDur, defDur), 1.05, 4.2);
+    }
+    scaledImpactTimes =
+      plan.special === "light-surge"
+        ? [...plan.impactTimes]
+        : plan.impactTimes
+            .map((t) => t / plan.playbackScale)
+            .filter((t) => t < exchangeDuration - 0.1);
     if (isPlayer) {
       clashCount += 1;
       options.onClashCount?.(clashCount);
     }
+  };
+
+  const startBeamClash = (isPlayer: boolean) => {
+    startExchange(
+      {
+        attacker: "light",
+        defender: "dark",
+        attackerClip: "SolarBeam",
+        defenderClip: "DarkCast",
+        playbackScale: 1.0,
+        impactTimes: [0.82, 1.35, 1.9, 2.4],
+        special: "beam-clash",
+      },
+      isPlayer,
+    );
   };
 
   const enterLockPose = (duration: number, staticPose = false) => {
@@ -1804,19 +2343,50 @@ export async function mountDuelArena3D(
   container.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
   const updatePositionsAndEffects = (dt: number, staticPose = false) => {
-    let targetSpan = DUEL_HALF_SPAN;
+    // Independent attacker lunges & defender knockback slides for grounded combat weight.
+    let targetRayX = -DUEL_HALF_SPAN;
+    let targetPimpX = DUEL_HALF_SPAN;
     if (exchangePhase === "lock") {
-      targetSpan = 0.74;
+      targetRayX = -0.74;
+      targetPimpX = 0.74;
     } else if (exchangePhase === "exchange" && clashPlan) {
-      if (clashPlan.special === "dark-lightning") {
-        targetSpan = 0.92;
+      if (clashPlan.special === "light-surge" || clashPlan.special === "beam-clash") {
+        targetRayX = -1.04;
+        targetPimpX = clashPlan.special === "beam-clash" ? 1.04 : 0.96;
+      } else if (clashPlan.special === "dark-lightning") {
+        targetRayX = -0.92;
+        targetPimpX = 0.92;
+      } else if (clashPlan.attacker === "light") {
+        targetRayX = -0.56;
+        targetPimpX = 0.74;
       } else {
-        targetSpan = 0.69;
+        targetRayX = -0.74;
+        targetPimpX = 0.56;
       }
     }
-    const posLerp = staticPose ? 1 : Math.min(1, Math.max(0.05, dt * 6));
-    rayRoot.position.x += (-targetSpan - rayRoot.position.x) * posLerp;
-    pimpRoot.position.x += (targetSpan - pimpRoot.position.x) * posLerp;
+
+    if (dt > 0) {
+      const kbDecay = Math.exp(-dt * 4.4);
+      rayKnockback *= kbDecay;
+      pimpKnockback *= kbDecay;
+    }
+    const posLerp = staticPose ? 1 : Math.min(1, Math.max(0.05, dt * 7.2));
+    rayX += (targetRayX - rayKnockback - rayX) * posLerp;
+    pimpX += (targetPimpX + pimpKnockback - pimpX) * posLerp;
+    rayRoot.position.x = rayX;
+    pimpRoot.position.x = pimpX;
+
+    // Retract Ray's blade cleanly while cupping her two-handed Golden Solar Beam orb.
+    const wantBlade =
+      exchangePhase === "exchange" &&
+      (clashPlan?.special === "light-surge" || clashPlan?.special === "beam-clash")
+        ? 0
+        : 1;
+    rayBladeVis += (wantBlade - rayBladeVis) * (staticPose ? 1 : Math.min(1, Math.max(0.14, dt * 24)));
+    for (const bm of raySaber.bladeMeshes) {
+      bm.visible = rayBladeVis > 0.04;
+      bm.scale.set(rayBladeVis, rayBladeVis, rayBladeVis);
+    }
 
     rayRoot.updateMatrixWorld(true);
     pimpRoot.updateMatrixWorld(true);
@@ -1836,12 +2406,23 @@ export async function mountDuelArena3D(
     pimpSaber.tipMarker.getWorldPosition(pimpTipWorld);
     rayBladeMid.lerpVectors(rayBaseWorld, rayTipWorld, 0.5);
 
+    (rayLeftHand ?? rayRoot).getWorldPosition(rayLeftWorld);
+    (rayHand ?? rayRoot).getWorldPosition(rayRightWorld);
+    rayHandsMid.lerpVectors(rayLeftWorld, rayRightWorld, 0.5);
+    if (pimpSpine) {
+      pimpSpine.getWorldPosition(pimpChestWorld);
+      pimpChestWorld.y += 0.08;
+    } else {
+      pimpChestWorld.set(pimpX, 1.18, 0);
+    }
+
     const closest = segmentClosestPoints(rayBaseWorld, rayTipWorld, pimpBaseWorld, pimpTipWorld);
 
     if (staticPose) {
       updateTrailRibbon(raySaber, rayBaseWorld, rayTipWorld, simClock, true);
       updateTrailRibbon(pimpSaber, pimpBaseWorld, pimpTipWorld, simClock, true);
       updateDarkLightning(lightning, false, rayBladeMid, rayBladeMid, camera.position, 0);
+      updateSolarBeam(solarBeam, "off", rayHandsMid, pimpChestWorld, 0, 0, false, camera.position, simClock);
       resetSparkStreaks(sparks);
       clashFlash = 0;
       shockwave.visible = false;
@@ -1851,46 +2432,160 @@ export async function mountDuelArena3D(
       clashLight.position.copy(closest.midpoint);
       clashLight.intensity = 5.2;
     } else {
-      updateTrailRibbon(raySaber, rayBaseWorld, rayTipWorld, simClock, false);
+      updateTrailRibbon(
+        raySaber,
+        rayBaseWorld,
+        rayTipWorld,
+        simClock,
+        wantBlade === 0,
+      );
       updateTrailRibbon(pimpSaber, pimpBaseWorld, pimpTipWorld, simClock, false);
 
-      // Crackling 3D Dark Lightning bolts from Emperor Pimpletine's hand into Ray's blade!
-      const lightningActive =
+      // Hold Ray's heroic two-handed thrust pose during [SOLAR_HOLD_START..SOLAR_HOLD_END]!
+      const isSolarActive =
+        exchangePhase === "exchange" &&
+        (clashPlan?.special === "light-surge" || clashPlan?.special === "beam-clash");
+      if (isSolarActive && rayCurrent) {
+        const clipT = rayCurrent.time;
+        if (clipT >= SOLAR_HOLD_START && clipT <= SOLAR_HOLD_END && exchangeElapsed < exchangeDuration - 0.36) {
+          rayCurrent.timeScale = 0.22;
+        } else {
+          rayCurrent.timeScale = 1.05;
+        }
+      }
+
+      const isBeamClash = exchangePhase === "exchange" && clashPlan?.special === "beam-clash";
+      const isSolarFiring = isSolarActive && exchangeElapsed >= SOLAR_CHARGE_SEC;
+      const darkLightningOnly =
         exchangePhase === "exchange" &&
         clashPlan?.special === "dark-lightning" &&
         exchangeElapsed > 0.14 &&
         exchangeElapsed < exchangeDuration - 0.2;
-      if (lightningActive) {
-        (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
-        updateDarkLightning(lightning, true, pimpCastWorld, rayBladeMid, camera.position, dt);
-        if (dt > 0 && Math.random() < 0.78) {
-          emitSparkStreaks(sparks, rayBladeMid, 4, "lightning");
+      const lightningActive = isBeamClash || darkLightningOnly;
+
+      // Update head-on Beam Clash orb target & pushback!
+      if (isBeamClash) {
+        if (dt > 0) {
+          clashBalance *= Math.exp(-dt * 1.4);
+        }
+        const wobble = Math.sin(simClock * 28) * 0.05;
+        clashOrbWorld.set(clashBalance * 0.48 + wobble, (rayHandsMid.y + pimpChestWorld.y) * 0.5 + 0.06, 0);
+        if (isSolarFiring) {
+          updateSolarBeam(
+            solarBeam,
+            "fire",
+            rayHandsMid,
+            clashOrbWorld,
+            1,
+            clamp((exchangeElapsed - SOLAR_CHARGE_SEC) / 0.16, 0, 1),
+            true,
+            camera.position,
+            simClock,
+          );
+          (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
+          updateDarkLightning(lightning, true, pimpCastWorld, clashOrbWorld, camera.position, dt);
+          camShake = Math.max(camShake, 0.028);
+          if (dt > 0 && Math.random() < 0.88) {
+            emitSparkStreaks(sparks, clashOrbWorld, 5, Math.random() < 0.5 ? "gold" : "lightning");
+          }
+        } else {
+          updateSolarBeam(
+            solarBeam,
+            "charge",
+            rayHandsMid,
+            clashOrbWorld,
+            exchangeElapsed / SOLAR_CHARGE_SEC,
+            0,
+            true,
+            camera.position,
+            simClock,
+          );
+          (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
+          updateDarkLightning(lightning, true, pimpCastWorld, rayHandsMid, camera.position, dt);
+        }
+      } else if (isSolarActive) {
+        updateDarkLightning(lightning, false, pimpCastWorld, rayBladeMid, camera.position, dt);
+        if (isSolarFiring) {
+          const outFade =
+            exchangeElapsed > exchangeDuration - 0.34
+              ? clamp((exchangeDuration - exchangeElapsed) / 0.34, 0, 1)
+              : 1;
+          const fireFrac = clamp((exchangeElapsed - SOLAR_CHARGE_SEC) / 0.14, 0, 1) * outFade;
+          updateSolarBeam(
+            solarBeam,
+            "fire",
+            rayHandsMid,
+            pimpChestWorld,
+            1,
+            fireFrac,
+            false,
+            camera.position,
+            simClock,
+          );
+          pimpKnockback = Math.max(pimpKnockback, 0.42 * fireFrac);
+          camShake = Math.max(camShake, 0.022 * fireFrac);
+          if (dt > 0 && Math.random() < 0.86) {
+            emitSparkStreaks(sparks, pimpChestWorld, 5, "gold");
+          }
+        } else {
+          updateSolarBeam(
+            solarBeam,
+            "charge",
+            rayHandsMid,
+            pimpChestWorld,
+            exchangeElapsed / SOLAR_CHARGE_SEC,
+            0,
+            false,
+            camera.position,
+            simClock,
+          );
         }
       } else {
-        updateDarkLightning(lightning, false, pimpCastWorld, rayBladeMid, camera.position, dt);
+        updateSolarBeam(solarBeam, "off", rayHandsMid, pimpChestWorld, 0, 0, false, camera.position, simClock);
+        // Crackling 3D Dark Lightning bolts from Emperor Pimpletine's hand into Ray's blade!
+        if (darkLightningOnly) {
+          (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
+          updateDarkLightning(lightning, true, pimpCastWorld, rayBladeMid, camera.position, dt);
+          if (dt > 0 && Math.random() < 0.78) {
+            emitSparkStreaks(sparks, rayBladeMid, 4, "lightning");
+          }
+        } else {
+          updateDarkLightning(lightning, false, pimpCastWorld, rayBladeMid, camera.position, dt);
+        }
       }
 
-      const liveCollide = closest.distance < CLASH_THRESHOLD;
-      // Fire sparks/shockwave at EVERY measured impact peak of multi-hit combos!
+      const liveCollide = wantBlade > 0.5 && closest.distance < CLASH_THRESHOLD;
+      // Standalone Surge compares raw cues against rayCurrent.time (thrust hold slows clip timeScale).
+      const impactClock =
+        clashPlan?.special === "light-surge" && rayCurrent ? rayCurrent.time : exchangeElapsed;
+      // Fire sparks/shockwave/knockback at EVERY measured impact peak of multi-hit combos!
       if (
         exchangePhase === "exchange" &&
         clashPlan &&
         impactCursor < scaledImpactTimes.length &&
-        exchangeElapsed >= scaledImpactTimes[impactCursor]!
+        impactClock >= scaledImpactTimes[impactCursor]!
       ) {
         impactCursor += 1;
-        const tint =
-          clashPlan.special === "dark-lightning"
+        const tint = isBeamClash
+          ? "mixed"
+          : clashPlan.special === "dark-lightning"
             ? "lightning"
             : clashPlan.special === "light-surge"
               ? "gold"
               : "mixed";
-        const impactPt =
-          clashPlan.special === "dark-lightning"
-            ? rayBladeMid
-            : liveCollide
-              ? closest.midpoint
-              : new Vector3(0, 1.32, -0.02);
+        const impactPt = isBeamClash
+          ? clashOrbWorld
+          : clashPlan.special === "light-surge"
+            ? pimpChestWorld
+            : clashPlan.special === "dark-lightning"
+              ? rayBladeMid
+              : liveCollide
+                ? closest.midpoint
+                : new Vector3(0, 1.24, -0.02);
+        if (clashPlan.special === "none") {
+          if (clashPlan.attacker === "light") pimpKnockback = Math.max(pimpKnockback, 0.24);
+          else rayKnockback = Math.max(rayKnockback, 0.2);
+        }
         fireClashImpact(impactPt, clashPlan.special !== "none", tint);
       } else if (exchangePhase === "lock") {
         clashSprite.position.copy(closest.midpoint);
@@ -1935,7 +2630,7 @@ export async function mountDuelArena3D(
     pimpSaber.plasmaShader.uniforms.uIntensity!.value = pHum;
     raySaber.outerHaloMat.opacity = 0.22 * rHum;
     pimpSaber.outerHaloMat.opacity = 0.24 * pHum;
-    raySaber.bladeLight.intensity = raySaber.baseIntensity * rHum;
+    raySaber.bladeLight.intensity = raySaber.baseIntensity * rHum * rayBladeVis;
     pimpSaber.bladeLight.intensity = pimpSaber.baseIntensity * pHum;
 
     const ep = embers.points.geometry.getAttribute("position") as BufferAttribute;
@@ -1949,14 +2644,29 @@ export async function mountDuelArena3D(
     sky.material.uniforms.uLightBias!.value = lightBias;
     sky.material.uniforms.uTime!.value = simClock;
 
-    const orbitX = staticPose ? 0 : Math.sin(simClock * 0.42) * 0.24;
+    const specialZoom =
+      exchangePhase === "exchange" &&
+      (clashPlan?.special === "light-surge" || clashPlan?.special === "beam-clash");
+    const orbitX = staticPose ? 0 : Math.sin(simClock * 0.42) * (specialZoom ? 0.34 : 0.24);
     const targetCamX = (activeSide === "light" ? -0.16 : 0.16) + orbitX + pointerX * 0.22;
     const targetLookX = activeSide === "light" ? -0.05 : 0.05;
-    const targetCamZ = exchangePhase === "lock" ? 3.32 : 3.68;
+    const targetCamZ = exchangePhase === "lock" ? 3.28 : specialZoom ? 3.42 : 3.68;
+    const targetFov = staticPose
+      ? CAMERA_FOV
+      : exchangePhase === "lock"
+        ? 31.2
+        : specialZoom
+          ? 30.2
+          : CAMERA_FOV;
     const camLerp = staticPose ? 1 : Math.min(1, Math.max(0.05, dt * 4.2));
     camX += (targetCamX - camX) * camLerp;
     lookX += (targetLookX - lookX) * camLerp;
     camZ += (targetCamZ - camZ) * camLerp;
+    if (Math.abs(targetFov - camFov) > 0.01) {
+      camFov += (targetFov - camFov) * camLerp;
+      camera.fov = camFov;
+      camera.updateProjectionMatrix();
+    }
 
     const shakeX = staticPose ? 0 : (Math.random() - 0.5) * camShake;
     const shakeY = staticPose ? 0 : (Math.random() - 0.5) * camShake;
@@ -2000,7 +2710,7 @@ export async function mountDuelArena3D(
 
       if (exchangeElapsed >= exchangeDuration) {
         if (exchangePhase === "idle") {
-          const cycle = autoStep % 6;
+          const cycle = autoStep % 8;
           autoStep += 1;
           if (cycle === 0)
             startExchange(
@@ -2020,19 +2730,25 @@ export async function mountDuelArena3D(
           else if (cycle === 3) enterLockPose(1.3, false);
           else if (cycle === 4)
             startExchange(
+              resolveCombatAction("light", "special", nextMoveIndex(autoMoveCounts, "light", "special")),
+              false,
+            );
+          else if (cycle === 5)
+            startExchange(
               resolveCombatAction("dark", "aerial", nextMoveIndex(autoMoveCounts, "dark", "aerial")),
               false,
             );
+          else if (cycle === 6) startBeamClash(false);
           else
             startExchange(
-              resolveCombatAction("light", "special", nextMoveIndex(autoMoveCounts, "light", "special")),
+              resolveCombatAction("light", "strike", nextMoveIndex(autoMoveCounts, "light", "strike")),
               false,
             );
         } else if (exchangePhase === "exchange") {
           if (autoStep % 3 === 0) enterLockPose(1.15, false);
-          else returnToIdle(0.55);
+          else returnToIdle(0.5);
         } else {
-          returnToIdle(0.5);
+          returnToIdle(0.45);
         }
       }
 
@@ -2080,6 +2796,17 @@ export async function mountDuelArena3D(
       if (paused) {
         paused = false;
         lifecycle.syncLoop();
+      }
+      if (exchangePhase === "exchange" && clashPlan?.special === "beam-clash") {
+        // Player button mashing pushes the oscillating Beam Clash orb toward the opponent!
+        clashBalance = clamp(clashBalance + (activeSide === "light" ? 0.24 : -0.24), -1, 1);
+        clashCount += 1;
+        options.onClashCount?.(clashCount);
+        return;
+      }
+      if (shouldTriggerBeamClash(exchangePhase, clashPlan, activeSide, action)) {
+        startBeamClash(true);
+        return;
       }
       startExchange(
         resolveCombatAction(activeSide, action, nextMoveIndex(playerMoveCounts, activeSide, action)),
