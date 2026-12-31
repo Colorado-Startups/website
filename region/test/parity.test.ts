@@ -261,3 +261,12 @@ test("regional sources enforce Colympus CTA, /join/slack/, zero Founder Game, ze
     assert.equal(content.includes(" \u2013 "), false, `${file} contains spaced en dash`);
   }
 });
+
+test("regional ConnectAi prevents 375px mobile overflow and carries Jedidiah Openah alt text", () => {
+  const connectAi = readFileSync(join(ROOT, "region/src/components/ConnectAi.astro"), "utf8");
+  assert.ok(connectAi.includes("grid-template-columns: minmax(0, 1fr);"));
+  assert.ok(connectAi.includes("overflow-wrap: anywhere;"));
+  assert.ok(connectAi.includes("white-space: pre-wrap;"));
+  assert.ok(connectAi.includes("Ray Sunwalker (Jedidiah Openah)"));
+  assert.equal(/jedidiah openus/i.test(connectAi), false);
+});
