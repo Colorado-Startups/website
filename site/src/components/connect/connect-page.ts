@@ -13,6 +13,7 @@ import { fetchSessionQuests } from "../../lib/auth/session-client";
 import { clearLoggedInCookie } from "../ui/header/account-slot";
 import { copyText } from "../kit/copy";
 import { CONNECTOR_APP_BY_ID, type ConnectorAppDef, type ConnectorFilter } from "./client-variants";
+import { initDuelArena } from "./duel-arena.client";
 import { KEEPER_BY_ID, KEEPERS, type ConnectKeeper } from "./keepers-data";
 
 export const SITE_ORIGIN = "https://coloradostartups.org";
@@ -741,6 +742,7 @@ export function initConnectPage(doc: Document = document): void {
   }
 
   initConnectorSwitcher(doc);
+  initDuelArena(doc);
 
   const pickerLinks = [...doc.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];
   for (const link of pickerLinks) {

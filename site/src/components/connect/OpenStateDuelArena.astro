@@ -1,0 +1,238 @@
+---
+// Interactive 3D lightsaber duel banner stage inside [data-open-state-banner]
+// on /connect/. Lazy-loads Three.js + both Meshopt-compressed Mixamo GLBs via
+// duel-arena.client.ts (zero static `three` import, strict script-src 'self').
+// Shows crisp 256px WebP portraits before WebGL initializes or when WebGL is
+// unavailable, and freezes on the iconic saber-lock pose under reduced motion.
+---
+
+<div
+  class="duel-arena"
+  data-duel-arena
+  data-light-model="/art/characters/ray-sunwalker.glb"
+  data-dark-model="/art/characters/emperor-pimpletine.glb"
+  data-active-side="light"
+  role="region"
+  aria-label="Interactive 3D lightsaber duel: Ray Sunwalker (Light Side) vs. Emperor Pimpletine (Dark Side)"
+>
+  <div class="duel-arena__stage">
+    <div class="duel-arena__fallback" aria-hidden="true">
+      <div class="duel-arena__fallback-fighter duel-arena__fallback-fighter--light">
+        <img
+          src="/art/open-state/light-side-256.webp"
+          alt=""
+          width="160"
+          height="160"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+      <span class="duel-arena__fallback-spark"></span>
+      <div class="duel-arena__fallback-fighter duel-arena__fallback-fighter--dark">
+        <img
+          src="/art/open-state/dark-side-256.webp"
+          alt=""
+          width="160"
+          height="160"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    </div>
+
+    <canvas class="duel-arena__canvas" aria-hidden="true"></canvas>
+
+    <div class="duel-arena__hud" aria-hidden="true">
+      <span class="duel-arena__fighter-tag duel-arena__fighter-tag--light">
+        <strong>Ray Sunwalker</strong><span class="duel-arena__fighter-side"> · Light Side</span>
+      </span>
+      <span class="duel-arena__fighter-tag duel-arena__fighter-tag--dark">
+        <strong>Emperor Pimpletine</strong><span class="duel-arena__fighter-side"> · Dark Side</span>
+      </span>
+    </div>
+
+    <button
+      type="button"
+      class="duel-arena__pause"
+      data-duel-pause
+      aria-pressed="false"
+    >
+      Pause motion
+    </button>
+  </div>
+  <p class="visually-hidden">
+    AI-generated 3D fighters Ray Sunwalker and Emperor Pimpletine dueling with glowing Aspen Gold and crimson blades.
+  </p>
+</div>
+
+<style>
+  .duel-arena {
+    position: relative;
+    width: 100%;
+    min-width: 0;
+  }
+  .duel-arena__stage {
+    position: relative;
+    width: 100%;
+    height: clamp(220px, 28vw, 310px);
+    overflow: hidden;
+    border: var(--line-hair) solid var(--c-border);
+    border-radius: var(--r-bevel-sm);
+    /* Harmonious dusk-lit Colorado mountain horizon: lets alpha:true Three.js blend
+       cleanly on the light ground while incandescent gold/crimson blades and sparks pop. */
+    background:
+      radial-gradient(58% 92% at 20% 72%, rgba(255, 209, 0, 0.24) 0%, transparent 66%),
+      radial-gradient(58% 92% at 80% 72%, rgba(195, 0, 47, 0.28) 0%, transparent 66%),
+      radial-gradient(45% 58% at 50% 48%, rgba(250, 243, 221, 0.14) 0%, transparent 72%),
+      linear-gradient(180deg, #101936 0%, #1c2848 56%, #2b3145 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: background 260ms ease, border-color 220ms ease;
+  }
+  .duel-arena[data-active-side="light"] .duel-arena__stage {
+    border-color: var(--c-accent-ledge);
+  }
+  .duel-arena[data-active-side="dark"] .duel-arena__stage {
+    border-color: var(--c-fire);
+  }
+  .duel-arena__canvas {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity 260ms ease;
+  }
+  .duel-arena[data-duel-ready="true"] .duel-arena__canvas {
+    opacity: 1;
+  }
+  .duel-arena__fallback {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: clamp(1rem, 6vw, 4.5rem);
+    padding: var(--s-3);
+    transition: opacity 260ms ease;
+  }
+  .duel-arena[data-duel-ready="true"] .duel-arena__fallback {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .duel-arena__fallback-fighter {
+    position: relative;
+    width: clamp(92px, 16vw, 152px);
+    height: clamp(92px, 16vw, 152px);
+    border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--c-accent);
+    box-shadow: 0 0 28px rgba(255, 209, 0, 0.32);
+    background: #101936;
+  }
+  .duel-arena__fallback-fighter--dark {
+    border-color: var(--c-fire);
+    box-shadow: 0 0 28px rgba(195, 0, 47, 0.38);
+  }
+  .duel-arena__fallback-fighter img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .duel-arena__fallback-spark {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #ffffff 0%, #ffd100 45%, rgba(195, 0, 47, 0.7) 75%, transparent 100%);
+    box-shadow: 0 0 22px 8px rgba(255, 209, 0, 0.45);
+    flex: none;
+  }
+  .duel-arena__hud {
+    position: absolute;
+    inset: auto var(--s-3) var(--s-2) var(--s-3);
+    z-index: 3;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-2);
+    pointer-events: none;
+  }
+  .duel-arena__fighter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.22rem 0.6rem;
+    border-radius: 999px;
+    background: rgba(16, 25, 54, 0.84);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+    font-size: 0.74rem;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .duel-arena__fighter-tag--light strong {
+    color: #ffd100;
+  }
+  .duel-arena__fighter-tag--dark strong {
+    color: #ff6b7a;
+  }
+  .duel-arena__pause {
+    position: absolute;
+    inset-block-start: var(--s-2);
+    inset-inline-end: var(--s-2);
+    z-index: 4;
+    min-height: 2.25rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    border-radius: 999px;
+    background: rgba(16, 25, 54, 0.86);
+    color: #ffffff;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .duel-arena__pause:hover {
+    background: #001970;
+    border-color: #ffd100;
+  }
+  .duel-arena__pause:focus-visible {
+    outline: 2px solid #ffd100;
+    outline-offset: 2px;
+  }
+  .duel-arena__pause[aria-pressed="true"] {
+    background: #ffd100;
+    border-color: #ffd100;
+    color: #001970;
+  }
+  .duel-arena__pause[hidden] {
+    display: none;
+  }
+  @media (max-width: 34rem) {
+    .duel-arena__stage {
+      height: 210px;
+    }
+    .duel-arena__fighter-tag {
+      font-size: 0.68rem;
+      padding: 0.18rem 0.48rem;
+    }
+    .duel-arena__fighter-side {
+      display: none;
+    }
+    .duel-arena__hud {
+      inset-inline: var(--s-2);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .duel-arena__canvas,
+    .duel-arena__fallback,
+    .duel-arena__stage,
+    .duel-arena__pause {
+      transition: none;
+    }
+  }
+</style>
