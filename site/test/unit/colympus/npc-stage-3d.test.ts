@@ -25,6 +25,12 @@ interface MockAction {
 
 let mockAnimations: Array<{ name: string; duration?: number }> = [];
 let mockActions: MockAction[] = [];
+let lastCamera: { aspect: number; position: { x: number; y: number; z: number } } | null = null;
+let mockHipsBone: {
+  name: string;
+  quaternion: { clone: () => object };
+  position: { x: number; y: number; z: number };
+} | null = null;
 
 vi.mock("three", () => {
   class Vec3 {
@@ -86,6 +92,10 @@ vi.mock("three", () => {
   class PerspectiveCamera {
     aspect = 1;
     position = new Vec3();
+    constructor(_fov: number, aspect = 1) {
+      this.aspect = aspect;
+      lastCamera = this;
+    }
     lookAt() {}
     updateProjectionMatrix() {}
   }
@@ -189,7 +199,9 @@ vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
         position: { set() {} },
         rotation: { y: 0 },
         updateMatrixWorld() {},
-        traverse() {},
+        traverse(fn: (obj: unknown) => void) {
+          if (mockHipsBone) fn(mockHipsBone);
+        },
       };
       return { scene, animations: mockAnimations };
     }
@@ -219,6 +231,8 @@ describe("mountNpcStage3D lifecycle guards", () => {
     mockContextLost = false;
     mockAnimations = [];
     mockActions = [];
+    lastCamera = null;
+    mockHipsBone = null;
     disposeMock.mockClear();
     renderMock.mockClear();
     mixerPlayMock.mockClear();
@@ -247,11 +261,11 @@ describe("mountNpcStage3D lifecycle guards", () => {
     });
   });
 
-  function makeElements() {
+  function makeElements(width = 360, height = 420) {
     const container = document.createElement("a");
     const canvas = document.createElement("canvas");
-    Object.defineProperty(canvas, "clientWidth", { value: 360 });
-    Object.defineProperty(canvas, "clientHeight", { value: 420 });
+    Object.defineProperty(canvas, "clientWidth", { value: width });
+    Object.defineProperty(canvas, "clientHeight", { value: height });
     container.appendChild(canvas);
     return { container, canvas };
   }
@@ -394,6 +408,59 @@ describe("mountNpcStage3D lifecycle guards", () => {
     expect(clip0!.reset).toHaveBeenCalledTimes(2);
     expect(clip0!.play).toHaveBeenCalledTimes(2);
     expect(clip2!.crossFadeTo).toHaveBeenCalledWith(clip0, expect.closeTo(0.3, 5), false);
+
+    ctrl.dispose();
+  });
+
+  it("updates playlist camera distance on live resize, clamps root drift to 0.3x, and skips invalid durations", async () => {
+    mockAnimations = [
+      { name: "Step_Hip_Hop_Dance", duration: 2.0 },
+      { name: "Broken_Zero", duration: 0 },
+      { name: "Broken_NaN", duration: Number.NaN },
+      { name: "One_Arm_Handstand", duration: 3.0 },
+    ];
+    mockHipsBone = {
+      name: "mixamorig:Hips",
+      quaternion: { clone: () => ({}) },
+      position: {
+        x: 0,
+        y: 0,
+        z: 0,
+        clone() {
+          return { x: this.x, y: this.y, z: this.z };
+        },
+      } as { x: number; y: number; z: number },
+    };
+
+    const { container, canvas } = makeElements(204, 272);
+    container.dataset.npcCameraZ = "3.85";
+
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/characters/linken-ocarina.glb");
+    // Only the 2 valid positive-duration clips enter the playlist.
+    expect(mockActions).toHaveLength(2);
+    expect(lastCamera).not.toBeNull();
+
+    // Narrow 204x272 (aspect = 0.75 < 0.85) applies boost = min(1.22, 0.85 / 0.75).
+    const expectedNarrowZ = 3.85 * 1.08 * Math.min(1.22, 0.85 / (204 / 272));
+    expect(lastCamera!.position.z).toBeCloseTo(expectedNarrowZ, 4);
+
+    // Simulate live viewport resize while animating across the aspect threshold.
+    lastCamera!.aspect = 1.0;
+    // Simulate large horizontal hip root drift exceeding the 0.3x playlist cap.
+    mockHipsBone.position.x = 5.0;
+    mockHipsBone.position.z = -5.0;
+    now += 50;
+    const cb = [...rafCallbacks.values()][0];
+    cb?.(now);
+
+    expect(lastCamera!.position.z).toBeCloseTo(3.85 * 1.08, 4);
+    // Box3 mock size.y = 2 -> scale = 1.9 / 2 = 0.95.
+    const scale = 1.9 / 2;
+    expect(mockHipsBone.position.x).toBeCloseTo((0.14 * 0.3) / scale, 5);
+    expect(mockHipsBone.position.z).toBeCloseTo((-0.1 * 0.3) / scale, 5);
 
     ctrl.dispose();
   });

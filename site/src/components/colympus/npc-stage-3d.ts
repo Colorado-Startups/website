@@ -229,7 +229,11 @@ export async function mountNpcStage3D(
   }
 
   modelRoot = gltf.scene;
-  const hasEmbeddedAnimation = gltf.animations.length > 0;
+  const validClips =
+    gltf.animations.length > 1
+      ? gltf.animations.filter((c) => Number.isFinite(c.duration) && c.duration > 0)
+      : gltf.animations;
+  const hasEmbeddedAnimation = validClips.length > 0;
   const skinnedMesh = findFirstSkinnedMesh(modelRoot);
   if (!hasEmbeddedAnimation && propId && skinnedMesh?.skeleton) {
     // Reset cleanly to the symmetrical bind skeleton before procedural IK fallback.
@@ -263,15 +267,15 @@ export async function mountNpcStage3D(
     // from static chest-locked props just like WoW /dance). Multi-clip GLBs cycle
     // sequentially with smooth quaternion crossfades.
     mixer = new AnimationMixer(modelRoot);
-    if (gltf.animations.length === 1) {
-      const action = mixer.clipAction(gltf.animations[0]!);
+    if (validClips.length === 1) {
+      const action = mixer.clipAction(validClips[0]!);
       action.play();
     } else {
       playlistDurations = [];
-      playlistActions = gltf.animations.map((clip) => {
+      playlistActions = validClips.map((clip) => {
         const act = mixer!.clipAction(clip);
-        const rawDur = Number.isFinite(clip.duration) ? clip.duration : 0;
-        const reps = rawDur > 0 && rawDur < 1.2 ? Math.ceil(MIN_PLAYLIST_CLIP_SEC / rawDur) : 1;
+        const rawDur = clip.duration;
+        const reps = rawDur < 1.2 ? Math.ceil(MIN_PLAYLIST_CLIP_SEC / rawDur) : 1;
         if (reps > 1) {
           act.setLoop(LoopRepeat, reps);
         } else {
@@ -327,9 +331,12 @@ export async function mountNpcStage3D(
   const maxDriftX = (MAX_ROOT_DRIFT_X * driftScale) / (scale > 0.001 ? scale : 1);
   const maxDriftZ = (MAX_ROOT_DRIFT_Z * driftScale) / (scale > 0.001 ? scale : 1);
 
+  let lastAspect = 0;
   const syncPlaylistCamera = () => {
     if (playlistActions.length <= 1) return;
     const aspect = camera.aspect || width / height || 1;
+    if (aspect === lastAspect) return;
+    lastAspect = aspect;
     const narrowBoost = aspect < 0.85 ? Math.min(1.22, 0.85 / aspect) : 1;
     camera.position.z = cameraZ * 1.08 * narrowBoost;
     camera.lookAt(0, lookY, 0);
@@ -417,6 +424,7 @@ export async function mountNpcStage3D(
       shadowMesh.scale.setScalar(shadowScale);
       shadowMat.opacity = (shadowTexture ? 0.82 : 0) * Math.max(0.52, 1 - hopY * 1.8 - danceBounce * 0.9);
 
+      syncPlaylistCamera();
       renderer.render(scene, camera);
     },
   });
