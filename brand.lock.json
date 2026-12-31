@@ -1,7 +1,7 @@
 {
-  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to Colorado-Startups/brand commit 61797e565d68f7ef5d9a32f456411a9963139d07 (Decision 156 Knowstor slug migration). Change the tag and hashes together, then run npm run brand:pull.",
+  "comment": "The brand release the site uses, read by scripts/brand/pull.mjs. Pinned to signed Colorado-Startups/brand tag v7.2.0 (Decisions 159 and 160: FLUX 3 Image Klein stills and Open State characters). Change the tag and hashes together, then run npm run brand:pull.",
   "repo": "Colorado-Startups/brand",
-  "tag": "61797e565d68f7ef5d9a32f456411a9963139d07",
+  "tag": "v7.2.0",
   "files": {
     "dist/places/boulder.jpg": "8acfdcfc6b5375ba4d31aa23a1220cc9f4eda0015e714d5e251bd0abae2d7efb",
     "dist/places/golden.jpg": "813f343f9c98e6955f9e4e98ffbf1da1f9018954903d53531480eb264342499b",
@@ -42,7 +42,7 @@
     "dist/social/assistwen.jpg": "cd592967791ea26923667fcbafc412ea103ff235dda31243635528986ab62781",
     "dist/social/perkules.jpg": "17b847dad21701ee4d672ee088e93dde20512f7c7eb5cd7f5e74d2a3331a6c3a",
     "dist/social/calendriel.jpg": "170dec13bb3b17be0711150990f547dd20f477c650bd61b97dde7aa9623e3c5a",
-    "dist/brand.json": "e5b694c69b86707cdfd0d2b0d5a6f95c3d3c175d7d39bc0bfbe7ed0e79849697",
+    "dist/brand.json": "365e94bea13165028b5178554a6e8c044649cda1686bb053ca5f2b7818616033",
     "dist/crests/neuron-basin-512.png": "0d24685d74910af193dc0e7b93a2a964145e0b275af8a643935cd6a9233dcb1f",
     "dist/crests/graviton-upland-512.png": "d7cefa473ddf0052a4c4330036ec3f974d4bdaef21152c1480efe5cc71e7b368",
     "dist/crests/therma-mesa-512.png": "5a3426cbe7e666dad3283a795178bf29bab4807addfeffb19ee23108ffbfde6e",
@@ -50,7 +50,7 @@
     "dist/regions/zeolite-plateau.jpg": "1ee4a7942ede9a4ce8f3e54a4786f6ed072022c84a1177f2da020ada6404a08e",
     "dist/regions/therma-mesa.jpg": "1c7d54c71eb1c915e21f5fa70fbafc4458529e11413db0230abcb34acf5089e4",
     "dist/regions/graviton-upland.jpg": "0c258c1ed447e34b141ec800e6f4db4e6974b8b305c6fd460ba91191e252101d",
-    "dist/social/knowstor.jpg": "0e535f611c3eb2ffe4e4d0811a9b480860b22985fecd136a815bdc89eaaa5d38",
+    "dist/social/knowstor.jpg": "c64258d261a1bd00acf7fbf4fc8aa0591639450055d0735517f98cbbe009d7a1",
     "dist/social/gameia.jpg": "26f6e927d6b8186caf5650202ffa4461d4161df9d871335cfa15f2761c5d8827",
     "dist/rive/crest-plasma-prairie.json": "41105ab06c514fd913d6832f8c468a7d5ed8f018cd790edc46dbe52bbbd4cff9",
     "dist/rive/crest-graviton-upland.json": "d4a9989c75b940aa10aadde7426a85a3eee4d40466be0a39b8fd967ac4dd9b4a",
