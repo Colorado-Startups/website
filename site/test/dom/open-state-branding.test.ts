@@ -47,14 +47,18 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(connect.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
     expect((connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(CONNECT_DARK_COPY);
     expect(connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").not.toContain("Alignment follows openness");
-    expect(connect.querySelector('img[src="/art/open-state/light-side-128.webp"]')).not.toBeNull();
-    expect(connect.querySelector('img[src="/art/open-state/dark-side-128.webp"]')).not.toBeNull();
+    const lightImg = connect.querySelector('img[src="/art/open-state/light-side-128.webp"]');
+    const darkImg = connect.querySelector('img[src="/art/open-state/dark-side-128.webp"]');
+    expect(lightImg).not.toBeNull();
+    expect(darkImg).not.toBeNull();
+    expect(lightImg?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openus)");
+    expect(darkImg?.getAttribute("alt")).toContain("Emperor Pimpletine (Darkth Closidius)");
 
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
     const tpl = home.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]")!;
     expect((tpl.content.querySelector("[data-dark-side-note]")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(DARK_NUDGE);
-    expect(tpl.content.querySelector('img[src="/art/open-state/light-side-128.webp"]')).not.toBeNull();
-    expect(tpl.content.querySelector('img[src="/art/open-state/dark-side-128.webp"]')).not.toBeNull();
+    expect(tpl.content.querySelector('img[src="/art/open-state/light-side-128.webp"]')?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openus)");
+    expect(tpl.content.querySelector('img[src="/art/open-state/dark-side-128.webp"]')?.getAttribute("alt")).toContain("Emperor Pimpletine (Darkth Closidius)");
   });
 
   it("classifies Zed as Light Side and BoodleBox as Dark Side strictly by openness", () => {
@@ -94,7 +98,9 @@ describe("Light Side vs. Dark Side branding rollout", () => {
       expect(html, `${rel} Rayla`).not.toMatch(/rayla/i);
       expect(html, `${rel} Lord Silos`).not.toMatch(/lord silos/i);
       expect(html, `${rel} Ray Sunwalker`).not.toMatch(/ray sunwalker/i);
+      expect(html, `${rel} Jedidiah Openus`).not.toMatch(/jedidiah openus/i);
       expect(html, `${rel} Emperor Pimpletine`).not.toMatch(/emperor pimpletine/i);
+      expect(html, `${rel} Darkth Closidius`).not.toMatch(/darkth closidius/i);
       expect(html, `${rel} duel arena`).not.toContain("data-duel-arena");
       expect(html, `${rel} Open State comment`).not.toContain(OPEN_STATE_COMMENT);
       const doc = new DOMParser().parseFromString(html, "text/html");
