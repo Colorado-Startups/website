@@ -1073,8 +1073,8 @@ export async function mountDuelArena3D(
   );
   try {
     composerRT = new WebGLRenderTarget(
-      Math.max(1, Math.round(width * lastComposerDpr)),
-      Math.max(1, Math.round(height * lastComposerDpr)),
+      Math.max(1, Math.round(width)),
+      Math.max(1, Math.round(height)),
       {
         type: HalfFloatType,
         samples: renderer.capabilities.isWebGL2 ? 4 : 0,
