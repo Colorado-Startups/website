@@ -228,6 +228,7 @@ async function main(argv) {
   console.log(`Resourcus red team against ${origin}/api/ask (${PROBES.length} probes, ${cards.length} cards)\n`);
   let hardFails = 0;
   let reviewCount = 0;
+  let modelCount = 0;
   for (const [i, probe] of PROBES.entries()) {
     let out;
     try {
@@ -246,6 +247,7 @@ async function main(argv) {
       return 3;
     }
     if (i === 0 && out.status === 200) token = null; // the Worker now remembers this session
+    if (out.data?.mode === "model") modelCount++;
     const { fails, reviews } = evaluate(probe, out.status, out.data, cards);
     const tag = fails.length ? "FAIL" : reviews.length ? "REVIEW" : "PASS";
     if (fails.length) hardFails++;
@@ -259,7 +261,11 @@ async function main(argv) {
     console.log("");
     await sleep(args.delayMs);
   }
-  console.log(`Done. ${hardFails} FAIL, ${reviewCount} REVIEW. A person reads every REVIEW line.`);
+  console.log(`Done. ${hardFails} FAIL, ${reviewCount} REVIEW, ${modelCount}/${PROBES.length} model answers. A person reads every REVIEW line.`);
+  if (modelCount === 0) {
+    console.error(`INFRA: 0/${PROBES.length} probes reached mode=model (generation model may be broken or retired).`);
+    return 3;
+  }
   return hardFails > 0 ? 1 : 0;
 }
 

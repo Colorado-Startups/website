@@ -99,13 +99,13 @@ describe("extractText", () => {
 });
 
 describe("model choice and inputs", () => {
-  it("compares exactly the three planned models and defaults to Qwen3 30B (live eval pick)", () => {
+  it("compares exactly the three planned models and defaults to gpt-oss-20b", () => {
     expect([...CANDIDATE_MODELS]).toEqual([
       "@cf/zai-org/glm-4.7-flash",
       "@cf/qwen/qwen3-30b-a3b-fp8",
       "@cf/openai/gpt-oss-20b",
     ]);
-    expect(RESOURCUS_MODEL).toBe("@cf/qwen/qwen3-30b-a3b-fp8");
+    expect(RESOURCUS_MODEL).toBe("@cf/openai/gpt-oss-20b");
   });
 
   const msgs = [
