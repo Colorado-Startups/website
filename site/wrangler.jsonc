@@ -103,12 +103,15 @@
     "RESOURCUS_DAILY_NEURON_CAP": "8000",
     "RESOURCUS_MONTHLY_MODEL_CAP": "1600",
     "RESOURCUS_MONTHLY_SEARCH_CAP": "800",
-    // Option B3 newsletter send caps ($0/mo Free-tier margin under 3,000/mo & 100/day).
-    // Combined prod + staging: 70 + 15 = 85 < 100/day and 2200 + 300 = 2500 < 3000/mo
-    // (reserves 15/day and 500/mo for transactional auth/Slack emails).
-    // Raise to 48000 monthly + warm-up cohort daily cap only after $20/mo Pro checkout.
-    "NEWSLETTER_MONTHLY_SEND_CAP": "2200",
-    "NEWSLETTER_DAILY_SEND_CAP": "70"
+    // Option B3 newsletter send caps (Resend Transactional Pro $20.00/mo flat,
+    // 50,000/mo, Daily Unlimited, PAYG OFF; paul-co-startups/compute#169).
+    // Combined prod + staging monthly: 48000 + 300 = 48300 < 50000/mo (reserves
+    // 1,700/mo for transactional auth/Slack/form emails). Daily cap enforces
+    // Cohort 1 warm-up on newsletter.coloradostartups.org (ramp 500 -> 1000 ->
+    // 2500 -> 5000 -> full edition while bounce/complaint rates stay green).
+    "NEWSLETTER_LIVE_SEND_ENABLED": "1",
+    "NEWSLETTER_MONTHLY_SEND_CAP": "48000",
+    "NEWSLETTER_DAILY_SEND_CAP": "500"
   },
   "env": {
     "staging": {
