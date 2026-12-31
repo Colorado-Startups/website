@@ -156,6 +156,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
           class="btn btn--gold cal-board__primary-cta"
           data-cal-primary-cta
           href={CALENDAR_GOOGLE_ICS_URL}
+          data-require-account-href="/login/?next=%2Fevent-calendar%2F"
           {...trackAttrs("event_out", { where: "event-calendar-widget", source: googleMeta.trackSource })}
         >
           {googleMeta.ctaLabel}
@@ -164,6 +165,7 @@ const dotClass = (region: string) => (region ? `cal-pill__dot cal-dot--${region}
           class="btn btn--stone cal-board__secondary-cta"
           data-cal-secondary-cta
           href={CALENDAR_OUTLOOK_COM_URL}
+          data-require-account-href="/login/?next=%2Fevent-calendar%2F"
           hidden
         >
           Outlook.com

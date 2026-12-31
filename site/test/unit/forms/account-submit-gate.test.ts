@@ -5,6 +5,7 @@ import {
   initAccountSubmitGate,
   initAuthGatedSubmitLinks,
 } from "../../../src/components/forms/account-submit-gate.client";
+import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 
 function mount(emailFieldName: "email" | "submitter_email" = "email"): Document {
   document.body.innerHTML = `
@@ -151,5 +152,48 @@ describe("initAuthGatedSubmitLinks", () => {
     document.cookie = "cs_logged_in=; Max-Age=0; path=/";
     bus.dispatchEvent(new Event("cs:auth-state"));
     expect(res.getAttribute("href")).toBe("/login/?next=%2Fecosystem-canvas%2Fsuggest%2F");
+  });
+
+  it("strips and restores download attribute on gated .ics links across auth states", () => {
+    document.body.innerHTML = `
+      <a id="ics" href="/calendar.ics" download data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar">Download .ics</a>
+    `;
+    const ics = document.getElementById("ics") as HTMLAnchorElement;
+
+    initAuthGatedSubmitLinks(document, { cookie: "", win: null });
+    expect(ics.getAttribute("href")).toBe("/login/?next=%2Fevent-calendar%2F%23subscribe-calendar");
+    expect(ics.hasAttribute("download")).toBe(false);
+
+    initAuthGatedSubmitLinks(document, { cookie: "cs_logged_in=1", win: null });
+    expect(ics.getAttribute("href")).toBe("/calendar.ics");
+    expect(ics.hasAttribute("download")).toBe(true);
+  });
+
+  it("rewrites calendar subscribe links for guests and restores direct URLs for signed-in members", () => {
+    document.body.innerHTML = `
+      <a id="feed" href="https://calendar.google.com/calendar/r?cid=abc" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23all-events">Subscribe</a>
+      <a id="apple" href="webcal://coloradostartups.org/calendar.ics" data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar">Apple</a>
+    `;
+    const feed = document.getElementById("feed") as HTMLAnchorElement;
+    const apple = document.getElementById("apple") as HTMLAnchorElement;
+
+    expect(initAuthGatedSubmitLinks(document, { cookie: "", win: null })).toBe(2);
+    expect(feed.getAttribute("href")).toBe("/login/?next=%2Fevent-calendar%2F%23all-events");
+    expect(apple.getAttribute("href")).toBe("/login/?next=%2Fevent-calendar%2F%23subscribe-calendar");
+
+    expect(initAuthGatedSubmitLinks(document, { cookie: "cs_logged_in=1", win: null })).toBe(2);
+    expect(feed.getAttribute("href")).toBe("https://calendar.google.com/calendar/r?cid=abc");
+    expect(apple.getAttribute("href")).toBe("webcal://coloradostartups.org/calendar.ics");
+  });
+});
+
+describe("sanitizeReturnPath for /event-calendar/", () => {
+  it("accepts /event-calendar/ and its section hashes while rejecting external URLs", () => {
+    expect(sanitizeReturnPath("/event-calendar/")).toBe("/event-calendar/");
+    expect(sanitizeReturnPath("/event-calendar/#subscribe-calendar")).toBe("/event-calendar/#subscribe-calendar");
+    expect(sanitizeReturnPath("/event-calendar/#all-events")).toBe("/event-calendar/#all-events");
+    expect(sanitizeReturnPath("/event-calendar/submit/")).toBe("/event-calendar/submit/");
+    expect(sanitizeReturnPath("https://evil.example/event-calendar/")).toBeNull();
+    expect(sanitizeReturnPath("//evil.example/event-calendar/")).toBeNull();
   });
 });

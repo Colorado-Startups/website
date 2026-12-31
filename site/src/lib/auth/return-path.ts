@@ -14,6 +14,7 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/connect/",
   "/directory/",
   "/ecosystem-canvas/suggest/",
+  "/event-calendar/",
   "/event-calendar/submit/",
   "/account/",
   "/oauth/authorize/",

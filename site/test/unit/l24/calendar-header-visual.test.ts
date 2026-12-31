@@ -279,6 +279,36 @@ describe("initCalendarHeaderVisual interactions", () => {
     expect(root.querySelector('[data-cal-link="outlook"]')?.getAttribute("data-active")).toBe("true");
   });
 
+  it("keeps primary CTA gated to login when switching providers as a guest, and unlocks when signed in", () => {
+    const loginHref = "/login/?next=%2Fevent-calendar%2F";
+    const root = buildRoot();
+    const cta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]")!;
+    cta.dataset.requireAccountHref = loginHref;
+
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+    initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
+    expect(cta.getAttribute("href")).toBe(loginHref);
+    expect(cta.dataset.submitDirectHref).toBe(CALENDAR_GOOGLE_ICS_URL);
+
+    root.querySelector<HTMLButtonElement>('[data-cal-provider="apple"]')!.click();
+    expect(cta.textContent).toBe("Subscribe in Apple / iCal");
+    expect(cta.getAttribute("href")).toBe(loginHref);
+    expect(cta.dataset.submitDirectHref).toBe(CALENDAR_WEBCAL_URL);
+
+    root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
+    expect(cta.textContent).toBe("Add to Outlook 365");
+    expect(cta.getAttribute("href")).toBe(loginHref);
+    expect(cta.dataset.submitDirectHref).toBe(CALENDAR_OUTLOOK_365_URL);
+
+    document.cookie = "cs_logged_in=1; path=/";
+    root.querySelector<HTMLButtonElement>('[data-cal-provider="apple"]')!.click();
+    expect(cta.getAttribute("href")).toBe(CALENDAR_WEBCAL_URL);
+
+    root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
+    expect(cta.getAttribute("href")).toBe(CALENDAR_OUTLOOK_365_URL);
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+  });
+
   it("navigates months, jumps to Today, and toggles between Month and Agenda views", () => {
     const root = buildRoot();
     initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));

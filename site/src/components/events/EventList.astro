@@ -91,7 +91,13 @@ const placeText = (location: string | null, tag: string | null) => {
 <div class="evlist" data-event-list>
   <h2 id="all-events">Every upcoming event</h2>
   <p class="evlist__subscribe">
-    <a class="btn btn--stone" href={calendarFeedSubscribeUrl()} data-subscribe-feed {...out("calendar-feed")}>Subscribe to all events</a>
+    <a
+      class="btn btn--stone"
+      href={calendarFeedSubscribeUrl()}
+      data-require-account-href="/login/?next=%2Fevent-calendar%2F%23all-events"
+      data-subscribe-feed
+      {...out("calendar-feed")}
+    >Subscribe to all events</a>
     <span class="meta">Opens in your calendar app. The feed comes from Google Calendar.</span>
   </p>
   {
