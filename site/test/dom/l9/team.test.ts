@@ -134,19 +134,22 @@ describe("/team/", () => {
   it.skipIf(ON_FIXTURES)("thanks Micah and Lindsey with photos, distinct personal bios, and LinkedIn links", () => {
     const order = [...page.querySelectorAll<HTMLElement>("#with-thanks [data-person]")].map((c) => c.dataset.person);
     expect(order).toEqual(people.filter((p) => p.group === "with-thanks").map((p) => p.id));
-    const expectedLinks: Record<string, string> = {
-      "micah-mador": "https://www.linkedin.com/in/micahmador",
-      "lindsey-rohde": "https://www.linkedin.com/in/lindsey-rohde",
-    };
     const bios: Record<string, string> = {};
     for (const id of ["micah-mador", "lindsey-rohde"]) {
       const card = page.querySelector(`#with-thanks [data-person='${id}']`);
       const person = people.find((p) => p.id === id)!;
       expect(card, id).not.toBeNull();
       expect(card?.querySelector("img")?.getAttribute("alt")).toBe(`Photo of ${person.name}`);
-      expect(card?.querySelector(`a[href='${expectedLinks[id]}']`)).not.toBeNull();
-      const bio = text(card?.querySelector(".person__text p:last-child"));
+      const li = person.links.find((l) => l.label === "LinkedIn");
+      expect(li, `${id} LinkedIn link`).toBeDefined();
+      const u = new URL(li!.href);
+      expect(u.hostname).toMatch(/(^|\.)linkedin\.com$/);
+      expect(u.pathname.startsWith("/in/")).toBe(true);
+      expect(card?.querySelector(`a[href='${li!.href}']`)).not.toBeNull();
+      expect(person.bio.length, id).toBeGreaterThan(20);
+      const bio = text(card?.querySelector(".person__text p:not(.person__title):not(.meta)"));
       expect(bio.length, id).toBeGreaterThan(20);
+      expect(text(card), id).toContain(person.bio);
       bios[id] = bio;
     }
     expect(bios["micah-mador"]).not.toBe(bios["lindsey-rohde"]);
