@@ -166,4 +166,33 @@ describe("initDuelArena controller", () => {
     );
     cleanup();
   });
+
+  it("stops retrying and hides Pause motion after a WebGL mount error", async () => {
+    const { arena, pauseBtn } = makeDom();
+    const unobserve = vi.fn();
+    let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
+    const mountDuelArena3D = vi.fn(async () => {
+      throw new Error("boom");
+    });
+
+    const cleanup = initDuelArena(document, {
+      hasWebGL: () => true,
+      matchMedia: () => ({ matches: false }),
+      createObserver: (cb) => {
+        observerCb = cb;
+        return { observe() {}, unobserve, disconnect() {} };
+      },
+      loadArena3D: async () => ({ mountDuelArena3D }),
+    });
+
+    observerCb!([{ target: arena, isIntersecting: true }]);
+    await vi.waitFor(() => expect(arena.dataset.duelError).toBe("true"));
+    expect(unobserve).toHaveBeenCalledWith(arena);
+    expect(pauseBtn.hidden).toBe(true);
+
+    observerCb!([{ target: arena, isIntersecting: true }]);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(mountDuelArena3D).toHaveBeenCalledTimes(1);
+    cleanup();
+  });
 });

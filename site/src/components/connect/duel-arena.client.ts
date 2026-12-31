@@ -1,4 +1,4 @@
-// Lightweight lazy entry controller for the /connect/ 3D lightsaber duel
+// Lightweight lazy entry controller for the /connect/ 3D glowing blade duel
 // arena. Zero static `three` import so up-front JS stays minimal.
 import type { DuelArena3DController, DuelArena3DOptions, DuelSide } from "./duel-arena-3d";
 import {
@@ -114,7 +114,7 @@ export function initDuelArena(
   };
 
   const boot = async () => {
-    if (disposed || loading || controller) return;
+    if (disposed || loading || controller || arena.dataset.duelError === "true") return;
     const canvas = arena.querySelector<HTMLCanvasElement>("canvas.duel-arena__canvas");
     if (!canvas) return;
     loading = true;
@@ -157,9 +157,11 @@ export function initDuelArena(
       });
     } catch {
       releaseWebglSlot(poolId);
+      observer?.unobserve(arena);
       if (!disposed) {
         delete arena.dataset.duelReady;
         arena.dataset.duelError = "true";
+        if (pauseBtn) pauseBtn.hidden = true;
       }
     } finally {
       loading = false;
@@ -204,6 +206,10 @@ export function initDuelArena(
           if (entry.target !== arena) continue;
           visible = entry.isIntersecting;
           if (visible) {
+            if (arena.dataset.duelError === "true") {
+              observer?.unobserve(arena);
+              continue;
+            }
             if (controller) {
               touchWebglSlot(poolId);
               controller.setVisible(true);

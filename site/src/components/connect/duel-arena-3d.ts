@@ -1,4 +1,4 @@
-// Dynamically imported Three.js lightsaber duel arena for /connect/.
+// Dynamically imported Three.js glowing blade duel arena for /connect/.
 // Never statically imported from .client.ts or .astro files so up-front JS
 // stays tiny and strict CSP (script-src 'self') is preserved.
 //
@@ -388,7 +388,8 @@ function createSaberRig(
   const trailTex = createTrailGradientTexture(isLight ? "255, 209, 0" : "255, 32, 48");
   const trailMat = new MeshBasicMaterial({
     map: trailTex ?? undefined,
-    color: primaryHex,
+    color: 0xffffff,
+    vertexColors: true,
     transparent: true,
     opacity: 0.42,
     blending: NormalBlending,
@@ -579,6 +580,21 @@ function emitSparks(state: SparkState, origin: Vector3, count: number): void {
   }
 }
 
+function resetSparks(state: SparkState): void {
+  const posAttr = state.points.geometry.getAttribute("position") as BufferAttribute;
+  const colAttr = state.points.geometry.getAttribute("color") as BufferAttribute;
+  for (let i = 0; i < SPARK_COUNT; i += 1) {
+    const off = i * 3;
+    state.ages[i] = 10;
+    state.positions[off + 1] = -99;
+    state.colors[off] = 0;
+    state.colors[off + 1] = 0;
+    state.colors[off + 2] = 0;
+  }
+  posAttr.needsUpdate = true;
+  colAttr.needsUpdate = true;
+}
+
 function updateSparks(state: SparkState, dt: number): void {
   const posAttr = state.points.geometry.getAttribute("position") as BufferAttribute;
   const colAttr = state.points.geometry.getAttribute("color") as BufferAttribute;
@@ -764,6 +780,8 @@ export async function mountDuelArena3D(
     );
 
     if (staticPose) {
+      resetSparks(sparks);
+      clashFlash = 0;
       clashSprite.position.copy(closest.midpoint);
       clashSprite.scale.set(0.72, 0.72, 1);
       clashMat.opacity = 0.88;
