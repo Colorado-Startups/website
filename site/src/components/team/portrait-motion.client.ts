@@ -62,6 +62,9 @@ export function initPortraitMotion(
       stopVideo(video);
       return;
     }
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
     const playResult = video.play();
     if (playResult && typeof playResult.then === "function") {
       playResult
@@ -117,7 +120,18 @@ export function initPortraitMotion(
     { threshold: 0.25 },
   );
 
-  for (const video of videos) observer.observe(video);
+  const playingHandlers = new Map<HTMLVideoElement, () => void>();
+  for (const video of videos) {
+    const onPlaying = () => {
+      if (!reduceMotion && !paused && visible.has(video)) {
+        const frame = frameOf(video);
+        if (frame) frame.dataset.portraitPlaying = "true";
+      }
+    };
+    playingHandlers.set(video, onPlaying);
+    video.addEventListener("playing", onPlaying);
+    observer.observe(video);
+  }
 
   const handleToggle = () => {
     if (reduceMotion) return;
@@ -132,10 +146,23 @@ export function initPortraitMotion(
   };
   motionQuery.addEventListener?.("change", handleMotionChange);
 
+  const doc = root instanceof Document ? root : root.ownerDocument;
+  const handleVisibilityChange = () => {
+    if (doc?.visibilityState === "visible") {
+      syncAll();
+    }
+  };
+  doc?.addEventListener("visibilitychange", handleVisibilityChange);
+
   syncToggle();
 
   return () => {
     observer.disconnect();
+    for (const [video, handler] of playingHandlers) {
+      video.removeEventListener("playing", handler);
+    }
+    playingHandlers.clear();
+    doc?.removeEventListener("visibilitychange", handleVisibilityChange);
     toggle?.removeEventListener("click", handleToggle);
     motionQuery.removeEventListener?.("change", handleMotionChange);
     for (const video of videos) stopVideo(video);

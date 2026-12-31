@@ -146,4 +146,60 @@ describe("initPortraitMotion", () => {
     expect(dyn.frames[0]!.dataset.portraitPlaying).toBeUndefined();
     disposeDyn();
   });
+
+  it("sets muted, defaultMuted, and playsInline before play() and resumes on visibilitychange", async () => {
+    const { doc, videos, frames } = makeDom(1);
+    const video = videos[0]!;
+    let mutedAtPlay: boolean | undefined;
+    let defaultMutedAtPlay: boolean | undefined;
+    let playsInlineAtPlay: boolean | undefined;
+    video.play = vi.fn(() => {
+      mutedAtPlay = video.muted;
+      defaultMutedAtPlay = video.defaultMuted;
+      playsInlineAtPlay = video.playsInline;
+      return Promise.resolve();
+    });
+    const obs = makeObserverHarness();
+    const dispose = initPortraitMotion(doc, {
+      matchMedia: () => ({ matches: false }),
+      createObserver: obs.createObserver,
+    });
+
+    obs.emit([{ target: video, isIntersecting: true }]);
+    await flush();
+    expect(mutedAtPlay).toBe(true);
+    expect(defaultMutedAtPlay).toBe(true);
+    expect(playsInlineAtPlay).toBe(true);
+    expect(frames[0]!.dataset.portraitPlaying).toBe("true");
+
+    Object.defineProperty(doc, "visibilityState", { value: "visible", configurable: true });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+
+    // The `playing` event marks the frame even if play() resolved earlier without it.
+    delete frames[0]!.dataset.portraitPlaying;
+    video.dispatchEvent(new Event("playing"));
+    expect(frames[0]!.dataset.portraitPlaying).toBe("true");
+
+    // Visibility changes while hidden do not replay.
+    Object.defineProperty(doc, "visibilityState", { value: "hidden", configurable: true });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+
+    // Visibility changes while user-paused do not replay.
+    const toggle = doc.querySelector<HTMLButtonElement>("[data-portrait-motion-toggle]")!;
+    toggle.click();
+    Object.defineProperty(doc, "visibilityState", { value: "visible", configurable: true });
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+
+    dispose();
+    toggle.click();
+    doc.dispatchEvent(new Event("visibilitychange"));
+    await flush();
+    expect(video.play).toHaveBeenCalledTimes(2);
+  });
 });

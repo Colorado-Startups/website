@@ -39,6 +39,7 @@
     "not_found_handling": "404-page",
     // /download/ checks a purchase before its page is served (worker/routes/download-page.ts).
     // /calendar.ics and /data/events.json merge auto-published D1 community events live.
+    // /_astro/*.mp4 and /art/brand/*.mp4 return 206 Partial Content for iOS Safari playback.
     "run_worker_first": [
       "/api/*",
       "/mcp",
@@ -50,7 +51,9 @@
       "/.well-known/jwks.json",
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
-      "/.well-known/oauth-authorization-server"
+      "/.well-known/oauth-authorization-server",
+      "/_astro/*.mp4",
+      "/art/brand/*.mp4"
     ]
   },
   "observability": { "enabled": true },
