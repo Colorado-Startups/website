@@ -1734,10 +1734,42 @@ describe("OAuth 2.0 / OIDC routes", () => {
       }),
     ).toBe("work");
     expect(classifyMicrosoftAccountType({ provider_subject: "opaque-id", provider_email: "x@acme.com" })).toBeNull();
+    expect(
+      classifyMicrosoftAccountType({
+        provider_subject: "opaque-id",
+        provider_email: "user@outlook.company.com",
+      }),
+    ).toBeNull();
+    expect(
+      classifyMicrosoftAccountType({
+        provider_subject: "opaque-id",
+        provider_email: "user@live.unc.edu",
+      }),
+    ).toBeNull();
+    expect(
+      classifyMicrosoftAccountType({
+        provider_subject: "opaque-id",
+        provider_email: "user@hotmail..",
+      }),
+    ).toBeNull();
+    expect(
+      classifyMicrosoftAccountType({
+        provider_subject: "opaque-id",
+        provider_email: "user@passport.gov",
+      }),
+    ).toBeNull();
+    expect(
+      classifyMicrosoftAccountType({
+        provider_subject: "33333333-4444-5555-6666-777777777777",
+        provider_username: "alice_outlook.com#EXT#@contoso.onmicrosoft.com",
+        provider_email: "alice@outlook.com",
+      }),
+    ).toBe("work");
 
     const e = testEnv();
     const memberId = crypto.randomUUID();
     const nowIso = new Date().toISOString();
+    const olderIso = new Date(Date.now() - 60_000).toISOString();
     await env.DB.prepare(
       "INSERT INTO community_members (id, email, display_name, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
     )
@@ -1754,9 +1786,9 @@ describe("OAuth 2.0 / OIDC routes", () => {
         "22222222-3333-4444-5555-666666666666",
         "alex@company.com",
         "alex@company.com",
-        nowIso,
-        nowIso,
-        nowIso,
+        olderIso,
+        olderIso,
+        olderIso,
       )
       .run();
     const session = await createMemberSession(env.DB, memberId);
@@ -1771,5 +1803,21 @@ describe("OAuth 2.0 / OIDC routes", () => {
     };
     expect(body.linked_providers).toEqual(["microsoft"]);
     expect(body.microsoft_account_type).toBe("work");
+
+    // Newer ambiguous Microsoft row must NOT fall through to older "work" row.
+    await env.DB.prepare(
+      `INSERT INTO member_oauth_identities
+         (id, member_id, provider, provider_subject, provider_username, provider_email, email_verified, created_at, updated_at, last_used_at)
+       VALUES (?, ?, 'microsoft', ?, ?, ?, 1, ?, ?, ?)`,
+    )
+      .bind(crypto.randomUUID(), memberId, "opaque-newer", "alex@company.com", "alex@company.com", nowIso, nowIso, nowIso)
+      .run();
+    const meRes2 = await handleMe(
+      new Request(`${ORIGIN}/api/auth/me`, { headers: { Cookie: `${SESSION_COOKIE_NAME}=${session.token}` } }),
+      e,
+    );
+    expect(meRes2.status).toBe(200);
+    const body2 = (await meRes2.json()) as { microsoft_account_type: string | null };
+    expect(body2.microsoft_account_type).toBeNull();
   });
 });

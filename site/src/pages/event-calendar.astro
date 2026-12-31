@@ -340,6 +340,9 @@ const out = (where: string, href: string | null, source?: string) =>
     text-decoration: none;
     white-space: nowrap;
   }
+  .sub-link[hidden] {
+    display: none;
+  }
   .sub-link:hover {
     background: var(--c-molten);
     border-color: var(--c-text);

@@ -367,18 +367,21 @@ describe("initCalendarHeaderVisual interactions", () => {
       accountType: "personal" as const,
       expectedText: "Add to Outlook.com",
       expectedHref: CALENDAR_OUTLOOK_COM_URL,
+      expectedTrackSource: "outlook-com",
       expectedSecondaryHidden: true,
     },
     {
       accountType: null,
       expectedText: "Add to Outlook 365",
       expectedHref: CALENDAR_OUTLOOK_365_URL,
+      expectedTrackSource: "outlook-365",
       expectedSecondaryHidden: false,
     },
   ])("shows matching Outlook destination when microsoft_account_type is $accountType", async ({
     accountType,
     expectedText,
     expectedHref,
+    expectedTrackSource,
     expectedSecondaryHidden,
   }) => {
     const root = buildRoot();
@@ -410,6 +413,8 @@ describe("initCalendarHeaderVisual interactions", () => {
       root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
       expect(cta.textContent).toBe(expectedText);
       expect(cta.getAttribute("href")).toBe(expectedHref);
+      expect(cta.dataset.submitDirectHref).toBe(expectedHref);
+      if (expectedTrackSource) expect(cta.dataset.trackSource).toBe(expectedTrackSource);
       expect(secondary.hidden).toBe(expectedSecondaryHidden);
     } finally {
       globalThis.fetch = origFetch;

@@ -33,12 +33,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       .bind(member.id)
       .all<LinkedIdentityRow>();
     const seen = new Set<string>();
+    let seenMicrosoft = false;
     for (const row of rows.results ?? []) {
       if (typeof row.provider === "string" && row.provider.length > 0 && !seen.has(row.provider)) {
         seen.add(row.provider);
         linkedProviders.push(row.provider);
       }
-      if (row.provider === "microsoft" && microsoftAccountType === null) {
+      if (row.provider === "microsoft" && !seenMicrosoft) {
+        seenMicrosoft = true;
         microsoftAccountType = classifyMicrosoftAccountType(row);
       }
     }
