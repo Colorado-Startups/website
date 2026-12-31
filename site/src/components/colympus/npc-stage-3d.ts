@@ -3,10 +3,13 @@
 // npc-stage.client.ts. Embedded motion-captured animation clips play natively
 // via AnimationMixer; static/unanimated GLBs fall back to npc-props.ts IK rigs.
 import {
+  type AnimationAction,
   AnimationMixer,
   Box3,
   CanvasTexture,
   Group,
+  LoopOnce,
+  LoopRepeat,
   Mesh,
   MeshBasicMaterial,
   Object3D,
@@ -51,6 +54,8 @@ const CAMERA_FOV = 32;
 const MAX_YAW_OFFSET = 0.28;
 const MAX_PITCH_OFFSET = 0.06;
 const CELEBRATE_DURATION = 0.65;
+const CLIP_CROSSFADE_SEC = 0.35;
+const MIN_PLAYLIST_CLIP_SEC = 2.0;
 const MAX_ROOT_DRIFT_X = 0.14;
 const MAX_ROOT_DRIFT_Z = 0.1;
 
@@ -195,6 +200,10 @@ export async function mountNpcStage3D(
   let targetPitch = 0;
   let celebrateTimer = 0;
   let mixer: AnimationMixer | null = null;
+  let playlistActions: AnimationAction[] = [];
+  let playlistDurations: number[] = [];
+  let activeClipIndex = 0;
+  let activeClipElapsed = 0;
   let modelRoot: Group | null = null;
   let hipsBone: Object3D | null = null;
   let hipsRestX = 0;
@@ -250,12 +259,32 @@ export async function mountNpcStage3D(
   const bindHipsPos = bones.hips ? bones.hips.position.clone() : new Vector3();
 
   if (hasEmbeddedAnimation) {
-    // Play real motion-captured animation clip natively (freeing arms and torso
-    // from static chest-locked props just like WoW /dance).
+    // Play real motion-captured animation clip(s) natively (freeing arms and torso
+    // from static chest-locked props just like WoW /dance). Multi-clip GLBs cycle
+    // sequentially with smooth quaternion crossfades.
     mixer = new AnimationMixer(modelRoot);
-    const clip = gltf.animations[0]!;
-    const action = mixer.clipAction(clip);
-    action.play();
+    if (gltf.animations.length === 1) {
+      const action = mixer.clipAction(gltf.animations[0]!);
+      action.play();
+    } else {
+      playlistDurations = [];
+      playlistActions = gltf.animations.map((clip) => {
+        const act = mixer!.clipAction(clip);
+        const rawDur = Number.isFinite(clip.duration) ? clip.duration : 0;
+        const reps = rawDur > 0 && rawDur < 1.2 ? Math.ceil(MIN_PLAYLIST_CLIP_SEC / rawDur) : 1;
+        if (reps > 1) {
+          act.setLoop(LoopRepeat, reps);
+        } else {
+          act.setLoop(LoopOnce, 1);
+        }
+        act.clampWhenFinished = true;
+        playlistDurations.push(rawDur * reps);
+        return act;
+      });
+      activeClipIndex = 0;
+      activeClipElapsed = 0;
+      playlistActions[0]!.reset().play();
+    }
     mixer.update(0);
     if (hipsBone) {
       hipsRestX = hipsBone.position.x;
@@ -294,8 +323,18 @@ export async function mountNpcStage3D(
     });
   }
 
-  const maxDriftX = MAX_ROOT_DRIFT_X / (scale > 0.001 ? scale : 1);
-  const maxDriftZ = MAX_ROOT_DRIFT_Z / (scale > 0.001 ? scale : 1);
+  const driftScale = playlistActions.length > 1 ? 0.3 : 1;
+  const maxDriftX = (MAX_ROOT_DRIFT_X * driftScale) / (scale > 0.001 ? scale : 1);
+  const maxDriftZ = (MAX_ROOT_DRIFT_Z * driftScale) / (scale > 0.001 ? scale : 1);
+
+  const syncPlaylistCamera = () => {
+    if (playlistActions.length <= 1) return;
+    const aspect = camera.aspect || width / height || 1;
+    const narrowBoost = aspect < 0.85 ? Math.min(1.22, 0.85 / aspect) : 1;
+    camera.position.z = cameraZ * 1.08 * narrowBoost;
+    camera.lookAt(0, lookY, 0);
+  };
+  syncPlaylistCamera();
 
   const lifecycle = createStageLifecycle({
     container,
@@ -306,7 +345,10 @@ export async function mountNpcStage3D(
     fallbackHeight: FALLBACK_HEIGHT,
     readyAttr: "npc3dReady",
     errorAttr: "npc3dError",
-    onRender: () => renderer.render(scene, camera),
+    onRender: () => {
+      syncPlaylistCamera();
+      renderer.render(scene, camera);
+    },
     onFrame: (dt) => {
       elapsed += dt;
 
@@ -331,6 +373,22 @@ export async function mountNpcStage3D(
 
       if (mixer) {
         mixer.update(dt);
+        if (playlistActions.length > 1) {
+          activeClipElapsed += dt;
+          const totalDur = playlistDurations[activeClipIndex] ?? 0;
+          if (totalDur > 0) {
+            const fade = Math.min(CLIP_CROSSFADE_SEC, Math.max(0.08, totalDur * 0.15));
+            if (activeClipElapsed >= totalDur - fade) {
+              const cur = playlistActions[activeClipIndex]!;
+              const nextIndex = (activeClipIndex + 1) % playlistActions.length;
+              const next = playlistActions[nextIndex]!;
+              next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+              cur.crossFadeTo(next, fade, false);
+              activeClipIndex = nextIndex;
+              activeClipElapsed = 0;
+            }
+          }
+        }
         if (hipsBone && hipsRestCaptured) {
           // Clamp horizontal root drift so the dancer stays centered in the card
           // while leaving vertical Y motion 100% free for natural bounces and hops.
@@ -381,6 +439,10 @@ export async function mountNpcStage3D(
       if (mixer) {
         mixer.stopAllAction();
         mixer = null;
+        playlistActions = [];
+        playlistDurations = [];
+        activeClipIndex = 0;
+        activeClipElapsed = 0;
       }
       if (propRig) {
         propRig.dispose();

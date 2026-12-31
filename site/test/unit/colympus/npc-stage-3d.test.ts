@@ -7,7 +7,24 @@ const mixerPlayMock = vi.fn();
 const mixerUpdateMock = vi.fn();
 const propAttachMock = vi.fn(() => false);
 let mockContextLost = false;
-let mockAnimations: Array<{ name: string }> = [];
+interface MockAction {
+  clip: { name: string; duration?: number };
+  time: number;
+  playing: boolean;
+  clampWhenFinished: boolean;
+  loopMode?: number;
+  loopReps?: number;
+  play: ReturnType<typeof vi.fn>;
+  reset: ReturnType<typeof vi.fn>;
+  setLoop: ReturnType<typeof vi.fn>;
+  setEffectiveTimeScale: ReturnType<typeof vi.fn>;
+  setEffectiveWeight: ReturnType<typeof vi.fn>;
+  crossFadeTo: ReturnType<typeof vi.fn>;
+  getClip: () => { name: string; duration?: number };
+}
+
+let mockAnimations: Array<{ name: string; duration?: number }> = [];
+let mockActions: MockAction[] = [];
 
 vi.mock("three", () => {
   class Vec3 {
@@ -91,11 +108,47 @@ vi.mock("three", () => {
     dispose() {}
   }
   class AnimationMixer {
-    clipAction() {
-      return { play: mixerPlayMock };
+    clipAction(clip: { name: string; duration?: number }) {
+      const action: MockAction = {
+        clip,
+        time: 0,
+        playing: false,
+        clampWhenFinished: false,
+        play: vi.fn(() => {
+          mixerPlayMock();
+          action.playing = true;
+          return action;
+        }),
+        reset: vi.fn(() => {
+          action.time = 0;
+          return action;
+        }),
+        setLoop: vi.fn((mode: number, reps: number) => {
+          action.loopMode = mode;
+          action.loopReps = reps;
+          return action;
+        }),
+        setEffectiveTimeScale: vi.fn(() => action),
+        setEffectiveWeight: vi.fn(() => action),
+        crossFadeTo: vi.fn((target: MockAction) => {
+          action.playing = false;
+          target.playing = true;
+          return action;
+        }),
+        getClip: () => clip,
+      };
+      mockActions.push(action);
+      return action;
     }
-    update = mixerUpdateMock;
-    stopAllAction() {}
+    update(dt: number) {
+      mixerUpdateMock(dt);
+      for (const act of mockActions) {
+        if (act.playing) act.time += dt;
+      }
+    }
+    stopAllAction() {
+      for (const act of mockActions) act.playing = false;
+    }
   }
   return {
     ACESFilmicToneMapping: 4,
@@ -105,6 +158,8 @@ vi.mock("three", () => {
     DirectionalLight: Light,
     Group: Obj,
     HemisphereLight: Light,
+    LoopOnce: 2200,
+    LoopRepeat: 2201,
     Mesh: Obj,
     MeshBasicMaterial: Disposable,
     Object3D: Obj,
@@ -163,6 +218,7 @@ describe("mountNpcStage3D lifecycle guards", () => {
     hiddenValue = false;
     mockContextLost = false;
     mockAnimations = [];
+    mockActions = [];
     disposeMock.mockClear();
     renderMock.mockClear();
     mixerPlayMock.mockClear();
@@ -281,6 +337,63 @@ describe("mountNpcStage3D lifecycle guards", () => {
     nextCb?.(16);
     nextCb?.(32);
     expect(mixerUpdateMock.mock.calls.length).toBeGreaterThanOrEqual(2);
+
+    ctrl.dispose();
+  });
+
+  it("cycles through multi-clip animation playlists with crossFadeTo and repeats short clips", async () => {
+    mockAnimations = [
+      { name: "Step_Hip_Hop_Dance", duration: 2.0 },
+      { name: "One_Arm_Handstand", duration: 3.0 },
+      { name: "Breakdance_1990", duration: 0.5 },
+    ];
+    const { container, canvas } = makeElements();
+
+    // Control performance.now so frame dt steps are deterministic (0.05s cap per tick).
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/characters/linken-ocarina.glb");
+    expect(container.dataset.npc3dReady).toBe("true");
+    expect(mockActions).toHaveLength(3);
+
+    const [clip0, clip1, clip2] = mockActions;
+    expect(clip0!.setLoop).toHaveBeenCalledWith(2200, 1);
+    expect(clip0!.clampWhenFinished).toBe(true);
+    expect(clip1!.setLoop).toHaveBeenCalledWith(2200, 1);
+    expect(clip1!.clampWhenFinished).toBe(true);
+    // Short 0.5s clip repeats 4x to fill >= 2.0s before crossfading.
+    expect(clip2!.setLoop).toHaveBeenCalledWith(2201, 4);
+    expect(clip2!.clampWhenFinished).toBe(true);
+    expect(clip0!.reset).toHaveBeenCalledTimes(1);
+    expect(clip0!.play).toHaveBeenCalledTimes(1);
+
+    const tickBy = (seconds: number) => {
+      const steps = Math.ceil(seconds / 0.05);
+      for (let i = 0; i < steps; i += 1) {
+        now += 50;
+        const cb = [...rafCallbacks.values()][0];
+        cb?.(now);
+      }
+    };
+
+    // Advance past clip 0 fade threshold (2.0 - min(0.35, 2.0 * 0.15) = 1.70s).
+    tickBy(1.75);
+    expect(clip1!.reset).toHaveBeenCalledTimes(1);
+    expect(clip1!.play).toHaveBeenCalledTimes(1);
+    expect(clip0!.crossFadeTo).toHaveBeenCalledWith(clip1, expect.closeTo(0.3, 5), false);
+
+    // Advance past clip 1 fade threshold (3.0 - 0.35 = 2.65s) into short repeating clip 2.
+    tickBy(2.7);
+    expect(clip2!.reset).toHaveBeenCalledTimes(1);
+    expect(clip2!.play).toHaveBeenCalledTimes(1);
+    expect(clip1!.crossFadeTo).toHaveBeenCalledWith(clip2, expect.closeTo(0.35, 5), false);
+
+    // Advance past clip 2 repeated duration fade threshold (2.0 - 0.30 = 1.70s) to wrap back to clip 0.
+    tickBy(1.75);
+    expect(clip0!.reset).toHaveBeenCalledTimes(2);
+    expect(clip0!.play).toHaveBeenCalledTimes(2);
+    expect(clip2!.crossFadeTo).toHaveBeenCalledWith(clip0, expect.closeTo(0.3, 5), false);
 
     ctrl.dispose();
   });
