@@ -152,6 +152,11 @@ const NEEDS: Need[] = [
     want: { event: "event_out", where: "links", source: eventSource(STARTUP_COMMUNITY_PROJECT_URL) },
   },
   {
+    route: "/team/",
+    selector: `#startup-community-project a[href="${STARTUP_COMMUNITY_PROJECT_URL}"]`,
+    want: { event: "event_out", where: "team-scp", source: eventSource(STARTUP_COMMUNITY_PROJECT_URL) },
+  },
+  {
     route: "/founders/",
     selector: `a.btn[aria-describedby="slack-form-note-top"]`,
     want: { event: "join_click", where: "founders" },

@@ -131,17 +131,39 @@ describe("/team/", () => {
     }
   });
 
-  it.skipIf(ON_FIXTURES)("thanks Micah and Lindsey with their photos and the Startup Community Project link", () => {
+  it.skipIf(ON_FIXTURES)("thanks Micah and Lindsey with photos, distinct personal bios, and LinkedIn links", () => {
     const order = [...page.querySelectorAll<HTMLElement>("#with-thanks [data-person]")].map((c) => c.dataset.person);
     expect(order).toEqual(people.filter((p) => p.group === "with-thanks").map((p) => p.id));
+    const bios: Record<string, string> = {};
     for (const id of ["micah-mador", "lindsey-rohde"]) {
       const card = page.querySelector(`#with-thanks [data-person='${id}']`);
       const person = people.find((p) => p.id === id)!;
       expect(card, id).not.toBeNull();
       expect(card?.querySelector("img")?.getAttribute("alt")).toBe(`Photo of ${person.name}`);
-      expect(card?.querySelector("a[href='https://luma.com/startup-community-project']")).not.toBeNull();
-      expect(text(card)).toContain("did an incredible job");
+      const li = person.links.find((l) => l.label === "LinkedIn");
+      expect(li, `${id} LinkedIn link`).toBeDefined();
+      const u = new URL(li!.href);
+      expect(u.hostname).toMatch(/(^|\.)linkedin\.com$/);
+      expect(u.pathname.startsWith("/in/")).toBe(true);
+      expect(card?.querySelector(`a[href='${li!.href}']`)).not.toBeNull();
+      expect(person.bio.length, id).toBeGreaterThan(20);
+      const bio = text(card?.querySelector(".person__text p:not(.person__title):not(.meta)"));
+      expect(bio.length, id).toBeGreaterThan(20);
+      expect(text(card), id).toContain(person.bio);
+      bios[id] = bio;
     }
+    expect(bios["micah-mador"]).not.toBe(bios["lindsey-rohde"]);
+  });
+
+  it("spotlights the Startup Community Project card inside #with-thanks", () => {
+    const scp = page.querySelector("#with-thanks #startup-community-project");
+    expect(scp).not.toBeNull();
+    expect(text(scp?.querySelector("h3"))).toBe("Startup Community Project");
+    expect(scp?.querySelector("img[alt='Startup Community Project logo']")).not.toBeNull();
+    const badges = [...(scp?.querySelectorAll(".hall-badge") ?? [])].map((b) => text(b));
+    expect(badges).toEqual(["Startup Ski Days", "Startup Hikes", "Welcome to Boulder", "Welcome to Denver"]);
+    const cta = scp?.querySelector("a.btn.btn--gold[href='https://luma.com/startup-community-project']");
+    expect(cta).not.toBeNull();
   });
 
   it("orders headings without skipping a level, and keeps ids unique", () => {
