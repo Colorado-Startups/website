@@ -87,7 +87,7 @@ export function initDuelArena(
 
   const syncPauseButton = () => {
     if (!pauseBtn) return;
-    pauseBtn.hidden = reduceMotion;
+    pauseBtn.hidden = reduceMotion || arena.dataset.duelError === "true";
     pauseBtn.setAttribute("aria-pressed", userPaused ? "true" : "false");
     pauseBtn.textContent = userPaused ? "Resume motion" : "Pause motion";
   };

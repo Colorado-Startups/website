@@ -623,6 +623,17 @@ function updateSparks(state: SparkState, dt: number): void {
   colAttr.needsUpdate = true;
 }
 
+/**
+ * Select the intended fighter clip by exact name so dual-action GLB exports
+ * never bind the opponent's choreography.
+ */
+export function selectDuelClip<T extends { name: string }>(
+  animations: readonly T[],
+  expectedName: string,
+): T | undefined {
+  return animations.find((clip) => clip.name === expectedName) ?? animations[0];
+}
+
 export async function mountDuelArena3D(
   container: HTMLElement,
   canvas: HTMLCanvasElement,
@@ -721,16 +732,17 @@ export async function mountDuelArena3D(
 
   const rayMixer = new AnimationMixer(rayRoot);
   const pimpMixer = new AnimationMixer(pimpRoot);
-  const clipDuration =
-    lightGltf.animations[0]?.duration ?? darkGltf.animations[0]?.duration ?? DUEL_DURATION;
+  const rayClip = selectDuelClip(lightGltf.animations, "RayDuelLoop");
+  const pimpClip = selectDuelClip(darkGltf.animations, "PimpletineDuelLoop");
+  const clipDuration = rayClip?.duration ?? pimpClip?.duration ?? DUEL_DURATION;
 
-  if (lightGltf.animations[0]) {
-    const a = rayMixer.clipAction(lightGltf.animations[0]);
+  if (rayClip) {
+    const a = rayMixer.clipAction(rayClip);
     a.setLoop(LoopRepeat, Infinity);
     a.play();
   }
-  if (darkGltf.animations[0]) {
-    const a = pimpMixer.clipAction(darkGltf.animations[0]);
+  if (pimpClip) {
+    const a = pimpMixer.clipAction(pimpClip);
     a.setLoop(LoopRepeat, Infinity);
     a.play();
   }

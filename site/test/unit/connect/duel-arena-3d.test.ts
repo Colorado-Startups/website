@@ -2,7 +2,7 @@
 import { Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { segmentClosestPoints } from "../../../src/components/connect/duel-arena-3d";
+import { segmentClosestPoints, selectDuelClip } from "../../../src/components/connect/duel-arena-3d";
 import { initDuelArena } from "../../../src/components/connect/duel-arena.client";
 
 describe("segmentClosestPoints", () => {
@@ -52,6 +52,22 @@ describe("segmentClosestPoints", () => {
     expect(res.distance).toBeCloseTo(2, 6);
     expect(res.pointA.x).toBeCloseTo(-1, 6);
     expect(res.pointB.x).toBeCloseTo(1, 6);
+  });
+});
+
+describe("selectDuelClip", () => {
+  it("picks each fighter clip by name even when the opponent clip is first", () => {
+    const rayClips = [
+      { name: "Pimp_Armature_DuelAction", duration: 6 },
+      { name: "RayDuelLoop", duration: 6 },
+    ];
+    const pimpClips = [
+      { name: "PimpletineDuelLoop", duration: 6 },
+      { name: "RayDuelLoop", duration: 6 },
+    ];
+    expect(selectDuelClip(rayClips, "RayDuelLoop")?.name).toBe("RayDuelLoop");
+    expect(selectDuelClip(pimpClips, "PimpletineDuelLoop")?.name).toBe("PimpletineDuelLoop");
+    expect(selectDuelClip([{ name: "Fallback", duration: 6 }], "Missing")?.name).toBe("Fallback");
   });
 });
 
