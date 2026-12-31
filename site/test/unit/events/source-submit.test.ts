@@ -63,7 +63,12 @@ describe("event source submission parser", () => {
     expect(isSafePublicSourceUrl("http://luma.com/fw3")).toBe(false);
     expect(isSafePublicSourceUrl("https://user:pw@example.org/cal.ics")).toBe(false);
     expect(isSafePublicSourceUrl("https://localhost/cal.ics")).toBe(false);
+    expect(isSafePublicSourceUrl("https://localhost./cal.ics")).toBe(false);
+    expect(isSafePublicSourceUrl("https://sub.localhost/cal.ics")).toBe(false);
+    expect(isSafePublicSourceUrl("https://foo.local./cal.ics")).toBe(false);
     expect(isSafePublicSourceUrl("https://service.internal/cal.ics")).toBe(false);
+    expect(isSafePublicSourceUrl("https://service.internal./cal.ics")).toBe(false);
+    expect(isSafePublicSourceUrl("https://example.org:8443/cal.ics")).toBe(false);
     expect(isSafePublicSourceUrl("https://169.254.169.254/latest/meta-data")).toBe(false);
     expect(isSafePublicSourceUrl("https://127.0.0.1/cal.ics")).toBe(false);
     expect(isSafePublicSourceUrl("https://[::1]/cal.ics")).toBe(false);
@@ -104,6 +109,8 @@ describe("event source submission parser", () => {
     expect(parsed.pathname).toBe("/Colorado-Startups/events/issues/new");
     expect(parsed.searchParams.get("template")).toBe("add-source.yml");
     expect(parsed.searchParams.get("name")).toBe("FW3");
+    expect(parsed.searchParams.get("region")).toContain(REGION_IDS[0]);
+    expect(parsed.searchParams.get("region")).toBe("photon-mountain (Boulder, Golden, Arvada, Denver)");
     expect(parsed.searchParams.get("submitter_email")).toBeNull();
     expect(parsed.searchParams.get("notes")).toBeNull();
   });

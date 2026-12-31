@@ -3,18 +3,18 @@ import { REGION_IDS } from "@cs/shared";
 
 import Turnstile from "../../components/forms/Turnstile.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { EVENT_SOURCE_FIELDS as SF, EVENT_SOURCE_KINDS } from "../../lib/events/source-submit";
+import { EVENT_SOURCE_FIELDS as SF, EVENT_SOURCE_KINDS, EVENT_SOURCE_SUBMIT_PATH } from "../../lib/events/source-submit";
 import { EVENT_SUBMIT_FIELDS as F, EVENT_SUBMIT_PATH } from "../../lib/events/submit";
 
 const regions = [...REGION_IDS, "statewide", "elsewhere"];
 const sourceRegions = [...REGION_IDS, "statewide"];
 const encodedReturnTo = encodeURIComponent(EVENT_SUBMIT_PATH);
 const errors = {
-  invalid: "Some answers did not pass automated checks. Confirm the event is upcoming, links use HTTPS, and titles contain plain text without placeholders or URLs.",
+  invalid: "Some answers did not pass automated checks. Confirm required fields are complete, links use public HTTPS, dates are upcoming for single events, and ICS feeds include a public ICS feed URL.",
   verification: "We could not confirm the form came from a person. Wait a few seconds, finish the check, then send it again.",
   ratelimit: "Too many tries from your connection. Wait a minute, then send the form again.",
-  delivery: "We could not save your event, so nothing was sent. Try again later.",
-  unavailable: "Event submissions are closed for a moment on our side. Nothing was sent.",
+  delivery: "We could not save your submission, so nothing was sent. Try again later.",
+  unavailable: "Submissions are closed for a moment on our side. Nothing was sent.",
 };
 ---
 
@@ -94,14 +94,12 @@ const errors = {
         <form method="post" action="/api/event-source-submit" class="panel form-grid" data-account-submit-form hidden>
           <p
             class="verified-banner"
-            role="status"
-            aria-live="polite"
             data-submit-verified-banner
             data-verified-note="Your recurring feed submission will be linked privately to this verified address."
           >
             Signed in as a verified Colorado Startups member. Your recurring feed submission will be linked privately to your verified address.
           </p>
-          <input type="hidden" name="return_to" value={EVENT_SUBMIT_PATH} />
+          <input type="hidden" name="return_to" value={EVENT_SOURCE_SUBMIT_PATH} />
           <input type="hidden" name="ts" value="" data-load-stamp />
           <input type="hidden" name="loaded_at" value="" data-loaded-at />
           <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
@@ -132,6 +130,15 @@ const errors = {
   stampLoadTime(document);
   for (const input of document.querySelectorAll<HTMLInputElement>("[data-loaded-at]")) input.value = String(Date.now());
   showErrorMessage(document, new URLSearchParams(location.search).get("error"));
+  const kindSelect = document.getElementById("src-kind");
+  const feedUrlInput = document.getElementById("src-feed-url");
+  if (kindSelect instanceof HTMLSelectElement && feedUrlInput instanceof HTMLInputElement) {
+    const syncFeedRequired = () => {
+      feedUrlInput.required = kindSelect.value === "ics";
+    };
+    kindSelect.addEventListener("change", syncFeedRequired);
+    syncFeedRequired();
+  }
   void initAccountSubmitGate(document);
 </script>
 

@@ -104,6 +104,14 @@ export async function initAccountSubmitGate(
     }
   }
 
+  const hash = doc.defaultView?.location?.hash ?? "";
+  if (hash.length > 1) {
+    const target = doc.getElementById(decodeURIComponent(hash.slice(1)));
+    if (target && shell.contains(target) && typeof target.scrollIntoView === "function") {
+      target.scrollIntoView({ behavior: "auto", block: "start" });
+    }
+  }
+
   return "verified";
 }
 

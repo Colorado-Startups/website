@@ -5,7 +5,8 @@
 
 import {
   buildAddSourceIssueUrl,
-  EVENT_SOURCE_FORM_PATH,
+  EVENT_SOURCE_RETURN_PATHS,
+  EVENT_SOURCE_SUBMIT_PATH,
   EVENT_SOURCE_THANKS_PATH,
   normalizeSourceUrlKey,
   parseEventSourceForm,
@@ -26,7 +27,7 @@ import { isRateLimited, webKey } from "../lib/ratelimit";
 import { recordVerifiedQuestFromSession } from "./quests";
 
 const ROUTE_PATH = "/api/event-source-submit";
-const safeReturnTo = makeSafeReturnTo([EVENT_SOURCE_FORM_PATH, "/event-calendar/"], EVENT_SOURCE_FORM_PATH);
+const safeReturnTo = makeSafeReturnTo(EVENT_SOURCE_RETURN_PATHS, EVENT_SOURCE_SUBMIT_PATH);
 export const EVENT_SOURCE_RETENTION_DAYS = 90;
 
 const cutoffIso = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
@@ -47,7 +48,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   const url = new URL(request.url);
   if (await isRateLimited(env.FORM_RATE_LIMIT, webKey(request, ROUTE_PATH))) {
-    return redirect(url, EVENT_SOURCE_FORM_PATH, "ratelimit");
+    return redirect(url, EVENT_SOURCE_SUBMIT_PATH, "ratelimit");
   }
 
   const sessionMember = await readSessionMember(env.DB, request);
@@ -59,12 +60,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   }
 
   if (await isRateLimited(env.FORM_RATE_LIMIT, `member:${sessionMember.id}:${ROUTE_PATH}`)) {
-    return redirect(url, EVENT_SOURCE_FORM_PATH, "ratelimit");
+    return redirect(url, EVENT_SOURCE_SUBMIT_PATH, "ratelimit");
   }
 
   const form = await readFormCapped(request);
   if (!form) {
-    return redirect(url, EVENT_SOURCE_FORM_PATH, "invalid");
+    return redirect(url, EVENT_SOURCE_SUBMIT_PATH, "invalid");
   }
   const returnTo = safeReturnTo(form.get("return_to"));
   if (honeypotTripped(form)) {
@@ -86,20 +87,23 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
 
   const verifiedEmail = normalizeEmail(sessionMember.email);
   const urlKey = normalizeSourceUrlKey(source.url);
+  const feedKey = source.feed_url ? normalizeSourceUrlKey(source.feed_url) : "";
 
   let id: number | undefined;
   try {
     const recentCutoff = cutoffIso(EVENT_SOURCE_RETENTION_DAYS);
     const existingRows = await env.DB.prepare(
-      `SELECT id, url FROM event_source_submissions
+      `SELECT id, url, feed_url FROM event_source_submissions
        WHERE created_at >= ?
        ORDER BY id DESC
        LIMIT 200`,
     )
       .bind(recentCutoff)
-      .all<{ id: number; url: string }>();
+      .all<{ id: number; url: string; feed_url: string | null }>();
     const duplicate = (existingRows.results ?? []).find(
-      (r) => normalizeSourceUrlKey(r.url) === urlKey,
+      (r) =>
+        normalizeSourceUrlKey(r.url) === urlKey ||
+        (feedKey && r.feed_url && normalizeSourceUrlKey(r.feed_url) === feedKey),
     );
     if (duplicate) {
       await recordVerifiedQuestFromSession(request, env.DB, "explore_events");

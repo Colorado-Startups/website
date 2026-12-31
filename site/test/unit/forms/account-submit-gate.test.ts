@@ -159,6 +159,20 @@ describe("initAccountSubmitGate", () => {
       expect(input.readOnly).toBe(true);
     }
     expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(false);
+
+    const unverifiedState = await initAccountSubmitGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ member: { email: "multi@example.org", email_verified: false } }),
+            { status: 200 },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    expect(unverifiedState).toBe("unverified");
+    for (const form of forms) expect(form.hidden).toBe(true);
+    expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(true);
   });
 });
 

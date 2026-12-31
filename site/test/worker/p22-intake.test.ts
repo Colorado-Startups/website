@@ -1611,6 +1611,30 @@ describe("recurring calendar feed intake (/api/event-source-submit)", () => {
     });
     expect(unverifiedRes.status).toBe(403);
     expect(await unverifiedRes.json()).toEqual({ error: "verification_required" });
+
+    const verified = await seedFanRatingMember("csrf-src@example.com", true);
+    const csrfRes = await callPost(eventSourceSubmit, "/api/event-source-submit", sourceFields(), email.binding, {
+      Origin: "https://evil.example",
+      Cookie: verified.cookie,
+    });
+    expect(csrfRes.status).toBe(403);
+    expect(await csrfRes.json()).toEqual({ error: "forbidden" });
+    expect(email.sent).toHaveLength(0);
+  });
+
+  it("rejects kind=ics submissions missing feed_url", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const member = await seedFanRatingMember("ics-src@example.com", true);
+    const res = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({ kind: "ics", return_to: "/event-calendar/submit/#recurring-feed" }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/?error=invalid#recurring-feed`);
     expect(email.sent).toHaveLength(0);
   });
 

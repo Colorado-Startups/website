@@ -83,9 +83,17 @@ export function isSafePublicSourceUrl(raw: string): boolean {
   }
   if (parsed.protocol !== "https:") return false;
   if (parsed.username || parsed.password) return false;
-  const host = parsed.hostname.toLowerCase();
+  if (parsed.port !== "") return false;
+  const host = parsed.hostname.toLowerCase().replace(/\.+$/, "");
   if (!host || !host.includes(".")) return false;
-  if (host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) return false;
+  if (
+    host === "localhost" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return false;
+  }
   if (host.startsWith("[") || host.endsWith("]")) return false;
   const ipv4 = IPV4_LITERAL_RE.exec(host);
   if (ipv4) return false;
@@ -173,6 +181,18 @@ export function parseEventSourceForm(form: FormData): EventSourceSubmissionParse
   };
 }
 
+/** Exact region dropdown labels in Colorado-Startups/events/.github/ISSUE_TEMPLATE/add-source.yml. */
+const ADD_SOURCE_REGION_LABELS: Readonly<Record<string, string>> = {
+  "photon-mountain": "photon-mountain (Boulder, Golden, Arvada, Denver)",
+  "fluxon-ridge": "fluxon-ridge (Colorado Springs, Fountain)",
+  "plasma-prairie": "plasma-prairie (Fort Collins, Loveland, Windsor)",
+  "neuron-basin": "neuron-basin (Aurora: Fitzsimons / CU Anschutz)",
+  "graviton-upland": "graviton-upland (Centennial, Englewood, Lone Tree, Aurora Airport / DIA corridor)",
+  "therma-mesa": "therma-mesa (Durango, Cortez, Pagosa Springs, Telluride, Southwest Colorado)",
+  "zeolite-plateau": "zeolite-plateau (Grand Junction, Fruita, Palisade, Western Slope)",
+  statewide: "statewide",
+};
+
 /**
  * Builds a pre-filled Colorado-Startups/events GitHub issue link with strictly
  * public fields (never includes submitter_email or private notes).
@@ -186,7 +206,7 @@ export function buildAddSourceIssueUrl(
     name: input.name,
     url: input.url,
     kind: input.kind,
-    region: input.region,
+    region: ADD_SOURCE_REGION_LABELS[input.region] ?? "statewide",
   });
   if (input.feed_url) params.set("feed_url", input.feed_url);
   return `https://github.com/Colorado-Startups/events/issues/new?${params.toString()}`;
