@@ -2,7 +2,13 @@
 import { Vector3 } from "three";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { segmentClosestPoints, selectDuelClip } from "../../../src/components/connect/duel-arena-3d";
+import { syncOpenStatePoles } from "../../../src/components/connect/connect-page";
+import {
+  nextMoveIndex,
+  resolveCombatAction,
+  segmentClosestPoints,
+  selectDuelClip,
+} from "../../../src/components/connect/duel-arena-3d";
 import { initDuelArena } from "../../../src/components/connect/duel-arena.client";
 
 describe("segmentClosestPoints", () => {
@@ -56,22 +62,72 @@ describe("segmentClosestPoints", () => {
 });
 
 describe("selectDuelClip", () => {
-  it("picks each fighter clip by name even when the opponent clip is first", () => {
-    const rayClips = [
-      { name: "Pimp_Armature_DuelAction", duration: 6 },
-      { name: "RayDuelLoop", duration: 6 },
+  it("picks each fighter clip by exact name even when other clips appear first", () => {
+    const clips = [
+      { name: "Idle", duration: 1.67 },
+      { name: "StrikeCombo", duration: 4.33 },
+      { name: "GroundSlam", duration: 3.0 },
+      { name: "DarkCast", duration: 2.67 },
+      { name: "SaberLock", duration: 1.0 },
     ];
-    const pimpClips = [
-      { name: "PimpletineDuelLoop", duration: 6 },
-      { name: "RayDuelLoop", duration: 6 },
-    ];
-    expect(selectDuelClip(rayClips, "RayDuelLoop")?.name).toBe("RayDuelLoop");
-    expect(selectDuelClip(pimpClips, "PimpletineDuelLoop")?.name).toBe("PimpletineDuelLoop");
-    expect(selectDuelClip([{ name: "Fallback", duration: 6 }], "Missing")?.name).toBe("Fallback");
+    expect(selectDuelClip(clips, "DarkCast")?.name).toBe("DarkCast");
+    expect(selectDuelClip(clips, "GroundSlam")?.name).toBe("GroundSlam");
+    expect(selectDuelClip(clips, "Missing")?.name).toBe("Idle");
   });
 });
 
-describe("initDuelArena controller", () => {
+describe("resolveCombatAction", () => {
+  it("routes all 4 actions cleanly across the expanded 11-clip movesets", () => {
+    const lightStrike = resolveCombatAction("light", "strike", 0);
+    expect(lightStrike.attacker).toBe("light");
+    expect(lightStrike.defender).toBe("dark");
+    expect(lightStrike.attackerClip).toBe("StrikeCombo");
+    expect(lightStrike.special).toBe("none");
+    expect(lightStrike.impactTimes.length).toBeGreaterThanOrEqual(2);
+
+    const lightAerial = resolveCombatAction("light", "aerial", 1);
+    expect(lightAerial.attackerClip).toBe("JumpSlash");
+
+    const darkAerial = resolveCombatAction("dark", "aerial", 0);
+    expect(darkAerial.attackerClip).toBe("GroundSlam");
+
+    const darkSpecial = resolveCombatAction("dark", "special", 0);
+    expect(darkSpecial.attacker).toBe("dark");
+    expect(darkSpecial.attackerClip).toBe("DarkCast");
+    expect(darkSpecial.defenderClip).toBe("Parry");
+    expect(darkSpecial.special).toBe("dark-lightning");
+
+    const lightSpecial = resolveCombatAction("light", "special", 0);
+    expect(lightSpecial.attacker).toBe("light");
+    expect(lightSpecial.special).toBe("light-surge");
+
+    const lightParry = resolveCombatAction("light", "parry", 2);
+    expect(lightParry.attacker).toBe("dark");
+    expect(lightParry.defender).toBe("light");
+  });
+
+  it("cycles each (side, action) independently so alternating moves reach every variant", () => {
+    const counts: Record<string, number> = {};
+    const lightSequence = [
+      resolveCombatAction("light", "strike", nextMoveIndex(counts, "light", "strike")).attackerClip,
+      resolveCombatAction("light", "aerial", nextMoveIndex(counts, "light", "aerial")).attackerClip,
+      resolveCombatAction("light", "strike", nextMoveIndex(counts, "light", "strike")).attackerClip,
+      resolveCombatAction("light", "aerial", nextMoveIndex(counts, "light", "aerial")).attackerClip,
+    ];
+    expect(lightSequence[1]).toBe("SpinAttack");
+    expect(lightSequence[3]).toBe("JumpSlash");
+
+    const darkAerials = [
+      resolveCombatAction("dark", "aerial", nextMoveIndex(counts, "dark", "aerial")).attackerClip,
+      resolveCombatAction("dark", "strike", nextMoveIndex(counts, "dark", "strike")).attackerClip,
+      resolveCombatAction("dark", "aerial", nextMoveIndex(counts, "dark", "aerial")).attackerClip,
+    ];
+    expect(darkAerials[0]).toBe("GroundSlam");
+    expect(darkAerials[2]).toBe("SpinAttack");
+  });
+});
+
+describe("initDuelArena controller & pole switcher", () => {
   afterEach(() => {
     document.body.innerHTML = "";
     vi.restoreAllMocks();
@@ -80,40 +136,54 @@ describe("initDuelArena controller", () => {
   function makeDom() {
     document.body.innerHTML = `
       <aside data-open-state-banner data-active-side="light">
+        <button type="button" data-open-state-pole="light" aria-pressed="true">Light Side</button>
+        <button type="button" data-open-state-pole="dark" aria-pressed="false">Dark Side</button>
         <div
           data-duel-arena
           data-light-model="/art/characters/ray-sunwalker.glb"
           data-dark-model="/art/characters/emperor-pimpletine.glb"
           data-active-side="light"
+          tabindex="0"
         >
           <canvas class="duel-arena__canvas"></canvas>
-          <button type="button" data-duel-pause aria-pressed="false">Pause motion</button>
+          <span data-duel-clashes hidden></span>
+          <button type="button" data-duel-strike hidden>Strike</button>
+          <button type="button" data-duel-aerial hidden>Spin</button>
+          <button type="button" data-duel-parry hidden>Parry</button>
+          <button type="button" data-duel-special hidden>Surge</button>
+          <button type="button" data-duel-pause aria-pressed="false" hidden>Pause motion</button>
         </div>
       </aside>
     `;
     return {
       banner: document.querySelector<HTMLElement>("[data-open-state-banner]")!,
+      lightPole: document.querySelector<HTMLButtonElement>('[data-open-state-pole="light"]')!,
+      darkPole: document.querySelector<HTMLButtonElement>('[data-open-state-pole="dark"]')!,
       arena: document.querySelector<HTMLElement>("[data-duel-arena]")!,
+      clashBadge: document.querySelector<HTMLElement>("[data-duel-clashes]")!,
+      strikeBtn: document.querySelector<HTMLButtonElement>("[data-duel-strike]")!,
+      aerialBtn: document.querySelector<HTMLButtonElement>("[data-duel-aerial]")!,
+      parryBtn: document.querySelector<HTMLButtonElement>("[data-duel-parry]")!,
+      specialBtn: document.querySelector<HTMLButtonElement>("[data-duel-special]")!,
       pauseBtn: document.querySelector<HTMLButtonElement>("[data-duel-pause]")!,
     };
   }
 
-  it("mounts lazily on intersect, toggles Pause/Resume motion, and syncs data-active-side changes", async () => {
-    const { banner, arena, pauseBtn } = makeDom();
+  it("mounts lazily, triggers all 4 moves, ignores held key repeat, and syncs top Light/Dark poles", async () => {
+    const { banner, lightPole, darkPole, arena, clashBadge, strikeBtn, aerialBtn, parryBtn, specialBtn, pauseBtn } = makeDom();
     const setActiveSide = vi.fn();
     const setPaused = vi.fn();
     const setReducedMotion = vi.fn();
     const setVisible = vi.fn();
+    const triggerAction = vi.fn();
     const dispose = vi.fn();
+    let emitClash: ((count: number) => void) | undefined;
 
     let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
-    const mountDuelArena3D = vi.fn(async () => ({
-      setActiveSide,
-      setPaused,
-      setReducedMotion,
-      setVisible,
-      dispose,
-    }));
+    const mountDuelArena3D = vi.fn(async (_c, _cv, opts) => {
+      emitClash = opts.onClashCount;
+      return { setActiveSide, setPaused, setReducedMotion, setVisible, triggerAction, dispose };
+    });
 
     const cleanup = initDuelArena(document, {
       hasWebGL: () => true,
@@ -130,34 +200,52 @@ describe("initDuelArena controller", () => {
     observerCb!([{ target: arena, isIntersecting: true }]);
     await vi.waitFor(() => expect(mountDuelArena3D).toHaveBeenCalledTimes(1));
 
-    // Toggle pause
-    pauseBtn.click();
-    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
-    expect(pauseBtn.textContent).toBe("Resume motion");
-    expect(setPaused).toHaveBeenCalledWith(true);
+    expect(strikeBtn.hidden).toBe(false);
+    expect(aerialBtn.hidden).toBe(false);
+    expect(parryBtn.hidden).toBe(false);
+    expect(specialBtn.hidden).toBe(false);
+    expect(specialBtn.textContent).toBe("Surge");
+    expect(pauseBtn.hidden).toBe(false);
 
-    pauseBtn.click();
-    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
-    expect(pauseBtn.textContent).toBe("Pause motion");
-    expect(setPaused).toHaveBeenCalledWith(false);
+    strikeBtn.click();
+    aerialBtn.click();
+    parryBtn.click();
+    specialBtn.click();
+    expect(triggerAction.mock.calls).toEqual([["strike"], ["aerial"], ["parry"], ["special"]]);
 
-    // Shift active side via banner attribute mutation
-    banner.dataset.activeSide = "dark";
+    emitClash?.(4);
+    expect(clashBadge.hidden).toBe(false);
+    expect(clashBadge.textContent).toBe("Clash ×4");
+
+    // Held key repeat must NOT restart the duel exchange
+    triggerAction.mockClear();
+    arena.dispatchEvent(new KeyboardEvent("keydown", { key: "j", repeat: true, bubbles: true }));
+    expect(triggerAction).not.toHaveBeenCalled();
+    arena.dispatchEvent(new KeyboardEvent("keydown", { key: "o", repeat: false, bubbles: true }));
+    expect(triggerAction).toHaveBeenCalledWith("special");
+
+    // Sync top Light/Dark poles -> updates Special button label to Lightning
+    syncOpenStatePoles(document, "dark");
+    expect(lightPole.getAttribute("aria-pressed")).toBe("false");
+    expect(darkPole.getAttribute("aria-pressed")).toBe("true");
     await vi.waitFor(() => expect(setActiveSide).toHaveBeenCalledWith("dark"));
     expect(arena.dataset.activeSide).toBe("dark");
+    expect(specialBtn.textContent).toBe("Lightning");
+    expect(banner.dataset.activeSide).toBe("dark");
 
     cleanup();
     expect(dispose).toHaveBeenCalledTimes(1);
   });
 
-  it("hides Pause motion and mounts with initialReducedMotion: true under prefers-reduced-motion", async () => {
-    const { arena, pauseBtn } = makeDom();
+  it("hides all interactive controls under prefers-reduced-motion", async () => {
+    const { arena, strikeBtn, aerialBtn, parryBtn, specialBtn, pauseBtn } = makeDom();
     let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
     const mountDuelArena3D = vi.fn(async () => ({
       setActiveSide: vi.fn(),
       setPaused: vi.fn(),
       setReducedMotion: vi.fn(),
       setVisible: vi.fn(),
+      triggerAction: vi.fn(),
       dispose: vi.fn(),
     }));
 
@@ -172,6 +260,10 @@ describe("initDuelArena controller", () => {
     });
 
     expect(pauseBtn.hidden).toBe(true);
+    expect(strikeBtn.hidden).toBe(true);
+    expect(aerialBtn.hidden).toBe(true);
+    expect(parryBtn.hidden).toBe(true);
+    expect(specialBtn.hidden).toBe(true);
     observerCb!([{ target: arena, isIntersecting: true }]);
     await vi.waitFor(() =>
       expect(mountDuelArena3D).toHaveBeenCalledWith(
@@ -183,8 +275,8 @@ describe("initDuelArena controller", () => {
     cleanup();
   });
 
-  it("stops retrying and hides Pause motion after a WebGL mount error", async () => {
-    const { arena, pauseBtn } = makeDom();
+  it("stops retrying and hides all controls after a WebGL mount error", async () => {
+    const { arena, strikeBtn, aerialBtn, parryBtn, specialBtn, pauseBtn } = makeDom();
     const unobserve = vi.fn();
     let observerCb: ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void) | null = null;
     const mountDuelArena3D = vi.fn(async () => {
@@ -205,6 +297,10 @@ describe("initDuelArena controller", () => {
     await vi.waitFor(() => expect(arena.dataset.duelError).toBe("true"));
     expect(unobserve).toHaveBeenCalledWith(arena);
     expect(pauseBtn.hidden).toBe(true);
+    expect(strikeBtn.hidden).toBe(true);
+    expect(aerialBtn.hidden).toBe(true);
+    expect(parryBtn.hidden).toBe(true);
+    expect(specialBtn.hidden).toBe(true);
 
     observerCb!([{ target: arena, isIntersecting: true }]);
     await new Promise((r) => setTimeout(r, 20));
