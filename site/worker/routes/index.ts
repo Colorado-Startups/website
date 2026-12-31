@@ -41,6 +41,7 @@ import * as e from "./e"; // M1a anonymous events
 import * as econDevNominate from "./econ-dev-nominate"; // rolling econ-dev / SBDC capital intake
 import * as econDevRatings from "./econ-dev-ratings"; // live D1 econ-dev / SBDC karma ratings
 import * as liveEvents from "./events"; // live merged calendar API, ICS, and open JSON feeds
+import * as eventSourceSubmit from "./event-source-submit"; // verified-member recurring feed intake
 import * as eventSubmit from "./event-submit"; // P2.2 public auto-published event intake
 import * as fanRate from "./fan-rate"; // P2.2 verified fan ratings
 import * as health from "./health"; // L4 Worker
@@ -81,6 +82,7 @@ export const ROUTES: Readonly<Record<string, Route>> = {
   "/api/nominate": { methods: ["POST"], handle: nominate.handle },
   "/api/events": { methods: ["GET", "HEAD"], handle: liveEvents.handleApiEvents },
   "/api/event-submit": { methods: ["POST"], handle: eventSubmit.handle },
+  "/api/event-source-submit": { methods: ["POST"], handle: eventSourceSubmit.handle },
   "/calendar.ics": { methods: ["GET", "HEAD"], handle: liveEvents.handleCalendarIcs },
   "/data/events.json": { methods: ["GET", "HEAD"], handle: liveEvents.handleOpenEventsJson },
   "/api/investor-nominate": { methods: ["POST"], handle: investorNominate.handle },

@@ -190,6 +190,19 @@ const JOBS: Job[] = [
     kept: async () => (await count("SELECT COUNT(*) AS n FROM event_submissions WHERE title = 'Recent'")) === 1,
   },
   {
+    name: "event_source_submissions purge",
+    table: "event_source_submissions",
+    log: /^event_source_submissions purge: \d+ deleted$/,
+    seed: () =>
+      env.DB.prepare(
+        "INSERT INTO event_source_submissions (created_at, status, name, url, kind, region) VALUES (?, 'new', 'Old Feed', 'https://luma.com/old', 'luma', 'photon-mountain'), (?, 'new', 'Recent Feed', 'https://luma.com/recent', 'luma', 'photon-mountain')",
+      )
+        .bind(OLD, RECENT)
+        .run(),
+    done: async () => (await count("SELECT COUNT(*) AS n FROM event_source_submissions WHERE name = 'Old Feed'")) === 0,
+    kept: async () => (await count("SELECT COUNT(*) AS n FROM event_source_submissions WHERE name = 'Recent Feed'")) === 1,
+  },
+  {
     name: "csp_reports purge",
     table: "csp_reports",
     log: /^csp_reports purge: \d+ deleted$/,
@@ -354,6 +367,7 @@ describe("the weekly scheduled() handler", () => {
       "mentor_nominations",
       "econ_dev_nominations",
       "event_submissions",
+      "event_source_submissions",
       "csp_reports",
       "slack_join_requests",
       "founders_waitlist",
@@ -375,7 +389,7 @@ describe("the weekly scheduled() handler", () => {
     vi.restoreAllMocks();
   });
 
-  it("runs all seventeen jobs: each clears its old rows and keeps its recent ones", async () => {
+  it("runs all eighteen jobs: each clears its old rows and keeps its recent ones", async () => {
     await runScheduled();
     for (const job of JOBS) {
       expect(await job.done(), `${job.name} cleared old rows`).toBe(true);

@@ -121,6 +121,95 @@ describe("initAccountSubmitGate", () => {
     expect((doc.querySelector("[data-submit-guest-gate]") as HTMLElement).hidden).toBe(false);
     expect((doc.querySelector("[data-submit-unverified-gate]") as HTMLElement).hidden).toBe(true);
   });
+
+  it("unlocks multiple forms and panels and populates verified readonly email across all of them", async () => {
+    document.body.innerHTML = `
+      <div data-account-submit-shell>
+        <div data-submit-guest-gate>Guest</div>
+        <div data-submit-unverified-gate hidden>Unverified</div>
+        <form data-account-submit-form hidden>
+          <p data-submit-verified-banner data-verified-note="Single event."></p>
+          <input name="submitter_email" value="" />
+        </form>
+        <section data-account-submit-panel hidden>
+          <form data-account-submit-form hidden>
+            <p data-submit-verified-banner data-verified-note="Recurring feed."></p>
+            <input name="submitter_email" value="" />
+          </form>
+        </section>
+      </div>`;
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ member: { email: "multi@example.org", email_verified: true } }),
+          { status: 200 },
+        ),
+    );
+    const state = await initAccountSubmitGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(state).toBe("verified");
+    const forms = [...document.querySelectorAll<HTMLFormElement>("form[data-account-submit-form]")];
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+      expect(form.hidden).toBe(false);
+      const input = form.elements.namedItem("submitter_email") as HTMLInputElement;
+      expect(input.value).toBe("multi@example.org");
+      expect(input.readOnly).toBe(true);
+    }
+    expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(false);
+
+    const unverifiedState = await initAccountSubmitGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(
+        async () =>
+          new Response(
+            JSON.stringify({ member: { email: "multi@example.org", email_verified: false } }),
+            { status: 200 },
+          ),
+      ) as unknown as typeof fetch,
+    });
+    expect(unverifiedState).toBe("unverified");
+    for (const form of forms) expect(form.hidden).toBe(true);
+    expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(true);
+  });
+
+  it("scrolls hash target into view on unlock unless ?error= is present, and ignores malformed hashes", async () => {
+    document.body.innerHTML = `
+      <div data-account-submit-shell>
+        <div data-submit-guest-gate>Guest</div>
+        <div data-submit-unverified-gate hidden>Unverified</div>
+        <section id="recurring-feed" data-account-submit-panel hidden>
+          <form data-account-submit-form hidden><input name="submitter_email" /></form>
+        </section>
+      </div>`;
+    const panel = document.getElementById("recurring-feed")!;
+    const scrollIntoView = vi.fn();
+    panel.scrollIntoView = scrollIntoView;
+    const verifiedFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ member: { email: "hash@example.org", email_verified: true } }),
+          { status: 200 },
+        ),
+    ) as unknown as typeof fetch;
+
+    window.history.replaceState({}, "", "/event-calendar/submit/#recurring-feed");
+    await initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    scrollIntoView.mockClear();
+    window.history.replaceState({}, "", "/event-calendar/submit/?error=invalid#recurring-feed");
+    await initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    window.history.replaceState({}, "", "/event-calendar/submit/#%E0%A4%A");
+    await expect(
+      initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch }),
+    ).resolves.toBe("verified");
+    window.history.replaceState({}, "", "/");
+  });
 });
 
 describe("initAuthGatedSubmitLinks", () => {

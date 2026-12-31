@@ -18,6 +18,7 @@ import { parseMentorNominationForm } from "../../src/lib/leaderboard/mentor-nomi
 import { parseNominationForm } from "../../src/lib/leaderboard/nomination";
 import { parseSponsorNominationForm } from "../../src/lib/leaderboard/sponsor-nomination";
 import { createMemberSession, SESSION_COOKIE_NAME, sha256Hex } from "../../worker/lib/auth";
+import { handle as eventSourceSubmit } from "../../worker/routes/event-source-submit";
 import { handle as eventSubmit, purgeEventSubmissions } from "../../worker/routes/event-submit";
 import { handle as fanRate, handleMine as fanRateMine, KARMA_QUEST_BY_TARGET } from "../../worker/routes/fan-rate";
 import {
@@ -175,6 +176,7 @@ async function clearTables() {
     "mentor_nominations",
     "fan_ratings",
     "event_submissions",
+    "event_source_submissions",
     "member_quests",
     "member_sessions",
     "community_members",
@@ -1580,5 +1582,145 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(body.minimum_public_ratings).toBe(5);
       expect(Array.isArray(body.entries)).toBe(true);
     }
+  });
+});
+
+describe("recurring calendar feed intake (/api/event-source-submit)", () => {
+  beforeEach(clearTables);
+
+  const sourceFields = (overrides: Record<string, string> = {}) => ({
+    name: "Example Founder Series",
+    url: "https://luma.com/example-series",
+    kind: "luma",
+    region,
+    notes: "Monthly meetup",
+    return_to: "/event-calendar/submit/",
+    ...overrides,
+  });
+
+  it("rejects guests (401) and unverified members (403)", async () => {
+    const email = fakeEmail();
+    const guestRes = await callPost(eventSourceSubmit, "/api/event-source-submit", sourceFields(), email.binding, {
+      Origin: ORIGIN,
+    });
+    expect(guestRes.status).toBe(401);
+    expect(await guestRes.json()).toEqual({ error: "auth_required" });
+
+    const unverified = await seedFanRatingMember("unverified-src@example.com", false);
+    const unverifiedRes = await callPost(eventSourceSubmit, "/api/event-source-submit", sourceFields(), email.binding, {
+      Origin: ORIGIN,
+      Cookie: unverified.cookie,
+    });
+    expect(unverifiedRes.status).toBe(403);
+    expect(await unverifiedRes.json()).toEqual({ error: "verification_required" });
+
+    const verified = await seedFanRatingMember("csrf-src@example.com", true);
+    const csrfRes = await callPost(eventSourceSubmit, "/api/event-source-submit", sourceFields(), email.binding, {
+      Origin: "https://evil.example",
+      Cookie: verified.cookie,
+    });
+    expect(csrfRes.status).toBe(403);
+    expect(await csrfRes.json()).toEqual({ error: "forbidden" });
+    expect(email.sent).toHaveLength(0);
+  });
+
+  it("rejects kind=ics submissions missing feed_url", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const member = await seedFanRatingMember("ics-src@example.com", true);
+    const res = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({ kind: "ics", return_to: "/event-calendar/submit/#recurring-feed" }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(res.status).toBe(303);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/?error=invalid#recurring-feed`);
+    expect(email.sent).toHaveLength(0);
+  });
+
+  it("stores a valid feed, deduplicates identical normalized URLs, and keeps submitter PII out of email notices", async () => {
+    server.use(turnstilePasses());
+    const email = fakeEmail();
+    const member = await seedFanRatingMember("feedhost@example.com", true);
+
+    const first = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({ submitter_email: "spoofed@example.com" }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(first.status).toBe(303);
+    expect(first.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
+
+    server.use(turnstilePasses());
+    const second = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({ url: "https://LUMA.COM/example-series/" }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(second.status).toBe(303);
+    expect(second.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
+
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_source_submissions").first<{ n: number }>();
+    expect(count?.n).toBe(1);
+
+    const row = await env.DB.prepare("SELECT * FROM event_source_submissions").first<Record<string, unknown>>();
+    expect(row).toMatchObject({
+      status: "new",
+      name: "Example Founder Series",
+      kind: "luma",
+      submitter_email: "feedhost@example.com",
+    });
+
+    expect(email.sent).toHaveLength(1);
+    expect(email.sent[0]!.text).toContain("https://github.com/Colorado-Startups/events/issues/new?");
+    expect(email.sent[0]!.text).not.toContain("feedhost@example.com");
+    expect(email.sent[0]!.text).not.toContain("Monthly meetup");
+  });
+
+  it("allows two distinct ICS feed URLs sharing one public calendar page", async () => {
+    const email = fakeEmail();
+    const member = await seedFanRatingMember("multi-ics@example.com", true);
+
+    server.use(turnstilePasses());
+    const first = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({
+        name: "Founders ICS",
+        kind: "ics",
+        url: "https://example.org/events",
+        feed_url: "https://example.org/founders.ics",
+      }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(first.status).toBe(303);
+    expect(first.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
+
+    server.use(turnstilePasses());
+    const second = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({
+        name: "Investors ICS",
+        kind: "ics",
+        url: "https://example.org/events",
+        feed_url: "https://example.org/investors.ics",
+      }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(second.status).toBe(303);
+    expect(second.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
+
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_source_submissions").first<{ n: number }>();
+    expect(count?.n).toBe(2);
+    expect(email.sent).toHaveLength(2);
   });
 });
