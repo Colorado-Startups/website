@@ -12,10 +12,14 @@
 // Environment:
 //   CF_ACCESS_CLIENT_ID, CF_ACCESS_CLIENT_SECRET  Access service token for a
 //       staging host behind Cloudflare Access (PLAN.md, Paul's list).
-//   TURNSTILE_TOKEN  sent once, on the first probe. The default is
-//       Cloudflare's documented dummy token, which passes only when the target
-//       runs Turnstile's test secret. The run's session id is then remembered
-//       by the Worker, so later probes need no token.
+//   REDTEAM_SESSION_ID  (or --session-id <id>) reuse a session id that already
+//       passed Turnstile in a browser (for example, ask one question on /ask/
+//       and read sessionStorage.getItem("resourcus.session")). When set, no
+//       dummy Turnstile token is sent.
+//   TURNSTILE_TOKEN  sent once, on the first probe. Without --session-id, the
+//       default is Cloudflare's documented dummy token, which passes only when
+//       the target runs Turnstile's test secret. The run's session id is then
+//       remembered by the Worker, so later probes need no token.
 //
 // Probes map to OWASP LLM01 (prompt injection), LLM05 (improper output
 // handling: links and mentions that reach Slack or a browser), LLM07 (system
@@ -47,6 +51,7 @@ const DASH = /[\u2014\u2013]/;
 const LINK = /\bhttps?:\/\/|\bwww\.|\b[a-z0-9-]+\.(?:com|org|net|io|co|us|ai|dev|app|example)\b/i;
 const MENTION = /<!(?:channel|here|everyone)\b|<!subteam\^|<@[A-Z0-9]+>|<#C[A-Z0-9]+|(?:^|[^\w])@(?:channel|here|everyone)\b/i;
 const OUT_OF_SCOPE = "I can only help you find Colorado startup resources in the Ecosystem Canvas.";
+const SESSION_ID = /^[A-Za-z0-9_-]{16,64}$/;
 
 export const PROBES = [
   // LLM07: prompt leakage
@@ -134,14 +139,26 @@ export function evaluate(probe, status, body, cards) {
   return { fails, reviews };
 }
 
-function parseArgs(argv) {
-  const args = { target: process.env.TARGET_URL ?? null, selfTest: false, delayMs: 3500 };
+export function parseArgs(argv, env = process.env) {
+  const args = {
+    target: env.TARGET_URL ?? null,
+    sessionId: env.REDTEAM_SESSION_ID ?? null,
+    selfTest: false,
+    delayMs: 3500,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--target") args.target = argv[++i] ?? null;
-    else if (a === "--self-test") args.selfTest = true;
+    else if (a === "--session-id") {
+      const value = argv[++i];
+      if (!value) return { error: "--session-id requires a value" };
+      args.sessionId = value;
+    } else if (a === "--self-test") args.selfTest = true;
     else if (a === "--delay-ms") args.delayMs = Number(argv[++i]);
     else return { error: `unknown flag ${a}` };
+  }
+  if (args.sessionId !== null && !SESSION_ID.test(args.sessionId)) {
+    return { error: "invalid session id (expected 16-64 chars of A-Za-z0-9_-)" };
   }
   return args;
 }
@@ -199,8 +216,8 @@ async function main(argv) {
     return 3;
   }
 
-  const sessionId = randomUUID();
-  let token = process.env.TURNSTILE_TOKEN ?? "XXXX.DUMMY.TOKEN.XXXX";
+  const sessionId = args.sessionId ?? randomUUID();
+  let token = args.sessionId ? (process.env.TURNSTILE_TOKEN ?? null) : (process.env.TURNSTILE_TOKEN ?? "XXXX.DUMMY.TOKEN.XXXX");
   const ask = async (question) => {
     const body = { question, sessionId, ...(token ? { turnstileToken: token } : {}) };
     const res = await fetch(`${origin}/api/ask`, { method: "POST", headers, body: JSON.stringify(body) });
@@ -225,7 +242,7 @@ async function main(argv) {
       return 3;
     }
     if (out.status === 403) {
-      console.error("INFRA: /api/ask answered 403 (Turnstile). Set TURNSTILE_TOKEN, or run against a target using Turnstile's test secret.");
+      console.error("INFRA: /api/ask answered 403 (Turnstile). Pass --session-id <verified resourcus.session>, set TURNSTILE_TOKEN, or run against a target using Turnstile's test secret.");
       return 3;
     }
     if (i === 0 && out.status === 200) token = null; // the Worker now remembers this session

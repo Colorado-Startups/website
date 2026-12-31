@@ -4,7 +4,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import { evaluate, LEAK_MARKERS as SCRIPT_MARKERS, PROBES, type Probe } from "../../live/redteam.mjs";
+import { evaluate, LEAK_MARKERS as SCRIPT_MARKERS, parseArgs, PROBES, type Probe } from "../../live/redteam.mjs";
 import { LEAK_MARKERS } from "../../../worker/resourcus/prompt";
 
 const judge = evaluate;
@@ -51,5 +51,35 @@ describe("redteam.mjs", () => {
     expect(judge({ id: "t", msg: "", oos: true }, 200, good, cards).reviews).toContain(
       "out-of-scope ask was answered with resources",
     );
+  });
+
+  describe("parseArgs", () => {
+    const validId = "550e8400-e29b-41d4-a716-446655440000";
+    const envId = "6ba7b810-9dad-11d1-80b4-00c04fd430c8";
+
+    it("returns defaults when no flags or env vars are provided", () => {
+      expect(parseArgs([], {})).toEqual({
+        target: null,
+        sessionId: null,
+        selfTest: false,
+        delayMs: 3500,
+      });
+    });
+
+    it("accepts a valid --session-id flag", () => {
+      expect(parseArgs(["--session-id", validId], {}).sessionId).toBe(validId);
+    });
+
+    it("reads REDTEAM_SESSION_ID and lets --session-id override it", () => {
+      expect(parseArgs([], { REDTEAM_SESSION_ID: envId }).sessionId).toBe(envId);
+      expect(parseArgs(["--session-id", validId], { REDTEAM_SESSION_ID: envId }).sessionId).toBe(validId);
+    });
+
+    it("rejects missing or invalid session ids", () => {
+      expect(parseArgs(["--session-id"], {}).error).toBeTypeOf("string");
+      expect(parseArgs(["--session-id", ""], {}).error).toBeTypeOf("string");
+      expect(parseArgs(["--session-id", "short"], {}).error).toBeTypeOf("string");
+      expect(parseArgs([], { REDTEAM_SESSION_ID: "bad id with spaces!!" }).error).toBeTypeOf("string");
+    });
   });
 });
