@@ -248,6 +248,7 @@ const facts = [
     margin: 0 0 0.5rem;
     max-width: 66ch;
     color: var(--c-text-dim);
+    overflow-wrap: anywhere;
   }
   .ai-note {
     margin: 0 0 1rem;
@@ -351,9 +352,11 @@ const facts = [
     gap: var(--s-3);
     align-items: center;
     margin-block: var(--s-3);
+    min-width: 0;
   }
   .connect-group {
     margin-top: var(--s-6);
+    min-width: 0;
   }
   .connect-group__head {
     display: flex;
@@ -411,6 +414,8 @@ const facts = [
   }
   .card {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: var(--s-2);
     align-content: start;
     padding: var(--s-4);
@@ -426,20 +431,28 @@ const facts = [
     margin: 0;
     font-size: var(--t-step--1);
     color: var(--c-text-dim);
+    overflow-wrap: anywhere;
   }
   .code-stack {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: var(--s-2);
     justify-items: start;
   }
   .connect-code {
     width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     margin: 0;
     padding: var(--s-3);
     border: var(--line-hair) solid var(--c-border);
     border-radius: var(--r-chisel);
     background: var(--c-ground);
     overflow-x: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
     font-size: 0.85rem;
   }
   .connect-code--prompt {
@@ -497,6 +510,8 @@ const facts = [
   }
   .ask-card {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
     gap: var(--s-2);
     align-content: space-between;
     justify-items: start;
@@ -507,6 +522,7 @@ const facts = [
   }
   .ask-card p {
     margin: 0;
+    overflow-wrap: anywhere;
   }
   .tools {
     margin-top: var(--s-6);
