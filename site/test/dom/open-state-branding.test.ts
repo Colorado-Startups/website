@@ -51,13 +51,15 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     const darkImg = connect.querySelector('img[src="/art/open-state/dark-side-128.webp"]');
     expect(lightImg).not.toBeNull();
     expect(darkImg).not.toBeNull();
-    expect(lightImg?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openus)");
+    expect(lightImg?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openah)");
     expect(darkImg?.getAttribute("alt")).toContain("Emperor Pimpletine (Darkth Closidius)");
+    expect(connect.body.innerHTML).toContain("Ray Sunwalker (Jedidiah Openah)");
+    expect(connect.body.innerHTML).not.toMatch(/jedidiah openus/i);
 
     const home = new DOMParser().parseFromString(readDist("index.html"), "text/html");
     const tpl = home.querySelector<HTMLTemplateElement>("template[data-connect-mcp-template]")!;
     expect((tpl.content.querySelector("[data-dark-side-note]")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(DARK_NUDGE);
-    expect(tpl.content.querySelector('img[src="/art/open-state/light-side-128.webp"]')?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openus)");
+    expect(tpl.content.querySelector('img[src="/art/open-state/light-side-128.webp"]')?.getAttribute("alt")).toContain("Ray Sunwalker (Jedidiah Openah)");
     expect(tpl.content.querySelector('img[src="/art/open-state/dark-side-128.webp"]')?.getAttribute("alt")).toContain("Emperor Pimpletine (Darkth Closidius)");
   });
 
@@ -98,6 +100,7 @@ describe("Light Side vs. Dark Side branding rollout", () => {
       expect(html, `${rel} Rayla`).not.toMatch(/rayla/i);
       expect(html, `${rel} Lord Silos`).not.toMatch(/lord silos/i);
       expect(html, `${rel} Ray Sunwalker`).not.toMatch(/ray sunwalker/i);
+      expect(html, `${rel} Jedidiah Openah`).not.toMatch(/jedidiah openah/i);
       expect(html, `${rel} Jedidiah Openus`).not.toMatch(/jedidiah openus/i);
       expect(html, `${rel} Emperor Pimpletine`).not.toMatch(/emperor pimpletine/i);
       expect(html, `${rel} Darkth Closidius`).not.toMatch(/darkth closidius/i);
