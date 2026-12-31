@@ -1,6 +1,11 @@
-// Lightweight lazy entry controller for the /connect/ 3D glowing blade duel
-// arena. Zero static `three` import so up-front JS stays minimal.
-import type { DuelArena3DController, DuelArena3DOptions, DuelSide } from "./duel-arena-3d";
+// Lightweight lazy entry controller for the /connect/ playable 3D glowing
+// blade duel arena. Zero static `three` import so up-front JS stays minimal.
+import type {
+  DuelAction,
+  DuelArena3DController,
+  DuelArena3DOptions,
+  DuelSide,
+} from "./duel-arena-3d";
 import {
   acquireWebglSlot,
   enqueueWebglMount,
@@ -72,6 +77,11 @@ export function initDuelArena(
 
   const banner = arena.closest<HTMLElement>("[data-open-state-banner]");
   const pauseBtn = arena.querySelector<HTMLButtonElement>("[data-duel-pause]");
+  const strikeBtn = arena.querySelector<HTMLButtonElement>("[data-duel-strike]");
+  const parryBtn = arena.querySelector<HTMLButtonElement>("[data-duel-parry]");
+  const clashBadge = arena.querySelector<HTMLElement>("[data-duel-clashes]");
+  const stageHost = arena.querySelector<HTMLElement>(".duel-arena__stage");
+
   const mm = deps.matchMedia ?? ((q: string) => window.matchMedia(q));
   const motionQuery = mm("(prefers-reduced-motion: reduce)");
   let reduceMotion = motionQuery.matches;
@@ -85,24 +95,40 @@ export function initDuelArena(
   arena.dataset.duelInit = "true";
   arena.dataset.activeSide = readSide(banner, arena);
 
-  const syncPauseButton = () => {
-    if (!pauseBtn) return;
-    pauseBtn.hidden = reduceMotion || arena.dataset.duelError === "true";
-    pauseBtn.setAttribute("aria-pressed", userPaused ? "true" : "false");
-    pauseBtn.textContent = userPaused ? "Resume motion" : "Pause motion";
+  const syncControls = () => {
+    const hideInteractive = reduceMotion || arena.dataset.duelError === "true";
+    if (pauseBtn) {
+      pauseBtn.hidden = hideInteractive;
+      pauseBtn.setAttribute("aria-pressed", userPaused ? "true" : "false");
+      pauseBtn.textContent = userPaused ? "Resume motion" : "Pause motion";
+    }
+    if (strikeBtn) strikeBtn.hidden = hideInteractive;
+    if (parryBtn) parryBtn.hidden = hideInteractive;
+    if (clashBadge && hideInteractive) clashBadge.hidden = true;
   };
-  syncPauseButton();
+  syncControls();
 
   const hasWebGL = deps.hasWebGL ?? defaultHasWebGL;
-  const webglAvailable = hasWebGL();
-  if (!webglAvailable) {
+  if (!hasWebGL()) {
     if (pauseBtn) pauseBtn.hidden = true;
+    if (strikeBtn) strikeBtn.hidden = true;
+    if (parryBtn) parryBtn.hidden = true;
+    if (clashBadge) clashBadge.hidden = true;
     return () => {
       delete arena.dataset.duelInit;
     };
   }
 
   const loadArena3D = deps.loadArena3D ?? defaultLoadArena3D;
+
+  const trigger = (action: DuelAction) => {
+    if (reduceMotion || !controller) return;
+    if (userPaused) {
+      userPaused = false;
+      syncControls();
+    }
+    controller.triggerAction(action);
+  };
 
   const teardown = () => {
     if (controller) {
@@ -145,6 +171,11 @@ export function initDuelArena(
           darkModelUrl,
           initialSide: readSide(banner, arena),
           initialReducedMotion: reduceMotion,
+          onClashCount(count) {
+            if (!clashBadge || reduceMotion) return;
+            clashBadge.hidden = false;
+            clashBadge.textContent = `Clash ×${count}`;
+          },
         });
         if (disposed) {
           releaseWebglSlot(poolId);
@@ -154,6 +185,7 @@ export function initDuelArena(
         controller = ctrl;
         controller.setPaused(userPaused);
         controller.setVisible(visible);
+        syncControls();
       });
     } catch {
       releaseWebglSlot(poolId);
@@ -161,7 +193,7 @@ export function initDuelArena(
       if (!disposed) {
         delete arena.dataset.duelReady;
         arena.dataset.duelError = "true";
-        if (pauseBtn) pauseBtn.hidden = true;
+        syncControls();
       }
     } finally {
       loading = false;
@@ -171,14 +203,37 @@ export function initDuelArena(
   const onPauseClick = () => {
     if (reduceMotion) return;
     userPaused = !userPaused;
-    syncPauseButton();
+    syncControls();
     controller?.setPaused(userPaused);
   };
+  const onStrikeClick = () => trigger("strike");
+  const onParryClick = () => trigger("parry");
+  const onStageClick = (e: MouseEvent) => {
+    if ((e.target as HTMLElement | null)?.closest("button")) return;
+    trigger("strike");
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (reduceMotion || !controller) return;
+    const tag = (e.target as HTMLElement | null)?.tagName;
+    if (tag === "BUTTON" && e.key === " ") return;
+    if (e.key === " " || e.key === "j" || e.key === "J") {
+      e.preventDefault();
+      trigger("strike");
+    } else if (e.key === "k" || e.key === "K") {
+      e.preventDefault();
+      trigger("parry");
+    }
+  };
+
   pauseBtn?.addEventListener("click", onPauseClick);
+  strikeBtn?.addEventListener("click", onStrikeClick);
+  parryBtn?.addEventListener("click", onParryClick);
+  stageHost?.addEventListener("click", onStageClick);
+  arena.addEventListener("keydown", onKeyDown);
 
   const onMotionChange = (event: { matches: boolean }) => {
     reduceMotion = event.matches;
-    syncPauseButton();
+    syncControls();
     controller?.setReducedMotion(reduceMotion);
   };
   motionQuery.addEventListener?.("change", onMotionChange);
@@ -236,6 +291,10 @@ export function initDuelArena(
     sideObserver?.disconnect();
     motionQuery.removeEventListener?.("change", onMotionChange);
     pauseBtn?.removeEventListener("click", onPauseClick);
+    strikeBtn?.removeEventListener("click", onStrikeClick);
+    parryBtn?.removeEventListener("click", onParryClick);
+    stageHost?.removeEventListener("click", onStageClick);
+    arena.removeEventListener("keydown", onKeyDown);
     teardown();
     delete arena.dataset.duelInit;
   };
