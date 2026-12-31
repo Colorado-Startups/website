@@ -105,7 +105,7 @@ The command emits candidate YAML entries matching `Colorado-Startups/website`'s 
 
 ### Step 5: Publish the April 2027 Verified Edition PR
 
-1. In `Colorado-Startups/startup-leaderboard`, note that `validateEdition()` expects upstream `kind: ranked` with positive integer `rank` values (`scripts/leaderboard/sync-startups.mjs` translates upstream `ranked` to website `kind: verified`). Before publishing the April 2027 edition with range fields, extend `validateEdition()` in `startup-leaderboard` to allow the approved range fields (`high_comp_range`, `revenue_range`, `funding_range`, `tier`, and `track` incl. `cash-comp`).
+1. In `Colorado-Startups/startup-leaderboard`, `validateEdition()` and `validateRubric()` now match `scripts/leaderboard/sync-startups.mjs` (`startup-leaderboard#43`, merged `bb2565a9`), accepting `high_comp_range`, `revenue_range`, `funding_range`, `tier`, and `track` (including `cash-comp`) with positive integer `rank` on upstream `kind: ranked` editions (`sync-startups.mjs` translates upstream `ranked` to website `kind: verified`).
 2. Add any newly verified companies under `data/companies/<id>.yaml` with first-party HTTPS sources and add `data/editions/2027-verified.yaml` (`kind: ranked`, positive integer `rank` from local `rankNominees()`, range-only fields, exact `published: "YYYY-MM-DD"` date).
 3. Run `node scripts/validate_and_build.ts --check` in `startup-leaderboard`, merge via PR, and wait for GitHub Pages to update `startups.json`.
 4. In `Colorado-Startups/website`, run `npm run leaderboard:sync` (or rely on Workers Builds `--prebuild`) and verify unit tests pass.
