@@ -256,6 +256,18 @@ export function selectDuelClip<T extends { name: string }>(
   return animations.find((clip) => clip.name === expectedName) ?? animations[0];
 }
 
+/** Advance and return the variant index for a specific `(side, action)` pair. */
+export function nextMoveIndex(
+  counts: Record<string, number>,
+  side: DuelSide,
+  action: DuelAction,
+): number {
+  const key = `${side}:${action}`;
+  const idx = counts[key] ?? 0;
+  counts[key] = idx + 1;
+  return idx;
+}
+
 /**
  * Pure combat exchange planner: rotates cleanly through all 11 mocap clips per
  * fighter for "strike", "aerial", "parry", and "special" moves.
@@ -1668,7 +1680,7 @@ export async function mountDuelArena3D(
     next.setEffectiveWeight(1);
     next.play();
     if (prev && prev !== next) {
-      prev.crossFadeTo(next, fade, true);
+      prev.crossFadeTo(next, fade, false);
     }
     if (who === "light") rayCurrent = next;
     else pimpCurrent = next;
@@ -1686,7 +1698,8 @@ export async function mountDuelArena3D(
   let scaledImpactTimes: number[] = [];
   let clashPlan: CombatActionPlan | null = null;
   let autoStep = 0;
-  let moveComboIndex = 0;
+  const playerMoveCounts: Record<string, number> = {};
+  const autoMoveCounts: Record<string, number> = {};
   let clashCount = 0;
 
   let hitstopTimer = 0;
@@ -1735,9 +1748,9 @@ export async function mountDuelArena3D(
     exchangeElapsed = 0;
     impactCursor = 0;
     const atkDur = playClip(plan.attacker, plan.attackerClip, 0.12, 0, plan.playbackScale);
-    playClip(plan.defender, plan.defenderClip, 0.1, 0, plan.playbackScale);
-    // Play full multi-hit clip durations (capped at 4.5s for ultra-long DodgeCounter) so later swings never cut off.
-    exchangeDuration = clamp(atkDur, 1.05, 4.5);
+    const defDur = playClip(plan.defender, plan.defenderClip, 0.1, 0, plan.playbackScale);
+    // Let both clips play within the exchange duration cap.
+    exchangeDuration = clamp(Math.max(atkDur, defDur), 1.05, 4.5);
     scaledImpactTimes = plan.impactTimes
       .map((t) => t / plan.playbackScale)
       .filter((t) => t < exchangeDuration - 0.1);
@@ -1989,12 +2002,32 @@ export async function mountDuelArena3D(
         if (exchangePhase === "idle") {
           const cycle = autoStep % 6;
           autoStep += 1;
-          if (cycle === 0) startExchange(resolveCombatAction("light", "strike", autoStep), false);
-          else if (cycle === 1) startExchange(resolveCombatAction("dark", "special", autoStep), false);
-          else if (cycle === 2) startExchange(resolveCombatAction("light", "aerial", autoStep), false);
+          if (cycle === 0)
+            startExchange(
+              resolveCombatAction("light", "strike", nextMoveIndex(autoMoveCounts, "light", "strike")),
+              false,
+            );
+          else if (cycle === 1)
+            startExchange(
+              resolveCombatAction("dark", "special", nextMoveIndex(autoMoveCounts, "dark", "special")),
+              false,
+            );
+          else if (cycle === 2)
+            startExchange(
+              resolveCombatAction("light", "aerial", nextMoveIndex(autoMoveCounts, "light", "aerial")),
+              false,
+            );
           else if (cycle === 3) enterLockPose(1.3, false);
-          else if (cycle === 4) startExchange(resolveCombatAction("dark", "aerial", autoStep), false);
-          else startExchange(resolveCombatAction("light", "special", autoStep), false);
+          else if (cycle === 4)
+            startExchange(
+              resolveCombatAction("dark", "aerial", nextMoveIndex(autoMoveCounts, "dark", "aerial")),
+              false,
+            );
+          else
+            startExchange(
+              resolveCombatAction("light", "special", nextMoveIndex(autoMoveCounts, "light", "special")),
+              false,
+            );
         } else if (exchangePhase === "exchange") {
           if (autoStep % 3 === 0) enterLockPose(1.15, false);
           else returnToIdle(0.55);
@@ -2048,8 +2081,10 @@ export async function mountDuelArena3D(
         paused = false;
         lifecycle.syncLoop();
       }
-      moveComboIndex += 1;
-      startExchange(resolveCombatAction(activeSide, action, moveComboIndex), true);
+      startExchange(
+        resolveCombatAction(activeSide, action, nextMoveIndex(playerMoveCounts, activeSide, action)),
+        true,
+      );
     },
     dispose() {
       container.removeEventListener("pointermove", onPointerMove);

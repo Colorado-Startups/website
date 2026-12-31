@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { syncOpenStatePoles } from "../../../src/components/connect/connect-page";
 import {
+  nextMoveIndex,
   resolveCombatAction,
   segmentClosestPoints,
   selectDuelClip,
@@ -103,6 +104,26 @@ describe("resolveCombatAction", () => {
     const lightParry = resolveCombatAction("light", "parry", 2);
     expect(lightParry.attacker).toBe("dark");
     expect(lightParry.defender).toBe("light");
+  });
+
+  it("cycles each (side, action) independently so alternating moves reach every variant", () => {
+    const counts: Record<string, number> = {};
+    const lightSequence = [
+      resolveCombatAction("light", "strike", nextMoveIndex(counts, "light", "strike")).attackerClip,
+      resolveCombatAction("light", "aerial", nextMoveIndex(counts, "light", "aerial")).attackerClip,
+      resolveCombatAction("light", "strike", nextMoveIndex(counts, "light", "strike")).attackerClip,
+      resolveCombatAction("light", "aerial", nextMoveIndex(counts, "light", "aerial")).attackerClip,
+    ];
+    expect(lightSequence[1]).toBe("SpinAttack");
+    expect(lightSequence[3]).toBe("JumpSlash");
+
+    const darkAerials = [
+      resolveCombatAction("dark", "aerial", nextMoveIndex(counts, "dark", "aerial")).attackerClip,
+      resolveCombatAction("dark", "strike", nextMoveIndex(counts, "dark", "strike")).attackerClip,
+      resolveCombatAction("dark", "aerial", nextMoveIndex(counts, "dark", "aerial")).attackerClip,
+    ];
+    expect(darkAerials[0]).toBe("GroundSlam");
+    expect(darkAerials[2]).toBe("SpinAttack");
   });
 });
 
