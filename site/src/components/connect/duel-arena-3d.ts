@@ -166,7 +166,7 @@ const MEASURED_IMPACTS: Record<DuelSide, Partial<Record<FighterClipName, number[
     WhirlwindSlash: [0.38, 0.92],
     SpinAttack: [0.42, 0.83, 1.54],
     JumpSlash: [1.79, 2.33],
-    SolarBeam: [0.84, 1.32, 1.85],
+    SolarBeam: [0.84, 1.05, 1.22],
   },
   dark: {
     StrikeCombo: [0.54],
@@ -198,6 +198,7 @@ const LIGHT_AERIAL_POOL: FighterClipName[] = ["WhirlwindSlash", "SpinAttack", "J
 const DARK_AERIAL_POOL: FighterClipName[] = ["GroundSlam", "SpinAttack"];
 const LIGHT_DEFEND_POOL: FighterClipName[] = ["Parry"];
 const DARK_DEFEND_POOL: FighterClipName[] = ["HitStagger", "Parry", "TwoHandParry", "RollDodge"];
+const DARK_PARRY_POOL: FighterClipName[] = ["Parry", "TwoHandParry", "RollDodge"];
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -333,7 +334,7 @@ export function resolveCombatAction(
 
   if (action === "parry") {
     const atkPool = other === "light" ? LIGHT_STRIKE_POOL : DARK_STRIKE_POOL;
-    const defPool = side === "light" ? LIGHT_DEFEND_POOL : DARK_DEFEND_POOL;
+    const defPool = side === "light" ? LIGHT_DEFEND_POOL : DARK_PARRY_POOL;
     const attackerClip = atkPool[idx % atkPool.length]!;
     const defenderClip = defPool[idx % defPool.length]!;
     return {
@@ -1196,7 +1197,7 @@ function createSolarBeamSheathShader(): ShaderMaterial {
         float ndotv = abs(dot(normalize(vNormalV), normalize(vViewPos)));
         float flow = 0.72 + 0.28 * sin(vUv.y * 28.0 - uTime * 32.0 + sin(vUv.x * 12.56 + uTime * 10.0) * 0.6);
         float edge = pow(ndotv, 1.15);
-        float ends = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.92, vUv.y);
+        float ends = smoothstep(0.0, 0.08, vUv.y) * (1.0 - smoothstep(0.92, 1.0, vUv.y));
         vec3 outer = vec3(2.4, 0.95, 0.01);
         vec3 mid = vec3(3.1, 2.05, 0.18);
         vec3 col = mix(outer, mid, edge) * flow * uPower;
@@ -2271,9 +2272,12 @@ export async function mountDuelArena3D(
       // Let both clips play within the exchange duration cap.
       exchangeDuration = clamp(Math.max(atkDur, defDur), 1.05, 4.2);
     }
-    scaledImpactTimes = plan.impactTimes
-      .map((t) => t / plan.playbackScale)
-      .filter((t) => t < exchangeDuration - 0.1);
+    scaledImpactTimes =
+      plan.special === "light-surge"
+        ? [...plan.impactTimes]
+        : plan.impactTimes
+            .map((t) => t / plan.playbackScale)
+            .filter((t) => t < exchangeDuration - 0.1);
     if (isPlayer) {
       clashCount += 1;
       options.onClashCount?.(clashCount);
@@ -2452,6 +2456,12 @@ export async function mountDuelArena3D(
 
       const isBeamClash = exchangePhase === "exchange" && clashPlan?.special === "beam-clash";
       const isSolarFiring = isSolarActive && exchangeElapsed >= SOLAR_CHARGE_SEC;
+      const darkLightningOnly =
+        exchangePhase === "exchange" &&
+        clashPlan?.special === "dark-lightning" &&
+        exchangeElapsed > 0.14 &&
+        exchangeElapsed < exchangeDuration - 0.2;
+      const lightningActive = isBeamClash || darkLightningOnly;
 
       // Update head-on Beam Clash orb target & pushback!
       if (isBeamClash) {
@@ -2533,12 +2543,7 @@ export async function mountDuelArena3D(
       } else {
         updateSolarBeam(solarBeam, "off", rayHandsMid, pimpChestWorld, 0, 0, false, camera.position, simClock);
         // Crackling 3D Dark Lightning bolts from Emperor Pimpletine's hand into Ray's blade!
-        const lightningActive =
-          exchangePhase === "exchange" &&
-          clashPlan?.special === "dark-lightning" &&
-          exchangeElapsed > 0.14 &&
-          exchangeElapsed < exchangeDuration - 0.2;
-        if (lightningActive) {
+        if (darkLightningOnly) {
           (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
           updateDarkLightning(lightning, true, pimpCastWorld, rayBladeMid, camera.position, dt);
           if (dt > 0 && Math.random() < 0.78) {
@@ -2549,20 +2554,16 @@ export async function mountDuelArena3D(
         }
       }
 
-      const lightningActive =
-        isBeamClash ||
-        (exchangePhase === "exchange" &&
-          clashPlan?.special === "dark-lightning" &&
-          exchangeElapsed > 0.14 &&
-          exchangeElapsed < exchangeDuration - 0.2);
-
       const liveCollide = wantBlade > 0.5 && closest.distance < CLASH_THRESHOLD;
+      // Standalone Surge compares raw cues against rayCurrent.time (thrust hold slows clip timeScale).
+      const impactClock =
+        clashPlan?.special === "light-surge" && rayCurrent ? rayCurrent.time : exchangeElapsed;
       // Fire sparks/shockwave/knockback at EVERY measured impact peak of multi-hit combos!
       if (
         exchangePhase === "exchange" &&
         clashPlan &&
         impactCursor < scaledImpactTimes.length &&
-        exchangeElapsed >= scaledImpactTimes[impactCursor]!
+        impactClock >= scaledImpactTimes[impactCursor]!
       ) {
         impactCursor += 1;
         const tint = isBeamClash

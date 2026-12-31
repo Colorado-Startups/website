@@ -117,6 +117,13 @@ describe("resolveCombatAction", () => {
     const lightParry = resolveCombatAction("light", "parry", 2);
     expect(lightParry.attacker).toBe("dark");
     expect(lightParry.defender).toBe("light");
+
+    const darkParry0 = resolveCombatAction("dark", "parry", 0);
+    expect(darkParry0.defenderClip).toBe("Parry");
+    const darkParry1 = resolveCombatAction("dark", "parry", 1);
+    expect(darkParry1.defenderClip).toBe("TwoHandParry");
+    const darkParry2 = resolveCombatAction("dark", "parry", 2);
+    expect(darkParry2.defenderClip).toBe("RollDodge");
   });
 
   it("triggers head-on Beam Clash when opposing specials fire mid-exchange", () => {
