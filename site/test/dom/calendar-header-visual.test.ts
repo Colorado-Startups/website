@@ -22,7 +22,7 @@ describe("/event-calendar/ top visual month calendar", () => {
     expect(board.compareDocumentPosition(allEvents) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("exposes Google, Apple / iCal, and Outlook switchers with one primary CTA and moves all 5 subscribe links below", () => {
+  it("exposes Google, Apple / iCal, and Outlook switchers with one primary CTA and moves all 4 subscribe links below", () => {
     const providers = [...board.querySelectorAll<HTMLButtonElement>("button[data-cal-provider]")].map(
       (b) => b.dataset.calProvider,
     );
@@ -37,10 +37,10 @@ describe("/event-calendar/ top visual month calendar", () => {
       CALENDAR_WEBCAL_URL,
       CALENDAR_OUTLOOK_365_URL,
       CALENDAR_OUTLOOK_COM_URL,
-      CALENDAR_ICS_PATH,
     ]) {
       expect(subNav.querySelector(`a[href="${href}"]`), href).not.toBeNull();
     }
+    expect(subNav.querySelector(`a[href="${CALENDAR_ICS_PATH}"]`)).toBeNull();
   });
 
   it("renders a Monday-start month grid, controls, SSR event pills, and detail tray", () => {
