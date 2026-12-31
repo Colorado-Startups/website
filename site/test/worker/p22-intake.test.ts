@@ -1680,4 +1680,43 @@ describe("recurring calendar feed intake (/api/event-source-submit)", () => {
     expect(email.sent[0]!.text).not.toContain("feedhost@example.com");
     expect(email.sent[0]!.text).not.toContain("Monthly meetup");
   });
+
+  it("allows two distinct ICS feed URLs sharing one public calendar page", async () => {
+    const email = fakeEmail();
+    const member = await seedFanRatingMember("multi-ics@example.com", true);
+
+    server.use(turnstilePasses());
+    const first = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({
+        name: "Founders ICS",
+        kind: "ics",
+        url: "https://example.org/events",
+        feed_url: "https://example.org/founders.ics",
+      }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(first.status).toBe(303);
+
+    server.use(turnstilePasses());
+    const second = await callPost(
+      eventSourceSubmit,
+      "/api/event-source-submit",
+      sourceFields({
+        name: "Investors ICS",
+        kind: "ics",
+        url: "https://example.org/events",
+        feed_url: "https://example.org/investors.ics",
+      }),
+      email.binding,
+      { Origin: ORIGIN, Cookie: member.cookie },
+    );
+    expect(second.status).toBe(303);
+
+    const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_source_submissions").first<{ n: number }>();
+    expect(count?.n).toBe(2);
+    expect(email.sent).toHaveLength(2);
+  });
 });

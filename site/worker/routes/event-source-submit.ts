@@ -88,6 +88,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const verifiedEmail = normalizeEmail(sessionMember.email);
   const urlKey = normalizeSourceUrlKey(source.url);
   const feedKey = source.feed_url ? normalizeSourceUrlKey(source.feed_url) : "";
+  const dedupKey = feedKey ? `feed:${feedKey}` : `url:${urlKey}`;
 
   let id: number | undefined;
   try {
@@ -100,11 +101,12 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
     )
       .bind(recentCutoff)
       .all<{ id: number; url: string; feed_url: string | null }>();
-    const duplicate = (existingRows.results ?? []).find(
-      (r) =>
-        normalizeSourceUrlKey(r.url) === urlKey ||
-        (feedKey && r.feed_url && normalizeSourceUrlKey(r.feed_url) === feedKey),
-    );
+    const duplicate = (existingRows.results ?? []).find((r) => {
+      const rowKey = r.feed_url
+        ? `feed:${normalizeSourceUrlKey(r.feed_url)}`
+        : `url:${normalizeSourceUrlKey(r.url)}`;
+      return rowKey === dedupKey;
+    });
     if (duplicate) {
       await recordVerifiedQuestFromSession(request, env.DB, "explore_events");
       return redirect(url, EVENT_SOURCE_THANKS_PATH);
