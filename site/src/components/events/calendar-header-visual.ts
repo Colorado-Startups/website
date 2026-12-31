@@ -2,12 +2,13 @@
 // month calendar right at the top of /event-calendar/ (CalendarHeaderVisual.astro).
 // Zero Node-only imports; all dynamic event text is inserted via textContent.
 import { eventDedupKey } from "../../lib/events/auto-publish";
-import { fetchSessionMe } from "../../lib/auth/session-client";
+import { fetchSessionMe, type MicrosoftAccountType } from "../../lib/auth/session-client";
 import { resolveCalendarCtaHref } from "../forms/account-submit-gate.client";
 import { hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_OUTLOOK_365_URL,
+  CALENDAR_OUTLOOK_COM_URL,
   CALENDAR_WEBCAL_URL,
 } from "../info/links";
 import { formatLabel, formatOf } from "./format";
@@ -693,6 +694,7 @@ export function initCalendarHeaderVisual(
   let hasNavigatedMonth = false;
   let linkedProviders: readonly string[] = [];
   let configuredProviders: Readonly<Record<string, boolean>> = {};
+  let microsoftAccountType: MicrosoftAccountType = null;
 
   const oauthProviderFor = (provider: CalendarProvider): string =>
     provider === "outlook" ? "microsoft" : provider;
@@ -727,29 +729,59 @@ export function initCalendarHeaderVisual(
     for (const btn of providerButtons) {
       btn.setAttribute("aria-pressed", btn.dataset.calProvider === activeProvider ? "true" : "false");
     }
+    const loggedIn = hasLoggedInCookie(document.cookie);
+    const msGated =
+      activeProvider === "outlook" &&
+      Boolean(primaryCta?.dataset.requireAccountHref?.trim()) &&
+      (!loggedIn ||
+        (configuredProviders.microsoft === true && !linkedProviders.includes("microsoft")));
+    const smartOutlookUnlocked =
+      activeProvider === "outlook" &&
+      Boolean(primaryCta?.dataset.requireAccountHref?.trim()) &&
+      !msGated &&
+      (microsoftAccountType === "work" || microsoftAccountType === "personal");
+
     if (primaryCta) {
       const oauthProvider = oauthProviderFor(activeProvider);
-      primaryCta.dataset.submitDirectHref = meta.ctaHref;
+      let directHref = meta.ctaHref;
+      let label = meta.ctaLabel;
+      let trackSource = meta.trackSource;
+      if (msGated) {
+        label = "Add to Outlook";
+      } else if (smartOutlookUnlocked) {
+        if (microsoftAccountType === "work") {
+          directHref = CALENDAR_OUTLOOK_365_URL;
+          label = "Add to Outlook 365";
+          trackSource = "outlook-365";
+        } else {
+          directHref = CALENDAR_OUTLOOK_COM_URL;
+          label = "Add to Outlook.com";
+          trackSource = "outlook-com";
+        }
+      }
+      primaryCta.dataset.submitDirectHref = directHref;
       const loginHref = primaryCta.dataset.requireAccountHref?.trim() ?? "";
       if (loginHref) {
         primaryCta.dataset.requireProvider = oauthProvider;
         const resolved = resolveCalendarCtaHref({
-          directHref: meta.ctaHref,
+          directHref,
           loginHref,
           requiredProvider: oauthProvider,
           nextPath: primaryCta.dataset.requireProviderNext,
-          loggedIn: hasLoggedInCookie(document.cookie),
+          loggedIn,
           linkedProviders,
           configuredProviders,
         });
         primaryCta.setAttribute("href", resolved);
       } else {
-        primaryCta.setAttribute("href", meta.ctaHref);
+        primaryCta.setAttribute("href", directHref);
       }
-      primaryCta.textContent = meta.ctaLabel;
-      primaryCta.dataset.trackSource = meta.trackSource;
+      primaryCta.textContent = label;
+      primaryCta.dataset.trackSource = trackSource;
     }
-    if (secondaryCta) secondaryCta.hidden = activeProvider !== "outlook";
+    if (secondaryCta) {
+      secondaryCta.hidden = activeProvider !== "outlook" || msGated || smartOutlookUnlocked;
+    }
     if (providerBadge) providerBadge.textContent = meta.statusBadge;
     if (providerNote) providerNote.textContent = meta.note;
     for (const link of subscribeLinks) {
@@ -1084,6 +1116,7 @@ export function initCalendarHeaderVisual(
     if (!hasLoggedInCookie(document.cookie)) {
       linkedProviders = [];
       configuredProviders = {};
+      microsoftAccountType = null;
       return;
     }
     void fetchSessionMe().then((res) => {
@@ -1091,6 +1124,7 @@ export function initCalendarHeaderVisual(
       if (!hasLoggedInCookie(document.cookie)) return;
       linkedProviders = res.linkedProviders ?? [];
       configuredProviders = res.configuredProviders ?? {};
+      microsoftAccountType = res.microsoftAccountType ?? null;
       renderProvider();
     });
   };

@@ -296,9 +296,10 @@ describe("initCalendarHeaderVisual interactions", () => {
     expect(cta.dataset.submitDirectHref).toBe(CALENDAR_WEBCAL_URL);
 
     root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
-    expect(cta.textContent).toBe("Add to Outlook 365");
+    expect(cta.textContent).toBe("Add to Outlook");
     expect(cta.getAttribute("href")).toBe(loginHref);
     expect(cta.dataset.submitDirectHref).toBe(CALENDAR_OUTLOOK_365_URL);
+    expect(root.querySelector<HTMLAnchorElement>("[data-cal-secondary-cta]")!.hidden).toBe(true);
 
     document.cookie = "cs_logged_in=1; path=/";
     root.querySelector<HTMLButtonElement>('[data-cal-provider="apple"]')!.click();
@@ -343,9 +344,78 @@ describe("initCalendarHeaderVisual interactions", () => {
       expect(cta.getAttribute("href")).toBe(CALENDAR_WEBCAL_URL);
 
       root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
+      expect(cta.textContent).toBe("Add to Outlook");
       expect(cta.getAttribute("href")).toBe(
         "/api/auth/oauth/microsoft/start?intent=link&next=%2Fevent-calendar%2F",
       );
+      expect(root.querySelector<HTMLAnchorElement>("[data-cal-secondary-cta]")!.hidden).toBe(true);
+    } finally {
+      globalThis.fetch = origFetch;
+      resetSessionClientCache();
+      document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+    }
+  });
+
+  it.each([
+    {
+      accountType: "work" as const,
+      expectedText: "Add to Outlook 365",
+      expectedHref: CALENDAR_OUTLOOK_365_URL,
+      expectedSecondaryHidden: true,
+    },
+    {
+      accountType: "personal" as const,
+      expectedText: "Add to Outlook.com",
+      expectedHref: CALENDAR_OUTLOOK_COM_URL,
+      expectedTrackSource: "outlook-com",
+      expectedSecondaryHidden: true,
+    },
+    {
+      accountType: null,
+      expectedText: "Add to Outlook 365",
+      expectedHref: CALENDAR_OUTLOOK_365_URL,
+      expectedTrackSource: "outlook-365",
+      expectedSecondaryHidden: false,
+    },
+  ])("shows matching Outlook destination when microsoft_account_type is $accountType", async ({
+    accountType,
+    expectedText,
+    expectedHref,
+    expectedTrackSource,
+    expectedSecondaryHidden,
+  }) => {
+    const root = buildRoot();
+    const cta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]")!;
+    const secondary = root.querySelector<HTMLAnchorElement>("[data-cal-secondary-cta]")!;
+    cta.dataset.requireAccountHref = "/login/?next=%2Fevent-calendar%2F";
+    cta.dataset.requireProvider = "google";
+    cta.dataset.requireProviderNext = "/event-calendar/";
+
+    const { resetSessionClientCache } = await import("../../../src/lib/auth/session-client");
+    resetSessionClientCache();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          member: { email: "builder@co.org", email_verified: true },
+          linked_providers: ["microsoft"],
+          configured_providers: { google: true, microsoft: true, apple: false },
+          microsoft_account_type: accountType,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+
+    try {
+      document.cookie = "cs_logged_in=1; path=/";
+      initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
+      await new Promise((r) => setTimeout(r, 10));
+
+      root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
+      expect(cta.textContent).toBe(expectedText);
+      expect(cta.getAttribute("href")).toBe(expectedHref);
+      expect(cta.dataset.submitDirectHref).toBe(expectedHref);
+      if (expectedTrackSource) expect(cta.dataset.trackSource).toBe(expectedTrackSource);
+      expect(secondary.hidden).toBe(expectedSecondaryHidden);
     } finally {
       globalThis.fetch = origFetch;
       resetSessionClientCache();

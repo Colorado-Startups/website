@@ -28,12 +28,15 @@ export interface SessionQuestEntry {
   completed_at: string | null;
 }
 
+export type MicrosoftAccountType = "work" | "personal" | null;
+
 export interface SessionMeResult {
   ok: boolean;
   status: number;
   member: SessionMember | null;
   linkedProviders?: string[];
   configuredProviders?: Record<string, boolean>;
+  microsoftAccountType?: MicrosoftAccountType;
 }
 
 export interface SessionQuestsResult {
@@ -126,6 +129,7 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
         member?: SessionMember;
         linked_providers?: unknown;
         configured_providers?: unknown;
+        microsoft_account_type?: unknown;
       };
       const member = payload?.member ?? null;
       if (!member && useCache && epoch === cacheEpoch) mePromise = null;
@@ -138,12 +142,17 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
           if (typeof value === "boolean") configuredProviders[key] = value;
         }
       }
+      const microsoftAccountType: MicrosoftAccountType =
+        payload?.microsoft_account_type === "work" || payload?.microsoft_account_type === "personal"
+          ? payload.microsoft_account_type
+          : null;
       return {
         ok: Boolean(member),
         status: res.status,
         member,
         linkedProviders,
         configuredProviders,
+        microsoftAccountType,
       };
     } catch {
       if (useCache && epoch === cacheEpoch) mePromise = null;
