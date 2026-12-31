@@ -258,7 +258,7 @@ export function formatRangeLabel(rangeSlug) {
   if (rangeSlug === null || rangeSlug === undefined || rangeSlug === "") {
     return "unreported";
   }
-  return RANGE_LABELS[rangeSlug] ?? "unreported";
+  return HIGH_COMP_RANGE_LABELS[rangeSlug] ?? RANGE_LABELS[rangeSlug] ?? "unreported";
 }
 
 /** Sums past-year revenue plus optional funding and operating costs. */
@@ -581,13 +581,16 @@ export function renderRangeExportYaml(editionId, rows) {
     const slug = slugifyCompanyName(row.legal_name);
     lines.push(`  - company: ${JSON.stringify(slug)}`);
     lines.push("    group: Overall");
+    if (row.high_comp_range) {
+      lines.push(`    high_comp_range: ${row.high_comp_range}`);
+    }
     if (row.revenue_range) {
       lines.push(`    revenue_range: ${row.revenue_range}`);
     }
     if (row.funding_range) {
       lines.push(`    funding_range: ${row.funding_range}`);
     }
-    lines.push("    track: revenue");
+    lines.push(`    track: ${row.high_comp_range ? "cash-comp" : "revenue"}`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -635,6 +638,9 @@ export function formatSummaryOutput(
     return lines.join("\n");
   }
   for (const row of redacted) {
+    const hc = row.financials_deleted_at && !row.high_comp_range
+      ? "purged"
+      : formatRangeLabel(row.high_comp_range);
     const rev = row.financials_deleted_at && !row.revenue_range
       ? "purged"
       : formatRangeLabel(row.revenue_range);
@@ -644,7 +650,7 @@ export function formatSummaryOutput(
     const edition = row.edition_id ?? "unassigned";
     const sensitive = row.has_sensitive_fields ? "sensitive=present" : "sensitive=none";
     lines.push(
-      `#${row.id} status=${row.status} edition=${edition} company=${JSON.stringify(row.legal_name ?? "unknown")} revenue=${rev} activity=${act} ${sensitive}`,
+      `#${row.id} status=${row.status} edition=${edition} company=${JSON.stringify(row.legal_name ?? "unknown")} high_comp=${hc} revenue=${rev} activity=${act} ${sensitive}`,
     );
   }
   return lines.join("\n");

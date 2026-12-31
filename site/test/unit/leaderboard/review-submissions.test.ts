@@ -207,6 +207,8 @@ describe("range bucketing and economic activity", () => {
   });
 
   it("formats range labels and unreported fallback", () => {
+    expect(formatRangeLabel("1-4")).toBe("1 to 4");
+    expect(formatRangeLabel("150-plus")).toBe("150+");
     expect(formatRangeLabel("1m-5m")).toBe("$1M to $5M");
     expect(formatRangeLabel("over-100m")).toBe("Over $100M");
     expect(formatRangeLabel(null)).toBe("unreported");
@@ -257,14 +259,32 @@ describe("zero-PII redaction and range-only output", () => {
       }
     }
 
+    expect(textSummary).toContain("high_comp=15 to 49");
     const parsed = parse(yamlExport) as { entries: unknown[] };
     expect(parsed.entries).toHaveLength(1);
     const entry = EditionEntrySchema.parse(parsed.entries[0]);
     expect(entry).toMatchObject({
       company: "summit-robotics",
       group: "Overall",
+      high_comp_range: "15-49",
       revenue_range: "1m-5m",
       funding_range: "1m-5m",
+      track: "cash-comp",
+    });
+
+    const legacyYaml = renderRangeExportYaml("2027-verified", [
+      {
+        ...rawRow,
+        payload: JSON.stringify({
+          legal_name: "Legacy Co",
+          past_year_revenue_usd: 2_000_000,
+        }),
+      },
+    ]);
+    const legacyEntry = EditionEntrySchema.parse((parse(legacyYaml) as { entries: unknown[] }).entries[0]);
+    expect(legacyEntry).toMatchObject({
+      company: "legacy",
+      revenue_range: "1m-5m",
       track: "revenue",
     });
 
