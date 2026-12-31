@@ -28,7 +28,6 @@ import CalendarEmbed from "../components/info/CalendarEmbed.astro";
 import InfoHeader from "../components/info/InfoHeader.astro";
 import {
   CALENDAR_GOOGLE_ICS_URL,
-  CALENDAR_ICS_PATH,
   CALENDAR_OUTLOOK_365_URL,
   CALENDAR_OUTLOOK_COM_URL,
   CALENDAR_WEBCAL_URL,
@@ -129,12 +128,11 @@ const out = (where: string, href: string | null, source?: string) =>
         <article class="panel" id="subscribe-calendar">
           <h3>Subscribe in any calendar app</h3>
           <p>
-            Auto-sync upcoming Colorado startup events in Google Calendar, Apple / iCal, or Outlook, or download the
-            .ics file directly.
+            Auto-sync upcoming Colorado startup events directly in Google Calendar, Apple / iCal, or Outlook.
           </p>
           <nav class="sub-links" aria-label="Subscribe to the Colorado Startups event calendar">
             <a class="sub-link" href={CALENDAR_GOOGLE_ICS_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="google" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_GOOGLE_ICS_URL, "google-calendar")}>
-              Google Calendar (ICS)
+              Google Calendar
             </a>
             <a class="sub-link" href={CALENDAR_WEBCAL_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="apple" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_WEBCAL_URL, "ical")}>
               Apple / iCal
@@ -144,9 +142,6 @@ const out = (where: string, href: string | null, source?: string) =>
             </a>
             <a class="sub-link" href={CALENDAR_OUTLOOK_COM_URL} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar" {...out("event-calendar-more", CALENDAR_OUTLOOK_COM_URL, "outlook-com")}>
               Outlook.com
-            </a>
-            <a class="sub-link" href={CALENDAR_ICS_PATH} data-require-account-href="/login/?next=%2Fevent-calendar%2F%23subscribe-calendar" {...out("event-calendar-more", CALENDAR_ICS_PATH, "ics")}>
-              Download .ics
             </a>
           </nav>
         </article>
