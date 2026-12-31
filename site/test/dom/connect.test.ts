@@ -53,6 +53,20 @@ describe("/connect/", () => {
     expect(banner?.textContent).not.toContain("steady nudge");
     expect(banner?.getAttribute("data-active-side")).toBe("light");
 
+    const duelArena = banner?.querySelector<HTMLElement>("[data-duel-arena]");
+    expect(duelArena).not.toBeNull();
+    expect(duelArena?.dataset.lightModel).toBe("/art/characters/ray-sunwalker.glb");
+    expect(duelArena?.dataset.darkModel).toBe("/art/characters/emperor-pimpletine.glb");
+    expect(existsSync(path.join(SITE_DIR, "public/art/characters/ray-sunwalker.glb"))).toBe(true);
+    expect(existsSync(path.join(SITE_DIR, "public/art/characters/emperor-pimpletine.glb"))).toBe(true);
+    expect(duelArena?.querySelector("[data-duel-pause]")?.textContent?.trim()).toBe("Pause motion");
+
+    expect(
+      (setupEl.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "")
+        .replace(/\s+/g, " ")
+        .trim(),
+    ).toBe("Using closed models? Well that's your choice, but one day we hope you join the Light Side.");
+
     expect(setupEl.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
     expect(setupEl.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
     expect(setupEl.querySelector('[data-surface-filter="open"]')?.textContent?.trim()).toBe("Light Side (7)");

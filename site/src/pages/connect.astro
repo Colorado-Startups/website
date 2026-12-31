@@ -10,6 +10,7 @@ import { z } from "zod";
 import clientsRaw from "../../../data/ai-clients.yaml?raw";
 import AskAi from "../components/ai/AskAi.astro";
 import CharacterNpcStage from "../components/colympus/CharacterNpcStage.astro";
+import OpenStateDuelArena from "../components/connect/OpenStateDuelArena.astro";
 import {
   CONNECT_CLI_COUNT,
   CONNECT_CLOSED_COUNT,
@@ -217,45 +218,48 @@ const jsonLd = {
         data-active-side="light"
         aria-label="Open State commitment"
       >
-        <p class="open-state-hud__anchor">
-          <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
-        </p>
-        <div class="open-state-hud__poles">
-          <div class="open-state-hud__pole open-state-hud__pole--light">
-            <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-              <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
-              <circle cx="8" cy="8" r="2.75" fill="#001970" />
-              <path
-                d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
-                stroke="#001970"
-                stroke-width="1.15"
-                stroke-linecap="round"
-              />
-            </svg>
-            <div>
-              <strong>Light Side</strong>
-              <span>Open Weight Models &amp; Open Training Data</span>
+        <div class="open-state-hud__top">
+          <p class="open-state-hud__anchor">
+            <strong>Colorado is the Open State.</strong> Colorado Startups open-sources everything we build.
+          </p>
+          <div class="open-state-hud__poles">
+            <div class="open-state-hud__pole open-state-hud__pole--light">
+              <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#FFD100" stroke="#001970" stroke-width="1.25" />
+                <circle cx="8" cy="8" r="2.75" fill="#001970" />
+                <path
+                  d="M8 2.4V3.9M8 12.1V13.6M2.4 8H3.9M12.1 8H13.6M4.04 4.04L5.1 5.1M10.9 10.9L11.96 11.96M11.96 4.04L10.9 5.1M5.1 10.9L4.04 11.96"
+                  stroke="#001970"
+                  stroke-width="1.15"
+                  stroke-linecap="round"
+                />
+              </svg>
+              <div>
+                <strong>Light Side</strong>
+                <span>Open Weight Models &amp; Open Training Data</span>
+              </div>
             </div>
-          </div>
-          <div class="open-state-hud__pole open-state-hud__pole--dark">
-            <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
-              <circle cx="8" cy="8" r="7" fill="#C3002F" />
-              <path
-                d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
-                fill="none"
-                stroke="#FFFFFF"
-                stroke-width="1.35"
-                stroke-linecap="round"
-              />
-              <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
-              <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
-            </svg>
-            <div>
-              <strong>Dark Side</strong>
-              <span>Closed Weight Models &amp; Closed Training Data</span>
+            <div class="open-state-hud__pole open-state-hud__pole--dark">
+              <svg class="open-state-emblem" viewBox="0 0 16 16" width="18" height="18" aria-hidden="true">
+                <circle cx="8" cy="8" r="7" fill="#C3002F" />
+                <path
+                  d="M5.75 7.4V6a2.25 2.25 0 0 1 4.5 0v1.4"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  stroke-width="1.35"
+                  stroke-linecap="round"
+                />
+                <rect x="4.5" y="7.2" width="7" height="4.8" rx="1.1" fill="#FFFFFF" />
+                <circle cx="8" cy="9.55" r="0.8" fill="#C3002F" />
+              </svg>
+              <div>
+                <strong>Dark Side</strong>
+                <span>Closed Weight Models &amp; Closed Training Data</span>
+              </div>
             </div>
           </div>
         </div>
+        <OpenStateDuelArena />
       </aside>
 
       <div class="panel explorer-toolbar">
@@ -302,7 +306,7 @@ const jsonLd = {
                   class="open-state-mascot open-state-mascot--light"
                   src="/art/open-state/light-side-128.webp"
                   srcset="/art/open-state/light-side-128.webp 1x, /art/open-state/light-side-256.webp 2x"
-                  alt="Rayla Sunstrider, Light Side mascot holding a glowing Aspen Gold solar photon blade, AI-made"
+                  alt="Ray Sunwalker, Light Side heroine holding a glowing Aspen Gold blade, AI-made"
                   width="56"
                   height="56"
                   loading="lazy"
@@ -371,7 +375,7 @@ const jsonLd = {
                   class="open-state-mascot open-state-mascot--dark"
                   src="/art/open-state/dark-side-128.webp"
                   srcset="/art/open-state/dark-side-128.webp 1x, /art/open-state/dark-side-256.webp 2x"
-                  alt="Lord Silos, Dark Side mascot in deep State Blue robes holding a glowing Red Rocks Crimson plasma blade, AI-made"
+                  alt="Emperor Pimpletine, Dark Side overlord in a charcoal hooded cloak holding a glowing crimson blade, AI-made"
                   width="56"
                   height="56"
                   loading="lazy"
@@ -394,9 +398,7 @@ const jsonLd = {
                   <span>Dark Side · Closed Models &amp; Closed Data ({CONNECT_FEATURED_CLOSED_APPS.length})</span>
                 </h3>
                 <p class="meta explorer-group__sub">
-                  Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back
-                  toward the Light Side. Alignment follows openness, never geography (Colorado Springs&apos;s BoodleBox
-                  sits here; Boulder&apos;s Zed sits above).
+                  Using closed models? Well that&apos;s your choice, but one day we hope you join the Light Side.
                 </p>
               </div>
               </div>
@@ -801,17 +803,21 @@ const jsonLd = {
     max-width: 58ch;
   }
   .open-state-banner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--s-3) var(--s-4);
+    display: grid;
+    gap: var(--s-3);
     padding: var(--s-3) var(--s-4);
     border: var(--line-hair) solid var(--c-stone-edge);
     border-inline-start: 5px solid var(--c-accent);
     border-radius: var(--r-bevel-sm);
     background: var(--c-ground);
     color: var(--c-text);
+  }
+  .open-state-hud__top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3) var(--s-4);
   }
   .open-state-hud__anchor {
     margin: 0;

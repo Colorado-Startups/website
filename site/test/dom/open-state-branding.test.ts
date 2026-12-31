@@ -7,6 +7,7 @@ const OPEN_STATE_COMMENT = "<!-- Colorado is the Open State. Colorado Startups o
 const PLAIN_COLOPHON = "© Colorado Startups, Ltd. · Site art is AI-generated.";
 const LIGHT_COLOPHON_SUB = "Choose the Light Side (Open Weight Models & Open Training Data).";
 const DARK_NUDGE = "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.";
+const CONNECT_DARK_COPY = "Using closed models? Well that's your choice, but one day we hope you join the Light Side.";
 
 const NON_LEGAL_PAGES = [
   "index.html",
@@ -44,7 +45,8 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     const connect = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
     expect(connect.querySelector("#group-open")?.textContent).toContain("Light Side · Open Models & Open Data");
     expect(connect.querySelector("#group-desktop")?.textContent).toContain("Dark Side · Closed Models & Closed Data");
-    expect((connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").replace(/\s+/g, " ").trim()).toContain(DARK_NUDGE);
+    expect((connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").replace(/\s+/g, " ").trim()).toBe(CONNECT_DARK_COPY);
+    expect(connect.querySelector(".explorer-group--closed .explorer-group__sub")?.textContent ?? "").not.toContain("Alignment follows openness");
     expect(connect.querySelector('img[src="/art/open-state/light-side-128.webp"]')).not.toBeNull();
     expect(connect.querySelector('img[src="/art/open-state/dark-side-128.webp"]')).not.toBeNull();
 
@@ -91,6 +93,9 @@ describe("Light Side vs. Dark Side branding rollout", () => {
       expect(html, `${rel} open-state art`).not.toContain("/art/open-state/");
       expect(html, `${rel} Rayla`).not.toMatch(/rayla/i);
       expect(html, `${rel} Lord Silos`).not.toMatch(/lord silos/i);
+      expect(html, `${rel} Ray Sunwalker`).not.toMatch(/ray sunwalker/i);
+      expect(html, `${rel} Emperor Pimpletine`).not.toMatch(/emperor pimpletine/i);
+      expect(html, `${rel} duel arena`).not.toContain("data-duel-arena");
       expect(html, `${rel} Open State comment`).not.toContain(OPEN_STATE_COMMENT);
       const doc = new DOMParser().parseFromString(html, "text/html");
       expect(doc.querySelectorAll("[data-mcp-side]"), `${rel} data-mcp-side`).toHaveLength(0);
