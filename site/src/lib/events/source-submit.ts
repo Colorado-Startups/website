@@ -106,7 +106,7 @@ export function normalizeSourceUrlKey(raw: string): string {
     const parsed = new URL(raw.trim());
     parsed.hash = "";
     const pathname = parsed.pathname.replace(/\/+$/, "") || "/";
-    return `${parsed.protocol}//${parsed.hostname.toLowerCase()}${pathname}${parsed.search}`;
+    return `${parsed.protocol}//${parsed.hostname.toLowerCase().replace(/\.+$/, "")}${pathname}${parsed.search}`;
   } catch {
     return raw.trim().toLowerCase().replace(/\/+$/, "");
   }

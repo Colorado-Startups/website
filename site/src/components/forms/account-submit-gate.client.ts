@@ -105,10 +105,21 @@ export async function initAccountSubmitGate(
   }
 
   const hash = doc.defaultView?.location?.hash ?? "";
-  if (hash.length > 1) {
-    const target = doc.getElementById(decodeURIComponent(hash.slice(1)));
-    if (target && shell.contains(target) && typeof target.scrollIntoView === "function") {
-      target.scrollIntoView({ behavior: "auto", block: "start" });
+  const hasErrorParam = Boolean(
+    new URLSearchParams(doc.defaultView?.location?.search ?? "").get("error"),
+  );
+  if (hash.length > 1 && !hasErrorParam) {
+    let targetId = "";
+    try {
+      targetId = decodeURIComponent(hash.slice(1));
+    } catch {
+      targetId = "";
+    }
+    if (targetId) {
+      const target = doc.getElementById(targetId);
+      if (target && shell.contains(target) && typeof target.scrollIntoView === "function") {
+        target.scrollIntoView({ behavior: "auto", block: "start" });
+      }
     }
   }
 

@@ -92,8 +92,9 @@ describe("event source submission parser", () => {
     }
   });
 
-  it("normalizes trailing slashes and host casing for dedup", () => {
+  it("normalizes trailing slashes, trailing host dots, and host casing for dedup", () => {
     expect(normalizeSourceUrlKey("https://LUMA.COM/fw3///#top")).toBe("https://luma.com/fw3");
+    expect(normalizeSourceUrlKey("https://luma.com./fw3")).toBe("https://luma.com/fw3");
   });
 
   it("builds a zero-PII GitHub add-source issue URL", () => {

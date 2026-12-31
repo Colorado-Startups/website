@@ -174,6 +174,42 @@ describe("initAccountSubmitGate", () => {
     for (const form of forms) expect(form.hidden).toBe(true);
     expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(true);
   });
+
+  it("scrolls hash target into view on unlock unless ?error= is present, and ignores malformed hashes", async () => {
+    document.body.innerHTML = `
+      <div data-account-submit-shell>
+        <div data-submit-guest-gate>Guest</div>
+        <div data-submit-unverified-gate hidden>Unverified</div>
+        <section id="recurring-feed" data-account-submit-panel hidden>
+          <form data-account-submit-form hidden><input name="submitter_email" /></form>
+        </section>
+      </div>`;
+    const panel = document.getElementById("recurring-feed")!;
+    const scrollIntoView = vi.fn();
+    panel.scrollIntoView = scrollIntoView;
+    const verifiedFetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ member: { email: "hash@example.org", email_verified: true } }),
+          { status: 200 },
+        ),
+    ) as unknown as typeof fetch;
+
+    window.history.replaceState({}, "", "/event-calendar/submit/#recurring-feed");
+    await initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch });
+    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+
+    scrollIntoView.mockClear();
+    window.history.replaceState({}, "", "/event-calendar/submit/?error=invalid#recurring-feed");
+    await initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    window.history.replaceState({}, "", "/event-calendar/submit/#%E0%A4%A");
+    await expect(
+      initAccountSubmitGate(document, { cookie: "cs_logged_in=1", fetchFn: verifiedFetch }),
+    ).resolves.toBe("verified");
+    window.history.replaceState({}, "", "/");
+  });
 });
 
 describe("initAuthGatedSubmitLinks", () => {
