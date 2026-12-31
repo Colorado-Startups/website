@@ -991,9 +991,9 @@ function buildLeaderbeard(data: OpenData, origin: string, now: () => Date, db?: 
         {
           kind: "startups",
           keeper: "Leaderbeard",
-          metric: "Past-year verified economic activity (Revenue + Fundraised Amount + Costs)",
+          metric: "Past-year verified employees paid over $220,000/yr in pre-tax cash (salary, bonuses, cash-sold stock)",
           status: "not_published",
-          notice: "The April verified edition will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs) after private figures are verified. No activity ranking is published yet.",
+          notice: "The April verified edition will rank companies by past-year verified employees paid over $220,000/yr in pre-tax cash (salary, bonuses, cash-sold stock; no paper equity) after private verification. No verified headcount ranking is published yet.",
           url: abs(origin, "/leaderboard/"),
         },
         {

@@ -10,7 +10,6 @@ import {
   NOMINATE_PATH,
   NOMINATION_DRAFT,
   NOMINATION_FIELDS as F,
-  USD_PATTERN,
   WEBSITE_PATTERN,
 } from "../../lib/leaderboard/nomination";
 import { PLACE_COUNTIES } from "../../lib/leaderboard/place-counties";
@@ -30,7 +29,6 @@ const ERRORS = {
 } as const;
 // Replaces the invalid message when the Worker names the fields to fix.
 const INVALID_FIELDS = "These answers need a fix: {fields}. Correct them, then send the form again.";
-const USD_TITLE = "Whole US dollars, like 1,200,000";
 // Most recent full reporting year. Built into the page, and the script below
 // sets it again from the visitor's clock, so a page built before New Year still
 // suggests the right year.
@@ -127,9 +125,9 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
     </fieldset>
 
     <fieldset>
-      <legend>Past-year economic activity and employment</legend>
+      <legend>Past-year high-compensation headcount</legend>
       <p class="hint">
-        Give past-year figures in whole US dollars; commas are fine. Verified April editions score past-year economic activity (Revenue + Fundraised Amount + Costs) after document verification, and publish ranges only.
+        Stage-neutral: pre-revenue funded and bootstrapped companies compete on the same count. Verified April editions score employees paid strictly over $220,000 in pre-tax cash during the reporting year (2x SmartAsset's $108,992 Denver single-adult comfortable-living salary, rounded) and publish ranges only.
       </p>
       <div class="field">
         <label for="nm-reporting-year">Reporting year</label>
@@ -150,42 +148,34 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
         </span>
       </div>
       <div class="field">
-        <label for="nm-past-year-rev">Revenue in the past year (USD)</label>
+        <label for="nm-high-comp-employees">Employees paid over $220,000 in pre-tax cash (past year)</label>
         <input
-          id="nm-past-year-rev"
-          name={F.pastYearRevenue}
-          inputmode="numeric"
+          id="nm-high-comp-employees"
+          name={F.highCompEmployees}
+          type="number"
           required
-          pattern={USD_PATTERN}
-          title={USD_TITLE}
+          min="0"
+          step="1"
+          aria-describedby="nm-high-comp-hint"
         />
+        <span class="hint" id="nm-high-comp-hint">
+          Count employees paid strictly over $220,000 in total pre-tax cash during the reporting year from salary, cash bonuses, and cash proceeds from company stock sold that year. Unsold or paper equity valuations do not count.
+        </span>
       </div>
       <div class="field">
-        <label for="nm-past-year-costs">Operating costs in the past year (USD, optional)</label>
+        <label for="nm-fte">Total full-time employees today</label>
         <input
-          id="nm-past-year-costs"
-          name={F.pastYearCosts}
-          inputmode="numeric"
-          pattern={USD_PATTERN}
-          title={USD_TITLE}
+          id="nm-fte"
+          name={F.fteHeadcount}
+          type="number"
+          required
+          min="0"
+          step="1"
+          aria-describedby="nm-fte-hint"
         />
-      </div>
-      <div class="field">
-        <label for="nm-fte">Full-time employees today</label>
-        <input id="nm-fte" name={F.fteHeadcount} type="number" required min="0" step="1" />
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>Past-year funding (optional)</legend>
-      <p class="hint">Optional. These figures stay private in D1 with revenue and costs and are never saved in this browser's draft.</p>
-      <div class="field">
-        <label for="nm-past-year-funding">Fundraised amount in the past year (USD, optional)</label>
-        <input id="nm-past-year-funding" name={F.pastYearFunding} inputmode="numeric" pattern={USD_PATTERN} title={USD_TITLE} />
-      </div>
-      <div class="field">
-        <label for="nm-funding-url">Funding verification link</label>
-        <input id="nm-funding-url" name={F.fundingVerificationUrl} type="text" inputmode="url" pattern={WEBSITE_PATTERN} title="A web address, like acme.com/funding" />
+        <span class="hint" id="nm-fte-hint">
+          Used for peer tiering (Startup under 50 FTE, Growth 50+ FTE) and tie-breaks.
+        </span>
       </div>
     </fieldset>
 
@@ -203,7 +193,7 @@ const HQ_CITIES = Object.keys(PLACE_COUNTIES);
       <div class="check">
         <input id="nm-consent" name={F.consentToPublish} type="checkbox" required />
         <label for="nm-consent">
-          Colorado Startups may publish the company's name, website, sector, HQ city and a revenue range if it is listed.
+          Colorado Startups may publish the company's name, website, sector, HQ city and a compensation headcount range if it is listed.
         </label>
       </div>
       <div class="check">

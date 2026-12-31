@@ -29,6 +29,22 @@ export const EXIT = {
   COULD_NOT_RUN: 3,
 };
 
+export const HIGH_COMP_RANGES = [
+  "1-4",
+  "5-14",
+  "15-49",
+  "50-149",
+  "150-plus",
+];
+
+export const HIGH_COMP_RANGE_LABELS = {
+  "1-4": "1 to 4",
+  "5-14": "5 to 14",
+  "15-49": "15 to 49",
+  "50-149": "50 to 149",
+  "150-plus": "150+",
+};
+
 export const REVENUE_RANGES = [
   "under-1m",
   "1m-5m",
@@ -62,6 +78,7 @@ export const VALID_MUTABLE_STATUSES = new Set([
 ]);
 
 export const SENSITIVE_PAYLOAD_FIELDS = [
+  "high_comp_employees_over_220k",
   "past_year_revenue_usd",
   "past_year_funding_usd",
   "past_year_costs_usd",
@@ -181,6 +198,36 @@ function jsonExtractAnySensitiveClause() {
   ).join(" OR ");
 }
 
+/** Maps a finite nonnegative qualifying headcount to HIGH_COMP_RANGES, or null for 0. */
+export function bucketHeadcountRange(count) {
+  if (typeof count !== "number" || !Number.isSafeInteger(count) || count < 0) {
+    throw new RangeError("count must be a nonnegative safe integer");
+  }
+  if (count === 0) return null;
+  if (count <= 4) return "1-4";
+  if (count <= 14) return "5-14";
+  if (count <= 49) return "15-49";
+  if (count <= 149) return "50-149";
+  return "150-plus";
+}
+
+function sqlHeadcountRangeCase(expr) {
+  return [
+    "CASE",
+    `WHEN typeof(${expr}) NOT IN ('integer') OR (${expr}) <= 0 THEN NULL`,
+    `WHEN (${expr}) <= 4 THEN '1-4'`,
+    `WHEN (${expr}) <= 14 THEN '5-14'`,
+    `WHEN (${expr}) <= 49 THEN '15-49'`,
+    `WHEN (${expr}) <= 149 THEN '50-149'`,
+    "ELSE '150-plus'",
+    "END",
+  ].join(" ");
+}
+
+function parseHeadcountRangeField(value) {
+  return typeof value === "string" && HIGH_COMP_RANGES.includes(value) ? value : null;
+}
+
 function sqlUsdRangeCase(expr) {
   return [
     "CASE",
@@ -211,7 +258,7 @@ export function formatRangeLabel(rangeSlug) {
   if (rangeSlug === null || rangeSlug === undefined || rangeSlug === "") {
     return "unreported";
   }
-  return RANGE_LABELS[rangeSlug] ?? "unreported";
+  return HIGH_COMP_RANGE_LABELS[rangeSlug] ?? RANGE_LABELS[rangeSlug] ?? "unreported";
 }
 
 /** Sums past-year revenue plus optional funding and operating costs. */
@@ -259,6 +306,7 @@ function parsePayloadObject(rawPayload) {
  */
 export function redactNominationRow(row) {
   const payload = parsePayloadObject(row?.payload);
+  let highCompRange = parseHeadcountRangeField(row?.high_comp_range);
   let revenueRange = parseRangeField(row?.revenue_range);
   let activityRange = parseRangeField(row?.activity_range);
   let fundingRange = parseRangeField(row?.funding_range);
@@ -266,6 +314,14 @@ export function redactNominationRow(row) {
     row?.has_sensitive_fields === 1 || row?.has_sensitive_fields === true;
 
   if (payload) {
+    if (
+      !highCompRange &&
+      typeof payload.high_comp_employees_over_220k === "number" &&
+      Number.isSafeInteger(payload.high_comp_employees_over_220k) &&
+      payload.high_comp_employees_over_220k >= 0
+    ) {
+      highCompRange = bucketHeadcountRange(payload.high_comp_employees_over_220k);
+    }
     if (!revenueRange && typeof payload.past_year_revenue_usd === "number" && Number.isFinite(payload.past_year_revenue_usd) && payload.past_year_revenue_usd >= 0) {
       revenueRange = bucketUsdRange(payload.past_year_revenue_usd);
     }
@@ -330,6 +386,7 @@ export function redactNominationRow(row) {
         : typeof payload?.reporting_year === "number"
           ? payload.reporting_year
           : null,
+    high_comp_range: highCompRange,
     revenue_range: revenueRange,
     activity_range: activityRange,
     funding_range: fundingRange,
@@ -388,6 +445,7 @@ export function buildSummarySql({ status, editionId } = {}) {
     clauses.push(`edition_id = '${editionId}'`);
   }
 
+  const highCompExpr = "json_extract(payload,'$.high_comp_employees_over_220k')";
   const revExpr = "json_extract(payload,'$.past_year_revenue_usd')";
   const fundingExpr = "json_extract(payload,'$.past_year_funding_usd')";
   const costsExpr = "json_extract(payload,'$.past_year_costs_usd')";
@@ -404,6 +462,7 @@ export function buildSummarySql({ status, editionId } = {}) {
     "json_extract(payload,'$.sector') AS sector,",
     "json_extract(payload,'$.founded_year') AS founded_year,",
     "json_extract(payload,'$.reporting_year') AS reporting_year,",
+    `${sqlHeadcountRangeCase(highCompExpr)} AS high_comp_range,`,
     `${sqlUsdRangeCase(revExpr)} AS revenue_range,`,
     `${sqlUsdRangeCase(activityExpr)} AS activity_range,`,
     `${sqlUsdRangeCase(fundingExpr)} AS funding_range,`,
@@ -436,7 +495,7 @@ export function buildInspectContactSql(id) {
   return `SELECT id, status, edition_id, json_extract(payload,'$.legal_name') AS legal_name, json_extract(payload,'$.website') AS website, json_extract(payload,'$.founded_year') AS founded_year, json_extract(payload,'$.contact_name') AS contact_name, json_extract(payload,'$.contact_email') AS contact_email FROM nominations WHERE id = ${rowId}`;
 }
 
-/** Updates one row status; declining immediately clears all 11 sensitive fields. */
+/** Updates one row status; declining immediately clears all 12 sensitive fields. */
 export function buildSetStatusSql(id, status) {
   const rowId = assertRowId(id);
   assertStatus(status, true);
@@ -446,13 +505,13 @@ export function buildSetStatusSql(id, status) {
   return `UPDATE nominations SET status = '${status}' WHERE id = ${rowId} RETURNING id`;
 }
 
-/** Removes all 11 sensitive fields from every unpurged row assigned to editionId. */
+/** Removes all 12 sensitive fields from every unpurged row assigned to editionId. */
 export function buildPurgeEditionSql(editionId) {
   assertSlug(editionId, "edition");
   return `UPDATE nominations SET payload = json_remove(payload,${jsonRemoveList()}), financials_deleted_at = datetime('now') WHERE edition_id = '${editionId}' AND financials_deleted_at IS NULL`;
 }
 
-/** Counts rows in editionId that still carry any of the 11 sensitive payload fields. */
+/** Counts rows in editionId that still carry any of the 12 sensitive payload fields. */
 export function buildPurgeConfirmSql(editionId) {
   assertSlug(editionId, "edition");
   return `SELECT COUNT(*) AS remaining FROM nominations WHERE edition_id = '${editionId}' AND (${jsonExtractAnySensitiveClause()})`;
@@ -522,13 +581,16 @@ export function renderRangeExportYaml(editionId, rows) {
     const slug = slugifyCompanyName(row.legal_name);
     lines.push(`  - company: ${JSON.stringify(slug)}`);
     lines.push("    group: Overall");
+    if (row.high_comp_range) {
+      lines.push(`    high_comp_range: ${row.high_comp_range}`);
+    }
     if (row.revenue_range) {
       lines.push(`    revenue_range: ${row.revenue_range}`);
     }
     if (row.funding_range) {
       lines.push(`    funding_range: ${row.funding_range}`);
     }
-    lines.push("    track: revenue");
+    lines.push(`    track: ${row.high_comp_range ? "cash-comp" : "revenue"}`);
   }
   return `${lines.join("\n")}\n`;
 }
@@ -576,6 +638,9 @@ export function formatSummaryOutput(
     return lines.join("\n");
   }
   for (const row of redacted) {
+    const hc = row.financials_deleted_at && !row.high_comp_range
+      ? "purged"
+      : formatRangeLabel(row.high_comp_range);
     const rev = row.financials_deleted_at && !row.revenue_range
       ? "purged"
       : formatRangeLabel(row.revenue_range);
@@ -585,7 +650,7 @@ export function formatSummaryOutput(
     const edition = row.edition_id ?? "unassigned";
     const sensitive = row.has_sensitive_fields ? "sensitive=present" : "sensitive=none";
     lines.push(
-      `#${row.id} status=${row.status} edition=${edition} company=${JSON.stringify(row.legal_name ?? "unknown")} revenue=${rev} activity=${act} ${sensitive}`,
+      `#${row.id} status=${row.status} edition=${edition} company=${JSON.stringify(row.legal_name ?? "unknown")} high_comp=${hc} revenue=${rev} activity=${act} ${sensitive}`,
     );
   }
   return lines.join("\n");

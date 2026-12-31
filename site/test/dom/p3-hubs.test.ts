@@ -113,10 +113,20 @@ describe("P3 hubs", () => {
       expect(form!.querySelector(`[name="${legacy}"]`), legacy).toBeNull();
     }
     const nominatePage = doc("leaderboard/nominate/index.html");
-    for (const name of ["reporting_year", "past_year_revenue_usd", "past_year_funding_usd", "past_year_costs_usd"]) {
+    for (const name of ["reporting_year", "high_comp_employees_over_220k", "fte_headcount"]) {
       expect(nominatePage.querySelector(`input[name="${name}"]`), name).not.toBeNull();
     }
-    for (const legacy of ["base_year", "base_year_revenue_usd", "current_year_revenue_usd", "base_year_funding_usd", "current_3yr_funding_usd"]) {
+    for (const legacy of [
+      "past_year_revenue_usd",
+      "past_year_funding_usd",
+      "past_year_costs_usd",
+      "funding_verification_url",
+      "base_year",
+      "base_year_revenue_usd",
+      "current_year_revenue_usd",
+      "base_year_funding_usd",
+      "current_3yr_funding_usd",
+    ]) {
       expect(nominatePage.querySelector(`input[name="${legacy}"]`), legacy).toBeNull();
     }
     expect(form!.querySelector(".cf-turnstile")).not.toBeNull();

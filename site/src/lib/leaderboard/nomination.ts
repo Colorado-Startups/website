@@ -20,10 +20,7 @@ export const NOMINATION_FIELDS = {
   foundedYear: "founded_year",
   privateIndependentForProfit: "private_independent_for_profit",
   reportingYear: "reporting_year",
-  pastYearRevenue: "past_year_revenue_usd",
-  pastYearFunding: "past_year_funding_usd",
-  pastYearCosts: "past_year_costs_usd",
-  fundingVerificationUrl: "funding_verification_url",
+  highCompEmployees: "high_comp_employees_over_220k",
   fteHeadcount: "fte_headcount",
   sector: "sector",
   contactName: "contact_name",
@@ -55,8 +52,8 @@ export const USD_PATTERN = "\\s*\\$?\\s*\\d[\\d,]*(\\.\\d{1,2})?\\s*";
 // What a rejected nomination keeps in this tab's sessionStorage (the apply
 // form's draft helpers in components/apply/client.ts). Never kept: the
 // honeypot, the stamp and the token; the three boxes, which the nominator
-// ticks again on purpose; and revenue, funding, costs, verification URL and
-// headcount, which stay only in D1.
+// ticks again on purpose; and compensation headcount, FTE headcount, and any
+// legacy revenue/funding/cost fields, which stay only in D1.
 export const NOMINATION_DRAFT = {
   key: "cs-nominate-draft",
   skip: new Set<string>([
@@ -67,11 +64,12 @@ export const NOMINATION_DRAFT = {
     F.privateIndependentForProfit,
     F.consentToPublish,
     F.attestation,
-    F.pastYearRevenue,
-    F.pastYearFunding,
-    F.pastYearCosts,
-    F.fundingVerificationUrl,
+    F.highCompEmployees,
     F.fteHeadcount,
+    "past_year_revenue_usd",
+    "past_year_funding_usd",
+    "past_year_costs_usd",
+    "funding_verification_url",
   ]),
 } as const;
 
@@ -134,12 +132,7 @@ export function parseNominationForm(form: FormData): NominationParse {
     founded_year: parseWholeNumber(text(form, F.foundedYear)),
     private_independent_for_profit: checked(form, F.privateIndependentForProfit),
     reporting_year: parseWholeNumber(text(form, F.reportingYear)),
-    past_year_revenue_usd: parseUsd(text(form, F.pastYearRevenue)),
-    ...(text(form, F.pastYearFunding) ? { past_year_funding_usd: parseUsd(text(form, F.pastYearFunding)) } : {}),
-    ...(text(form, F.pastYearCosts) ? { past_year_costs_usd: parseUsd(text(form, F.pastYearCosts)) } : {}),
-    ...(text(form, F.fundingVerificationUrl)
-      ? { funding_verification_url: withHttps(text(form, F.fundingVerificationUrl)) }
-      : {}),
+    high_comp_employees_over_220k: parseWholeNumber(text(form, F.highCompEmployees)),
     fte_headcount: parseWholeNumber(text(form, F.fteHeadcount)),
     sector: text(form, F.sector),
     contact_name: text(form, F.contactName),

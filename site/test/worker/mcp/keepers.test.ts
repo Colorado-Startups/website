@@ -231,7 +231,7 @@ describe("/mcp/<keeper>", () => {
     const proofBody = JSON.parse(proof.result.content[0].text);
     const byKind = new Map(proofBody.leaderboards.map((b: { kind: string; keeper: string; notice: string; status: string }) => [b.kind, b]));
     expect((byKind.get("startups") as any).status).toBe("not_published");
-    expect((byKind.get("startups") as any).notice).toContain("will rank past-year verified economic activity (Revenue + Fundraised Amount + Costs)");
+    expect((byKind.get("startups") as any).notice).toContain("will rank companies by past-year verified employees paid over $220,000/yr in pre-tax cash");
     expect((byKind.get("investors") as any).status).toBe("not_published");
     expect((byKind.get("investors") as any).notice).toContain("will rank past-year verified Amount Invested ($)");
     expect((byKind.get("sponsors") as any).status).toBe("not_published");

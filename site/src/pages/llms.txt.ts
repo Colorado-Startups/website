@@ -123,7 +123,7 @@ export function buildLlmsTxt(
     `- [Contributor Leaderboard](${link("/contributors/")}): Open-source contributors across Colorado Startups public repositories, tracked by |additions| + |deletions| and World Impact Karma.`,
     `- [3D Map](${link("/map/")}): Interactive 3D map of Colorado's 7 startup regions, companies, investors, resources, and events.`,
     `- [Search](${link("/search/")}): Search across coloradostartups.org and all 7 regional .co websites.`,
-    `- [How the Leaderboard works](${link("/leaderboard/#method")}): How each edition is chosen and checked. The first verified edition will rank companies by past-year verified economic activity (Revenue + Fundraised Amount + Costs) and World Impact Karma.`,
+    `- [How the Leaderboard works](${link("/leaderboard/#method")}): How each edition is chosen and checked. The first verified edition will rank companies by past-year employees paid over $220,000/yr in pre-tax cash (salary, bonuses, and cash-sold stock; no paper equity) and World Impact Karma.`,
     `- [Founders Guild](${link("/founders/")}): A private guild for Colorado founders on guild.coloradostartups.org. Acceptance required; apply on this page.`,
     "",
     "## Guides",

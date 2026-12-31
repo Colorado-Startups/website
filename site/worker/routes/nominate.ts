@@ -35,7 +35,7 @@ const safeReturnTo = makeSafeReturnTo(NOMINATE_RETURN_PATHS, NOMINATE_PATH);
 // statement for a manual run; test/worker/l29g checks they match.
 export const NOMINATION_RETENTION_DAYS = 180;
 export const NOMINATION_SWEEP_SQL =
-  "UPDATE nominations SET payload = json_remove(payload,'$.past_year_revenue_usd','$.past_year_funding_usd','$.past_year_costs_usd','$.fte_headcount','$.funding_verification_url','$.base_year_revenue_usd','$.current_year_revenue_usd','$.base_year_funding_usd','$.current_3yr_funding_usd','$.contact_name','$.contact_email'), " +
+  "UPDATE nominations SET payload = json_remove(payload,'$.high_comp_employees_over_220k','$.past_year_revenue_usd','$.past_year_funding_usd','$.past_year_costs_usd','$.fte_headcount','$.funding_verification_url','$.base_year_revenue_usd','$.current_year_revenue_usd','$.base_year_funding_usd','$.current_3yr_funding_usd','$.contact_name','$.contact_email'), " +
   "financials_deleted_at = datetime('now') " +
   "WHERE edition_id IS NULL AND financials_deleted_at IS NULL " +
   `AND created_at < strftime('%Y-%m-%dT%H:%M:%SZ','now','-${NOMINATION_RETENTION_DAYS} days')`;
@@ -95,7 +95,7 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
         `HQ: ${nomination.hq_city}, ${nomination.hq_county} County`,
         `Row: nominations.id = ${id ?? "unknown"}`,
         "",
-        "Revenue figures stay in D1 only. Review steps: ops/runbooks/promote-submissions.md.",
+        "Compensation headcount and employment figures stay in D1 only. Review steps: ops/runbooks/promote-submissions.md.",
       ].join("\n"),
     ),
   );

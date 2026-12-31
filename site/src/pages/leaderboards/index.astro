@@ -69,11 +69,11 @@ const boards: readonly BoardSummary[] = [
     methodLabel: "Charts & rubric",
     rateHref: "/leaderboard/rate/",
     submitHref: "/leaderboard/nominate/",
-    submitLabel: "Submit past-year $",
+    submitLabel: "Submit past-year headcount",
     dataHref: "/data/companies.json",
     listedValue: fmt(startupCount),
     listedNote: "Honoree companies",
-    pillarOne: "Verified past-year Economic Activity ($): Revenue + Fundraised + Costs, shown as ranges.",
+    pillarOne: "Verified past-year employees paid over $220,000/yr in pre-tax cash (salary, bonuses, cash-sold stock), shown as ranges.",
     pillarOneLock: "Locks in April",
     pillarTwo: `7-criterion World Impact Karma (live sort at N >= ${INVESTOR_RATING_MIN_PUBLIC}, m = ${BAYESIAN_MIN_RATINGS}).`,
     summary: "Compare Colorado startups building products across every region.",
@@ -214,7 +214,7 @@ const jsonLd = {
         <strong>How live sorting works:</strong> On Startups, Investors, Angels, Sponsors, and Mentors, progressive-enhancement{" "}
         <strong>World Impact Karma</strong> sorting (Bayesian score descending, {INVESTOR_DECAY_HALF_LIFE_MONTHS}-month
         recency decay, m = {BAYESIAN_MIN_RATINGS}) unlocks automatically once entries reach{" "}
-        <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings. Verified past-year dollar and hour editions lock in April.
+        <strong>N &gt;= {INVESTOR_RATING_MIN_PUBLIC}</strong> verified ratings. Verified past-year headcount, dollar, and hour editions lock in April.
       </div>
     </div>
   </section>

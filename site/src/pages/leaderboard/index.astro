@@ -133,7 +133,7 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
       <p class="lede">Companies building in Colorado, each verified from public sources.</p>
       <div class="btn-row" id="rate-karma">
         <a class="btn btn--gold" href="/leaderboard/rate/">Rate a Startup (7 Criteria)</a>
-        <a class="btn btn--gold" href="/leaderboard/nominate/"><span class="visually-hidden">Nominate your company: </span><span aria-hidden="true">Submit Past-Year $ Figures</span></a>
+        <a class="btn btn--gold" href="/leaderboard/nominate/"><span class="visually-hidden">Nominate your company: </span><span aria-hidden="true">Submit Past-Year Headcount</span></a>
         <a class="btn btn--stone" href={`#${edition.id}`}>Find a company</a>
         <a class="btn btn--stone" href="/connect/#leaderbeard">Connect Leaderbeard MCP</a>
         <a class="btn btn--quiet" href="/contributors/">Contributors</a>
@@ -213,10 +213,17 @@ const yearText = { label: "Honorees by founding year", description: yearSummary 
         <p>{edition.method}</p>
         <h3>Verified editions</h3>
         <p>
-          Rolling private submissions are open now: submit past-year verified economic activity (Revenue + Fundraised Amount + Costs), paired with live World Impact Karma. Verified editions will rank companies in two peer tiers, Startup and Growth, after document review.
+          Rolling private submissions are open now for the April 2027 verified edition, paired with live World Impact Karma.
+          Verified editions will rank companies in two peer tiers by the number of employees paid strictly over $220,000/yr in
+          total pre-tax cash compensation during the reporting year (salary, cash bonuses, and cash proceeds from company stock
+          sold that year; unsold or paper equity does not count). That threshold is 2x SmartAsset's $108,992 single-adult
+          Denver comfortable-living salary, rounded.
         </p>
         <p>
-          We publish the minimum and the tier limits before an edition locks. The Leaderboard shows revenue as a range, never an exact figure.
+          The count is stage-neutral (pre-revenue funded and bootstrapped companies compete on the same metric), with a minimum
+          floor of 1 qualifying employee, Startup (under 50 FTE) and Growth (50+ FTE) peer tiers, and tie-breaks by total
+          full-time employees then legal name A to Z. The Leaderboard shows compensation headcount as a range, never an exact
+          figure.
         </p>
       </details>
       <h2 id="startup-fan-favorites">Startup Fan Favorites (7 Criteria)</h2>
