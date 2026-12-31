@@ -47,6 +47,7 @@ import * as health from "./health"; // L4 Worker
 import * as investorNominate from "./investor-nominate"; // P2.2 investor leaderboard intake
 import * as investorRatings from "./investor-ratings"; // #167 live D1 investor ratings
 import * as join from "./join"; // L6 Comms, Slack join requests (P5a)
+import * as mediaRange from "./media-range"; // iOS Safari 206 Partial Content byte-range support for MP4 clips
 import * as mentorNominate from "./mentor-nominate"; // rolling mentor hours intake
 import * as mentorRatings from "./mentor-ratings"; // live D1 mentor ratings
 import * as newsletterSend from "./newsletter-send"; // Option B3 D1-backed Resend /emails/batch sender (Work Board #27 P0)
@@ -181,9 +182,13 @@ const OAUTH_ROUTE_RE = /^\/api\/auth\/oauth\/([a-z0-9-]+)\/(start|callback)$/;
 const PRM_SUBPATH_RE = /^\/\.well-known\/oauth-protected-resource\/(.+)$/;
 const EVENT_ICS_ROUTE_RE = /^\/api\/events\/(\d{4}-\d{2}-\d{2}-[0-9a-f]{12})\.ics$/;
 const QUEST_GO_ROUTE_RE = /^\/api\/quests\/go\/([a-z][a-z0-9_]{1,63})$/;
+const MP4_ASSET_ROUTE_RE = /^\/(?:_astro|art\/brand)\/[A-Za-z0-9._-]+\.mp4$/;
 
-// Exact match (with or without a trailing slash), plus parameterized OAuth, RFC 9728 PRM, quest gateway, and live event ICS routes.
+// Exact match (with or without a trailing slash), plus parameterized OAuth, RFC 9728 PRM, quest gateway, live event ICS, and MP4 byte-range routes.
 export function findRoute(pathname: string): Route | undefined {
+  if (MP4_ASSET_ROUTE_RE.test(pathname)) {
+    return { methods: ["GET", "HEAD"], handle: mediaRange.handle };
+  }
   const path = pathname.length > 1 && pathname.endsWith("/") ? pathname.slice(0, -1) : pathname;
   const direct = ROUTES[path];
   if (direct) return direct;
