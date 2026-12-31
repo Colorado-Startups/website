@@ -4,6 +4,7 @@
 // cs_logged_in=1 is absent. Verified members unlock the form with their
 // verified account email locked to readonly.
 
+import { fetchSessionMe, type SessionMeResult } from "../../lib/auth/session-client";
 import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 
 export type AccountSubmitGateState = "guest" | "unverified" | "verified";
@@ -97,15 +98,50 @@ export async function initAccountSubmitGate(
 
 const boundAuthLinkDocs = new WeakSet<EventTarget>();
 
+export function buildProviderLinkHref(provider: string, nextPath: string): string {
+  return `/api/auth/oauth/${encodeURIComponent(provider)}/start?intent=link&next=${encodeURIComponent(nextPath)}`;
+}
+
+export interface ResolveCalendarCtaHrefOpts {
+  directHref: string;
+  loginHref: string;
+  requiredProvider?: string;
+  nextPath?: string;
+  loggedIn: boolean;
+  linkedProviders?: readonly string[];
+  configuredProviders?: Readonly<Record<string, boolean>>;
+}
+
+export function resolveCalendarCtaHref(opts: ResolveCalendarCtaHrefOpts): string {
+  if (!opts.loggedIn) {
+    return opts.loginHref || opts.directHref;
+  }
+  const provider = opts.requiredProvider?.trim() ?? "";
+  if (
+    provider &&
+    opts.configuredProviders?.[provider] === true &&
+    !(opts.linkedProviders ?? []).includes(provider)
+  ) {
+    return buildProviderLinkHref(provider, opts.nextPath?.trim() || "/event-calendar/");
+  }
+  return opts.directHref;
+}
+
 export interface AuthGatedSubmitLinksDeps {
   cookie?: string;
   win?: EventTarget | null;
+  linkedProviders?: readonly string[];
+  configuredProviders?: Readonly<Record<string, boolean>>;
+  fetchSessionMeFn?: () => Promise<SessionMeResult>;
 }
 
 /**
- * Rewrites submit CTA links carrying `data-require-account-href` so guests
- * without `cs_logged_in=1` go straight to `/login/?next=...` (login or account
- * creation), while signed-in members and no-JS HTML keep the direct form href.
+ * Rewrites submit and calendar subscribe CTA links carrying
+ * `data-require-account-href` so guests without `cs_logged_in=1` go straight
+ * to `/login/?next=...` with 0 Worker calls. For signed-in members, links that
+ * also declare `data-require-provider` route to `?intent=link&next=...` when
+ * that provider is configured and not yet linked, while already-linked
+ * providers, unconfigured providers, and no-JS HTML keep the direct href.
  */
 export function initAuthGatedSubmitLinks(
   doc: Document = document,
@@ -113,6 +149,11 @@ export function initAuthGatedSubmitLinks(
 ): number {
   const links = [...doc.querySelectorAll<HTMLAnchorElement>("a[data-require-account-href]")];
   if (links.length === 0) return 0;
+
+  let linkedProviders: readonly string[] = deps.linkedProviders ?? [];
+  let configuredProviders: Readonly<Record<string, boolean>> = deps.configuredProviders ?? {};
+  const hasExplicitProviderState =
+    deps.linkedProviders !== undefined || deps.configuredProviders !== undefined;
 
   const sync = (cookieOverride?: string) => {
     const loggedIn = hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "");
@@ -125,12 +166,21 @@ export function initAuthGatedSubmitLinks(
       if (a.dataset.submitDirectDownload === undefined && a.hasAttribute("download")) {
         a.dataset.submitDirectDownload = a.getAttribute("download") ?? "";
       }
-      const nextHref = loggedIn ? a.dataset.submitDirectHref : loginHref;
+      const directHref = a.dataset.submitDirectHref;
+      const nextHref = resolveCalendarCtaHref({
+        directHref,
+        loginHref,
+        requiredProvider: a.dataset.requireProvider,
+        nextPath: a.dataset.requireProviderNext,
+        loggedIn,
+        linkedProviders,
+        configuredProviders,
+      });
       if (nextHref) {
         a.setAttribute("href", nextHref);
       }
       if (a.dataset.submitDirectDownload !== undefined) {
-        if (loggedIn) {
+        if (nextHref === directHref) {
           a.setAttribute("download", a.dataset.submitDirectDownload);
         } else {
           a.removeAttribute("download");
@@ -141,10 +191,35 @@ export function initAuthGatedSubmitLinks(
 
   sync(deps.cookie);
 
+  const needsProviderCheck = links.some((a) => Boolean(a.dataset.requireProvider?.trim()));
+  let loadGeneration = 0;
+  const loadProviders = (cookieOverride?: string) => {
+    if (hasExplicitProviderState || !needsProviderCheck) return;
+    const gen = ++loadGeneration;
+    if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) {
+      linkedProviders = [];
+      configuredProviders = {};
+      return;
+    }
+    const loadFn = deps.fetchSessionMeFn ?? (() => fetchSessionMe());
+    void loadFn().then((res) => {
+      if (gen !== loadGeneration || !res.ok) return;
+      if (!hasLoggedInCookie(cookieOverride ?? doc.cookie ?? "")) return;
+      linkedProviders = res.linkedProviders ?? [];
+      configuredProviders = res.configuredProviders ?? {};
+      sync(cookieOverride);
+    });
+  };
+
+  loadProviders(deps.cookie);
+
   const target = deps.win === undefined ? (typeof window !== "undefined" ? window : null) : deps.win;
   if (target && !boundAuthLinkDocs.has(target)) {
     boundAuthLinkDocs.add(target);
-    target.addEventListener("cs:auth-state", () => sync());
+    target.addEventListener("cs:auth-state", () => {
+      sync();
+      loadProviders();
+    });
   }
 
   return links.length;

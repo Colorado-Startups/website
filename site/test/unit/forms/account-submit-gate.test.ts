@@ -2,8 +2,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 import {
+  buildProviderLinkHref,
   initAccountSubmitGate,
   initAuthGatedSubmitLinks,
+  resolveCalendarCtaHref,
 } from "../../../src/components/forms/account-submit-gate.client";
 import { sanitizeReturnPath } from "../../../src/lib/auth/return-path";
 
@@ -184,6 +186,69 @@ describe("initAuthGatedSubmitLinks", () => {
     expect(initAuthGatedSubmitLinks(document, { cookie: "cs_logged_in=1", win: null })).toBe(2);
     expect(feed.getAttribute("href")).toBe("https://calendar.google.com/calendar/r?cid=abc");
     expect(apple.getAttribute("href")).toBe("webcal://coloradostartups.org/calendar.ics");
+  });
+
+  it("routes signed-in members to intent=link for configured unlinked providers and unlocks linked/unconfigured ones", async () => {
+    document.body.innerHTML = `
+      <a id="google" href="https://calendar.google.com/calendar/render?cid=abc" data-require-account-href="/login/?next=%2Fevent-calendar%2F" data-require-provider="google" data-require-provider-next="/event-calendar/#subscribe-calendar">Google</a>
+      <a id="outlook" href="https://outlook.office.com/calendar/0/addfromweb" data-require-account-href="/login/?next=%2Fevent-calendar%2F" data-require-provider="microsoft" data-require-provider-next="/event-calendar/#subscribe-calendar">Outlook</a>
+      <a id="apple" href="webcal://coloradostartups.org/calendar.ics" data-require-account-href="/login/?next=%2Fevent-calendar%2F" data-require-provider="apple" data-require-provider-next="/event-calendar/#subscribe-calendar">Apple</a>
+      <a id="ics" href="/calendar.ics" download data-require-account-href="/login/?next=%2Fevent-calendar%2F">Download</a>
+    `;
+    const google = document.getElementById("google") as HTMLAnchorElement;
+    const outlook = document.getElementById("outlook") as HTMLAnchorElement;
+    const apple = document.getElementById("apple") as HTMLAnchorElement;
+    const ics = document.getElementById("ics") as HTMLAnchorElement;
+
+    const fetchSessionMeFn = vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      member: { email: "founder@co.org", email_verified: true },
+      linkedProviders: ["google"],
+      configuredProviders: { google: true, microsoft: true, apple: false },
+    }));
+
+    initAuthGatedSubmitLinks(document, {
+      cookie: "cs_logged_in=1",
+      win: null,
+      fetchSessionMeFn,
+    });
+    await new Promise((r) => setTimeout(r, 0));
+
+    expect(fetchSessionMeFn).toHaveBeenCalledTimes(1);
+    expect(google.getAttribute("href")).toBe("https://calendar.google.com/calendar/render?cid=abc");
+    expect(outlook.getAttribute("href")).toBe(
+      buildProviderLinkHref("microsoft", "/event-calendar/#subscribe-calendar"),
+    );
+    expect(apple.getAttribute("href")).toBe("webcal://coloradostartups.org/calendar.ics");
+    expect(ics.getAttribute("href")).toBe("/calendar.ics");
+    expect(ics.hasAttribute("download")).toBe(true);
+  });
+
+  it("auto-activates Apple link gate once Apple is configured and unlinked", () => {
+    expect(
+      resolveCalendarCtaHref({
+        directHref: "webcal://coloradostartups.org/calendar.ics",
+        loginHref: "/login/?next=%2Fevent-calendar%2F",
+        requiredProvider: "apple",
+        nextPath: "/event-calendar/#subscribe-calendar",
+        loggedIn: true,
+        linkedProviders: [],
+        configuredProviders: { apple: true },
+      }),
+    ).toBe("/api/auth/oauth/apple/start?intent=link&next=%2Fevent-calendar%2F%23subscribe-calendar");
+  });
+
+  it("makes 0 session calls for guests even when data-require-provider is present", () => {
+    document.body.innerHTML = `
+      <a id="google" href="https://calendar.google.com/calendar/render?cid=abc" data-require-account-href="/login/?next=%2Fevent-calendar%2F" data-require-provider="google" data-require-provider-next="/event-calendar/">Google</a>
+    `;
+    const fetchSessionMeFn = vi.fn();
+    initAuthGatedSubmitLinks(document, { cookie: "", win: null, fetchSessionMeFn });
+    expect(fetchSessionMeFn).not.toHaveBeenCalled();
+    expect((document.getElementById("google") as HTMLAnchorElement).getAttribute("href")).toBe(
+      "/login/?next=%2Fevent-calendar%2F",
+    );
   });
 });
 

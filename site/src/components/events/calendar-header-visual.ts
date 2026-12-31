@@ -2,6 +2,8 @@
 // month calendar right at the top of /event-calendar/ (CalendarHeaderVisual.astro).
 // Zero Node-only imports; all dynamic event text is inserted via textContent.
 import { eventDedupKey } from "../../lib/events/auto-publish";
+import { fetchSessionMe } from "../../lib/auth/session-client";
+import { resolveCalendarCtaHref } from "../forms/account-submit-gate.client";
 import { hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   CALENDAR_GOOGLE_ICS_URL,
@@ -689,6 +691,11 @@ export function initCalendarHeaderVisual(
   let selectedEventId: string | null = defaultEvent?.id ?? null;
   let selectedDay: string | null = null;
   let hasNavigatedMonth = false;
+  let linkedProviders: readonly string[] = [];
+  let configuredProviders: Readonly<Record<string, boolean>> = {};
+
+  const oauthProviderFor = (provider: CalendarProvider): string =>
+    provider === "outlook" ? "microsoft" : provider;
 
   const providerButtons = [...root.querySelectorAll<HTMLButtonElement>("[data-cal-provider]")];
   const primaryCta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]");
@@ -721,10 +728,24 @@ export function initCalendarHeaderVisual(
       btn.setAttribute("aria-pressed", btn.dataset.calProvider === activeProvider ? "true" : "false");
     }
     if (primaryCta) {
+      const oauthProvider = oauthProviderFor(activeProvider);
       primaryCta.dataset.submitDirectHref = meta.ctaHref;
       const loginHref = primaryCta.dataset.requireAccountHref?.trim() ?? "";
-      const isGuestGated = Boolean(loginHref) && !hasLoggedInCookie(document.cookie);
-      primaryCta.setAttribute("href", isGuestGated ? loginHref : meta.ctaHref);
+      if (loginHref) {
+        primaryCta.dataset.requireProvider = oauthProvider;
+        const resolved = resolveCalendarCtaHref({
+          directHref: meta.ctaHref,
+          loginHref,
+          requiredProvider: oauthProvider,
+          nextPath: primaryCta.dataset.requireProviderNext,
+          loggedIn: hasLoggedInCookie(document.cookie),
+          linkedProviders,
+          configuredProviders,
+        });
+        primaryCta.setAttribute("href", resolved);
+      } else {
+        primaryCta.setAttribute("href", meta.ctaHref);
+      }
       primaryCta.textContent = meta.ctaLabel;
       primaryCta.dataset.trackSource = meta.trackSource;
     }
@@ -1056,7 +1077,32 @@ export function initCalendarHeaderVisual(
     return added;
   };
 
+  let loadGeneration = 0;
+  const loadProviderLinkState = () => {
+    if (!primaryCta?.dataset.requireAccountHref?.trim()) return;
+    const gen = ++loadGeneration;
+    if (!hasLoggedInCookie(document.cookie)) {
+      linkedProviders = [];
+      configuredProviders = {};
+      return;
+    }
+    void fetchSessionMe().then((res) => {
+      if (gen !== loadGeneration || !res.ok) return;
+      if (!hasLoggedInCookie(document.cookie)) return;
+      linkedProviders = res.linkedProviders ?? [];
+      configuredProviders = res.configuredProviders ?? {};
+      renderProvider();
+    });
+  };
+
   renderProvider();
+  loadProviderLinkState();
+  if (typeof window !== "undefined") {
+    window.addEventListener("cs:auth-state", () => {
+      loadProviderLinkState();
+      renderProvider();
+    });
+  }
   renderToolbar();
   renderGrid();
   renderAgenda();

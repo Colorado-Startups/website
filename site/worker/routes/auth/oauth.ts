@@ -172,6 +172,16 @@ function parseIntent(raw: string | null): OAuthIntent {
   return "login";
 }
 
+function buildLinkRedirect(returnTo: string | null | undefined, provider: OAuthProviderId): string {
+  const safeReturn = sanitizeReturnPath(returnTo);
+  if (!safeReturn) {
+    return `/account/?linked=${encodeURIComponent(provider)}`;
+  }
+  const parsed = new URL(safeReturn, SITE_ORIGIN);
+  parsed.searchParams.set("linked", provider);
+  return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+}
+
 function oauthErrorRedirect(
   provider: OAuthProviderId,
   errorCode: string,
@@ -221,13 +231,13 @@ export async function handleStart(provider: OAuthProviderId, request: Request, e
     entity_kind: url.searchParams.get("entity_kind"),
   });
   const { tab, claim, target, entity_kind } = dest;
-  const next = intent === "link" ? null : sanitizeReturnPath(url.searchParams.get("next"));
+  const next = sanitizeReturnPath(url.searchParams.get("next"));
 
   let linkMemberId: string | null = null;
   if (intent === "link") {
     const member = await readSessionMember(env.DB, request);
     if (!member) {
-      return oauthErrorRedirect(provider, "session_required", "login");
+      return oauthErrorRedirect(provider, "session_required", "login", [], next);
     }
     linkMemberId = member.id;
   }
@@ -426,7 +436,7 @@ export async function handleCallback(
       if (provider === "linkedin") {
         await recordLinkedInQuestSafe(env.DB, existingLink.member_id, nowIso);
       }
-      return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
+      return redirectWithCookies(buildLinkRedirect(statePayload.next, provider), 303, [clearState]);
     }
 
     await env.DB.batch([
@@ -494,7 +504,7 @@ export async function handleCallback(
     if (provider === "linkedin") {
       await recordLinkedInQuestSafe(env.DB, targetMember.id, nowIso);
     }
-    return redirectWithCookies(`/account/?linked=${encodeURIComponent(provider)}`, 303, [clearState]);
+    return redirectWithCookies(buildLinkRedirect(statePayload.next, provider), 303, [clearState]);
   }
 
   // 3. Verified email login / signup / safe auto-link.

@@ -32,6 +32,8 @@ export interface SessionMeResult {
   ok: boolean;
   status: number;
   member: SessionMember | null;
+  linkedProviders?: string[];
+  configuredProviders?: Record<string, boolean>;
 }
 
 export interface SessionQuestsResult {
@@ -120,10 +122,29 @@ export async function fetchSessionMe(opts: SessionFetchOptions = {}): Promise<Se
     }
 
     try {
-      const payload = (await res.json()) as { member?: SessionMember };
+      const payload = (await res.json()) as {
+        member?: SessionMember;
+        linked_providers?: unknown;
+        configured_providers?: unknown;
+      };
       const member = payload?.member ?? null;
       if (!member && useCache && epoch === cacheEpoch) mePromise = null;
-      return { ok: Boolean(member), status: res.status, member };
+      const linkedProviders = Array.isArray(payload?.linked_providers)
+        ? payload.linked_providers.filter((p): p is string => typeof p === "string" && p.length > 0)
+        : [];
+      const configuredProviders: Record<string, boolean> = {};
+      if (payload?.configured_providers && typeof payload.configured_providers === "object") {
+        for (const [key, value] of Object.entries(payload.configured_providers as Record<string, unknown>)) {
+          if (typeof value === "boolean") configuredProviders[key] = value;
+        }
+      }
+      return {
+        ok: Boolean(member),
+        status: res.status,
+        member,
+        linkedProviders,
+        configuredProviders,
+      };
     } catch {
       if (useCache && epoch === cacheEpoch) mePromise = null;
       return { ok: false, status: res.status, member: null };

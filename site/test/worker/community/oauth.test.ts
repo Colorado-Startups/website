@@ -1633,4 +1633,81 @@ describe("OAuth 2.0 / OIDC routes", () => {
       .first<{ id: string }>();
     expect(uvMember).toBeNull();
   });
+
+  it("preserves next return path on intent=link and redirects back with linked=<provider>", async () => {
+    const e = testEnv();
+    const { handle: handleMe } = await import("../../../worker/routes/auth/me");
+    const memberId = crypto.randomUUID();
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      "INSERT INTO community_members (id, email, display_name, email_verified_at, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)",
+    )
+      .bind(memberId, "linker@example.org", "Linker", nowIso, nowIso, nowIso)
+      .run();
+    const session = await createMemberSession(env.DB, memberId);
+    const rawCookie = `${SESSION_COOKIE_NAME}=${session.token}`;
+
+    // Before linking: /api/auth/me returns empty linked_providers and configured_providers map.
+    const meBefore = await handleMe(
+      new Request(`${ORIGIN}/api/auth/me`, { headers: { Cookie: rawCookie } }),
+      e,
+    );
+    expect(meBefore.status).toBe(200);
+    const beforeBody = (await meBefore.json()) as {
+      linked_providers: string[];
+      configured_providers: Record<string, boolean>;
+    };
+    expect(beforeBody.linked_providers).toEqual([]);
+    expect(beforeBody.configured_providers.google).toBe(true);
+
+    // Start intent=link with safe next hash.
+    const startRes = await handleStart(
+      "google",
+      new Request(
+        `${ORIGIN}/api/auth/oauth/google/start?intent=link&next=${encodeURIComponent("/event-calendar/#subscribe-calendar")}`,
+        { headers: { "CF-Connecting-IP": nextIp(), Cookie: rawCookie } },
+      ),
+      e,
+    );
+    expect(startRes.status).toBe(302);
+    const authUrl = new URL(startRes.headers.get("Location")!);
+    const st = authUrl.searchParams.get("state")!;
+    const stateCookie = extractCookiePair(startRes, "cs_oauth_state") ?? "";
+
+    server.use(
+      http.post("https://oauth2.googleapis.com/token", () =>
+        HttpResponse.json({ access_token: "g-link-tok" }),
+      ),
+      http.get("https://openidconnect.googleapis.com/v1/userinfo", () =>
+        HttpResponse.json({
+          sub: "google-sub-link-1",
+          email: "linker@company.org",
+          email_verified: true,
+          name: "Linker",
+        }),
+      ),
+    );
+
+    const cbRes = await runWithCtx((ctx) =>
+      handleCallback(
+        "google",
+        new Request(`${ORIGIN}/api/auth/oauth/google/callback?code=c-link&state=${st}`, {
+          headers: { "CF-Connecting-IP": nextIp(), Cookie: stateCookie },
+        }),
+        e,
+        ctx,
+      ),
+    );
+    expect(cbRes.status).toBe(303);
+    expect(cbRes.headers.get("Location")).toBe("/event-calendar/?linked=google#subscribe-calendar");
+
+    // After linking: /api/auth/me includes "google" in linked_providers.
+    const meAfter = await handleMe(
+      new Request(`${ORIGIN}/api/auth/me`, { headers: { Cookie: rawCookie } }),
+      e,
+    );
+    expect(meAfter.status).toBe(200);
+    const afterBody = (await meAfter.json()) as { linked_providers: string[] };
+    expect(afterBody.linked_providers).toEqual(["google"]);
+  });
 });
