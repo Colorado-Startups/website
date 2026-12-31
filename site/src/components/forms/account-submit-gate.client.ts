@@ -122,9 +122,19 @@ export function initAuthGatedSubmitLinks(
       if (a.dataset.submitDirectHref === undefined) {
         a.dataset.submitDirectHref = a.getAttribute("href") ?? "";
       }
+      if (a.dataset.submitDirectDownload === undefined && a.hasAttribute("download")) {
+        a.dataset.submitDirectDownload = a.getAttribute("download") ?? "";
+      }
       const nextHref = loggedIn ? a.dataset.submitDirectHref : loginHref;
       if (nextHref) {
         a.setAttribute("href", nextHref);
+      }
+      if (a.dataset.submitDirectDownload !== undefined) {
+        if (loggedIn) {
+          a.setAttribute("download", a.dataset.submitDirectDownload);
+        } else {
+          a.removeAttribute("download");
+        }
       }
     }
   };

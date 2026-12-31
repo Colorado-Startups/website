@@ -2,6 +2,7 @@
 // month calendar right at the top of /event-calendar/ (CalendarHeaderVisual.astro).
 // Zero Node-only imports; all dynamic event text is inserted via textContent.
 import { eventDedupKey } from "../../lib/events/auto-publish";
+import { hasLoggedInCookie } from "../ui/header/account-slot";
 import {
   CALENDAR_GOOGLE_ICS_URL,
   CALENDAR_OUTLOOK_365_URL,
@@ -720,7 +721,10 @@ export function initCalendarHeaderVisual(
       btn.setAttribute("aria-pressed", btn.dataset.calProvider === activeProvider ? "true" : "false");
     }
     if (primaryCta) {
-      primaryCta.href = meta.ctaHref;
+      primaryCta.dataset.submitDirectHref = meta.ctaHref;
+      const loginHref = primaryCta.dataset.requireAccountHref?.trim() ?? "";
+      const isGuestGated = Boolean(loginHref) && !hasLoggedInCookie(document.cookie);
+      primaryCta.setAttribute("href", isGuestGated ? loginHref : meta.ctaHref);
       primaryCta.textContent = meta.ctaLabel;
       primaryCta.dataset.trackSource = meta.trackSource;
     }
