@@ -1586,6 +1586,8 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
 });
 
 describe("recurring calendar feed intake (/api/event-source-submit)", () => {
+  beforeEach(clearTables);
+
   const sourceFields = (overrides: Record<string, string> = {}) => ({
     name: "Example Founder Series",
     url: "https://luma.com/example-series",
@@ -1699,6 +1701,7 @@ describe("recurring calendar feed intake (/api/event-source-submit)", () => {
       { Origin: ORIGIN, Cookie: member.cookie },
     );
     expect(first.status).toBe(303);
+    expect(first.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
 
     server.use(turnstilePasses());
     const second = await callPost(
@@ -1714,6 +1717,7 @@ describe("recurring calendar feed intake (/api/event-source-submit)", () => {
       { Origin: ORIGIN, Cookie: member.cookie },
     );
     expect(second.status).toBe(303);
+    expect(second.headers.get("Location")).toBe(`${ORIGIN}/event-calendar/submit/thanks/?kind=feed`);
 
     const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM event_source_submissions").first<{ n: number }>();
     expect(count?.n).toBe(2);
