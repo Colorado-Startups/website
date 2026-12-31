@@ -25,7 +25,6 @@ describe("P3 hubs", () => {
       "webcal://coloradostartups.org/calendar.ics",
       "https://outlook.office.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
       "https://outlook.live.com/calendar/0/addfromweb?url=webcal%3A%2F%2Fcoloradostartups.org%2Fcalendar.ics&name=Colorado%20Startups%20Events",
-      "/calendar.ics",
       "/event-calendar/submit/",
       "/connect/#calendriel",
       "https://github.com/Colorado-Startups/events/issues",
