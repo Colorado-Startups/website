@@ -16,16 +16,22 @@
 // anchors: leadership, keepers, team-scenes, community-team, volunteers, with-thanks,
 // previous-community-managers.
 import { comparePositions } from "@cs/shared";
+import { Image } from "astro:assets";
 import { getCollection } from "astro:content";
 
+import scpLogo from "../../assets/partners/startup-community-project.webp";
 import { organizationRef, orgId, personId, websiteId } from "../../components/hall/org";
+import { LUMA_SCP } from "../../components/info/links";
 import ColympusTeamGrid from "../../components/team/ColympusTeamGrid.astro";
 import { inFileOrder } from "../../components/team/order";
 import PersonCard from "../../components/team/PersonCard.astro";
 import TeamScenesGallery from "../../components/team/TeamScenesGallery.astro";
+import Badge from "../../components/ui/Badge.astro";
 import Button from "../../components/ui/Button.astro";
+import Card from "../../components/ui/Card.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 import { REGIONS } from "../../lib/regions/match";
+import { eventSource, trackAttrs } from "../../lib/track-attrs";
 
 const people = inFileOrder("people", (await getCollection("people")).map((e) => e.data));
 const regions = [...REGIONS];
@@ -200,6 +206,43 @@ const jsonLd = {
       <ul class="hall-grid team-grid" aria-label="Previous Community Directors">
         {withThanks.map((person) => <PersonCard person={person} element="li" livingPortrait />)}
       </ul>
+      <Card
+        id="startup-community-project"
+        title="Startup Community Project"
+        as="h3"
+        tone="gilded"
+        layout="row"
+        mediaInset
+        class="scp-spotlight"
+      >
+        <div slot="media" class="scp-spotlight__media">
+          <Image
+            src={scpLogo}
+            alt="Startup Community Project logo"
+            widths={[176, 352]}
+            sizes="176px"
+            loading="lazy"
+            class="scp-spotlight__logo"
+          />
+        </div>
+        <Fragment slot="badges">
+          <Badge>Startup Ski Days</Badge>
+          <Badge>Startup Hikes</Badge>
+          <Badge>Welcome to Boulder</Badge>
+          <Badge>Welcome to Denver</Badge>
+        </Fragment>
+        <p class="meta scp-spotlight__kicker">What Micah and Lindsey are building next</p>
+        <p>
+          Micah and Lindsey are carrying their community magic forward with the Startup Community Project, bringing
+          Colorado founders, operators, and newcomers together on the trails, on the slopes, and across the Front Range.
+          Follow their calendar to see what is coming up and RSVP for the next gathering.
+        </p>
+        <Fragment slot="actions">
+          <Button href={LUMA_SCP} {...trackAttrs("event_out", { where: "team-scp", source: eventSource(LUMA_SCP) })}>
+            See upcoming events &amp; RSVP
+          </Button>
+        </Fragment>
+      </Card>
     </div>
   </section>
 
@@ -275,5 +318,37 @@ const jsonLd = {
     .portrait-motion-btn {
       display: none;
     }
+  }
+  .scp-spotlight__media {
+    width: min(100%, 11rem);
+    aspect-ratio: 1;
+    border-radius: var(--r-card);
+    overflow: hidden;
+    border: var(--line-edge) solid var(--c-stone-edge);
+    box-shadow: var(--sh-edge);
+  }
+  .scp-spotlight__logo {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  :global(.scp-spotlight .hall-card__media--inset) {
+    flex: 0 0 auto;
+    max-width: none;
+    padding: var(--s-5) 0 var(--s-5) var(--s-5);
+  }
+  @media (max-width: 34rem) {
+    :global(.scp-spotlight .hall-card__media--inset) {
+      padding: var(--s-5) var(--s-5) 0;
+    }
+    .scp-spotlight__media {
+      width: 8.5rem;
+    }
+  }
+  .scp-spotlight__kicker {
+    font-weight: 700;
+    color: var(--c-text-dim);
+    margin-bottom: var(--s-2);
   }
 </style>
