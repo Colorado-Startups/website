@@ -280,7 +280,7 @@ describe("sync-startups", () => {
             title: "2027 Verified",
             kind: "ranked",
             published: "2027-04-10",
-            summary: "Verified past-year economic activity edition.",
+            summary: "Verified past-year $220K+ cash-comp headcount edition.",
             method: "Verified privately against records.",
             entries: [
               {
@@ -288,8 +288,9 @@ describe("sync-startups", () => {
                 group: "Overall",
                 rank: 1,
                 tier: "startup",
+                high_comp_range: "1-4",
                 revenue_range: "1m-5m",
-                track: "revenue",
+                track: "cash-comp",
               },
             ],
           },
@@ -303,9 +304,43 @@ describe("sync-startups", () => {
         "utf8",
       );
       expect(editionRaw).toContain("kind: verified");
+      expect(editionRaw).toContain("high_comp_range: 1-4");
+      expect(editionRaw).toContain("track: cash-comp");
       const edition = EditionSchema.parse(parse(editionRaw, { version: "1.1" }));
       expect(edition.kind).toBe("verified");
       expect(edition.entries[0]?.rank).toBe(1);
+      expect(edition.entries[0]?.high_comp_range).toBe("1-4");
+      expect(edition.entries[0]?.track).toBe("cash-comp");
+
+      // Invalid high_comp_range is rejected.
+      const badRangeDir = tempDir();
+      const badRangeFeed = jsonResponse(
+        sampleFeed({
+          editions: [
+            {
+              id: "2027-bad-range",
+              title: "2027 Bad Range",
+              kind: "ranked",
+              published: "2027-04-10",
+              summary: "Bad range edition.",
+              method: "Test.",
+              entries: [
+                {
+                  company: "acme-robotics",
+                  group: "Overall",
+                  rank: 1,
+                  high_comp_range: "2-3",
+                  track: "cash-comp",
+                },
+              ],
+            },
+          ],
+        }),
+      );
+      expect(await syncStartups({ fetchImpl: badRangeFeed, outDir: badRangeDir, repoRoot: ROOT, log: quiet })).toBe(
+        EXIT.COULD_NOT_CHECK,
+      );
+      expect(existsSync(path.join(badRangeDir, "editions/2027-bad-range.yaml"))).toBe(false);
 
       // Upstream ranked edition without positive integer rank is rejected.
       const badRankDir = tempDir();

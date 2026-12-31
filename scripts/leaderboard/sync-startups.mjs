@@ -87,6 +87,13 @@ const EDITION_FIELD_ORDER = [
   "entries",
 ];
 
+const HIGH_COMP_RANGES = new Set([
+  "1-4",
+  "5-14",
+  "15-49",
+  "50-149",
+  "150-plus",
+]);
 const REVENUE_RANGES = new Set([
   "under-1m",
   "1m-5m",
@@ -95,7 +102,7 @@ const REVENUE_RANGES = new Set([
   "over-100m",
 ]);
 const EDITION_TIERS = new Set(["startup", "growth"]);
-const EDITION_TRACKS = new Set(["revenue", "funding", "fan-favorite"]);
+const EDITION_TRACKS = new Set(["cash-comp", "revenue", "funding", "fan-favorite"]);
 
 const ALLOWED_CORRIDORS = new Set([
   "photon-mountain",
@@ -395,6 +402,7 @@ export function normalizeAndValidateFeed(payload) {
           "group",
           "rank",
           "tier",
+          "high_comp_range",
           "growth_pct",
           "revenue_range",
           "funding_growth_pct",
@@ -416,6 +424,7 @@ export function normalizeAndValidateFeed(payload) {
         if (e.kind === "honorees") {
           if (
             entry.rank !== undefined ||
+            entry.high_comp_range !== undefined ||
             entry.growth_pct !== undefined ||
             entry.revenue_range !== undefined
           ) {
@@ -430,6 +439,9 @@ export function normalizeAndValidateFeed(payload) {
           }
           if (entry.tier !== undefined && !EDITION_TIERS.has(entry.tier)) {
             errors.push(`${label}: verified entry ${pairKey} has invalid tier ${JSON.stringify(entry.tier)}`);
+          }
+          if (entry.high_comp_range !== undefined && !HIGH_COMP_RANGES.has(entry.high_comp_range)) {
+            errors.push(`${label}: verified entry ${pairKey} has invalid high_comp_range ${JSON.stringify(entry.high_comp_range)}`);
           }
           if (entry.growth_pct !== undefined && (typeof entry.growth_pct !== "number" || !Number.isFinite(entry.growth_pct))) {
             errors.push(`${label}: verified entry ${pairKey} has invalid growth_pct`);
