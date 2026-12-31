@@ -3,17 +3,16 @@
 // stays tiny and strict CSP (script-src 'self') is preserved.
 //
 // Features:
-// - Real human sword-fighting motion capture clips (Idle, StrikeCombo,
-//   StrikeHeavy, Parry, SaberLock) assembled in Blender 5.3.1
-// - Optical HDR bloom (EffectComposer + UnrealBloomPass + OutputPass)
+// - 11 real human sword-fighting motion capture clips per fighter (assembled
+//   in Blender 5.3.1, Meshopt-compressed under 1 MiB each)
+// - Optical HDR bloom (EffectComposer + UnrealBloomPass + OutputPass) with
+//   runtime framebuffer-completeness probing so unsupported GPUs render cleanly
 // - Custom GLSL Fresnel plasma blades with rounded capsule tips
 // - Velocity-stretched HDR spark streaks with arena floor bounce
-// - Expanding clash shockwave ring, starburst flare, 65ms hitstop & shake
-// - Smooth Catmull-Rom curved swing-arc ribbons
-// - Grounded 3D Colorado dusk summit arena with reflective slate floor,
-//   layered Front Range silhouettes, faction rim arcs & dynamic shadows
-// - Playable Strike / Parry combat state machine controlling whichever side
-//   is currently active in the app trays
+// - Crackling 3D Dark Lightning bolts & Light Surge shockwave specials
+// - Smooth Catmull-Rom curved swing-arc ribbons & 65ms hitstop
+// - Grounded 3D Colorado dusk summit arena with reflective slate floor
+// - 4-move playable combat engine controlling whichever side is active
 import {
   AdditiveBlending,
   AnimationAction,
@@ -50,6 +49,7 @@ import {
   SRGBColorSpace,
   Vector2,
   Vector3,
+  WebGLRenderer,
   WebGLRenderTarget,
 } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -70,8 +70,24 @@ import {
 } from "../../lib/three/stage-shared";
 
 export type DuelSide = "light" | "dark";
-export type DuelAction = "strike" | "parry";
-export type FighterClipName = "Idle" | "StrikeCombo" | "StrikeHeavy" | "Parry" | "SaberLock";
+export type DuelAction = "strike" | "aerial" | "parry" | "special";
+export type FighterClipName =
+  | "Idle"
+  | "StrikeCombo"
+  | "StrikeHeavy"
+  | "SpinAttack"
+  | "JumpSlash"
+  | "SweepAttack"
+  | "UpwardSlash"
+  | "Kick"
+  | "GroundSlam"
+  | "ThrustSlash"
+  | "DarkCast"
+  | "Parry"
+  | "TwoHandParry"
+  | "DodgeCounter"
+  | "RollDodge"
+  | "SaberLock";
 
 export interface DuelArena3DOptions {
   lightModelUrl: string;
@@ -100,10 +116,11 @@ export interface SegmentClosestResult {
 export interface CombatActionPlan {
   attacker: DuelSide;
   defender: DuelSide;
-  attackerClip: "StrikeCombo" | "StrikeHeavy";
-  defenderClip: "Parry";
-  duration: number;
-  clashTime: number;
+  attackerClip: FighterClipName;
+  defenderClip: FighterClipName;
+  playbackScale: number;
+  impactTimes: number[];
+  special: "none" | "dark-lightning" | "light-surge";
 }
 
 const FALLBACK_WIDTH = 960;
@@ -115,9 +132,11 @@ const BLADE_LENGTH = 1.02;
 const CLASH_THRESHOLD = 0.24;
 const TRAIL_MAX_AGE = 0.125;
 const TRAIL_SEGMENTS = 18;
-const SPARK_COUNT = 96;
+const SPARK_COUNT = 112;
 const AMBIENT_EMBERS = 36;
 const FLOOR_Y = 0.018;
+const LIGHTNING_BOLTS = 6;
+const LIGHTNING_SEGMENTS = 10;
 
 // Exact bone-local attachment calibration from Blender 5.3.1 (RightHand bone HEAD).
 const RAY_CALIB = {
@@ -128,6 +147,47 @@ const PIMP_CALIB = {
   hiltLocalPos: [0, 0.058, -0.008] as const,
   bladeLocalDir: [0.71748, 0.23105, 0.65715] as const,
 };
+
+// Measured high-velocity right-hand impact cues (seconds inside each raw 24fps clip)
+const MEASURED_IMPACTS: Record<DuelSide, Partial<Record<FighterClipName, number[]>>> = {
+  light: {
+    StrikeCombo: [0.75, 1.54, 2.25],
+    StrikeHeavy: [0.5, 1.17],
+    SpinAttack: [0.42, 0.83, 1.54],
+    JumpSlash: [1.79, 2.33],
+    SweepAttack: [2.58, 3.29, 4.08],
+    UpwardSlash: [1.04, 1.79, 2.25],
+    Kick: [0.58, 1.21],
+    DodgeCounter: [1.2, 2.5],
+  },
+  dark: {
+    StrikeCombo: [0.54],
+    StrikeHeavy: [1.0, 2.04, 3.33],
+    SpinAttack: [0.67, 1.21, 1.63],
+    GroundSlam: [0.33, 1.67, 2.58],
+    ThrustSlash: [0.75, 1.42, 2.33],
+    DarkCast: [0.62, 1.35, 2.05],
+    RollDodge: [0.54, 1.08],
+  },
+};
+
+const LIGHT_STRIKE_POOL: FighterClipName[] = [
+  "StrikeCombo",
+  "StrikeHeavy",
+  "SweepAttack",
+  "UpwardSlash",
+  "Kick",
+];
+const DARK_STRIKE_POOL: FighterClipName[] = [
+  "StrikeCombo",
+  "StrikeHeavy",
+  "ThrustSlash",
+  "SpinAttack",
+];
+const LIGHT_AERIAL_POOL: FighterClipName[] = ["SpinAttack", "JumpSlash"];
+const DARK_AERIAL_POOL: FighterClipName[] = ["GroundSlam", "SpinAttack"];
+const LIGHT_DEFEND_POOL: FighterClipName[] = ["Parry", "DodgeCounter"];
+const DARK_DEFEND_POOL: FighterClipName[] = ["Parry", "TwoHandParry", "RollDodge"];
 
 function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
@@ -197,22 +257,124 @@ export function selectDuelClip<T extends { name: string }>(
 }
 
 /**
- * Pure combat exchange planner: maps player side + action ("strike"|"parry")
- * into attacker/defender mocap clips and clash timing.
+ * Pure combat exchange planner: rotates cleanly through all 11 mocap clips per
+ * fighter for "strike", "aerial", "parry", and "special" moves.
  */
 export function resolveCombatAction(
   side: DuelSide,
   action: DuelAction,
-  heavy: boolean,
+  comboIndex = 0,
 ): CombatActionPlan {
   const other: DuelSide = side === "light" ? "dark" : "light";
-  const attacker: DuelSide = action === "strike" ? side : other;
-  const defender: DuelSide = attacker === "light" ? "dark" : "light";
-  const attackerClip: "StrikeCombo" | "StrikeHeavy" = heavy ? "StrikeHeavy" : "StrikeCombo";
-  // Timings tuned around measured mocap peak hand velocities so blades meet crisply.
-  const duration = heavy ? 1.85 : attacker === "light" ? 1.75 : 1.38;
-  const clashTime = heavy ? (attacker === "light" ? 0.88 : 0.78) : attacker === "light" ? 0.7 : 0.52;
-  return { attacker, defender, attackerClip, defenderClip: "Parry", duration, clashTime };
+  const idx = Math.max(0, Math.floor(comboIndex));
+
+  if (action === "special") {
+    if (side === "dark") {
+      return {
+        attacker: "dark",
+        defender: "light",
+        attackerClip: "DarkCast",
+        defenderClip: "Parry",
+        playbackScale: 1.15,
+        impactTimes: MEASURED_IMPACTS.dark.DarkCast ?? [0.62, 1.35, 2.05],
+        special: "dark-lightning",
+      };
+    }
+    return {
+      attacker: "light",
+      defender: "dark",
+      attackerClip: idx % 2 === 0 ? "JumpSlash" : "UpwardSlash",
+      defenderClip: idx % 2 === 0 ? "TwoHandParry" : "Parry",
+      playbackScale: 1.45,
+      impactTimes:
+        MEASURED_IMPACTS.light[idx % 2 === 0 ? "JumpSlash" : "UpwardSlash"] ?? [1.0, 1.8],
+      special: "light-surge",
+    };
+  }
+
+  if (action === "parry") {
+    const atkPool = other === "light" ? LIGHT_STRIKE_POOL : DARK_STRIKE_POOL;
+    const defPool = side === "light" ? LIGHT_DEFEND_POOL : DARK_DEFEND_POOL;
+    const attackerClip = atkPool[idx % atkPool.length]!;
+    const defenderClip = defPool[idx % defPool.length]!;
+    return {
+      attacker: other,
+      defender: side,
+      attackerClip,
+      defenderClip,
+      playbackScale: 1.4,
+      impactTimes: MEASURED_IMPACTS[other][attackerClip] ?? [0.75],
+      special: "none",
+    };
+  }
+
+  const atkPool =
+    action === "aerial"
+      ? side === "light"
+        ? LIGHT_AERIAL_POOL
+        : DARK_AERIAL_POOL
+      : side === "light"
+        ? LIGHT_STRIKE_POOL
+        : DARK_STRIKE_POOL;
+  const defPool = other === "light" ? LIGHT_DEFEND_POOL : DARK_DEFEND_POOL;
+  const attackerClip = atkPool[idx % atkPool.length]!;
+  const defenderClip = defPool[idx % defPool.length]!;
+  return {
+    attacker: side,
+    defender: other,
+    attackerClip,
+    defenderClip,
+    playbackScale: action === "aerial" ? 1.38 : 1.42,
+    impactTimes: MEASURED_IMPACTS[side][attackerClip] ?? [0.75],
+    special: "none",
+  };
+}
+
+/**
+ * Probe actual WebGL2 half-float render-target & MSAA framebuffer completeness
+ * so devices without renderable half-float color buffers fall back cleanly to
+ * direct rendering instead of displaying a blank canvas.
+ */
+function pickHdrComposerSamples(renderer: WebGLRenderer): number | null {
+  if (!renderer.capabilities.isWebGL2) return null;
+  const gl = renderer.getContext() as WebGL2RenderingContext | null;
+  if (!gl) return null;
+  const extFloat = gl.getExtension("EXT_color_buffer_float");
+  const extHalf = gl.getExtension("EXT_color_buffer_half_float");
+  if (!extFloat && !extHalf) return null;
+
+  const candidates = [4, 0];
+  for (const samples of candidates) {
+    const fbo = gl.createFramebuffer();
+    const rb = gl.createRenderbuffer();
+    if (!fbo || !rb) {
+      if (fbo) gl.deleteFramebuffer(fbo);
+      if (rb) gl.deleteRenderbuffer(rb);
+      continue;
+    }
+    try {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, rb);
+      if (samples > 0 && typeof gl.renderbufferStorageMultisample === "function") {
+        gl.renderbufferStorageMultisample(gl.RENDERBUFFER, samples, gl.RGBA16F, 16, 16);
+      } else {
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.RGBA16F, 16, 16);
+      }
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, rb);
+      const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+      if (status === gl.FRAMEBUFFER_COMPLETE) {
+        return samples;
+      }
+    } catch {
+      // Try lower sample count or fall back to direct rendering.
+    } finally {
+      gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.deleteRenderbuffer(rb);
+      gl.deleteFramebuffer(fbo);
+    }
+  }
+  return null;
 }
 
 function findBone(root: Object3D, pattern: RegExp): Object3D | null {
@@ -300,7 +462,6 @@ function createSlateFloorTextures(): { map: CanvasTexture | null; roughnessMap: 
 
   if (!actx || !rctx) return { map: null, roughnessMap: null };
 
-  // Basalt stone base with concentric brushed summit rings
   const baseGrad = actx.createRadialGradient(half, half, 12, half, half, half);
   baseGrad.addColorStop(0, "#1c2438");
   baseGrad.addColorStop(0.55, "#141b2e");
@@ -314,7 +475,10 @@ function createSlateFloorTextures(): { map: CanvasTexture | null; roughnessMap: 
   for (let i = 0; i < 90; i += 1) {
     const r = 18 + (i / 90) * (half - 16);
     const alpha = 0.03 + ((i * 37) % 10) * 0.008;
-    actx.strokeStyle = i % 10 === 0 ? `rgba(148, 175, 224, ${alpha * 2.1})` : `rgba(8, 12, 24, ${alpha * 2.4})`;
+    actx.strokeStyle =
+      i % 10 === 0
+        ? `rgba(148, 175, 224, ${alpha * 2.1})`
+        : `rgba(8, 12, 24, ${alpha * 2.4})`;
     actx.lineWidth = i % 10 === 0 ? 1.8 : 1;
     actx.beginPath();
     actx.arc(half, half, r, 0, Math.PI * 2);
@@ -328,7 +492,6 @@ function createSlateFloorTextures(): { map: CanvasTexture | null; roughnessMap: 
     rctx.stroke();
   }
 
-  // Subtle geometric center line divider
   actx.strokeStyle = "rgba(250, 243, 221, 0.09)";
   actx.lineWidth = 2;
   actx.beginPath();
@@ -365,21 +528,18 @@ function createSkyDome(): { mesh: Mesh; material: ShaderMaterial } {
       varying vec3 vWorldDir;
       void main() {
         float h = clamp(vWorldDir.y * 0.5 + 0.5, 0.0, 1.0);
-        // Deep linear twilight values so ACES + OutputPass sRGB renders rich midnight Colorado dusk
         vec3 zenith = vec3(0.004, 0.009, 0.032);
         vec3 mid = vec3(0.011, 0.022, 0.068);
         vec3 horizon = vec3(0.024, 0.032, 0.074);
         vec3 col = mix(horizon, mid, smoothstep(0.45, 0.68, h));
         col = mix(col, zenith, smoothstep(0.65, 0.94, h));
 
-        // Left Aspen Gold vs. Right Crimson dusk atmospheric horizon wash
         float sideX = smoothstep(-0.9, 0.9, vWorldDir.x);
         float band = exp(-pow((vWorldDir.y - 0.02) * 4.2, 2.0));
         vec3 goldGlow = vec3(0.85, 0.52, 0.02) * (1.0 - sideX) * band * (0.14 + uLightBias * 0.14);
         vec3 redGlow = vec3(0.85, 0.04, 0.10) * sideX * band * (0.14 + (1.0 - uLightBias) * 0.14);
         col += goldGlow + redGlow;
 
-        // Crisp circular high-altitude twilight stars (zero blocky pixel cells)
         vec2 starGrid = vWorldDir.xz * 72.0 + vWorldDir.y * 36.0;
         vec2 starCellId = floor(starGrid);
         vec2 starLocal = fract(starGrid) - 0.5;
@@ -503,11 +663,11 @@ function createTrailShader(isLight: boolean): ShaderMaterial {
       varying float vAlpha;
       varying vec2 vUv;
       void main() {
-        float lengthFade = smoothstep(0.0, 0.42, vUv.y);
-        float edge = sin(vUv.x * 3.14159265);
-        float a = vAlpha * lengthFade * pow(max(edge, 0.0), 0.35) * uGain;
-        vec3 col = mix(uColor, vec3(2.8, 2.75, 2.5), smoothstep(0.82, 1.0, vUv.x) * 0.55);
-        gl_FragColor = vec4(col * a, a * 0.85);
+        float lengthFade = smoothstep(0.0, 0.52, vUv.y);
+        float trailFade = smoothstep(0.0, 0.92, vUv.x) * vUv.x;
+        float a = vAlpha * lengthFade * trailFade * uGain;
+        vec3 col = mix(uColor, vec3(2.4, 2.35, 2.1), smoothstep(0.84, 1.0, vUv.x) * 0.45);
+        gl_FragColor = vec4(col * a, a * 0.72);
       }
     `,
   });
@@ -553,7 +713,6 @@ function createSaberRig(
   ).normalize();
   group.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), dir);
 
-  // Sculpted metallic cylindrical hilt (pommel, knurled grip, collar, shroud)
   const bodyMat = new MeshStandardMaterial({
     color: isLight ? 0x0b2d7a : 0x1e2028,
     metalness: 0.9,
@@ -592,20 +751,17 @@ function createSaberRig(
 
   const bladeCenterY = HILT_TO_EMITTER + BLADE_LENGTH * 0.5;
 
-  // 1. Tight incandescent white-hot rounded capsule core (> 1.45 triggers crisp bloom)
   const coreColor = isLight ? new Color(2.8, 2.65, 2.1) : new Color(2.9, 1.9, 2.0);
   const coreMat = new MeshBasicMaterial({ color: coreColor, toneMapped: false });
   const coreMesh = new Mesh(new CapsuleGeometry(0.0085, BLADE_LENGTH - 0.018, 6, 16), coreMat);
   coreMesh.position.y = bladeCenterY;
   group.add(coreMesh);
 
-  // 2. Custom GLSL Fresnel plasma glow shell (deep saturated gold / crimson)
   const plasmaShader = createPlasmaBladeShader(isLight);
   const plasmaMesh = new Mesh(new CapsuleGeometry(0.024, BLADE_LENGTH - 0.016, 6, 18), plasmaShader);
   plasmaMesh.position.y = bladeCenterY;
   group.add(plasmaMesh);
 
-  // 3. Soft wide outer atmospheric halo
   const outerHaloColor = isLight ? new Color(1.9, 1.05, 0.0) : new Color(2.2, 0.04, 0.08);
   const outerHaloMat = new MeshBasicMaterial({
     color: outerHaloColor,
@@ -619,7 +775,6 @@ function createSaberRig(
   outerHaloMesh.position.y = bladeCenterY;
   group.add(outerHaloMesh);
 
-  // Live colored blade PointLight illuminating both fighters and reflective slate floor
   const baseIntensity = isLight ? 1.55 : 1.95;
   const bladeLight = new PointLight(isLight ? 0xffc800 : 0xff1628, baseIntensity, 3.8, 1.65);
   bladeLight.position.y = bladeCenterY;
@@ -633,7 +788,6 @@ function createSaberRig(
   tipMarker.position.y = HILT_TO_EMITTER + BLADE_LENGTH;
   group.add(tipMarker);
 
-  // Curved Catmull-Rom plasma swing-arc ribbon in world space
   const vertexCount = TRAIL_SEGMENTS * 2;
   const trailPositions = new Float32Array(vertexCount * 3);
   const trailAlphas = new Float32Array(vertexCount);
@@ -678,13 +832,32 @@ function createSaberRig(
   };
 }
 
-function catmullRomPoint(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: number, out: Vector3): Vector3 {
+function catmullRomPoint(
+  p0: Vector3,
+  p1: Vector3,
+  p2: Vector3,
+  p3: Vector3,
+  t: number,
+  out: Vector3,
+): Vector3 {
   const t2 = t * t;
   const t3 = t2 * t;
   out.set(
-    0.5 * (2 * p1.x + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
-    0.5 * (2 * p1.y + (-p0.y + p2.y) * t + (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 + (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
-    0.5 * (2 * p1.z + (-p0.z + p2.z) * t + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3),
+    0.5 *
+      (2 * p1.x +
+        (-p0.x + p2.x) * t +
+        (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 +
+        (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+    0.5 *
+      (2 * p1.y +
+        (-p0.y + p2.y) * t +
+        (2 * p0.y - 5 * p1.y + 4 * p2.y - p3.y) * t2 +
+        (-p0.y + 3 * p1.y - 3 * p2.y + p3.y) * t3),
+    0.5 *
+      (2 * p1.z +
+        (-p0.z + p2.z) * t +
+        (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 +
+        (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3),
   );
   return out;
 }
@@ -707,7 +880,10 @@ function updateTrailRibbon(
   }
 
   saber.trailSamples.unshift({ base: baseWorld.clone(), tip: tipWorld.clone(), time: clock });
-  while (saber.trailSamples.length > 1 && clock - saber.trailSamples[saber.trailSamples.length - 1]!.time > TRAIL_MAX_AGE) {
+  while (
+    saber.trailSamples.length > 1 &&
+    clock - saber.trailSamples[saber.trailSamples.length - 1]!.time > TRAIL_MAX_AGE
+  ) {
     saber.trailSamples.pop();
   }
   if (saber.trailSamples.length < 3) {
@@ -715,12 +891,11 @@ function updateTrailRibbon(
     return;
   }
 
-  // Instantaneous angular tip velocity scales ribbon visibility so idle stays clean
   const newest = saber.trailSamples[0]!;
   const prev = saber.trailSamples[1]!;
   const dt = Math.max(0.008, newest.time - prev.time);
   const tipSpeed = newest.tip.distanceTo(prev.tip) / dt;
-  const gain = clamp((tipSpeed - 0.8) / 5.5, 0, 0.92);
+  const gain = clamp((tipSpeed - 1.1) / 6.5, 0, 0.52);
   if (gain <= 0.03) {
     saber.trailMesh.visible = false;
     return;
@@ -757,6 +932,127 @@ function updateTrailRibbon(
   (saber.trailMesh.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
   (saber.trailMesh.geometry.getAttribute("aAlpha") as BufferAttribute).needsUpdate = true;
   saber.trailMesh.visible = true;
+}
+
+interface DarkLightningSystem {
+  mesh: Mesh;
+  positions: Float32Array;
+  colors: Float32Array;
+  light: PointLight;
+  jitterTimer: number;
+}
+
+function createDarkLightning(scene: Scene): DarkLightningSystem {
+  const segCount = LIGHTNING_BOLTS * LIGHTNING_SEGMENTS;
+  const positions = new Float32Array(segCount * 4 * 3);
+  const colors = new Float32Array(segCount * 4 * 3);
+  const indices: number[] = [];
+  for (let i = 0; i < segCount; i += 1) {
+    const v = i * 4;
+    indices.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    const isCore = i % 2 === 0;
+    const r = isCore ? 3.8 : 2.1;
+    const g = isCore ? 2.8 : 0.48;
+    const b = isCore ? 4.8 : 4.6;
+    for (let k = 0; k < 4; k += 1) {
+      const cOff = (v + k) * 3;
+      colors[cOff] = r;
+      colors[cOff + 1] = g;
+      colors[cOff + 2] = b;
+    }
+  }
+  const geo = new BufferGeometry();
+  geo.setAttribute("position", new BufferAttribute(positions, 3));
+  geo.setAttribute("color", new BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  const mat = new MeshBasicMaterial({
+    vertexColors: true,
+    transparent: true,
+    opacity: 0.95,
+    blending: AdditiveBlending,
+    depthWrite: false,
+    side: DoubleSide,
+    toneMapped: false,
+  });
+  const mesh = new Mesh(geo, mat);
+  mesh.visible = false;
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+
+  const light = new PointLight(0xd040ff, 0, 5.6, 1.4);
+  scene.add(light);
+  return { mesh, positions, colors, light, jitterTimer: 0 };
+}
+
+const lDir = new Vector3();
+const lToCam = new Vector3();
+const lSide = new Vector3();
+
+function updateDarkLightning(
+  sys: DarkLightningSystem,
+  active: boolean,
+  start: Vector3,
+  end: Vector3,
+  camPos: Vector3,
+  dt: number,
+): void {
+  if (!active) {
+    sys.mesh.visible = false;
+    sys.light.intensity = Math.max(0, sys.light.intensity - dt * 16);
+    return;
+  }
+
+  sys.mesh.visible = true;
+  sys.light.position.lerpVectors(start, end, 0.5);
+  sys.light.intensity = 4.6 + Math.random() * 2.8;
+
+  sys.jitterTimer -= dt;
+  if (sys.jitterTimer > 0) return;
+  sys.jitterTimer = 0.032;
+
+  let vOff = 0;
+  for (let b = 0; b < LIGHTNING_BOLTS; b += 1) {
+    const spread = 0.16 + b * 0.055;
+    const width = b % 2 === 0 ? 0.006 : 0.012;
+    let px = start.x;
+    let py = start.y;
+    let pz = start.z;
+    for (let s = 1; s <= LIGHTNING_SEGMENTS; s += 1) {
+      const t = s / LIGHTNING_SEGMENTS;
+      const arc = Math.sin(t * Math.PI);
+      const nx =
+        start.x + (end.x - start.x) * t + (s < LIGHTNING_SEGMENTS ? (Math.random() - 0.5) * spread * arc : 0);
+      const ny =
+        start.y + (end.y - start.y) * t + (s < LIGHTNING_SEGMENTS ? (Math.random() - 0.5) * spread * 1.5 * arc : 0);
+      const nz =
+        start.z + (end.z - start.z) * t + (s < LIGHTNING_SEGMENTS ? (Math.random() - 0.5) * spread * arc : 0);
+
+      lDir.set(nx - px, ny - py, nz - pz);
+      if (lDir.lengthSq() < 1e-6) lDir.set(1, 0, 0);
+      lDir.normalize();
+      lToCam.set(camPos.x - (px + nx) * 0.5, camPos.y - (py + ny) * 0.5, camPos.z - (pz + nz) * 0.5).normalize();
+      lSide.crossVectors(lDir, lToCam).normalize().multiplyScalar(width);
+
+      sys.positions[vOff] = px + lSide.x;
+      sys.positions[vOff + 1] = py + lSide.y;
+      sys.positions[vOff + 2] = pz + lSide.z;
+      sys.positions[vOff + 3] = px - lSide.x;
+      sys.positions[vOff + 4] = py - lSide.y;
+      sys.positions[vOff + 5] = pz - lSide.z;
+      sys.positions[vOff + 6] = nx - lSide.x;
+      sys.positions[vOff + 7] = ny - lSide.y;
+      sys.positions[vOff + 8] = nz - lSide.z;
+      sys.positions[vOff + 9] = nx + lSide.x;
+      sys.positions[vOff + 10] = ny + lSide.y;
+      sys.positions[vOff + 11] = nz + lSide.z;
+      vOff += 12;
+
+      px = nx;
+      py = ny;
+      pz = nz;
+    }
+  }
+  (sys.mesh.geometry.getAttribute("position") as BufferAttribute).needsUpdate = true;
 }
 
 interface SparkStreakSystem {
@@ -823,7 +1119,12 @@ function createSparkStreaks(scene: Scene): SparkStreakSystem {
   };
 }
 
-function emitSparkStreaks(state: SparkStreakSystem, origin: Vector3, count: number): void {
+function emitSparkStreaks(
+  state: SparkStreakSystem,
+  origin: Vector3,
+  count: number,
+  tint: "mixed" | "gold" | "lightning" = "mixed",
+): void {
   for (let k = 0; k < count; k += 1) {
     const i = state.cursor % SPARK_COUNT;
     state.cursor += 1;
@@ -840,9 +1141,16 @@ function emitSparkStreaks(state: SparkStreakSystem, origin: Vector3, count: numb
     state.ages[i] = 0;
     state.lifetimes[i] = 0.16 + Math.random() * 0.22;
 
-    // HDR values > 1.0 bloom crisply into glowing sparks
     const pick = Math.random();
-    if (pick < 0.45) {
+    if (tint === "lightning") {
+      state.cr[i] = pick < 0.5 ? 3.8 : 2.9;
+      state.cg[i] = pick < 0.5 ? 2.4 : 0.45;
+      state.cb[i] = 4.2;
+    } else if (tint === "gold") {
+      state.cr[i] = 3.8;
+      state.cg[i] = pick < 0.5 ? 3.4 : 2.1;
+      state.cb[i] = pick < 0.5 ? 2.1 : 0.16;
+    } else if (pick < 0.45) {
       state.cr[i] = 3.8;
       state.cg[i] = 3.5;
       state.cb[i] = 2.4;
@@ -894,7 +1202,6 @@ function updateSparkStreaks(state: SparkStreakSystem, dt: number, camPos: Vector
     state.py[i]! += state.vy[i]! * dt;
     state.pz[i]! += state.vz[i]! * dt;
 
-    // Physical floor bounce!
     if (state.py[i]! < FLOOR_Y && state.vy[i]! < 0) {
       state.py[i] = FLOOR_Y;
       state.vy[i] = -state.vy[i]! * 0.42;
@@ -916,7 +1223,6 @@ function updateSparkStreaks(state: SparkStreakSystem, dt: number, camPos: Vector
     const ty = hy - sDir.y * tailLen;
     const tz = hz - sDir.z * tailLen;
 
-    // Head quad edge (bright white-hot) -> tail quad edge (fade to ember)
     state.positions[vOff] = hx + sSide.x;
     state.positions[vOff + 1] = hy + sSide.y;
     state.positions[vOff + 2] = hz + sSide.z;
@@ -1029,30 +1335,33 @@ export async function mountDuelArena3D(
   const scene = new Scene();
   scene.fog = new FogExp2(0x060b1c, 0.052);
 
-  // Subtle room environment reflection map for gleaming hilts and floor highlights
+  // Runtime half-float framebuffer completeness probe prevents blank canvas on unsupported GPUs.
+  const hdrSamples = pickHdrComposerSamples(renderer);
+
   let pmrem: PMREMGenerator | null = null;
   let envRT: WebGLRenderTarget | null = null;
   let envScene: RoomEnvironment | null = null;
-  try {
-    pmrem = new PMREMGenerator(renderer);
-    envScene = new RoomEnvironment();
-    envRT = pmrem.fromScene(envScene, 0.04);
-    scene.environment = envRT.texture;
-    scene.environmentIntensity = 0.28;
-  } catch {
-    envRT?.dispose();
-    envRT = null;
-    pmrem?.dispose();
-    pmrem = null;
-  } finally {
-    envScene?.dispose();
+  if (hdrSamples !== null) {
+    try {
+      pmrem = new PMREMGenerator(renderer);
+      envScene = new RoomEnvironment();
+      envRT = pmrem.fromScene(envScene, 0.04);
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.28;
+    } catch {
+      envRT?.dispose();
+      envRT = null;
+      pmrem?.dispose();
+      pmrem = null;
+    } finally {
+      envScene?.dispose();
+    }
   }
 
   const camera = new PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 45);
   camera.position.set(0, 1.12, 3.68);
   camera.lookAt(0, 1.04, 0);
 
-  // Optical HDR post-processing bloom pipeline (high threshold keeps characters razor-sharp)
   let composer: EffectComposer | null = null;
   let bloomPass: UnrealBloomPass | null = null;
   let outputPass: OutputPass | null = null;
@@ -1071,24 +1380,26 @@ export async function mountDuelArena3D(
     2,
     typeof window === "undefined" ? 1 : window.devicePixelRatio || 1,
   );
-  try {
-    composerRT = new WebGLRenderTarget(
-      Math.max(1, Math.round(width)),
-      Math.max(1, Math.round(height)),
-      {
-        type: HalfFloatType,
-        samples: renderer.capabilities.isWebGL2 ? 4 : 0,
-      },
-    );
-    composer = new EffectComposer(renderer, composerRT);
-    composer.setPixelRatio(lastComposerDpr);
-    composer.addPass(new RenderPass(scene, camera));
-    bloomPass = new UnrealBloomPass(new Vector2(width, height), 0.4, 0.4, 1.65);
-    composer.addPass(bloomPass);
-    outputPass = new OutputPass();
-    composer.addPass(outputPass);
-  } catch {
-    disposeComposer();
+  if (hdrSamples !== null) {
+    try {
+      composerRT = new WebGLRenderTarget(
+        Math.max(1, Math.round(width)),
+        Math.max(1, Math.round(height)),
+        {
+          type: HalfFloatType,
+          samples: hdrSamples,
+        },
+      );
+      composer = new EffectComposer(renderer, composerRT);
+      composer.setPixelRatio(lastComposerDpr);
+      composer.addPass(new RenderPass(scene, camera));
+      bloomPass = new UnrealBloomPass(new Vector2(width, height), 0.38, 0.38, 1.72);
+      composer.addPass(bloomPass);
+      outputPass = new OutputPass();
+      composer.addPass(outputPass);
+    } catch {
+      disposeComposer();
+    }
   }
 
   let lastComposerW = width;
@@ -1114,7 +1425,6 @@ export async function mountDuelArena3D(
     else renderer.render(scene, camera);
   };
 
-  // Twilight sky dome & Front Range Colorado mountain silhouettes
   const sky = createSkyDome();
   scene.add(sky.mesh);
 
@@ -1134,7 +1444,6 @@ export async function mountDuelArena3D(
   );
   scene.add(nearRidge);
 
-  // Reflective brushed-slate circular summit floor catching moving blade pools
   const floorTex = createSlateFloorTextures();
   const floorGeo = new CylinderGeometry(3.4, 3.65, 0.12, 64);
   const floorMat = new MeshStandardMaterial({
@@ -1148,7 +1457,6 @@ export async function mountDuelArena3D(
   floor.position.y = -0.06;
   scene.add(floor);
 
-  // Glowing inlaid faction arcs on platform edge
   const goldArcGeo = new RingGeometry(2.65, 2.69, 40, 1, Math.PI * 0.56, Math.PI * 0.88);
   const goldArcMat = new MeshBasicMaterial({
     color: new Color(1.9, 1.42, 0.12),
@@ -1178,7 +1486,6 @@ export async function mountDuelArena3D(
     fill: { color: 0xff1e38, intensity: 1.05, position: [2.8, 1.9, -1.4] },
   });
 
-  // Dynamic foot-tracking contact shadows
   const shadowTexture = createContactShadowTexture();
   const shadowGeo = new PlaneGeometry(1.1, 0.88);
   const shadowMat = new MeshBasicMaterial({
@@ -1197,7 +1504,6 @@ export async function mountDuelArena3D(
   pimpShadow.position.set(DUEL_HALF_SPAN, 0.006, 0);
   scene.add(pimpShadow);
 
-  // Clash starburst flare, expanding shockwave ring, PointLight & spark streaks
   const starTexture = createStarburstTexture();
   const clashMat = new SpriteMaterial({
     map: starTexture ?? undefined,
@@ -1229,18 +1535,10 @@ export async function mountDuelArena3D(
   scene.add(clashLight);
 
   const sparks = createSparkStreaks(scene);
+  const lightning = createDarkLightning(scene);
   const embers = createAmbientEmbers(scene);
 
-  const loader = createCspGltfLoader();
-  const releasePreloadGuard = guardContextLossDuringLoad(canvas);
-  let lightGltf;
-  let darkGltf;
-  try {
-    [lightGltf, darkGltf] = await Promise.all([
-      loader.loadAsync(versionGlbUrl(options.lightModelUrl)),
-      loader.loadAsync(versionGlbUrl(options.darkModelUrl)),
-    ]);
-  } catch (err) {
+  const disposeStaticArena = () => {
     disposeObject(sky.mesh);
     disposeObject(farRidge);
     disposeObject(nearRidge);
@@ -1254,6 +1552,8 @@ export async function mountDuelArena3D(
     starTexture?.dispose();
     sparks.mesh.geometry.dispose();
     disposeMaterial(sparks.mesh.material as MeshBasicMaterial);
+    lightning.mesh.geometry.dispose();
+    disposeMaterial(lightning.mesh.material as MeshBasicMaterial);
     embers.points.geometry.dispose();
     disposeMaterial(embers.points.material as PointsMaterial);
     embers.texture?.dispose();
@@ -1261,6 +1561,19 @@ export async function mountDuelArena3D(
     envRT?.dispose();
     pmrem?.dispose();
     renderer.dispose();
+  };
+
+  const loader = createCspGltfLoader();
+  const releasePreloadGuard = guardContextLossDuringLoad(canvas);
+  let lightGltf;
+  let darkGltf;
+  try {
+    [lightGltf, darkGltf] = await Promise.all([
+      loader.loadAsync(versionGlbUrl(options.lightModelUrl)),
+      loader.loadAsync(versionGlbUrl(options.darkModelUrl)),
+    ]);
+  } catch (err) {
+    disposeStaticArena();
     throw err;
   } finally {
     releasePreloadGuard();
@@ -1279,11 +1592,29 @@ export async function mountDuelArena3D(
   const rayMixer = new AnimationMixer(rayRoot);
   const pimpMixer = new AnimationMixer(pimpRoot);
 
+  const ALL_CLIPS: FighterClipName[] = [
+    "Idle",
+    "StrikeCombo",
+    "StrikeHeavy",
+    "SpinAttack",
+    "JumpSlash",
+    "SweepAttack",
+    "UpwardSlash",
+    "Kick",
+    "GroundSlam",
+    "ThrustSlash",
+    "DarkCast",
+    "Parry",
+    "TwoHandParry",
+    "DodgeCounter",
+    "RollDodge",
+    "SaberLock",
+  ];
+
   const buildActions = (mixer: AnimationMixer, animations: typeof lightGltf.animations) => {
     const map = new Map<FighterClipName, AnimationAction>();
-    const names: FighterClipName[] = ["Idle", "StrikeCombo", "StrikeHeavy", "Parry", "SaberLock"];
-    for (const name of names) {
-      const clip = selectDuelClip(animations, name);
+    for (const name of ALL_CLIPS) {
+      const clip = animations.find((c) => c.name === name);
       if (!clip) continue;
       const action = mixer.clipAction(clip);
       if (name === "Idle" || name === "SaberLock") {
@@ -1293,6 +1624,11 @@ export async function mountDuelArena3D(
         action.clampWhenFinished = true;
       }
       map.set(name, action);
+    }
+    if (!map.has("Idle") && animations[0]) {
+      const fallback = mixer.clipAction(animations[0]);
+      fallback.setLoop(LoopRepeat, Infinity);
+      map.set("Idle", fallback);
     }
     return map;
   };
@@ -1305,6 +1641,7 @@ export async function mountDuelArena3D(
 
   const rayHand = findBone(rayRoot, /mixamorig:?righthand$/i);
   const pimpHand = findBone(pimpRoot, /mixamorig:?righthand$/i);
+  const pimpLeftHand = findBone(pimpRoot, /mixamorig:?lefthand$/i);
   const rayHips = findBone(rayRoot, /mixamorig:?hips$/i);
   const pimpHips = findBone(pimpRoot, /mixamorig:?hips$/i);
   (rayHand ?? rayRoot).add(raySaber.group);
@@ -1318,13 +1655,15 @@ export async function mountDuelArena3D(
     name: FighterClipName,
     fade = 0.14,
     timeOffset = 0,
-  ) => {
+    speed = 1.0,
+  ): number => {
     const map = who === "light" ? rayActions : pimpActions;
-    const next = map.get(name);
-    if (!next) return;
+    const next = map.get(name) ?? map.get("Idle");
+    if (!next) return 1.5;
     const prev = who === "light" ? rayCurrent : pimpCurrent;
     next.reset();
     next.time = timeOffset;
+    next.timeScale = speed;
     next.enabled = true;
     next.setEffectiveWeight(1);
     next.play();
@@ -1333,21 +1672,21 @@ export async function mountDuelArena3D(
     }
     if (who === "light") rayCurrent = next;
     else pimpCurrent = next;
+    return next.getClip().duration / Math.max(0.25, speed);
   };
 
-  // Start immediately in a dynamic stance so the very first rendered frame pops
   let activeSide: DuelSide = options.initialSide ?? "light";
   let paused = false;
   let reducedMotion = Boolean(options.initialReducedMotion);
   let simClock = 0;
   let exchangePhase: "idle" | "exchange" | "lock" = reducedMotion ? "lock" : "idle";
   let exchangeElapsed = 0;
-  let exchangeDuration = 0.45;
-  let clashTriggered = false;
-  let clashPoint = new Vector3(0, 1.32, -0.02);
+  let exchangeDuration = 0.35;
+  let impactCursor = 0;
+  let scaledImpactTimes: number[] = [];
   let clashPlan: CombatActionPlan | null = null;
   let autoStep = 0;
-  let heavyToggle = false;
+  let moveComboIndex = 0;
   let clashCount = 0;
 
   let hitstopTimer = 0;
@@ -1355,7 +1694,7 @@ export async function mountDuelArena3D(
   let shockwaveAge = 10;
   let camShake = 0;
   let camX = activeSide === "light" ? -0.18 : 0.18;
-  let lookX = activeSide === "light" ? -0.06 : 0.06;
+  let lookX = activeSide === "light" ? -0.05 : 0.05;
   let camZ = 3.68;
   let pointerX = 0;
   let pointerY = 0;
@@ -1367,18 +1706,26 @@ export async function mountDuelArena3D(
   const pimpTipWorld = new Vector3();
   const rayHipsWorld = new Vector3();
   const pimpHipsWorld = new Vector3();
+  const pimpCastWorld = new Vector3();
+  const rayBladeMid = new Vector3();
 
-  const fireClashImpact = (midpoint: Vector3, heavy: boolean) => {
-    clashPoint.copy(midpoint);
+  const fireClashImpact = (
+    midpoint: Vector3,
+    heavy: boolean,
+    tint: "mixed" | "gold" | "lightning" = "mixed",
+  ) => {
     clashFlash = 1.0;
     shockwaveAge = 0;
     shockwave.position.copy(midpoint);
     shockwave.lookAt(camera.position);
+    if (tint === "lightning") waveMat.color.setRGB(3.1, 0.45, 4.2);
+    else if (tint === "gold") waveMat.color.setRGB(3.6, 2.8, 0.35);
+    else waveMat.color.setRGB(3.2, 2.6, 1.2);
     shockwave.visible = true;
     clashSprite.position.copy(midpoint);
     clashLight.position.copy(midpoint);
-    emitSparkStreaks(sparks, midpoint, heavy ? 34 : 24);
-    hitstopTimer = heavy ? 0.08 : 0.055;
+    emitSparkStreaks(sparks, midpoint, heavy ? 36 : 24, tint);
+    hitstopTimer = heavy ? 0.07 : 0.05;
     camShake = heavy ? 0.036 : 0.024;
   };
 
@@ -1386,10 +1733,14 @@ export async function mountDuelArena3D(
     clashPlan = plan;
     exchangePhase = "exchange";
     exchangeElapsed = 0;
-    exchangeDuration = plan.duration;
-    clashTriggered = false;
-    playClip(plan.attacker, plan.attackerClip, 0.12, 0);
-    playClip(plan.defender, plan.defenderClip, 0.1, 0);
+    impactCursor = 0;
+    const atkDur = playClip(plan.attacker, plan.attackerClip, 0.12, 0, plan.playbackScale);
+    playClip(plan.defender, plan.defenderClip, 0.1, 0, plan.playbackScale);
+    // Play full multi-hit clip durations (capped at 4.5s for ultra-long DodgeCounter) so later swings never cut off.
+    exchangeDuration = clamp(atkDur, 1.05, 4.5);
+    scaledImpactTimes = plan.impactTimes
+      .map((t) => t / plan.playbackScale)
+      .filter((t) => t < exchangeDuration - 0.1);
     if (isPlayer) {
       clashCount += 1;
       options.onClashCount?.(clashCount);
@@ -1401,17 +1752,19 @@ export async function mountDuelArena3D(
     exchangeElapsed = 0;
     exchangeDuration = duration;
     clashPlan = null;
-    playClip("light", "SaberLock", staticPose ? 0 : 0.16, staticPose ? 0.5 : 0);
-    playClip("dark", "SaberLock", staticPose ? 0 : 0.16, staticPose ? 0.5 : 0);
+    scaledImpactTimes = [];
+    playClip("light", "SaberLock", staticPose ? 0 : 0.16, staticPose ? 0.5 : 0, 1.0);
+    playClip("dark", "SaberLock", staticPose ? 0 : 0.16, staticPose ? 0.5 : 0, 1.0);
   };
 
-  const returnToIdle = (duration = 0.72) => {
+  const returnToIdle = (duration = 0.6) => {
     exchangePhase = "idle";
     exchangeElapsed = 0;
     exchangeDuration = duration;
     clashPlan = null;
-    playClip("light", "Idle", 0.22, 0);
-    playClip("dark", "Idle", 0.22, 0);
+    scaledImpactTimes = [];
+    playClip("light", "Idle", 0.22, 0, 1.0);
+    playClip("dark", "Idle", 0.22, 0, 1.0);
   };
 
   if (reducedMotion) {
@@ -1419,11 +1772,10 @@ export async function mountDuelArena3D(
     rayMixer.update(0.01);
     pimpMixer.update(0.01);
   } else {
-    playClip("light", "Idle", 0, 0);
-    playClip("dark", "Idle", 0, 0);
+    playClip("light", "Idle", 0, 0, 1.0);
+    playClip("dark", "Idle", 0, 0, 1.0);
   }
 
-  // Gentle mouse-hover pointer parallax (cleaned up in dispose)
   const onPointerMove = (e: PointerEvent) => {
     if (reducedMotion || paused) return;
     const rect = container.getBoundingClientRect();
@@ -1439,13 +1791,15 @@ export async function mountDuelArena3D(
   container.addEventListener("pointerleave", onPointerLeave, { passive: true });
 
   const updatePositionsAndEffects = (dt: number, staticPose = false) => {
-    // Dynamic spacing: fighters step closer during exchanges & blade locks!
     let targetSpan = DUEL_HALF_SPAN;
     if (exchangePhase === "lock") {
       targetSpan = 0.74;
     } else if (exchangePhase === "exchange" && clashPlan) {
-      const p = clamp(exchangeElapsed / Math.max(0.1, clashPlan.clashTime), 0, 1);
-      targetSpan = DUEL_HALF_SPAN - Math.sin(p * Math.PI * 0.5) * 0.14;
+      if (clashPlan.special === "dark-lightning") {
+        targetSpan = 0.92;
+      } else {
+        targetSpan = 0.69;
+      }
     }
     const posLerp = staticPose ? 1 : Math.min(1, Math.max(0.05, dt * 6));
     rayRoot.position.x += (-targetSpan - rayRoot.position.x) * posLerp;
@@ -1454,7 +1808,6 @@ export async function mountDuelArena3D(
     rayRoot.updateMatrixWorld(true);
     pimpRoot.updateMatrixWorld(true);
 
-    // Dynamic contact shadows track animated Hips world X/Z
     if (rayHips) {
       rayHips.getWorldPosition(rayHipsWorld);
       rayShadow.position.set(rayHipsWorld.x, 0.006, rayHipsWorld.z);
@@ -1468,12 +1821,14 @@ export async function mountDuelArena3D(
     raySaber.tipMarker.getWorldPosition(rayTipWorld);
     pimpSaber.baseMarker.getWorldPosition(pimpBaseWorld);
     pimpSaber.tipMarker.getWorldPosition(pimpTipWorld);
+    rayBladeMid.lerpVectors(rayBaseWorld, rayTipWorld, 0.5);
 
     const closest = segmentClosestPoints(rayBaseWorld, rayTipWorld, pimpBaseWorld, pimpTipWorld);
 
     if (staticPose) {
       updateTrailRibbon(raySaber, rayBaseWorld, rayTipWorld, simClock, true);
       updateTrailRibbon(pimpSaber, pimpBaseWorld, pimpTipWorld, simClock, true);
+      updateDarkLightning(lightning, false, rayBladeMid, rayBladeMid, camera.position, 0);
       resetSparkStreaks(sparks);
       clashFlash = 0;
       shockwave.visible = false;
@@ -1486,26 +1841,53 @@ export async function mountDuelArena3D(
       updateTrailRibbon(raySaber, rayBaseWorld, rayTipWorld, simClock, false);
       updateTrailRibbon(pimpSaber, pimpBaseWorld, pimpTipWorld, simClock, false);
 
-      // Guaranteed clash trigger on scheduled strike impact window OR live blade collision!
-      const liveCollide = closest.distance < CLASH_THRESHOLD;
-      if (exchangePhase === "exchange" && clashPlan && !clashTriggered) {
-        if (exchangeElapsed >= clashPlan.clashTime || (exchangeElapsed > 0.25 && liveCollide)) {
-          clashTriggered = true;
-          const impactPt = liveCollide
-            ? closest.midpoint
-            : new Vector3(0, 1.32, -0.02);
-          fireClashImpact(impactPt, clashPlan.attackerClip === "StrikeHeavy");
+      // Crackling 3D Dark Lightning bolts from Emperor Pimpletine's hand into Ray's blade!
+      const lightningActive =
+        exchangePhase === "exchange" &&
+        clashPlan?.special === "dark-lightning" &&
+        exchangeElapsed > 0.14 &&
+        exchangeElapsed < exchangeDuration - 0.2;
+      if (lightningActive) {
+        (pimpLeftHand ?? pimpRoot).getWorldPosition(pimpCastWorld);
+        updateDarkLightning(lightning, true, pimpCastWorld, rayBladeMid, camera.position, dt);
+        if (dt > 0 && Math.random() < 0.78) {
+          emitSparkStreaks(sparks, rayBladeMid, 4, "lightning");
         }
+      } else {
+        updateDarkLightning(lightning, false, pimpCastWorld, rayBladeMid, camera.position, dt);
+      }
+
+      const liveCollide = closest.distance < CLASH_THRESHOLD;
+      // Fire sparks/shockwave at EVERY measured impact peak of multi-hit combos!
+      if (
+        exchangePhase === "exchange" &&
+        clashPlan &&
+        impactCursor < scaledImpactTimes.length &&
+        exchangeElapsed >= scaledImpactTimes[impactCursor]!
+      ) {
+        impactCursor += 1;
+        const tint =
+          clashPlan.special === "dark-lightning"
+            ? "lightning"
+            : clashPlan.special === "light-surge"
+              ? "gold"
+              : "mixed";
+        const impactPt =
+          clashPlan.special === "dark-lightning"
+            ? rayBladeMid
+            : liveCollide
+              ? closest.midpoint
+              : new Vector3(0, 1.32, -0.02);
+        fireClashImpact(impactPt, clashPlan.special !== "none", tint);
       } else if (exchangePhase === "lock") {
-        // Continuous shimmering spark spray during blade lock!
         clashSprite.position.copy(closest.midpoint);
         clashLight.position.copy(closest.midpoint);
         clashFlash = Math.max(clashFlash, 0.72);
         if (dt > 0 && Math.random() < 0.75) {
-          emitSparkStreaks(sparks, closest.midpoint, 3);
+          emitSparkStreaks(sparks, closest.midpoint, 3, "mixed");
         }
-      } else if (liveCollide && clashFlash < 0.45 && dt > 0) {
-        fireClashImpact(closest.midpoint, false);
+      } else if (liveCollide && clashFlash < 0.42 && dt > 0 && !lightningActive) {
+        fireClashImpact(closest.midpoint, false, "mixed");
       }
 
       if (dt > 0) {
@@ -1521,9 +1903,9 @@ export async function mountDuelArena3D(
       clashMat.opacity = clashFlash * 0.96;
       clashLight.intensity = clashFlash * 9.5 * pulse;
 
-      if (shockwaveAge < 0.22) {
-        const u = shockwaveAge / 0.22;
-        const sc = 0.4 + u * 5.2;
+      if (shockwaveAge < 0.24) {
+        const u = shockwaveAge / 0.24;
+        const sc = 0.4 + u * 5.6;
         shockwave.scale.set(sc, sc, 1);
         waveMat.opacity = (1 - u) * (1 - u) * 0.9;
         shockwave.visible = true;
@@ -1532,7 +1914,6 @@ export async function mountDuelArena3D(
       }
     }
 
-    // Plasma blade hum shaders & sky dome updates
     raySaber.plasmaShader.uniforms.uTime!.value = simClock;
     pimpSaber.plasmaShader.uniforms.uTime!.value = simClock + 1.7;
     const rHum = 0.93 + Math.sin(simClock * 32) * 0.07;
@@ -1544,14 +1925,12 @@ export async function mountDuelArena3D(
     raySaber.bladeLight.intensity = raySaber.baseIntensity * rHum;
     pimpSaber.bladeLight.intensity = pimpSaber.baseIntensity * pHum;
 
-    // Gentle parallax drift on background embers
     const ep = embers.points.geometry.getAttribute("position") as BufferAttribute;
     for (let i = 0; i < AMBIENT_EMBERS; i += 1) {
       ep.setY(i, embers.baseY[i]! + Math.sin(simClock * 0.8 + embers.phases[i]!) * 0.14);
     }
     ep.needsUpdate = true;
 
-    // Living camera choreography + active-side focus + hover parallax + micro-shake
     const targetBias = activeSide === "light" ? 1 : 0;
     lightBias += (targetBias - lightBias) * (staticPose ? 1 : Math.min(1, Math.max(0.05, dt * 3.5)));
     sky.material.uniforms.uLightBias!.value = lightBias;
@@ -1577,7 +1956,6 @@ export async function mountDuelArena3D(
     rig.fill.intensity += (targetRedRim - rig.fill.intensity) * camLerp;
   };
 
-  // Seed initial pose
   updatePositionsAndEffects(0, reducedMotion);
 
   const lifecycle = createStageLifecycle({
@@ -1598,7 +1976,6 @@ export async function mountDuelArena3D(
       renderScene();
     },
     onFrame: (rawDt) => {
-      // Brief 65ms fighting-game hitstop crunch on heavy blade clashes!
       let dt = rawDt;
       if (hitstopTimer > 0) {
         hitstopTimer = Math.max(0, hitstopTimer - rawDt);
@@ -1608,26 +1985,21 @@ export async function mountDuelArena3D(
       simClock += dt;
       exchangeElapsed += dt;
 
-      // Auto-duel AI keeps combat lively when player isn't actively pressing Strike/Parry
       if (exchangeElapsed >= exchangeDuration) {
         if (exchangePhase === "idle") {
-          const cycle = autoStep % 4;
+          const cycle = autoStep % 6;
           autoStep += 1;
-          if (cycle === 0) {
-            startExchange(resolveCombatAction("light", "strike", false), false);
-          } else if (cycle === 1) {
-            startExchange(resolveCombatAction("dark", "strike", true), false);
-          } else if (cycle === 2) {
-            enterLockPose(1.35, false);
-          } else {
-            startExchange(resolveCombatAction("light", "strike", true), false);
-          }
+          if (cycle === 0) startExchange(resolveCombatAction("light", "strike", autoStep), false);
+          else if (cycle === 1) startExchange(resolveCombatAction("dark", "special", autoStep), false);
+          else if (cycle === 2) startExchange(resolveCombatAction("light", "aerial", autoStep), false);
+          else if (cycle === 3) enterLockPose(1.3, false);
+          else if (cycle === 4) startExchange(resolveCombatAction("dark", "aerial", autoStep), false);
+          else startExchange(resolveCombatAction("light", "special", autoStep), false);
         } else if (exchangePhase === "exchange") {
-          // Occasional brief blade-lock after clash, otherwise break cleanly back to Idle
-          if (autoStep % 2 === 0) enterLockPose(1.15, false);
-          else returnToIdle(0.75);
+          if (autoStep % 3 === 0) enterLockPose(1.15, false);
+          else returnToIdle(0.55);
         } else {
-          returnToIdle(0.65);
+          returnToIdle(0.5);
         }
       }
 
@@ -1676,8 +2048,8 @@ export async function mountDuelArena3D(
         paused = false;
         lifecycle.syncLoop();
       }
-      heavyToggle = !heavyToggle;
-      startExchange(resolveCombatAction(activeSide, action, heavyToggle), true);
+      moveComboIndex += 1;
+      startExchange(resolveCombatAction(activeSide, action, moveComboIndex), true);
     },
     dispose() {
       container.removeEventListener("pointermove", onPointerMove);
@@ -1689,26 +2061,7 @@ export async function mountDuelArena3D(
       disposeObject(pimpRoot);
       disposeObject(raySaber.trailMesh);
       disposeObject(pimpSaber.trailMesh);
-      disposeObject(sky.mesh);
-      disposeObject(farRidge);
-      disposeObject(nearRidge);
-      disposeObject(floor);
-      disposeObject(goldArc);
-      disposeObject(redArc);
-      disposeObject(shockwave);
-      shadowGeo.dispose();
-      disposeMaterial(shadowMat);
-      clashMat.dispose();
-      starTexture?.dispose();
-      sparks.mesh.geometry.dispose();
-      disposeMaterial(sparks.mesh.material as MeshBasicMaterial);
-      embers.points.geometry.dispose();
-      disposeMaterial(embers.points.material as PointsMaterial);
-      embers.texture?.dispose();
-      disposeComposer();
-      envRT?.dispose();
-      pmrem?.dispose();
-      renderer.dispose();
+      disposeStaticArena();
       try {
         renderer.getContext?.().getExtension?.("WEBGL_lose_context")?.loseContext?.();
       } catch {

@@ -78,7 +78,9 @@ export function initDuelArena(
   const banner = arena.closest<HTMLElement>("[data-open-state-banner]");
   const pauseBtn = arena.querySelector<HTMLButtonElement>("[data-duel-pause]");
   const strikeBtn = arena.querySelector<HTMLButtonElement>("[data-duel-strike]");
+  const aerialBtn = arena.querySelector<HTMLButtonElement>("[data-duel-aerial]");
   const parryBtn = arena.querySelector<HTMLButtonElement>("[data-duel-parry]");
+  const specialBtn = arena.querySelector<HTMLButtonElement>("[data-duel-special]");
   const clashBadge = arena.querySelector<HTMLElement>("[data-duel-clashes]");
   const stageHost = arena.querySelector<HTMLElement>(".duel-arena__stage");
 
@@ -97,13 +99,23 @@ export function initDuelArena(
 
   const syncControls = () => {
     const hideInteractive = reduceMotion || arena.dataset.duelError === "true";
+    const side = readSide(banner, arena);
     if (pauseBtn) {
       pauseBtn.hidden = hideInteractive;
       pauseBtn.setAttribute("aria-pressed", userPaused ? "true" : "false");
       pauseBtn.textContent = userPaused ? "Resume motion" : "Pause motion";
     }
     if (strikeBtn) strikeBtn.hidden = hideInteractive;
+    if (aerialBtn) aerialBtn.hidden = hideInteractive;
     if (parryBtn) parryBtn.hidden = hideInteractive;
+    if (specialBtn) {
+      specialBtn.hidden = hideInteractive;
+      specialBtn.textContent = side === "dark" ? "Lightning" : "Surge";
+      specialBtn.setAttribute(
+        "aria-label",
+        side === "dark" ? "Cast Dark Lightning special" : "Trigger Light Surge special",
+      );
+    }
     if (clashBadge && hideInteractive) clashBadge.hidden = true;
   };
   syncControls();
@@ -112,7 +124,9 @@ export function initDuelArena(
   if (!hasWebGL()) {
     if (pauseBtn) pauseBtn.hidden = true;
     if (strikeBtn) strikeBtn.hidden = true;
+    if (aerialBtn) aerialBtn.hidden = true;
     if (parryBtn) parryBtn.hidden = true;
+    if (specialBtn) specialBtn.hidden = true;
     if (clashBadge) clashBadge.hidden = true;
     return () => {
       delete arena.dataset.duelInit;
@@ -207,7 +221,9 @@ export function initDuelArena(
     controller?.setPaused(userPaused);
   };
   const onStrikeClick = () => trigger("strike");
+  const onAerialClick = () => trigger("aerial");
   const onParryClick = () => trigger("parry");
+  const onSpecialClick = () => trigger("special");
   const onStageClick = (e: MouseEvent) => {
     if ((e.target as HTMLElement | null)?.closest("button")) return;
     trigger("strike");
@@ -218,16 +234,24 @@ export function initDuelArena(
     if (tag === "BUTTON" && e.key === " ") return;
     if (e.key === " " || e.key === "j" || e.key === "J") {
       e.preventDefault();
-      trigger("strike");
+      if (!e.repeat) trigger("strike");
+    } else if (e.key === "l" || e.key === "L" || e.key === "u" || e.key === "U") {
+      e.preventDefault();
+      if (!e.repeat) trigger("aerial");
     } else if (e.key === "k" || e.key === "K") {
       e.preventDefault();
-      trigger("parry");
+      if (!e.repeat) trigger("parry");
+    } else if (e.key === "o" || e.key === "O") {
+      e.preventDefault();
+      if (!e.repeat) trigger("special");
     }
   };
 
   pauseBtn?.addEventListener("click", onPauseClick);
   strikeBtn?.addEventListener("click", onStrikeClick);
+  aerialBtn?.addEventListener("click", onAerialClick);
   parryBtn?.addEventListener("click", onParryClick);
+  specialBtn?.addEventListener("click", onSpecialClick);
   stageHost?.addEventListener("click", onStageClick);
   arena.addEventListener("keydown", onKeyDown);
 
@@ -243,6 +267,7 @@ export function initDuelArena(
     sideObserver = new MutationObserver(() => {
       const nextSide = readSide(banner, arena);
       arena.dataset.activeSide = nextSide;
+      syncControls();
       controller?.setActiveSide(nextSide);
     });
     sideObserver.observe(banner, { attributes: true, attributeFilter: ["data-active-side"] });
@@ -292,7 +317,9 @@ export function initDuelArena(
     motionQuery.removeEventListener?.("change", onMotionChange);
     pauseBtn?.removeEventListener("click", onPauseClick);
     strikeBtn?.removeEventListener("click", onStrikeClick);
+    aerialBtn?.removeEventListener("click", onAerialClick);
     parryBtn?.removeEventListener("click", onParryClick);
+    specialBtn?.removeEventListener("click", onSpecialClick);
     stageHost?.removeEventListener("click", onStageClick);
     arena.removeEventListener("keydown", onKeyDown);
     teardown();

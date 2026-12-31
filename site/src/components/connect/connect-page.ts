@@ -166,6 +166,18 @@ export function applyKeeperSelection(
   return picked;
 }
 
+export function syncOpenStatePoles(
+  root: Document | HTMLElement,
+  side: "light" | "dark",
+): void {
+  const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
+  if (!banner) return;
+  banner.dataset.activeSide = side;
+  for (const pole of banner.querySelectorAll<HTMLButtonElement>("[data-open-state-pole]")) {
+    pole.setAttribute("aria-pressed", pole.dataset.openStatePole === side ? "true" : "false");
+  }
+}
+
 export function applyVariantSelection(card: HTMLElement, mode: string): void {
   const buttons = [...card.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")];
   const panels = [...card.querySelectorAll<HTMLElement>("[data-variant-panel]")];
@@ -380,10 +392,7 @@ export function applyConnectorSelection(
     if (deeplinkSlot && isValidAiClientId(canonical)) {
       const app = CONNECTOR_APP_BY_ID[canonical];
       deeplinkSlot.dataset.appGroup = app.group;
-      const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
-      if (banner) {
-        banner.dataset.activeSide = app.group === "desktop" ? "dark" : "light";
-      }
+      syncOpenStatePoles(root, app.group === "desktop" ? "dark" : "light");
       renderDeeplinkCard(root, deeplinkSlot, app, options.mode);
       return canonical;
     }
@@ -414,10 +423,7 @@ export function applyConnectorSelection(
     tile.setAttribute("aria-pressed", tile.dataset.connectorTile === resolvedClientId ? "true" : "false");
   }
 
-  const banner = root.querySelector<HTMLElement>("[data-open-state-banner]");
-  if (banner) {
-    banner.dataset.activeSide = targetCard.dataset.appGroup === "desktop" ? "dark" : "light";
-  }
+  syncOpenStatePoles(root, targetCard.dataset.appGroup === "desktop" ? "dark" : "light");
 
   if (options.mode) {
     applyVariantSelection(targetCard, options.mode);
@@ -742,6 +748,12 @@ export function initConnectPage(doc: Document = document): void {
   }
 
   initConnectorSwitcher(doc);
+  for (const poleBtn of doc.querySelectorAll<HTMLButtonElement>("[data-open-state-pole]")) {
+    poleBtn.addEventListener("click", () => {
+      const side = poleBtn.dataset.openStatePole === "dark" ? "dark" : "light";
+      syncOpenStatePoles(doc, side);
+    });
+  }
   initDuelArena(doc);
 
   const pickerLinks = [...doc.querySelectorAll<HTMLAnchorElement>("[data-keeper]")];

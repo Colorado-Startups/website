@@ -1,9 +1,8 @@
 ---
 // Playable 3D glowing blade duel banner stage inside [data-open-state-banner]
-// on /connect/. Lazy-loads Three.js + both Meshopt-compressed multi-clip Mixamo
+// on /connect/. Lazy-loads Three.js + both Meshopt-compressed 11-clip Mixamo
 // GLBs via duel-arena.client.ts (zero static `three` import, strict script-src 'self').
-// Shows crisp 256px WebP portraits before WebGL initializes or when WebGL is
-// unavailable, and freezes on the iconic blade-lock pose under reduced motion.
+// Click Light Side or Dark Side at the top of the banner to pick your fighter.
 ---
 
 <div
@@ -14,7 +13,7 @@
   data-active-side="light"
   tabindex="0"
   role="region"
-  aria-label="Playable 3D glowing blade duel: Ray Sunwalker (Light Side) vs. Emperor Pimpletine (Dark Side). Press J or Space to Strike, K to Parry."
+  aria-label="Playable 3D glowing blade duel: Ray Sunwalker (Light Side) vs. Emperor Pimpletine (Dark Side). Click Light Side or Dark Side above to choose your fighter. Keys: J or Space Strike, L Spin or Leap, K Parry or Dodge, O Special."
 >
   <div class="duel-arena__stage">
     <div class="duel-arena__fallback" aria-hidden="true">
@@ -51,11 +50,17 @@
       </span>
 
       <div class="duel-arena__actions" role="group" aria-label="Duel controls">
-        <button type="button" class="duel-arena__action duel-arena__action--strike" data-duel-strike hidden>
+        <button type="button" class="duel-arena__action duel-arena__action--strike" data-duel-strike data-duel-action="strike" hidden>
           Strike
         </button>
-        <button type="button" class="duel-arena__action duel-arena__action--parry" data-duel-parry hidden>
+        <button type="button" class="duel-arena__action duel-arena__action--aerial" data-duel-aerial data-duel-action="aerial" aria-label="Spin or Leap attack" hidden>
+          Spin
+        </button>
+        <button type="button" class="duel-arena__action duel-arena__action--parry" data-duel-parry data-duel-action="parry" aria-label="Parry or Dodge" hidden>
           Parry
+        </button>
+        <button type="button" class="duel-arena__action duel-arena__action--special" data-duel-special data-duel-action="special" aria-label="Trigger Light Surge special" hidden>
+          Surge
         </button>
       </div>
 
@@ -75,7 +80,7 @@
     </button>
   </div>
   <p class="visually-hidden">
-    AI-generated 3D fighters Ray Sunwalker and Emperor Pimpletine dueling with glowing Aspen Gold and crimson blades. Select Light Side or Dark Side apps below to choose who you control with Strike or Parry.
+    AI-generated 3D fighters Ray Sunwalker and Emperor Pimpletine dueling with glowing Aspen Gold and crimson blades. Select Light Side or Dark Side at the top of the banner to choose who you control with Strike, Spin, Parry, or Special.
   </p>
 </div>
 
@@ -204,6 +209,15 @@
     line-height: 1.2;
     letter-spacing: 0.01em;
     white-space: nowrap;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+  .duel-arena[data-active-side="light"] .duel-arena__fighter-tag--light {
+    border-color: #ffd100;
+    box-shadow: 0 0 14px rgba(255, 209, 0, 0.45);
+  }
+  .duel-arena[data-active-side="dark"] .duel-arena__fighter-tag--dark {
+    border-color: #ff475d;
+    box-shadow: 0 0 14px rgba(255, 42, 62, 0.52);
   }
   .duel-arena__fighter-tag--light strong {
     color: #ffd100;
@@ -214,26 +228,36 @@
   .duel-arena__actions {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
     pointer-events: auto;
   }
   .duel-arena__action {
     min-height: 2.05rem;
-    padding: 0.28rem 0.82rem;
+    padding: 0.26rem 0.74rem;
     border-radius: 999px;
     border: 1px solid rgba(255, 209, 0, 0.68);
-    background: rgba(10, 17, 38, 0.88);
+    background: rgba(10, 17, 38, 0.9);
     color: #ffd100;
     font: inherit;
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     font-weight: 800;
     letter-spacing: 0.02em;
+    white-space: nowrap;
     cursor: pointer;
     transition: transform 110ms ease, background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .duel-arena__action--aerial {
+    border-color: rgba(250, 243, 221, 0.52);
+    color: #faf3dd;
   }
   .duel-arena__action--parry {
     border-color: rgba(255, 255, 255, 0.42);
     color: #ffffff;
+  }
+  .duel-arena__action--special {
+    border-color: rgba(255, 209, 0, 0.85);
+    background: rgba(68, 52, 6, 0.88);
+    color: #ffe87a;
   }
   .duel-arena__action:hover {
     background: #ffd100;
@@ -242,12 +266,22 @@
     transform: translateY(-1px);
   }
   .duel-arena[data-active-side="dark"] .duel-arena__action--strike {
-    border-color: rgba(255, 92, 110, 0.75);
+    border-color: rgba(255, 92, 110, 0.78);
     color: #ff8b97;
   }
   .duel-arena[data-active-side="dark"] .duel-arena__action--strike:hover {
     background: #c3002f;
     border-color: #ff3a54;
+    color: #ffffff;
+  }
+  .duel-arena[data-active-side="dark"] .duel-arena__action--special {
+    border-color: rgba(217, 70, 255, 0.88);
+    background: rgba(54, 10, 68, 0.9);
+    color: #f3b8ff;
+  }
+  .duel-arena[data-active-side="dark"] .duel-arena__action--special:hover {
+    background: #b832ff;
+    border-color: #f3b8ff;
     color: #ffffff;
   }
   .duel-arena__action:active {
@@ -290,17 +324,20 @@
   .duel-arena [hidden] {
     display: none;
   }
-  @media (max-width: 42rem) {
+  @media (max-width: 48rem) {
     .duel-arena__stage {
       height: 240px;
     }
     .duel-arena__fighter-tag {
       display: none;
     }
+    .duel-arena__actions {
+      gap: 0.28rem;
+    }
     .duel-arena__action {
-      min-height: 2.15rem;
-      padding: 0.28rem 0.9rem;
-      font-size: 0.76rem;
+      min-height: 2.05rem;
+      padding: 0.24rem 0.62rem;
+      font-size: 0.72rem;
     }
     .duel-arena__hud {
       justify-content: center;
@@ -311,6 +348,7 @@
     .duel-arena__canvas,
     .duel-arena__fallback,
     .duel-arena__stage,
+    .duel-arena__fighter-tag,
     .duel-arena__action,
     .duel-arena__pause {
       transition: none;
