@@ -309,6 +309,50 @@ describe("initCalendarHeaderVisual interactions", () => {
     document.cookie = "cs_logged_in=; Max-Age=0; path=/";
   });
 
+  it("routes signed-in members to intent=link for configured unlinked Google/Microsoft providers when switching tabs", async () => {
+    const loginHref = "/login/?next=%2Fevent-calendar%2F";
+    const root = buildRoot();
+    const cta = root.querySelector<HTMLAnchorElement>("[data-cal-primary-cta]")!;
+    cta.dataset.requireAccountHref = loginHref;
+    cta.dataset.requireProvider = "google";
+    cta.dataset.requireProviderNext = "/event-calendar/";
+
+    const { resetSessionClientCache } = await import("../../../src/lib/auth/session-client");
+    resetSessionClientCache();
+    const origFetch = globalThis.fetch;
+    globalThis.fetch = (async () =>
+      new Response(
+        JSON.stringify({
+          member: { email: "builder@co.org", email_verified: true },
+          linked_providers: [],
+          configured_providers: { google: true, microsoft: true, apple: false },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      )) as typeof fetch;
+
+    try {
+      document.cookie = "cs_logged_in=1; path=/";
+      initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
+      await new Promise((r) => setTimeout(r, 10));
+
+      expect(cta.getAttribute("href")).toBe(
+        "/api/auth/oauth/google/start?intent=link&next=%2Fevent-calendar%2F",
+      );
+
+      root.querySelector<HTMLButtonElement>('[data-cal-provider="apple"]')!.click();
+      expect(cta.getAttribute("href")).toBe(CALENDAR_WEBCAL_URL);
+
+      root.querySelector<HTMLButtonElement>('[data-cal-provider="outlook"]')!.click();
+      expect(cta.getAttribute("href")).toBe(
+        "/api/auth/oauth/microsoft/start?intent=link&next=%2Fevent-calendar%2F",
+      );
+    } finally {
+      globalThis.fetch = origFetch;
+      resetSessionClientCache();
+      document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+    }
+  });
+
   it("navigates months, jumps to Today, and toggles between Month and Agenda views", () => {
     const root = buildRoot();
     initCalendarHeaderVisual(root, () => Date.parse("2026-12-28T15:00:00Z"));
