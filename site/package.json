@@ -35,15 +35,15 @@
     "test:visual": "playwright test --config playwright.visual.config.ts"
   },
   "dependencies": {
-    "@astrojs/sitemap": "3.7.7",
+    "@astrojs/sitemap": "3.7.8",
     "@colorado-startups/post-quantum-encrypted-logins": "^0.2.0",
     "@cs/guildalf": "*",
     "@cs/shared": "*",
     "@cs/webseidon": "*",
     "@modelcontextprotocol/server": "2.5.0",
     "@observablehq/plot": "0.6.19",
-    "@rive-app/canvas": "2.59.0",
-    "astro": "7.5.0",
+    "@rive-app/canvas": "2.60.0",
+    "astro": "7.5.2",
     "maplibre-gl": "6.22.0",
     "three": "0.187.0",
     "yaml": "2.9.1",
@@ -53,18 +53,18 @@
     "@astrojs/check": "0.9.12",
     "@colorado-startups/ai-application-connectors": "^0.1.1",
     "@axe-core/playwright": "4.14.1",
-    "@cloudflare/vitest-plugin": "1.11.2",
+    "@cloudflare/vitest-plugin": "1.12.1",
     "@mswjs/interceptors": "0.45.15",
-    "@playwright/test": "1.65.2",
+    "@playwright/test": "1.66.0",
     "@types/three": "0.187.0",
     "axe-core": "4.14.1",
     "fontkitten": "1.0.3",
-    "jsdom": "31.1.0",
-    "msw": "3.0.10",
+    "jsdom": "31.3.0",
+    "msw": "3.0.11",
     "pagefind": "1.6.0",
     "sharp": "0.35.6",
     "typescript": "6.0.3",
     "vitest": "5.1.2",
-    "wrangler": "4.173.0"
+    "wrangler": "4.175.0"
   }
 }
