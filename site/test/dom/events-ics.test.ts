@@ -7,10 +7,8 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { feedUrl } from "../../../scripts/events/fetch-ics.mjs";
-import { SNAPSHOT } from "../../src/components/events/events";
 import { applyFilter, NO_FILTER } from "../../src/components/events/list-filter";
-import { CALENDAR_ID, calendarFeedSubscribeUrl } from "../../src/components/info/links";
+import { CALENDAR_WEBCAL_URL } from "../../src/components/info/links";
 import { DIST_DIR, readDist, sitemapPaths } from "./pages";
 
 const html = readDist("event-calendar/index.html");
@@ -71,14 +69,12 @@ describe("the Subscribe to all events link", () => {
     expect(text(link)).toBe("Subscribe to all events");
     expect(link.compareDocumentPosition(rows[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(text(link.parentElement)).toMatch(/calendar app/);
-    expect(text(link.parentElement)).toMatch(/Google Calendar/);
+    expect(text(link.parentElement)).toMatch(/live submissions/);
   });
 
-  it("is the public feed the build reads, as webcal so a calendar app subscribes", () => {
+  it("points to the live merged webcal feed including community submissions", () => {
     const href = link.getAttribute("href")!;
-    expect(href).toBe(calendarFeedSubscribeUrl());
-    expect(href.replace(/^webcal:/, "https:")).toBe(feedUrl(CALENDAR_ID));
-    expect(href.replace(/^webcal:/, "https:")).toBe(SNAPSHOT?.source);
+    expect(href).toBe(CALENDAR_WEBCAL_URL);
   });
 });
 

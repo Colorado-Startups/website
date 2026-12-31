@@ -121,6 +121,45 @@ describe("initAccountSubmitGate", () => {
     expect((doc.querySelector("[data-submit-guest-gate]") as HTMLElement).hidden).toBe(false);
     expect((doc.querySelector("[data-submit-unverified-gate]") as HTMLElement).hidden).toBe(true);
   });
+
+  it("unlocks multiple forms and panels and populates verified readonly email across all of them", async () => {
+    document.body.innerHTML = `
+      <div data-account-submit-shell>
+        <div data-submit-guest-gate>Guest</div>
+        <div data-submit-unverified-gate hidden>Unverified</div>
+        <form data-account-submit-form hidden>
+          <p data-submit-verified-banner data-verified-note="Single event."></p>
+          <input name="submitter_email" value="" />
+        </form>
+        <section data-account-submit-panel hidden>
+          <form data-account-submit-form hidden>
+            <p data-submit-verified-banner data-verified-note="Recurring feed."></p>
+            <input name="submitter_email" value="" />
+          </form>
+        </section>
+      </div>`;
+    const fetchFn = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({ member: { email: "multi@example.org", email_verified: true } }),
+          { status: 200 },
+        ),
+    );
+    const state = await initAccountSubmitGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+    expect(state).toBe("verified");
+    const forms = [...document.querySelectorAll<HTMLFormElement>("form[data-account-submit-form]")];
+    expect(forms).toHaveLength(2);
+    for (const form of forms) {
+      expect(form.hidden).toBe(false);
+      const input = form.elements.namedItem("submitter_email") as HTMLInputElement;
+      expect(input.value).toBe("multi@example.org");
+      expect(input.readOnly).toBe(true);
+    }
+    expect((document.querySelector("[data-account-submit-panel]") as HTMLElement).hidden).toBe(false);
+  });
 });
 
 describe("initAuthGatedSubmitLinks", () => {

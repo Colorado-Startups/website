@@ -34,13 +34,14 @@ export async function initAccountSubmitGate(
   }
   const guestGate = shell.querySelector("[data-submit-guest-gate]");
   const unverifiedGate = shell.querySelector("[data-submit-unverified-gate]");
-  const form = shell.querySelector("form[data-account-submit-form]");
-  const banner = shell.querySelector("[data-submit-verified-banner]");
+  const forms = [...shell.querySelectorAll<HTMLFormElement>("form[data-account-submit-form]")];
+  const panels = [...shell.querySelectorAll<HTMLElement>("[data-account-submit-panel]")];
+  const banners = [...shell.querySelectorAll<HTMLElement>("[data-submit-verified-banner]")];
 
   if (
     !(guestGate instanceof HTMLElement) ||
     !(unverifiedGate instanceof HTMLElement) ||
-    !(form instanceof HTMLFormElement)
+    forms.length === 0
   ) {
     return "guest";
   }
@@ -76,25 +77,31 @@ export async function initAccountSubmitGate(
   if (member.email_verified !== true) {
     guestGate.hidden = true;
     unverifiedGate.hidden = false;
-    form.hidden = true;
+    for (const form of forms) form.hidden = true;
+    for (const panel of panels) panel.hidden = true;
     return "unverified";
   }
 
   guestGate.hidden = true;
   unverifiedGate.hidden = true;
-  form.hidden = false;
+  for (const form of forms) form.hidden = false;
+  for (const panel of panels) panel.hidden = false;
 
   const email = typeof member.email === "string" ? member.email.trim() : "";
-  for (const fieldName of ["email", "submitter_email"]) {
-    const input = form.elements.namedItem(fieldName);
-    if (input instanceof HTMLInputElement && email) {
-      input.value = email;
-      input.readOnly = true;
+  for (const form of forms) {
+    for (const fieldName of ["email", "submitter_email"]) {
+      const input = form.elements.namedItem(fieldName);
+      if (input instanceof HTMLInputElement && email) {
+        input.value = email;
+        input.readOnly = true;
+      }
     }
   }
-  if (banner instanceof HTMLElement && email) {
-    const note = banner.dataset.verifiedNote?.trim() ?? "";
-    banner.textContent = note ? `Signed in as ${email}. ${note}` : `Signed in as ${email}.`;
+  for (const banner of banners) {
+    if (email) {
+      const note = banner.dataset.verifiedNote?.trim() ?? "";
+      banner.textContent = note ? `Signed in as ${email}. ${note}` : `Signed in as ${email}.`;
+    }
   }
 
   return "verified";

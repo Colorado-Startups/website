@@ -1,6 +1,27 @@
 ---
 import BaseLayout from "../../../layouts/BaseLayout.astro";
 ---
-<BaseLayout title="Event added" description="Your event is live on the Colorado Startups calendar." noindex>
-  <section class="section section--lit"><div class="wrap stack"><h1>Event added</h1><p class="lede">Your event passed automated checks and is now live on the Colorado Startups calendar.</p><p>It is available immediately in the event list, the subscribable <a href="/calendar.ics">ICS calendar feed</a>, the open JSON feed, and Calendriel MCP.</p><p class="btn-row"><a class="btn btn--gold" href="/event-calendar/#all-events">View it on the event calendar</a></p></div></section>
+<BaseLayout title="Event added" description="Your submission has been received for the Colorado Startups calendar." noindex>
+  <section class="section section--lit">
+    <div class="wrap stack">
+      <h1 data-thanks-heading>Event added</h1>
+      <p class="lede" data-thanks-lede>Your event passed automated checks and is now live on the Colorado Startups calendar.</p>
+      <p data-thanks-detail>It is available immediately in the event list, the subscribable <a href="/calendar.ics">ICS calendar feed</a>, the open JSON feed, and Calendriel MCP.</p>
+      <p class="btn-row"><a class="btn btn--gold" href="/event-calendar/#all-events">View it on the event calendar</a></p>
+    </div>
+  </section>
 </BaseLayout>
+
+<script>
+  if (new URLSearchParams(location.search).get("kind") === "feed") {
+    const h = document.querySelector("[data-thanks-heading]");
+    const lede = document.querySelector("[data-thanks-lede]");
+    const detail = document.querySelector("[data-thanks-detail]");
+    if (h) h.textContent = "Recurring calendar submitted";
+    if (lede) lede.textContent = "Your recurring calendar feed has been saved for verification and 6-hour auto-sync onboarding.";
+    if (detail) {
+      detail.textContent =
+        "Once verified in Colorado-Startups/events sources.yaml, upcoming events sync automatically every 6 hours to the calendar, live ICS feed, open JSON feed, and Calendriel MCP.";
+    }
+  }
+</script>

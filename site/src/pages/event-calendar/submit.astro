@@ -3,9 +3,11 @@ import { REGION_IDS } from "@cs/shared";
 
 import Turnstile from "../../components/forms/Turnstile.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
+import { EVENT_SOURCE_FIELDS as SF, EVENT_SOURCE_KINDS } from "../../lib/events/source-submit";
 import { EVENT_SUBMIT_FIELDS as F, EVENT_SUBMIT_PATH } from "../../lib/events/submit";
 
 const regions = [...REGION_IDS, "statewide", "elsewhere"];
+const sourceRegions = [...REGION_IDS, "statewide"];
 const encodedReturnTo = encodeURIComponent(EVENT_SUBMIT_PATH);
 const errors = {
   invalid: "Some answers did not pass automated checks. Confirm the event is upcoming, links use HTTPS, and titles contain plain text without placeholders or URLs.",
@@ -79,6 +81,47 @@ const errors = {
         <Turnstile action="event-submit" />
         <button class="btn btn--gold" type="submit">Add event to calendar</button>
       </form>
+
+      <section id="recurring-feed" class="stack recurring-section" data-account-submit-panel hidden>
+        <h2>Auto-sync a recurring calendar (Luma, Meetup, or ICS)</h2>
+        <p class="lede">
+          Running an ongoing event series? Luma (<code>https://luma.com/...</code>) and Meetup calendars auto-detect
+          their public ICS feed and sync every 6 hours. Prefer GitHub?{" "}
+          <a href="https://github.com/Colorado-Startups/events/issues/new?template=add-source.yml" rel="noopener">
+            Open an add-source issue directly
+          </a>.
+        </p>
+        <form method="post" action="/api/event-source-submit" class="panel form-grid" data-account-submit-form hidden>
+          <p
+            class="verified-banner"
+            role="status"
+            aria-live="polite"
+            data-submit-verified-banner
+            data-verified-note="Your recurring feed submission will be linked privately to this verified address."
+          >
+            Signed in as a verified Colorado Startups member. Your recurring feed submission will be linked privately to your verified address.
+          </p>
+          <input type="hidden" name="return_to" value={EVENT_SUBMIT_PATH} />
+          <input type="hidden" name="ts" value="" data-load-stamp />
+          <input type="hidden" name="loaded_at" value="" data-loaded-at />
+          <div class="hp" aria-hidden="true"><label>Leave this empty <input name="website" type="text" tabindex="-1" autocomplete="off" /></label></div>
+          <div class="field"><label for="src-name">Organization or series name</label><input id="src-name" name={SF.name} required maxlength="120" /></div>
+          <div class="field"><label for="src-url">Public calendar URL</label><input id="src-url" name={SF.url} type="url" required placeholder="https://luma.com/your-calendar" /></div>
+          <div class="field">
+            <label for="src-kind">Calendar platform</label>
+            <select id="src-kind" name={SF.kind} required>
+              <option value="">Choose one</option>
+              {EVENT_SOURCE_KINDS.map((kind) => <option value={kind}>{kind === "ics" ? "ICS feed" : kind[0]!.toUpperCase() + kind.slice(1)}</option>)}
+            </select>
+          </div>
+          <div class="field"><label for="src-region">Region</label><select id="src-region" name={SF.region} required><option value="">Choose one</option>{sourceRegions.map((r) => <option value={r}>{r.replaceAll("-", " ")}</option>)}</select></div>
+          <div class="field"><label for="src-feed-url">Public ICS feed URL (required for ICS; optional for Luma/Meetup)</label><input id="src-feed-url" name={SF.feedUrl} type="url" placeholder="https://" /></div>
+          <div class="field"><label for="src-notes">Notes (optional, kept private)</label><textarea id="src-notes" name={SF.notes} rows="3" maxlength="2000"></textarea></div>
+          <div class="field"><label for="src-email">Your account email (kept private)</label><input id="src-email" name={SF.submitterEmail} type="email" readonly autocomplete="email" /></div>
+          <Turnstile action="event-source-submit" />
+          <button class="btn btn--stone" type="submit">Submit recurring calendar</button>
+        </form>
+      </section>
     </div>
   </section>
 </BaseLayout>
@@ -96,7 +139,8 @@ const errors = {
   .narrow { max-width: 48rem; }
   .submit-gate { display: grid; gap: var(--s-3); padding: var(--s-5); }
   .submit-gate h2, .submit-gate p { margin: 0; }
-  .submit-gate[hidden], form[data-account-submit-form][hidden] { display: none; }
+  .submit-gate[hidden], [data-account-submit-panel][hidden], form[data-account-submit-form][hidden] { display: none; }
+  .recurring-section { margin-top: var(--s-6); padding-top: var(--s-5); border-top: var(--line-hair) solid var(--c-border); }
   .verified-banner {
     margin: 0;
     padding: var(--s-3);
