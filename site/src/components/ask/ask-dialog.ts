@@ -25,6 +25,7 @@ export function initAskDialog(root: HTMLElement, store: () => Pick<Storage, "get
     root.dataset.askKey = on ? "on" : "off";
     button.toggleAttribute("aria-keyshortcuts", on);
     if (on) button.setAttribute("aria-keyshortcuts", "/");
+    button.title = on ? "Search (keyboard shortcut: press /)" : "Search";
   };
   setKeyOn(keyOn);
 

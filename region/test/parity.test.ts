@@ -227,6 +227,14 @@ test("search dialog shortcut helpers honor modifiers, typing targets, and WCAG 2
     }),
     false,
   );
+
+  const searchDialog = readFileSync(join(ROOT, "region/src/components/SearchDialog.astro"), "utf8");
+  assert.ok(searchDialog.includes("Keyboard shortcut: press"));
+  assert.ok(searchDialog.includes('aria-describedby="search-dialog-key-hint"'));
+  assert.ok(searchDialog.includes("Press the slash key on your keyboard"));
+
+  const searchButton = readFileSync(join(ROOT, "region/src/components/SearchButton.astro"), "utf8");
+  assert.ok(searchButton.includes('title="Search (keyboard shortcut: press /)"'));
 });
 
 test("regional sources enforce Colympus CTA, /join/slack/, zero Founder Game, zero Open in Claude, zero em dashes, and CSP img-src", () => {

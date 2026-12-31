@@ -96,7 +96,7 @@ describe("the / shortcut", () => {
 const SLOT = `
 <div data-ask-slot>
   <a href="/ask/" data-ask-link>Search</a>
-  <button type="button" data-ask-open hidden>Search <kbd>/</kbd></button>
+  <button type="button" title="Search (keyboard shortcut: press /)" data-ask-open hidden>Search <kbd>/</kbd></button>
   <template data-ask-template>
     <dialog aria-label="Search">
       <input name="q" type="search" />
@@ -138,6 +138,7 @@ describe("turning the / key off", () => {
   it("is on by default: / opens the dialog and the hint shows", () => {
     const slot = setUp(() => memory());
     expect(slot.dataset.askKey).toBe("on");
+    expect(slot.querySelector<HTMLButtonElement>("[data-ask-open]")?.title).toBe("Search (keyboard shortcut: press /)");
     pressSlash();
     expect(dialog()?.open).toBe(true);
     expect(dialog()?.querySelector<HTMLInputElement>("[data-ask-key-toggle]")?.checked).toBe(true);
@@ -146,10 +147,12 @@ describe("turning the / key off", () => {
   it("stays off after a page load: / does nothing, the hint hides, the button still opens", () => {
     const slot = setUp(() => memory({ [ASK_KEY_STORE]: "off" }));
     expect(slot.dataset.askKey).toBe("off");
-    expect(slot.querySelector("[data-ask-open]")?.hasAttribute("aria-keyshortcuts")).toBe(false);
+    const button = slot.querySelector<HTMLButtonElement>("[data-ask-open]")!;
+    expect(button.hasAttribute("aria-keyshortcuts")).toBe(false);
+    expect(button.title).toBe("Search");
     pressSlash();
     expect(dialog()).toBeNull();
-    slot.querySelector<HTMLButtonElement>("[data-ask-open]")!.click();
+    button.click();
     expect(dialog()?.open).toBe(true);
     expect(dialog()?.querySelector<HTMLInputElement>("[data-ask-key-toggle]")?.checked).toBe(false);
   });
@@ -157,12 +160,14 @@ describe("turning the / key off", () => {
   it("saves the checkbox on the device and stops / at once", () => {
     const store = memory();
     const slot = setUp(() => store);
-    slot.querySelector<HTMLButtonElement>("[data-ask-open]")!.click();
+    const button = slot.querySelector<HTMLButtonElement>("[data-ask-open]")!;
+    button.click();
     const box = dialog()!.querySelector<HTMLInputElement>("[data-ask-key-toggle]")!;
     box.checked = false;
     box.dispatchEvent(new Event("change"));
     expect(store.data.get(ASK_KEY_STORE)).toBe("off");
     expect(slot.dataset.askKey).toBe("off");
+    expect(button.title).toBe("Search");
     dialog()!.open = false;
     pressSlash();
     expect(dialog()!.open).toBe(false);

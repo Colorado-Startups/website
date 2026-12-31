@@ -56,12 +56,18 @@ test("the search dialog is search-only without Resourcus or Connect your AI link
   await page.keyboard.press("/");
   await expect(field(page)).toBeVisible();
   await expect(dialog(page).getByRole("button", { name: "Search" })).toBeVisible();
-  await expect(dialog(page).getByLabel("Open search with the / key")).toBeVisible();
+  const shortcutToggle = dialog(page).getByLabel("Keyboard shortcut: press / (slash) to open search");
+  await expect(shortcutToggle).toBeVisible();
+  await expect(shortcutToggle).toHaveAttribute("aria-describedby", "ask-dialog-key-hint");
+  await expect(dialog(page).getByText(/Press the slash key on your keyboard from any page/)).toBeVisible();
   await expect(dialog(page).getByRole("link", { name: /Ask Resourcus/i })).toHaveCount(0);
   await expect(dialog(page).getByRole("link", { name: /Connect your AI/i })).toHaveCount(0);
   await expect(dialog(page).locator("[data-ask-ai]")).toHaveCount(0);
   await expect(dialog(page).getByRole("link", { name: /Open in Claude/iu })).toHaveCount(0);
   await expect(dialog(page).locator('a[href*="claude.ai/new"]')).toHaveCount(0);
+  await expect(page.locator(".site-header [data-ask-open]")).toHaveAttribute("title", "Search (keyboard shortcut: press /)");
+  await shortcutToggle.uncheck();
+  await expect(page.locator(".site-header [data-ask-open]")).toHaveAttribute("title", "Search");
 });
 
 test("a / with Ctrl held, or typed in a page's own field, leaves the dialog shut", async ({ page }) => {
