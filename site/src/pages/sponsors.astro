@@ -1,7 +1,8 @@
 ---
-// /sponsors/: Colorado Community Sponsor Leaderboard (14 sponsors, with
-// verified figures published as ranges and sponsor marks kept clean) plus the
-// GitHub Sponsors wall backing Colorado Startups.
+// /sponsors/: Colorado Community Sponsor Leaderboard (27 sponsors, with
+// verified figures published as ranges and sponsor marks kept clean), the
+// public Sponsorship Charter and 3-lane 2027 Initiative Underwriting guide,
+// plus the GitHub Sponsors wall backing Colorado Startups.
 // Lib/sponsors.ts parses data/sponsors/sponsors.yaml for the GitHub Sponsors
 // section, keeping the endorsement disclosure GitHub Sponsors terms ask for.
 import { getCollection } from "astro:content";
@@ -72,6 +73,8 @@ const labelFor = (slug: string) =>
       <div class="btn-row" id="rate-karma">
         <a class="btn btn--gold" href="/sponsor-leaderboard/rate/">Rate a Sponsor (7 Criteria)</a>
         <a class="btn btn--gold" href="/sponsor-leaderboard/nominate/">Submit Past-Year $ Sponsored</a>
+        <a class="btn btn--stone" href="#charter">Sponsorship Charter</a>
+        <a class="btn btn--stone" href="#underwriting">2027 Underwriting Pools</a>
         <a class="btn btn--stone" href="/sponsor-leaderboard/">Full Methodology &amp; Rubric</a>
         <a class="btn btn--quiet" href="/data/sponsor-leaderboard.json">Open data JSON</a>
       </div>
@@ -121,11 +124,139 @@ const labelFor = (slug: string) =>
     </div>
   </section>
 
+  <section class="section section--lit" id="charter" aria-labelledby="charter-title">
+    <div class="wrap stack">
+      <h2 id="charter-title">Colorado Startups Sponsorship Charter</h2>
+      <p class="lede">
+        Colorado Startups is a founder-first community across all 7 Colorado regions (Photon Mountain, Fluxon Ridge,
+        Plasma Prairie, Neuron Basin, Graviton Upland, Therma Mesa, and Zeolite Plateau). Sponsorships keep our
+        open-source tools, regional gatherings, and founder compute perks free for builders without compromising
+        community independence.
+      </p>
+      <div class="charter-grid">
+        <article class="panel charter-card">
+          <h3>What sponsorship never buys</h3>
+          <ul>
+            <li><strong>No pay-to-play:</strong> Zero editorial control, guaranteed speaking slots, or boosted Impact Karma ratings.</li>
+            <li><strong>No member list access:</strong> We never sell, rent, or hand over founder emails, Slack rosters, or private account data.</li>
+            <li><strong>No custom deliverables:</strong> Zero bespoke ad campaigns, lead-generation blasts, or custom agency work.</li>
+            <li><strong>No governance steering:</strong> Sponsors hold zero board seats, roadmap vetoes, or program control.</li>
+            <li><strong>No SEO link selling:</strong> Sponsor links use <code>rel="sponsored"</code> and point only to a corporate homepage, never product checkout pages, call-to-action banners, or paid backlinks.</li>
+          </ul>
+        </article>
+        <article class="panel charter-card">
+          <h3>How we protect independence</h3>
+          <ul>
+            <li><strong>25% diversification cap:</strong> No single underwriter exceeds 25% of our $200,000 annual Initiative Underwriting target ($50,000 maximum). Early anchor commitments above 25% of funds on hand trigger a 3:1 diversification matching goal.</li>
+            <li><strong>Cash-ranked Sponsor Leaderboard:</strong> Pillar 1 ranks verified past-year cash dollars (<code>past_year_sponsored_usd</code>), including cash supporting Colorado Startups and other Colorado startup programs. Verified founder-redeemed in-kind perks (<code>in_kind_value_usd</code>) display separately as a companion badge, never unredeemed pool caps.</li>
+            <li><strong>Independent Impact Karma:</strong> All 5 tiers publish openly at N &gt;= 5 (<code>full-public</code>) with zero sponsor override.</li>
+            <li><strong>Tax and QSP clarity:</strong> Initiative Underwriting is structured to meet IRC §513(i) qualified sponsorship payment rules (&lt;= 2% fair-market-value return benefit safe harbor under Treas. Reg. §1.513-4); sponsors should confirm tax treatment with their advisor. Cash grants and physical donated hardware (Form 8283 rules apply above $5,000) differ from cloud compute credits, which are direct provider perks and not IRC §170 charitable deductions.</li>
+            <li><strong>Entity firewall:</strong> Tax-deductible 501(c)(3) Initiative Underwriting (fiscally sponsored via Glider, Inc.) funds strictly charitable and educational programs and never subsidizes lobbying, political activity, or standalone 501(c)(4) advocacy organizations such as Colorado Compute. GitHub Sponsors payments support Colorado Startups, Ltd. and are not tax-deductible.</li>
+          </ul>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="underwriting" aria-labelledby="underwriting-title">
+    <div class="wrap stack">
+      <h2 id="underwriting-title">2027 Three-Lane Sponsorship &amp; Initiative Underwriting</h2>
+      <p class="lede">
+        Every tier stays self-serve or high-floor so we focus on building for founders instead of chasing small checks.
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Three sponsorship lanes">
+        <table class="sponsor-table">
+          <thead>
+            <tr>
+              <th scope="col">Lane</th>
+              <th scope="col">Floor</th>
+              <th scope="col">Entity &amp; tax status</th>
+              <th scope="col">Scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">1. Self-Serve Open-Source Support</th>
+              <td>$5 to $500/month or $25/$100 one-time ($6,000/year ceiling)</td>
+              <td>Colorado Startups, Ltd. (not tax-deductible)</td>
+              <td>Zero-touch GitHub Sponsors funding website hosting, CC0 data, and open-source founder tools.</td>
+            </tr>
+            <tr>
+              <th scope="row">2. Verified Partner Perks (In-Kind)</th>
+              <td>&gt;= $25,000 committed Colorado founder credit pool (&gt;= $1,000/founder)</td>
+              <td>Direct provider-to-founder credits (not IRC §170 charitable deductions)</td>
+              <td>High-utility compute, cloud, dev-tool, or finance/legal credits on <a href="/perks/">/perks/</a> and <a href="/startup-credits/">/startup-credits/</a> with traps disclosed openly.</td>
+            </tr>
+            <tr>
+              <th scope="row">3. Initiative Underwriting Pools</th>
+              <td>$10,000 Underwriter · $25,000 Partner · $50,000 Anchor (25% cap)</td>
+              <td>501(c)(3) fiscal sponsorship via Glider, Inc. (2027 annual budget addendum in progress)</td>
+              <td>Neutral IRC §513(i) acknowledgment across 4 charitable pools with zero custom deliverables and zero lobbying.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3>2027 Initiative Underwriting Pools ($200,000 Target)</h3>
+      <p class="meta">
+        All 4 pools run as segregated accounting classes inside one restricted fund under Glider, Inc. (501(c)(3)), with a
+        12-month surplus redirection clause under Glider variance power. Single-underwriter ceiling: $50,000 (25%).
+      </p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label="2027 initiative underwriting pools">
+        <table class="sponsor-table">
+          <thead>
+            <tr>
+              <th scope="col">Initiative pool</th>
+              <th scope="col">2027 target</th>
+              <th scope="col">Eligible charitable and educational scope</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">Open State Open-Weight Compute &amp; Founder Perks</th>
+              <td>$75,000</td>
+              <td>Charitable and educational open-weight compute grants, physical donated GPU hardware, and open perks infrastructure.</td>
+            </tr>
+            <tr>
+              <th scope="row">7-Region Community Ops</th>
+              <td>$50,000</td>
+              <td>Statewide gatherings, venues, and chapter operations across all 7 Colorado regions.</td>
+            </tr>
+            <tr>
+              <th scope="row">Open-Source Ecosystem Tools</th>
+              <td>$40,000</td>
+              <td>coloradostartups.org, Ecosystem Canvas, Event Calendar, Colympus, Hero Agents, MCP servers, and CC0 datasets.</td>
+            </tr>
+            <tr>
+              <th scope="row">Boulder Startup Week &amp; Glider Community Programs</th>
+              <td>$35,000</td>
+              <td>Boulder Startup Week 2027 and aligned Glider civic and community programming.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="btn-row">
+        <a class="btn btn--gold" href="/contact/">Discuss 2027 Underwriting</a>
+        <a class="btn btn--stone" href="/perks/#partner-perks-floor">Offer Verified Founder Perks</a>
+      </p>
+
+      <h3>Colorado Startups 2027 Underwriters</h3>
+      <p class="meta">
+        Top verified cash underwriters and verified founder-redeemed perk partners backing Colorado Startups appear here
+        with neutral corporate homepage links and direct links to their <a href="/sponsor-leaderboard/">Sponsor Leaderboard</a>
+        profiles.
+      </p>
+      <div class="panel underwriters-empty" data-underwriters-showcase>
+        <p>No 2027 underwriters published yet. Verified 2027 Initiative Underwriters and founder-redeemed perk partners will appear here after confirmation.</p>
+      </div>
+    </div>
+  </section>
+
   <section class="section section--lit" aria-labelledby="github-sponsors-title">
     <div class="wrap stack">
-      <h2 id="github-sponsors-title">GitHub Sponsors</h2>
-      <p class="lede">Sponsor Colorado Startups directly through GitHub Sponsors to keep our open-source ecosystem running.</p>
-      <p>Every tier puts your name on this page. Each tier's rewards are listed on GitHub.</p>
+      <h2 id="github-sponsors-title">Lane 1: GitHub Sponsors</h2>
+      <p class="lede">Sponsor Colorado Startups directly through GitHub Sponsors ($5 to $500/month or one-time gifts, $6,000/year ceiling) to keep our open-source ecosystem running.</p>
+      <p>Every tier puts your name on this page. Each tier's rewards are listed on GitHub. Payments support Colorado Startups, Ltd. and are not tax-deductible.</p>
       <div>
         <Button href={SPONSORS_URL}>Sponsor us</Button>
       </div>
@@ -289,5 +420,44 @@ const labelFor = (slug: string) =>
   }
   .names a {
     font-weight: 700;
+  }
+  .charter-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+    gap: var(--s-4);
+  }
+  .charter-card {
+    padding: var(--s-4);
+  }
+  .charter-card h3 {
+    margin-top: 0;
+  }
+  .charter-card ul {
+    margin: 0;
+    padding-left: var(--s-4);
+    display: grid;
+    gap: var(--s-2);
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  .sponsor-table {
+    width: 100%;
+    min-width: 34rem;
+    border-collapse: collapse;
+    background: var(--c-surface);
+  }
+  .sponsor-table th,
+  .sponsor-table td {
+    text-align: left;
+    vertical-align: top;
+    padding: var(--s-2) var(--s-3);
+    border-bottom: var(--line-hair) solid var(--c-rule);
+  }
+  .underwriters-empty {
+    padding: var(--s-4);
+  }
+  .underwriters-empty p {
+    margin: 0;
   }
 </style>
