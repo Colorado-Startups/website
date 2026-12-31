@@ -1032,13 +1032,20 @@ export async function mountDuelArena3D(
   // Subtle room environment reflection map for gleaming hilts and floor highlights
   let pmrem: PMREMGenerator | null = null;
   let envRT: WebGLRenderTarget | null = null;
+  let envScene: RoomEnvironment | null = null;
   try {
     pmrem = new PMREMGenerator(renderer);
-    envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
+    envScene = new RoomEnvironment();
+    envRT = pmrem.fromScene(envScene, 0.04);
     scene.environment = envRT.texture;
     scene.environmentIntensity = 0.28;
   } catch {
+    envRT?.dispose();
     envRT = null;
+    pmrem?.dispose();
+    pmrem = null;
+  } finally {
+    envScene?.dispose();
   }
 
   const camera = new PerspectiveCamera(CAMERA_FOV, width / height, 0.1, 45);
@@ -1048,27 +1055,40 @@ export async function mountDuelArena3D(
   // Optical HDR post-processing bloom pipeline (high threshold keeps characters razor-sharp)
   let composer: EffectComposer | null = null;
   let bloomPass: UnrealBloomPass | null = null;
+  let outputPass: OutputPass | null = null;
   let composerRT: WebGLRenderTarget | null = null;
+  const disposeComposer = () => {
+    composer?.dispose();
+    composer = null;
+    outputPass?.dispose();
+    outputPass = null;
+    bloomPass?.dispose();
+    bloomPass = null;
+    composerRT?.dispose();
+    composerRT = null;
+  };
+  let lastComposerDpr = Math.min(
+    2,
+    typeof window === "undefined" ? 1 : window.devicePixelRatio || 1,
+  );
   try {
-    const dpr = Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
     composerRT = new WebGLRenderTarget(
-      Math.max(1, Math.round(width * dpr)),
-      Math.max(1, Math.round(height * dpr)),
+      Math.max(1, Math.round(width * lastComposerDpr)),
+      Math.max(1, Math.round(height * lastComposerDpr)),
       {
         type: HalfFloatType,
         samples: renderer.capabilities.isWebGL2 ? 4 : 0,
       },
     );
     composer = new EffectComposer(renderer, composerRT);
+    composer.setPixelRatio(lastComposerDpr);
     composer.addPass(new RenderPass(scene, camera));
     bloomPass = new UnrealBloomPass(new Vector2(width, height), 0.4, 0.4, 1.65);
     composer.addPass(bloomPass);
-    composer.addPass(new OutputPass());
+    outputPass = new OutputPass();
+    composer.addPass(outputPass);
   } catch {
-    composer = null;
-    bloomPass = null;
-    composerRT?.dispose();
-    composerRT = null;
+    disposeComposer();
   }
 
   let lastComposerW = width;
@@ -1077,9 +1097,12 @@ export async function mountDuelArena3D(
     if (!composer) return;
     const w = Math.max(1, Math.round(canvas.clientWidth || container.clientWidth || FALLBACK_WIDTH));
     const h = Math.max(1, Math.round(canvas.clientHeight || container.clientHeight || FALLBACK_HEIGHT));
-    if (w !== lastComposerW || h !== lastComposerH) {
+    const dpr = Math.min(2, typeof window === "undefined" ? 1 : window.devicePixelRatio || 1);
+    if (w !== lastComposerW || h !== lastComposerH || dpr !== lastComposerDpr) {
       lastComposerW = w;
       lastComposerH = h;
+      lastComposerDpr = dpr;
+      composer.setPixelRatio(dpr);
       composer.setSize(w, h);
       bloomPass?.resolution.set(w, h);
     }
@@ -1234,8 +1257,7 @@ export async function mountDuelArena3D(
     embers.points.geometry.dispose();
     disposeMaterial(embers.points.material as PointsMaterial);
     embers.texture?.dispose();
-    composerRT?.dispose();
-    bloomPass?.dispose();
+    disposeComposer();
     envRT?.dispose();
     pmrem?.dispose();
     renderer.dispose();
@@ -1683,8 +1705,7 @@ export async function mountDuelArena3D(
       embers.points.geometry.dispose();
       disposeMaterial(embers.points.material as PointsMaterial);
       embers.texture?.dispose();
-      composerRT?.dispose();
-      bloomPass?.dispose();
+      disposeComposer();
       envRT?.dispose();
       pmrem?.dispose();
       renderer.dispose();
