@@ -1373,6 +1373,17 @@ describe("CharacterNpcStage component and runtime contracts", () => {
     expect(stage.dataset.npcMovement).toBe("battle");
     expect(setMovement).toHaveBeenCalledWith("battle");
 
+    // External shared pause stays paused on movement click while updating selection.
+    const npc = doc.querySelector<HTMLElement>("[data-character-npc]")!;
+    setVisible.mockClear();
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: true } }));
+    expect(setVisible).toHaveBeenCalledWith(false);
+    setVisible.mockClear();
+    greetBtn.click();
+    expect(stage.dataset.npcMovement).toBe("greeting");
+    expect(setMovement).toHaveBeenCalledWith("greeting");
+    expect(setVisible).not.toHaveBeenCalledWith(true);
+
     const axeRes = await axe.run(doc.body, { rules: { "color-contrast": { enabled: false } } });
     expect(axeRes.violations).toEqual([]);
 

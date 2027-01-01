@@ -541,4 +541,21 @@ describe("mountNpcStage3D lifecycle guards", () => {
       4,
     );
   });
+
+  it("honors a movement selection changed during async mountNpcStage3D", async () => {
+    mockAnimations = [
+      { name: "Greeting_Energetic_Welcome", duration: 2.0 },
+      { name: "Dance_Step_Hip_Hop_Dance", duration: 2.0 },
+      { name: "Battle_Double_Blade_Spin", duration: 1.5 },
+    ];
+    const { container, canvas } = makeElements();
+    container.dataset.npcMovement = "greeting";
+    const pending = mountNpcStage3D(container, canvas, "/art/characters/linken-ocarina.glb");
+    // Simulate visitor clicking Dance while GLB is still downloading.
+    container.dataset.npcMovement = "dance";
+    const ctrl = await pending;
+    expect(ctrl.getMovement()).toBe("dance");
+    expect(container.dataset.npcMovement).toBe("dance");
+    ctrl.dispose();
+  });
 });

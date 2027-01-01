@@ -441,9 +441,11 @@ export async function mountNpcStage3D(
       hipsRestZ = hipsBone.position.z;
       hipsRestCaptured = true;
     }
-    const initialMode = availableMovements.includes(activeMovement)
-      ? activeMovement
-      : availableMovements[0]!;
+    const requestedMovement = container.dataset.npcMovement;
+    const initialMode =
+      isNpcMovementMode(requestedMovement) && availableMovements.includes(requestedMovement)
+        ? requestedMovement
+        : availableMovements[0]!;
     activeMovement = initialMode;
     container.dataset.npcMovement = activeMovement;
     const entry = buildActionsForMode(activeMovement);

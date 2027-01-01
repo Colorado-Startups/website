@@ -380,6 +380,7 @@ export function initCharacterNpcs(
     let celebrateTimeout = 0;
     let hoverTimer = 0;
     let userPaused = npc.dataset.npcPaused === "true";
+    let externalPaused = false;
     let selectedMovement: MovementMode = isMovementMode(stage?.dataset.npcMovement)
       ? stage.dataset.npcMovement
       : "greeting";
@@ -442,6 +443,7 @@ export function initCharacterNpcs(
     };
 
     const handleTogglePause = () => {
+      externalPaused = false;
       setUserPaused(!userPaused);
     };
 
@@ -452,10 +454,14 @@ export function initCharacterNpcs(
         const mode = btn.dataset.npcMove;
         if (!isMovementMode(mode)) return;
         syncMoveButtons(mode);
+        const existing = controllers.get(stage);
+        if (externalPaused) {
+          existing?.setMovement?.(mode);
+          return;
+        }
         if (userPaused) {
           setUserPaused(false);
         }
-        const existing = controllers.get(stage);
         if (existing) {
           touchStage(stage);
           existing.setMovement?.(mode);
@@ -470,7 +476,10 @@ export function initCharacterNpcs(
 
     const handleExternalPause = (event: Event) => {
       const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
-      if (typeof detail?.paused === "boolean") setUserPaused(detail.paused);
+      if (typeof detail?.paused === "boolean") {
+        externalPaused = detail.paused;
+        setUserPaused(detail.paused);
+      }
     };
 
     const triggerCelebrate = () => {
