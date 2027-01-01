@@ -208,7 +208,7 @@ lightSide:
     license: Apache-2.0
     surfaces: "Desktop · CLI"
     primaryMetric: "146k peak release"
-    secondaryMetric: "23.2k Brew 90d · 1.01M Q4 GH installers (+10%)"
+    secondaryMetric: "23.2k Brew 90d · 1.25M Q4 GH release assets (1.01M installers, +10%)"
     barScore: 52
     trend: rising
     rationale: "AAIF-stewarded open-source desktop and CLI agent with steady Q4 release growth and strong MCP support."
@@ -445,7 +445,7 @@ darkSide:
     barScore: 68
     trend: steady
     rationale: "Core corporate desktop assistant embedded across Microsoft 365, Teams, and Windows."
-  - id: grok
+  - id: grok-chat
     rank: 7
     name: Grok
     featured: true
@@ -478,7 +478,7 @@ darkSide:
     barScore: 42
     trend: rising
     rationale: "Google's agent-first desktop app and agy CLI (replaces Windsurf), #3 macOS developer tool on Homebrew."
-  - id: grok-build
+  - id: grok
     rank: 10
     name: Grok Build
     featured: false

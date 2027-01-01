@@ -68,7 +68,7 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     const connect = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
     expect(connect.querySelector('[data-connector-tile="zed"]')?.getAttribute("data-app-group")).toBe("open");
     expect(connect.querySelector('[data-connector-tile="openai"]')?.getAttribute("data-app-group")).toBe("desktop");
-    expect(connect.querySelector('[data-connector-tile="grok"]')?.getAttribute("data-app-group")).toBe("desktop");
+    expect(connect.querySelector('[data-connector-tile="grok-chat"]')?.getAttribute("data-app-group")).toBe("desktop");
     expect(connect.querySelector('[data-connector-tile="boodlebox"]')).toBeNull();
   });
 

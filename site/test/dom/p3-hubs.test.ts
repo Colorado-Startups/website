@@ -218,7 +218,7 @@ describe("P3 hubs", () => {
       "alt-github-copilot-cli",
       "prompt-m365-copilot",
       "alt-m365-copilot-cli",
-      "prompt-grok",
+      "prompt-grok-chat",
       "prompt-any",
     ]) {
       expect(page.getElementById(id), id).not.toBeNull();

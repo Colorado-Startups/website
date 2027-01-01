@@ -743,4 +743,86 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     });
     expect(wrongTopic.status).toBe(401);
   });
+
+  it("rejects split/extended and retired AI client IDs on DCR register and authorize without alias collisions", async () => {
+    const member = await signupMember("split-dcr@example.com");
+    const redirectUri = "http://127.0.0.1:43123/callback";
+
+    for (const badId of ["codex", "codex-cli", "grok-chat", "grok-web", "grok-desktop", "deepseek-harness", "boodlebox"]) {
+      const regRes = await handleRegister(
+        makeReq("/api/ai-oauth/register", "POST", {
+          origin: null,
+          body: {
+            client_name: `Test ${badId}`,
+            redirect_uris: [redirectUri],
+            ai_client_id: badId,
+            scope: "mcp:read",
+          },
+        }),
+        env,
+      );
+      expect(regRes.status, `register ${badId}`).toBe(400);
+      expect(await regRes.json()).toEqual({ error: "invalid_ai_client" });
+    }
+
+    const clientRows = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_oauth_clients").first<{ n: number }>();
+    expect(clientRows?.n).toBe(0);
+
+    // Valid split parents ("openai" and "grok" = Grok Build) register cleanly under their own IDs.
+    const okRegRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "ChatGPT",
+          redirect_uris: [redirectUri],
+          ai_client_id: "openai",
+          scope: "mcp:read",
+        },
+      }),
+      env,
+    );
+    expect(okRegRes.status).toBe(201);
+    const okReg = (await okRegRes.json()) as { client_id: string; ai_client_id: string };
+    expect(okReg.ai_client_id).toBe("openai");
+
+    const okGrokRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "Grok Build",
+          redirect_uris: [redirectUri],
+          ai_client_id: "grok",
+          scope: "mcp:read",
+        },
+      }),
+      env,
+    );
+    expect(okGrokRes.status).toBe(201);
+    const okGrok = (await okGrokRes.json()) as { client_id: string; ai_client_id: string };
+    expect(okGrok.ai_client_id).toBe("grok");
+
+    const pkce = await createPkcePair();
+    for (const badId of ["codex", "grok-chat", "boodlebox"]) {
+      const authRes = await handleAuthorize(
+        makeReq("/api/ai-oauth/authorize", "POST", {
+          cookie: member.cookie,
+          body: {
+            response_type: "code",
+            client_id: okReg.client_id,
+            redirect_uri: redirectUri,
+            code_challenge: pkce.challenge,
+            code_challenge_method: "S256",
+            scope: "mcp:read",
+            ai_client_id: badId,
+          },
+        }),
+        env,
+      );
+      expect(authRes.status, `authorize ${badId}`).toBe(400);
+      expect(await authRes.json()).toEqual({ error: "invalid_ai_client" });
+    }
+
+    const codeRows = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_oauth_auth_codes").first<{ n: number }>();
+    expect(codeRows?.n).toBe(0);
+  });
 });

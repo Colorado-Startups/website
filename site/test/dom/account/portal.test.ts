@@ -212,8 +212,8 @@ describe("/login/ and /account/ built pages", () => {
     expect(hermesCard.querySelector('a[href="/connect/?client=hermes&mode=cli#setup"]')).not.toBeNull();
     const janCard = aiAppsPanel.querySelector('[data-ai-app-card="jan"]')!;
     expect(janCard.querySelector('a[href="/connect/?client=jan&mode=cli#setup"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok-chat"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok"]')).not.toBeNull();
-    expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok-build"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="codex"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="deepseek-harness"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="open-webui"]')).not.toBeNull();

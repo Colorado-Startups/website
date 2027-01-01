@@ -28,7 +28,7 @@ export const ALL_PUBLIC_REPOS_GROUPS: readonly PublicRepoGroup[] = [
       { name: "website", repoUrl: org("website"), boardUrl: board(13), role: "Public site, 7 regional Workers, /mcp umbrella" },
       { name: "brand", repoUrl: org("brand"), role: "Brand v5 tokens, crests, and art pipeline" },
       { name: ".github", repoUrl: org(".github"), role: "Colorado Startups GitHub organization profile and defaults" },
-      { name: "ai-application-connectors", repoUrl: org("ai-application-connectors"), boardUrl: board(56), role: "Registry of 37 AI desktop and CLI apps, prompt-first MCP recipes, atomic config writers, and packagers" },
+      { name: "ai-application-connectors", repoUrl: org("ai-application-connectors"), boardUrl: board(56), role: "Canonical AI desktop and CLI app registry, prompt-first MCP recipes, atomic config writers, and packagers" },
       { name: "post-quantum-encrypted-logins", repoUrl: org("post-quantum-encrypted-logins"), boardUrl: board(53), role: "Passkeys, TOTP, OAuth/OIDC, and ML-KEM/ML-DSA auth SDK for Workers and D1" },
       { name: "cloudflare-free-tier-guard", repoUrl: org("cloudflare-free-tier-guard"), role: "Zero-dollar Cloudflare Free Tier guardrails for Workers AI, D1, R2, and MCP" },
       { name: "codysseus", repoUrl: org("codysseus"), role: "Offline catalog preview, evidence-bound model ranking, and desktop routing CLI" },

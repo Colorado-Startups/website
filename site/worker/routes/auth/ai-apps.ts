@@ -89,9 +89,9 @@ function aliasesForClient(id: AiDesktopClientId): readonly string[] {
     .map(([alias]) => alias);
 }
 
-// 15 site-extended IDs (new Q4 2026 apps + codex / grok-build splits).
-// Handled before delegating to upstream so codex and grok-build never collide
-// with upstream v0.2.0 aliases (codex -> openai, grok-build -> grok).
+// 15 site-extended IDs (new Q4 2026 apps + codex / grok-chat splits).
+// Handled before delegating to upstream so codex and grok-chat never collide
+// with upstream v0.2.0 aliases (codex -> openai, grok stays Grok Build).
 const SITE_EXTENDED_META: Readonly<Record<string, SiteAiClientMeta>> = {
   "deepseek-harness": {
     id: "deepseek-harness",
@@ -204,24 +204,24 @@ const SITE_EXTENDED_META: Readonly<Record<string, SiteAiClientMeta>> = {
     tier: "ide",
     oss: false,
     localOpenWeight: false,
-    authModes: ["pairing_code", "oauth21_dcr"],
+    authModes: ["pairing_code"],
     recommendedOAuthProvider: "chatgpt",
     fallbackOAuthProviders: ["github"],
     defaultScopes: DEFAULT_SITE_SCOPES,
     docUrl: "https://developers.openai.com/codex/mcp/",
   },
-  "grok-build": {
-    id: "grok-build",
-    aliases: aliasesForClient("grok-build"),
-    name: "Grok Build",
-    tier: "ide",
+  "grok-chat": {
+    id: "grok-chat",
+    aliases: aliasesForClient("grok-chat"),
+    name: "Grok",
+    tier: "everyday",
     oss: false,
     localOpenWeight: false,
     authModes: ["pairing_code"],
     recommendedOAuthProvider: null,
     fallbackOAuthProviders: ["github"],
     defaultScopes: DEFAULT_SITE_SCOPES,
-    docUrl: "https://docs.x.ai",
+    docUrl: "https://grok.com/connectors",
   },
   perplexity: {
     id: "perplexity",
@@ -290,15 +290,14 @@ const SITE_EXTENDED_META: Readonly<Record<string, SiteAiClientMeta>> = {
   },
 };
 
-const SITE_EXTENDED_CLIENT_IDS = new Set<string>(Object.keys(SITE_EXTENDED_META));
+export const SITE_EXTENDED_CLIENT_IDS = new Set<string>(Object.keys(SITE_EXTENDED_META));
 
 // Split parents must also revoke strictly within their own site aliases so
-// revoking "openai" never touches "codex" and revoking "grok" never touches "grok-build".
+// revoking "openai" never touches "codex" and revoking "grok" (Grok Build) never touches "grok-chat" (Grok).
 const SPLIT_PARENT_CLIENT_IDS = new Set<string>(["openai", "grok"]);
 
 const SITE_NAME_OVERRIDES: Readonly<Partial<Record<AiDesktopClientId, string>>> = {
   openai: "ChatGPT",
-  grok: "Grok",
 };
 
 const CreatePairingSchema = z.object({
@@ -359,8 +358,8 @@ async function sha256Hex(value: string): Promise<string> {
 
 function sanitizeLabel(value: string | undefined): string | null {
   if (!value) return null;
-  const trimmed = value.trim().slice(0, 80);
-  return trimmed || null;
+  const cleaned = value.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+  return cleaned || null;
 }
 
 function jsonNoStore(body: unknown, status: number, extra: HeadersInit = {}): Response {

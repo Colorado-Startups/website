@@ -108,7 +108,7 @@ describe("Q4 2026 37-app AI catalog parity", () => {
       "codex",
       "github-copilot",
       "m365-copilot",
-      "grok",
+      "grok-chat",
     ]);
 
     expect(rankings.lightSide.filter((r) => r.featured).map((r) => r.id)).toEqual([

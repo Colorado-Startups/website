@@ -553,12 +553,15 @@ function inferDeepLink(rawClient: string, rawMode: string): { clientId: string; 
     } else if (
       clean === "codex" ||
       clean === "codex-desktop" ||
+      clean === "grok-chat" ||
+      clean === "grok-web" ||
+      clean === "grok-desktop" ||
+      clean === "grok" ||
       clean === "grok-build" ||
       clean === "cursor" ||
       clean === "cursor-ide" ||
       clean === "github-copilot-desktop" ||
       clean === "chatgpt" ||
-      clean === "grok" ||
       clean.endsWith("-desktop")
     ) {
       mode = "desktop";

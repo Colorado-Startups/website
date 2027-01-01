@@ -95,11 +95,13 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("codex-desktop")).toBe("codex");
     expect(resolveAiClientId("codex-cli")).toBe("codex");
     expect(resolveAiClientId("grok")).toBe("grok");
-    expect(resolveAiClientId("grok-desktop")).toBe("grok");
-    expect(resolveAiClientId("grok-build")).toBe("grok-build");
-    expect(resolveAiClientId("cursor")).toBe("grok-build");
-    expect(resolveAiClientId("cursor-ide")).toBe("grok-build");
-    expect(resolveAiClientId("grok-cli")).toBe("grok-build");
+    expect(resolveAiClientId("grok-build")).toBe("grok");
+    expect(resolveAiClientId("cursor")).toBe("grok");
+    expect(resolveAiClientId("cursor-ide")).toBe("grok");
+    expect(resolveAiClientId("grok-cli")).toBe("grok");
+    expect(resolveAiClientId("grok-chat")).toBe("grok-chat");
+    expect(resolveAiClientId("grok-web")).toBe("grok-chat");
+    expect(resolveAiClientId("grok-desktop")).toBe("grok-chat");
     expect(resolveAiClientId("windsurf")).toBe("antigravity");
     expect(resolveAiClientId("agy")).toBe("antigravity");
     expect(resolveAiClientId("dsh")).toBe("deepseek-harness");
@@ -139,9 +141,11 @@ describe("oauth-catalog", () => {
     const siteClients = listSiteAiClients();
     expect(siteClients).toHaveLength(37);
     const grok = siteClients.find((client) => client.id === "grok");
-    const grokBuild = siteClients.find((client) => client.id === "grok-build");
+    const grokChat = siteClients.find((client) => client.id === "grok-chat");
+    expect(grok?.name).toBe("Grok Build");
+    expect(grokChat?.name).toBe("Grok");
     expect(grok?.recommendedOAuthProvider).toBeNull();
-    expect(grokBuild?.recommendedOAuthProvider).toBeNull();
+    expect(grokChat?.recommendedOAuthProvider).toBeNull();
     for (const client of siteClients) {
       if (client.recommendedOAuthProvider !== null) {
         expect(isOAuthProviderId(client.recommendedOAuthProvider), client.id).toBe(true);

@@ -89,7 +89,7 @@ describe("/connect/", () => {
       "codex",
       "github-copilot",
       "m365-copilot",
-      "grok",
+      "grok-chat",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "open",
@@ -295,7 +295,7 @@ describe("/connect/", () => {
       "codex",
       "github-copilot",
       "m365-copilot",
-      "grok",
+      "grok-chat",
     ]);
     expect(openPills.map((p) => p.dataset.mcpClient).concat(closedPills.map((p) => p.dataset.mcpClient))).toEqual(
       cards.map((c) => c.dataset.client),

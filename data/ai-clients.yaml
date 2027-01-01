@@ -307,7 +307,7 @@
   docs: https://learn.microsoft.com/microsoft-365-copilot/extensibility/
   read: 2026-12-31
 
-- id: grok
+- id: grok-chat
   group: desktop
   name: Grok
   effort: one-prompt
@@ -338,7 +338,7 @@
   docs: https://antigravity.google/docs
   read: 2026-12-31
 
-- id: grok-build
+- id: grok
   group: desktop
   name: Grok Build
   effort: one-command

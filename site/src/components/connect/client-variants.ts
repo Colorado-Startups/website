@@ -982,11 +982,11 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
     keywords: ["microsoft", "microsoft copilot", "m365", "copilot", "teams", "enterprise", "copilot studio", "wiqd", "work iq", "desktop", "cli"],
   },
   {
-    id: "grok",
+    id: "grok-chat",
     name: "Grok",
     tagline: "Real-time AI web and desktop app",
     group: "desktop",
-    logo: CLIENT_LOGO_URLS.grok,
+    logo: CLIENT_LOGO_URLS["grok-chat"],
     surfaceSummary: "Web · Desktop",
     defaultMode: "desktop",
     surfaces: [
@@ -995,7 +995,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         surfaceKind: "desktop",
         label: "Web / Desktop",
         shortLabel: "Web",
-        logo: CLIENT_LOGO_URLS.grok,
+        logo: CLIENT_LOGO_URLS["grok-chat"],
         kind: "prompt",
         hint: "Paste into Grok web or Desktop chat:",
         template:
@@ -1071,12 +1071,12 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
     keywords: ["antigravity", "agy", "google", "windsurf", "codeium", "cascade", "desktop", "cli"],
   },
   {
-    id: "grok-build",
+    id: "grok",
     name: "Grok Build",
     tagline: "AI coding desktop app and CLI",
     formerName: "Formerly Cursor",
     group: "desktop",
-    logo: CLIENT_LOGO_URLS["grok-build"],
+    logo: CLIENT_LOGO_URLS.grok,
     surfaceSummary: "Desktop · CLI",
     defaultMode: "desktop",
     surfaces: [
@@ -1085,7 +1085,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         surfaceKind: "desktop",
         label: "Grok Build Desktop",
         shortLabel: "Desktop",
-        logo: CLIENT_LOGO_URLS["grok-build"],
+        logo: CLIENT_LOGO_URLS.grok,
         kind: "prompt",
         hint: "Paste into Grok Build Desktop (shares ~/.grok/config.toml):",
         template:
@@ -1098,7 +1098,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         surfaceKind: "cli",
         label: "Grok Build CLI",
         shortLabel: "CLI",
-        logo: CLIENT_LOGO_URLS["grok-build"],
+        logo: CLIENT_LOGO_URLS.grok,
         kind: "command",
         hint: "Run in your terminal (shares ~/.grok/config.toml with Grok Build Desktop):",
         template: "grok mcp add --transport http {id} {url}",
@@ -1318,7 +1318,7 @@ export const CONNECT_FEATURED_CLOSED_IDS = [
   "codex",
   "github-copilot",
   "m365-copilot",
-  "grok",
+  "grok-chat",
 ] as const satisfies readonly AiDesktopClientId[];
 
 export const CONNECT_FEATURED_OPEN_APPS: readonly ConnectorAppDef[] = CONNECT_FEATURED_OPEN_IDS.map(

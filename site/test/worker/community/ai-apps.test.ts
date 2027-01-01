@@ -159,16 +159,18 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     expect(data.apps.slice(21).every((a) => !a.localOpenWeight)).toBe(true);
     expect(data.apps.some((a) => a.id === "boodlebox")).toBe(false);
     const grok = data.apps.find((a) => a.id === "grok");
-    const grokBuild = data.apps.find((a) => a.id === "grok-build");
+    const grokChat = data.apps.find((a) => a.id === "grok-chat");
+    expect(grok?.name).toBe("Grok Build");
+    expect(grokChat?.name).toBe("Grok");
     expect(grok?.recommendedOAuthProvider).toBeNull();
-    expect(grokBuild?.recommendedOAuthProvider).toBeNull();
+    expect(grokChat?.recommendedOAuthProvider).toBeNull();
     expect(data.apps.every((a) => a.recommendedOAuthProvider !== "x")).toBe(true);
     expect(data.apps.every((a) => !a.fallbackOAuthProviders.includes("x"))).toBe(true);
   });
 
   it("supports end-to-end pairing create, redeem, list, and non-colliding revoke for site-extended and split IDs", async () => {
     const member = await signupMember("extended-pairing@example.org", { verified: true });
-    for (const id of ["deepseek-harness", "codex", "grok", "grok-build", "perplexity"]) {
+    for (const id of ["deepseek-harness", "codex", "grok", "grok-chat", "perplexity"]) {
       const createRes = await handleCreatePairing(
         makeReq("/api/auth/ai-apps/pairing/create", "POST", {
           cookie: member.cookie,
@@ -199,26 +201,58 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
       "codex",
       "deepseek-harness",
       "grok",
-      "grok-build",
+      "grok-chat",
       "perplexity",
     ]);
 
-    // Revoking grok-build must NOT revoke grok.
-    const revGrokBuild = await handleRevokeGrant(
+    // Revoking grok-chat (consumer Grok) must NOT revoke pre-existing grok (Grok Build).
+    const revGrokChat = await handleRevokeGrant(
       makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
         cookie: member.cookie,
-        body: { ai_client_id: "grok-build" },
+        body: { ai_client_id: "grok-chat" },
       }),
       env,
     );
-    expect(revGrokBuild.status).toBe(200);
-    expect(await revGrokBuild.json()).toEqual({ ok: true, revoked: 1 });
+    expect(revGrokChat.status).toBe(200);
+    expect(await revGrokChat.json()).toEqual({ ok: true, revoked: 1 });
 
     const listAfter = (await (
       await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }), env)
     ).json()) as { grants: Array<{ ai_client_id: string }> };
     expect(listAfter.grants.map((g) => g.ai_client_id)).toContain("grok");
-    expect(listAfter.grants.map((g) => g.ai_client_id)).not.toContain("grok-build");
+    expect(listAfter.grants.map((g) => g.ai_client_id)).not.toContain("grok-chat");
+
+    // Re-pair grok-chat and confirm revoking grok (Grok Build) does NOT revoke grok-chat.
+    const grokChatCreate = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok-chat" },
+      }),
+      env,
+    );
+    const grokChatCode = ((await grokChatCreate.json()) as { pairing_code: string }).pairing_code;
+    await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: grokChatCode, ai_client_id: "grok-chat" },
+      }),
+      env,
+    );
+    const revGrok = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok" },
+      }),
+      env,
+    );
+    expect(revGrok.status).toBe(200);
+    expect(await revGrok.json()).toEqual({ ok: true, revoked: 1 });
+
+    const listFinal = (await (
+      await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }), env)
+    ).json()) as { grants: Array<{ ai_client_id: string }> };
+    expect(listFinal.grants.map((g) => g.ai_client_id)).toContain("grok-chat");
+    expect(listFinal.grants.map((g) => g.ai_client_id)).not.toContain("grok");
   });
 
   it("enforces authentication, email verification, CSRF, and rate limiting", async () => {
