@@ -52,6 +52,7 @@ function splitGlb(blob, label = "GLB") {
     if (offset + 8 > totalLen) throw new Error(`${label}: truncated chunk header`);
     const clen = blob.readUInt32LE(offset);
     const ctype = blob.readUInt32LE(offset + 4);
+    if (clen % 4 !== 0) throw new Error(`${label}: chunk length ${clen} is not 4-byte aligned`);
     const body = blob.subarray(offset + 8, offset + 8 + clen);
     if (body.length !== clen) throw new Error(`${label}: truncated chunk body`);
     if (ctype === JSON_CHUNK) {
@@ -62,6 +63,9 @@ function splitGlb(blob, label = "GLB") {
     offset += 8 + clen;
   }
   if (!doc) throw new Error(`${label}: missing JSON chunk`);
+  if (String(doc.asset?.version) !== "2.0") {
+    throw new Error(`${label}: asset.version is not 2.0`);
+  }
   return { doc, bin };
 }
 
@@ -102,6 +106,7 @@ function sanitizeClipSuffix(rawName, fallback) {
 function readPackedAccessorBytes(doc, bin, accIdx, label) {
   const acc = doc.accessors?.[accIdx];
   if (!acc) throw new Error(`${label}: missing accessor ${accIdx}`);
+  if (acc.sparse) throw new Error(`${label}: accessor ${accIdx} uses unsupported sparse storage`);
   if (acc.bufferView === undefined) throw new Error(`${label}: accessor ${accIdx} has no bufferView`);
   const bv = doc.bufferViews?.[acc.bufferView];
   if (!bv) throw new Error(`${label}: missing bufferView ${acc.bufferView}`);
@@ -119,7 +124,22 @@ function readPackedAccessorBytes(doc, bin, accIdx, label) {
   const elemSize = compCount * compSize;
   const bvOff = bv.byteOffset ?? 0;
   const accOff = acc.byteOffset ?? 0;
-  const stride = bv.byteStride && bv.byteStride > 0 ? bv.byteStride : elemSize;
+  if (!Number.isInteger(bvOff) || bvOff < 0) throw new Error(`${label}: invalid bufferView byteOffset ${bvOff}`);
+  if (!Number.isInteger(accOff) || accOff < 0) throw new Error(`${label}: invalid accessor byteOffset ${accOff}`);
+  if (!Number.isInteger(acc.count) || acc.count <= 0) throw new Error(`${label}: accessor ${accIdx} count must be a positive integer`);
+  let stride = elemSize;
+  if (bv.byteStride !== undefined) {
+    if (!Number.isInteger(bv.byteStride) || bv.byteStride < elemSize) {
+      throw new Error(`${label}: invalid bufferView byteStride ${bv.byteStride} for element size ${elemSize}`);
+    }
+    stride = bv.byteStride;
+  }
+  const span = (acc.count - 1) * stride + elemSize;
+  if (bv.byteLength !== undefined) {
+    if (!Number.isInteger(bv.byteLength) || bv.byteLength < 0 || accOff + span > bv.byteLength) {
+      throw new Error(`${label}: accessor ${accIdx} exceeds bufferView byteLength`);
+    }
+  }
   const out = Buffer.alloc(acc.count * elemSize);
   if (stride === elemSize) {
     const start = bvOff + accOff;
@@ -139,7 +159,8 @@ function readPackedAccessorBytes(doc, bin, accIdx, label) {
 
 function spliceClipsIntoBase(baseBlob, clipSpecs) {
   const { doc: baseDoc, bin: baseBin } = splitGlb(baseBlob, "base");
-  if ((baseDoc.buffers?.length ?? 0) > 1 || (baseDoc.extensionsUsed ?? []).includes("EXT_meshopt_compression")) {
+  const allBaseExts = [...(baseDoc.extensionsUsed ?? []), ...(baseDoc.extensionsRequired ?? [])];
+  if ((baseDoc.buffers?.length ?? 0) > 1 || baseDoc.buffers?.[0]?.uri || allBaseExts.includes("EXT_meshopt_compression")) {
     throw new Error("base GLB must be uncompressed single-buffer glTF 2.0");
   }
 
@@ -311,6 +332,23 @@ function makeSyntheticRigGlb(boneNames, animName) {
   return buildGlb(doc, bin);
 }
 
+function assertSafeOutputPath(filePath, label) {
+  const norm = path.resolve(filePath).replace(/\\/g, "/");
+  if (norm.includes("/art/brand/3d/")) {
+    throw new Error(`${label}: refusing to write SHA-256 locked brand crest GLB: ${filePath}`);
+  }
+}
+
+function assertThrows(fn, label) {
+  let threw = false;
+  try {
+    fn();
+  } catch {
+    threw = true;
+  }
+  if (!threw) throw new Error(`self-test expected error for: ${label}`);
+}
+
 function selfTest() {
   const base = makeSyntheticRigGlb(["mixamorig:Hips", "mixamorig:Spine2"], "RawBase");
   const greet = makeSyntheticRigGlb(["mixamorigHips", "mixamorigSpine2"], "Wave Hello");
@@ -329,7 +367,26 @@ function selfTest() {
   if (clips[1].name !== "Dance_Hip_Hop_Dance") throw new Error(`unexpected clip[1]: ${clips[1].name}`);
   if (clips[2].name !== "Battle_Sword_Judgment") throw new Error(`unexpected clip[2]: ${clips[2].name}`);
   if (doc.animations[0].channels.length !== 2) throw new Error("expected 2 remapped channels");
-  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match)");
+
+  // Guard checks
+  assertThrows(() => assertSafeOutputPath("site/public/art/brand/3d/colorado-startups.glb", "out"), "locked crest guard");
+  const badVer = splitGlb(base, "v");
+  badVer.doc.asset.version = "1.0";
+  assertThrows(() => splitGlb(buildGlb(badVer.doc, badVer.bin), "v"), "asset.version != 2.0");
+  const sparseDoc = splitGlb(greet, "s");
+  sparseDoc.doc.accessors[1].sparse = { count: 1 };
+  assertThrows(() => spliceClipsIntoBase(base, [{ prefix: "Greeting", blob: buildGlb(sparseDoc.doc, sparseDoc.bin), label: "sparse" }]), "sparse accessor");
+  const oobBv = splitGlb(greet, "o");
+  oobBv.doc.bufferViews[1].byteLength = 4;
+  assertThrows(() => spliceClipsIntoBase(base, [{ prefix: "Greeting", blob: buildGlb(oobBv.doc, oobBv.bin), label: "oob" }]), "bufferView overrun");
+  const extUri = splitGlb(base, "e");
+  extUri.doc.buffers[0].uri = "external.bin";
+  assertThrows(() => spliceClipsIntoBase(buildGlb(extUri.doc, extUri.bin), [{ prefix: "Greeting", blob: greet, label: "g" }]), "external buffer uri");
+  const reqMeshopt = splitGlb(base, "m");
+  reqMeshopt.doc.extensionsRequired = ["EXT_meshopt_compression"];
+  assertThrows(() => spliceClipsIntoBase(buildGlb(reqMeshopt.doc, reqMeshopt.bin), [{ prefix: "Greeting", blob: greet, label: "g" }]), "extensionsRequired meshopt");
+
+  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match, 6 guard checks)");
 }
 
 function runCmd(cmd, args, label) {
@@ -362,8 +419,15 @@ function main() {
       if (eq <= 0 || eq === pair.length - 1) throw new Error(`Invalid --clip "${pair}", expected Prefix=path.glb`);
       const left = pair.slice(0, eq);
       const colon = left.indexOf(":");
+      if (colon === 0) throw new Error(`Invalid --clip "${pair}", prefix before ":" is empty`);
       const prefix = colon > 0 ? left.slice(0, colon) : left;
       const clipLabel = colon > 0 ? left.slice(colon + 1) : null;
+      if (!/^[A-Za-z0-9_-]+$/.test(prefix)) {
+        throw new Error(`Invalid clip prefix "${prefix}", expected [A-Za-z0-9_-]+`);
+      }
+      if (clipLabel !== null && clipLabel.length === 0) {
+        throw new Error(`Invalid --clip "${pair}", label after ":" is empty`);
+      }
       clipArgs.push({ prefix, clipLabel, file: path.resolve(pair.slice(eq + 1)) });
     } else if (arg === "--out-desktop" && argv[i + 1]) outDesktop = path.resolve(argv[++i]);
     else if (arg === "--out-web" && argv[i + 1]) outWeb = path.resolve(argv[++i]);
@@ -374,6 +438,19 @@ function main() {
 
   if (!basePath || !outDesktop || clipArgs.length === 0) {
     throw new Error("Required: --base <file> --clip <Prefix=file> [...] --out-desktop <file>");
+  }
+  if (!Number.isInteger(texSize) || texSize <= 0) {
+    throw new Error(`Invalid --size "${texSize}", expected a positive integer`);
+  }
+  if (!Number.isFinite(webpQuality) || webpQuality < 0 || webpQuality > 100) {
+    throw new Error(`Invalid --quality "${webpQuality}", expected a number from 0 to 100`);
+  }
+  assertSafeOutputPath(outDesktop, "--out-desktop");
+  if (outWeb) {
+    assertSafeOutputPath(outWeb, "--out-web");
+    if (path.resolve(outDesktop) === path.resolve(outWeb)) {
+      throw new Error("--out-desktop and --out-web must be different paths");
+    }
   }
 
   const baseBlob = readFileSync(basePath);
