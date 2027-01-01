@@ -38,8 +38,11 @@ import {
   disposeMaterial,
   disposeObject,
   guardContextLossDuringLoad,
+  needsLoopCrossfade,
   versionGlbUrl,
 } from "../../lib/three/stage-shared";
+
+export { needsLoopCrossfade };
 import {
   createNpcPropRig,
   isNpcPropId,
@@ -404,12 +407,18 @@ export async function mountNpcStage3D(
   const buildActionsForMode = (mode: NpcMovementMode) => {
     const cached = actionCache.get(mode);
     if (cached) return cached;
-    const clips = movementGroups[mode];
+    const rawClips = movementGroups[mode];
+    const sourceClips =
+      rawClips.length === 1 &&
+      needsLoopCrossfade(rawClips[0]) &&
+      typeof rawClips[0]?.clone === "function"
+        ? [rawClips[0]!, rawClips[0]!.clone()]
+        : rawClips;
     const durations: number[] = [];
-    const actions = clips.map((rawClip) => {
+    const actions = sourceClips.map((rawClip) => {
       const clip = applyClipFloorOffset(rawClip, hipsRestY);
       const act = mixer!.clipAction(clip);
-      if (clips.length === 1) {
+      if (sourceClips.length === 1) {
         act.setLoop(LoopRepeat, Infinity);
         act.clampWhenFinished = false;
         durations.push(clip.duration > 0 ? clip.duration : 0);
@@ -490,7 +499,8 @@ export async function mountNpcStage3D(
   let maxDriftX = MAX_ROOT_DRIFT_X / (scale > 0.001 ? scale : 1);
   let maxDriftZ = MAX_ROOT_DRIFT_Z / (scale > 0.001 ? scale : 1);
   const syncDriftLimits = () => {
-    const driftScale = playlistActions.length > 1 || activeMovement !== "greeting" ? 0.3 : 1;
+    const isMultiClipGroup = movementGroups[activeMovement].length > 1;
+    const driftScale = isMultiClipGroup || activeMovement !== "greeting" ? 0.3 : 1;
     maxDriftX = (MAX_ROOT_DRIFT_X * driftScale) / (scale > 0.001 ? scale : 1);
     maxDriftZ = (MAX_ROOT_DRIFT_Z * driftScale) / (scale > 0.001 ? scale : 1);
   };
@@ -499,7 +509,8 @@ export async function mountNpcStage3D(
   let lastAspect = 0;
   let lastWideMode = false;
   const syncMovementCamera = (force = false) => {
-    const wide = activeMovement === "dance" || activeMovement === "battle" || playlistActions.length > 1;
+    const isMultiClipGroup = movementGroups[activeMovement].length > 1;
+    const wide = activeMovement === "dance" || activeMovement === "battle" || isMultiClipGroup;
     const aspect = camera.aspect || width / height || 1;
     if (!force && aspect === lastAspect && wide === lastWideMode) return;
     lastAspect = aspect;

@@ -19,6 +19,8 @@ import {
   createStageRenderer,
   disposeObject,
   guardContextLossDuringLoad,
+  type SingleClipLoopPlayer,
+  startSingleClipLoop,
   versionGlbUrl,
 } from "../../lib/three/stage-shared";
 
@@ -96,6 +98,7 @@ export async function mountQuestStage3D(
   let targetPitch = 0;
   let greetTimer = 0;
   let mixer: AnimationMixer | null = null;
+  let clipPlayer: SingleClipLoopPlayer | null = null;
   let modelRoot: Group | null = null;
   let hipsBone: Object3D | null = null;
   let hipsRestX = 0;
@@ -152,9 +155,7 @@ export async function mountQuestStage3D(
 
   if (selectedClip) {
     mixer = new AnimationMixer(modelRoot);
-    const action = mixer.clipAction(selectedClip);
-    action.play();
-    mixer.update(0);
+    clipPlayer = startSingleClipLoop(mixer, selectedClip);
     hipsBone = findHipsBone(modelRoot);
     if (hipsBone) {
       hipsRestX = hipsBone.position.x;
@@ -177,7 +178,7 @@ export async function mountQuestStage3D(
       elapsed += dt;
 
       if (mixer) {
-        mixer.update(dt);
+        clipPlayer?.update(dt);
         if (hipsBone && hipsRestCaptured) {
           hipsBone.position.x = hipsRestX;
           hipsBone.position.z = hipsRestZ;
@@ -223,6 +224,7 @@ export async function mountQuestStage3D(
         mixer.stopAllAction();
         mixer = null;
       }
+      clipPlayer = null;
       hipsBone = null;
       hipsRestCaptured = false;
       if (modelRoot) {

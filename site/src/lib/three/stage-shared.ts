@@ -3,8 +3,12 @@
 // modules; never import from .client.ts or .astro files.
 import {
   ACESFilmicToneMapping,
+  type AnimationAction,
+  type AnimationClip,
+  type AnimationMixer,
   DirectionalLight,
   HemisphereLight,
+  LoopOnce,
   Object3D,
   PerspectiveCamera,
   Scene,
@@ -18,6 +22,91 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 declare const __GLB_ASSET_HASHES__: Readonly<Record<string, string>> | undefined;
 
 export const MAX_PIXEL_RATIO = 2;
+
+export function needsLoopCrossfade(clip: AnimationClip | undefined): boolean {
+  if (!clip || !Number.isFinite(clip.duration) || clip.duration <= 0.6) return false;
+  const tracks = clip.tracks ?? [];
+  for (const track of tracks) {
+    const name = track.name || "";
+    const values = track.values;
+    if (!values) continue;
+    if (/\.quaternion$/i.test(name) && values.length >= 8) {
+      const end = values.length - 4;
+      const dot = Math.min(
+        1,
+        Math.abs(
+          values[0]! * values[end]! +
+            values[1]! * values[end + 1]! +
+            values[2]! * values[end + 2]! +
+            values[3]! * values[end + 3]!,
+        ),
+      );
+      const deg = (2 * Math.acos(dot) * 180) / Math.PI;
+      if (deg > 12) return true;
+    } else if (/hips.*\.position$/i.test(name) && values.length >= 6) {
+      const end = values.length - 3;
+      const dist = Math.hypot(
+        values[end]! - values[0]!,
+        values[end + 1]! - values[1]!,
+        values[end + 2]! - values[2]!,
+      );
+      if (dist > 0.04) return true;
+    }
+  }
+  return false;
+}
+
+export interface SingleClipLoopPlayer {
+  update(dt: number): void;
+}
+
+export function startSingleClipLoop(
+  mixer: AnimationMixer,
+  clip: AnimationClip,
+): SingleClipLoopPlayer {
+  if (needsLoopCrossfade(clip) && typeof clip.clone === "function") {
+    const duration = clip.duration;
+    const fade = Math.min(0.35, duration * 0.15);
+    const actions: [AnimationAction, AnimationAction] = [
+      mixer.clipAction(clip),
+      mixer.clipAction(clip.clone()),
+    ];
+    for (const act of actions) {
+      act.setLoop(LoopOnce, 1);
+      act.clampWhenFinished = true;
+      act.setEffectiveTimeScale(1);
+      act.setEffectiveWeight(1);
+    }
+    let activeIdx: 0 | 1 = 0;
+    actions[0].reset().play();
+    mixer.update(0);
+    return {
+      update(dt: number) {
+        mixer.update(dt);
+        const cur = actions[activeIdx];
+        if (cur.time >= Math.max(0, duration - fade)) {
+          const nextIdx: 0 | 1 = activeIdx === 0 ? 1 : 0;
+          const next = actions[nextIdx]
+            .reset()
+            .setEffectiveTimeScale(1)
+            .setEffectiveWeight(1)
+            .play();
+          cur.crossFadeTo(next, fade, false);
+          activeIdx = nextIdx;
+        }
+      },
+    };
+  }
+
+  const action = mixer.clipAction(clip);
+  action.play();
+  mixer.update(0);
+  return {
+    update(dt: number) {
+      mixer.update(dt);
+    },
+  };
+}
 
 export function versionGlbUrl(
   url: string,

@@ -76,6 +76,7 @@ vi.mock("three", () => {
     ACESFilmicToneMapping: 4,
     DirectionalLight,
     HemisphereLight,
+    LoopOnce: 2200,
     Object3D: Obj,
     PerspectiveCamera,
     Scene: Obj,
