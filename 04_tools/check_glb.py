@@ -12,6 +12,7 @@ Exit codes:
 """
 
 import json
+import math
 import os
 import re
 import struct
@@ -40,6 +41,9 @@ REQUIRED_BONES = (
     "RightForeArm",
     "RightHand",
 )
+
+REQUIRED_HERO_MOVEMENTS = ("Greeting", "Dance", "Battle")
+_MOVEMENT_RE = re.compile(r"^(Greeting|Dance|Battle)_", re.I)
 
 
 class BadGlb(Exception):
@@ -157,6 +161,54 @@ def _is_rigged_character(rel):
     return "/art/quests/" in norm or "/art/characters/" in norm or norm.startswith("art/quests/") or norm.startswith("art/characters/")
 
 
+def _is_hero_agent_glb(rel):
+    norm = rel.replace("\\", "/")
+    return (
+        "/art/quests/" in norm
+        or norm.startswith("art/quests/")
+        or norm.endswith("/art/characters/linken-ocarina.glb")
+        or norm == "art/characters/linken-ocarina.glb"
+    )
+
+
+def _is_finite_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def _animation_has_positive_duration(anim, accessors):
+    channels = anim.get("channels")
+    samplers = anim.get("samplers")
+    if not isinstance(channels, list) or not channels or not isinstance(samplers, list) or not samplers:
+        return False
+    for ch in channels:
+        if not isinstance(ch, dict):
+            continue
+        si = ch.get("sampler")
+        if not _is_int(si) or not 0 <= si < len(samplers):
+            continue
+        sampler = samplers[si]
+        if not isinstance(sampler, dict):
+            continue
+        inp = sampler.get("input")
+        if not _is_int(inp) or not 0 <= inp < len(accessors):
+            continue
+        acc = accessors[inp]
+        if not isinstance(acc, dict):
+            continue
+        count = acc.get("count", 0)
+        if not _is_int(count) or count < 2:
+            continue
+        amin = acc.get("min")
+        amax = acc.get("max")
+        if not (isinstance(amin, list) and isinstance(amax, list) and amin and amax):
+            continue
+        lo, hi = amin[0], amax[0]
+        if not (_is_finite_number(lo) and _is_finite_number(hi) and hi > lo and math.isfinite(hi - lo)):
+            continue
+        return True
+    return False
+
+
 def check_file(path, rel=None):
     rel = rel or os.path.relpath(path, REPO)
     with open(path, "rb") as f:
@@ -268,6 +320,27 @@ def check_file(path, rel=None):
             if missing:
                 findings.append(f"{rel}: bound skin missing required Mixamo bones: {', '.join(missing)}")
 
+    if _is_hero_agent_glb(rel):
+        valid_moves = set()
+        animations = doc.get("animations", [])
+        if not isinstance(animations, list):
+            findings.append(f"{rel}: animations is not a list")
+            animations = []
+        for anim in animations:
+            if not isinstance(anim, dict):
+                continue
+            name = str(anim.get("name", ""))
+            m = _MOVEMENT_RE.match(name)
+            if not m:
+                continue
+            if not _animation_has_positive_duration(anim, accessors):
+                findings.append(f"{rel}: animation {name!r} has zero or invalid duration")
+                continue
+            valid_moves.add(m.group(1).lower())
+        missing_moves = [move for move in REQUIRED_HERO_MOVEMENTS if move.lower() not in valid_moves]
+        if missing_moves:
+            findings.append(f"{rel}: Hero Agent GLB missing required movement clip(s): {', '.join(missing_moves)}")
+
     return findings
 
 
@@ -333,6 +406,41 @@ def _base_doc(meshopt=False, rigged=False, extra=None):
             nodes.append({"name": f"mixamorig:{b}"})
         doc["scenes"][0]["nodes"].extend(joint_indices)
         doc["skins"] = [{"joints": joint_indices}]
+
+        t_bytes = struct.pack("<2f", 0.0, 1.0)
+        v_bytes = struct.pack("<6f", 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        t_off = len(bin_bytes)
+        v_off = t_off + len(t_bytes)
+        bin_bytes += t_bytes + v_bytes
+        buffers[0]["byteLength"] = len(bin_bytes)
+        t_bv = len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": t_off, "byteLength": len(t_bytes)})
+        v_bv = len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": v_off, "byteLength": len(v_bytes)})
+        t_acc = len(doc["accessors"])
+        doc["accessors"].append({
+            "bufferView": t_bv,
+            "componentType": 5126,
+            "count": 2,
+            "type": "SCALAR",
+            "min": [0.0],
+            "max": [1.0],
+        })
+        v_acc = len(doc["accessors"])
+        doc["accessors"].append({
+            "bufferView": v_bv,
+            "componentType": 5126,
+            "count": 2,
+            "type": "VEC3",
+        })
+        doc["animations"] = [
+            {
+                "name": f"{move}_Test",
+                "channels": [{"sampler": 0, "target": {"node": joint_indices[0], "path": "translation"}}],
+                "samplers": [{"input": t_acc, "output": v_acc, "interpolation": "LINEAR"}],
+            }
+            for move in REQUIRED_HERO_MOVEMENTS
+        ]
     if extra:
         extra(doc)
     return _build_glb(doc, bin_bytes)
@@ -366,6 +474,39 @@ def self_test():
     def off_scene_joints(d):
         d["scenes"][0]["nodes"] = [0]
 
+    def drop_move(prefix):
+        def _mut(d):
+            d["animations"] = [a for a in d["animations"] if not a["name"].startswith(prefix)]
+        return _mut
+
+    def _clone_greet_input(d, **overrides):
+        for a in d["animations"]:
+            if a["name"].startswith("Greeting_"):
+                orig = d["accessors"][a["samplers"][0]["input"]]
+                cloned = dict(orig)
+                cloned.update(overrides)
+                new_idx = len(d["accessors"])
+                d["accessors"].append(cloned)
+                a["samplers"][0]["input"] = new_idx
+
+    def zero_duration_greet(d):
+        _clone_greet_input(d, count=1, min=[0.0], max=[0.0])
+
+    def nan_duration_greet(d):
+        _clone_greet_input(d, min=[0.0], max=[float("nan")])
+
+    def inf_duration_greet(d):
+        _clone_greet_input(d, min=[float("-inf")], max=[float("inf")])
+
+    def string_duration_greet(d):
+        _clone_greet_input(d, min=["0"], max=["1"])
+
+    def non_list_anims(d):
+        d["animations"] = {"bad": True}
+
+    def drop_all_anims(d):
+        d["animations"] = []
+
     cases = [
         ("clean uncompressed crest", "site/public/art/brand/3d/test.glb", _base_doc(), False),
         ("clean EXT_meshopt_compression character", "site/public/art/quests/test.glb", _base_doc(meshopt=True, rigged=True), False),
@@ -380,6 +521,16 @@ def self_test():
         ("unbound character skin", "site/public/art/quests/unbound.glb", _base_doc(rigged=True, extra=unbound_skin), True),
         ("off-scene character joints", "site/public/art/quests/detached.glb", _base_doc(rigged=True, extra=off_scene_joints), True),
         ("oversized character GLB", "site/public/art/quests/big.glb", _base_doc(rigged=True, extra=lambda d: d.update({"pad": "x" * (CHARACTER_MAX_BYTES + 10)})), True),
+        ("missing Greeting clip", "site/public/art/quests/nogreet.glb", _base_doc(rigged=True, extra=drop_move("Greeting_")), True),
+        ("missing Dance clip", "site/public/art/quests/nodance.glb", _base_doc(rigged=True, extra=drop_move("Dance_")), True),
+        ("missing Battle clip", "site/public/art/quests/nobattle.glb", _base_doc(rigged=True, extra=drop_move("Battle_")), True),
+        ("zero-duration Greeting clip", "site/public/art/quests/zeroanim.glb", _base_doc(rigged=True, extra=zero_duration_greet), True),
+        ("NaN duration Greeting clip", "site/public/art/quests/nananim.glb", _base_doc(rigged=True, extra=nan_duration_greet), True),
+        ("Inf duration Greeting clip", "site/public/art/quests/infanim.glb", _base_doc(rigged=True, extra=inf_duration_greet), True),
+        ("string min/max Greeting clip", "site/public/art/quests/stranim.glb", _base_doc(rigged=True, extra=string_duration_greet), True),
+        ("non-list animations field", "site/public/art/quests/badanims.glb", _base_doc(rigged=True, extra=non_list_anims), True),
+        ("non-Hero duel fighter exempt from movement gate", "site/public/art/characters/ray-sunwalker.glb", _base_doc(rigged=True, extra=drop_all_anims), False),
+        ("linken-ocarina missing Battle clip", "site/public/art/characters/linken-ocarina.glb", _base_doc(rigged=True, extra=drop_move("Battle_")), True),
     ]
     errors = []
     with tempfile.TemporaryDirectory() as td:
