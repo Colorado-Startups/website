@@ -2,6 +2,7 @@
 // Gameia on / and Knowstor on /ecosystem-canvas/). Kept out of the up-front
 // JS bundle via dynamic import() in quest-giver.client.ts.
 import {
+  type AnimationClip,
   AnimationMixer,
   Box3,
   Group,
@@ -33,6 +34,22 @@ const FALLBACK_HEIGHT = 112;
 const TARGET_HEIGHT = 1.9;
 const MAX_YAW = 0.38;
 const MAX_PITCH = 0.1;
+
+const GREETING_CLIP_RE = /^greeting(?:_|\b)/i;
+const LEGACY_IDLE_CLIP_RE = /idle/i;
+
+export function selectGreetingClip(
+  animations: readonly AnimationClip[],
+): AnimationClip | null {
+  if (animations.length === 0) return null;
+  const named = animations.find(
+    (clip) =>
+      GREETING_CLIP_RE.test(clip.name || "") &&
+      (animations.length === 1 || !Number.isFinite(clip.duration) || clip.duration > 0),
+  );
+  if (named) return named;
+  return animations[0] ?? null;
+}
 
 function findHipsBone(root: Object3D): Object3D | null {
   let found: Object3D | null = null;
@@ -109,13 +126,19 @@ export async function mountQuestStage3D(
   modelRoot.position.set(-center.x * scale, -bounds.min.y * scale, -center.z * scale);
   pivot.add(modelRoot);
 
-  // Allow per-character yaw override; otherwise counteract the average yaw
-  // offset baked into Meshy's Mixamo Idle clip so the character faces forward.
+  const selectedClip = selectGreetingClip(gltf.animations);
+
+  // Allow per-character yaw override; otherwise apply the legacy 0.68 rad offset
+  // only for older Meshy Mixamo Idle clips (forward-facing Greeting_* clips stay at 0).
   const yawAttr = container.dataset.questYaw;
   const parsedYaw = yawAttr !== undefined && yawAttr.trim() !== "" ? Number(yawAttr) : Number.NaN;
   if (Number.isFinite(parsedYaw)) {
     modelRoot.rotation.y = parsedYaw;
-  } else if (gltf.animations.length > 0) {
+  } else if (
+    selectedClip &&
+    !GREETING_CLIP_RE.test(selectedClip.name || "") &&
+    LEGACY_IDLE_CLIP_RE.test(selectedClip.name || "")
+  ) {
     modelRoot.rotation.y = 0.68;
   }
 
@@ -127,9 +150,9 @@ export async function mountQuestStage3D(
   camera.position.set(0, lookY + 0.05, Math.max(1.52, scaledHeight * zoomRatio));
   camera.lookAt(0, lookY, 0);
 
-  if (gltf.animations.length > 0) {
+  if (selectedClip) {
     mixer = new AnimationMixer(modelRoot);
-    const action = mixer.clipAction(gltf.animations[0]!);
+    const action = mixer.clipAction(selectedClip);
     action.play();
     mixer.update(0);
     hipsBone = findHipsBone(modelRoot);

@@ -3,7 +3,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const disposeMock = vi.fn();
 const renderMock = vi.fn();
+const playedClips: string[] = [];
 let mockContextLost = false;
+let mockQuestAnimations: Array<{ name: string; duration?: number }> = [];
+let mockModelRoot: {
+  scale: { setScalar(): void };
+  position: { set(): void };
+  rotation: { y: number };
+  traverse(): void;
+} | null = null;
 
 vi.mock("three", () => {
   class Vec3 {
@@ -71,8 +79,12 @@ vi.mock("three", () => {
     position = new Vec3();
   }
   class AnimationMixer {
-    clipAction() {
-      return { play() {} };
+    clipAction(clip: { name?: string }) {
+      return {
+        play() {
+          playedClips.push(clip?.name ?? "");
+        },
+      };
     }
     update() {}
     stopAllAction() {}
@@ -109,12 +121,13 @@ vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
         rotation: { y: 0 },
         traverse() {},
       };
-      return { scene, animations: [] };
+      mockModelRoot = scene;
+      return { scene, animations: mockQuestAnimations };
     }
   },
 }));
 
-import { mountQuestStage3D } from "../../../src/components/colympus/quest-stage-3d";
+import { mountQuestStage3D, selectGreetingClip } from "../../../src/components/colympus/quest-stage-3d";
 
 describe("mountQuestStage3D lifecycle guards", () => {
   let nextRafId = 1;
@@ -126,6 +139,9 @@ describe("mountQuestStage3D lifecycle guards", () => {
     rafCallbacks = new Map();
     hiddenValue = false;
     mockContextLost = false;
+    mockQuestAnimations = [];
+    mockModelRoot = null;
+    playedClips.length = 0;
     disposeMock.mockClear();
     renderMock.mockClear();
 
@@ -256,5 +272,35 @@ describe("mountQuestStage3D lifecycle guards", () => {
     expect(rafCallbacks.size).toBe(0);
 
     ctrl.dispose();
+  });
+
+  it("selects named Greeting clip even when Dance is index 0 and keeps yaw at 0", async () => {
+    mockQuestAnimations = [
+      { name: "Dance_Hip_Hop", duration: 2.0 },
+      { name: "Greeting_Warm_Welcome", duration: 3.0 },
+      { name: "Battle_Spell_Cast", duration: 1.5 },
+    ];
+    expect(selectGreetingClip(mockQuestAnimations as never)?.name).toBe("Greeting_Warm_Welcome");
+
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/assistwen.glb");
+    expect(playedClips).toEqual(["Greeting_Warm_Welcome"]);
+    expect(mockModelRoot?.rotation.y).toBe(0);
+    ctrl.dispose();
+  });
+
+  it("applies 0.68 yaw fallback only for legacy Idle clips and honors data-quest-yaw", async () => {
+    mockQuestAnimations = [{ name: "Idle", duration: 2.0 }];
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/gameia.glb");
+    expect(mockModelRoot?.rotation.y).toBe(0.68);
+    ctrl.dispose();
+
+    mockQuestAnimations = [{ name: "Greeting_Warm_Welcome", duration: 3.0 }];
+    const override = makeElements();
+    override.container.dataset.questYaw = "0.25";
+    const ctrl2 = await mountQuestStage3D(override.container, override.canvas, "/art/quests/assistwen.glb");
+    expect(mockModelRoot?.rotation.y).toBe(0.25);
+    ctrl2.dispose();
   });
 });

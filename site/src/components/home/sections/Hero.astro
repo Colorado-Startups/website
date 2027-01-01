@@ -347,13 +347,21 @@ const HERO_PROOF = [
     padding-block: 0;
   }
   .hero__npc :global(.npc-stage__viewport) {
-    block-size: 8.75rem;
+    block-size: 7rem;
   }
   .hero__npc :global(.npc-stage__fallback--medallion) {
-    inline-size: 7rem;
-    block-size: 7rem;
-    max-inline-size: 7rem;
-    max-block-size: 7rem;
+    inline-size: 6rem;
+    block-size: 6rem;
+    max-inline-size: 6rem;
+    max-block-size: 6rem;
+  }
+  .hero__npc :global(.npc-stage__moves) {
+    margin-top: 0.25rem;
+    gap: 0.25rem;
+  }
+  .hero__npc :global(.npc-stage__move) {
+    padding: 0.2rem 0.55rem;
+    font-size: 0.8125rem;
   }
   .hero__npc :global(.npc-stage__quest-mark) {
     margin-bottom: -0.9rem;
@@ -406,13 +414,13 @@ const HERO_PROOF = [
       line-height: 1.38;
     }
     .hero__npc :global(.npc-stage__viewport) {
-      block-size: clamp(13rem, 16.5vw, 14.5rem);
+      block-size: clamp(9.75rem, 12.5vw, 10.75rem);
     }
     .hero__npc :global(.npc-stage__fallback--medallion) {
-      inline-size: 11.5rem;
-      block-size: 11.5rem;
-      max-inline-size: 11.5rem;
-      max-block-size: 11.5rem;
+      inline-size: 9rem;
+      block-size: 9rem;
+      max-inline-size: 9rem;
+      max-block-size: 9rem;
     }
     .hero__npc :global(.npc-stage__quest-mark) {
       margin-bottom: -0.75rem;

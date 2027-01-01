@@ -2,7 +2,10 @@
 // Frameless, full-body live 3D WebGL NPC with floating WoW-style golden `!`
 // quest sign and sunlit Colympus quest parchment <dialog>. Built to drop into
 // /linken-app/ first and reuse across every character page afterward.
-import { validateCharacterNpcStageProps } from "./character-npc-contract";
+import {
+  validateCharacterNpcStageProps,
+  type NpcMovementMode,
+} from "./character-npc-contract";
 import type { NpcPropId } from "./npc-props";
 
 interface Props {
@@ -41,6 +44,7 @@ interface Props {
   baseYaw?: number;
   cameraY?: number;
   cameraZ?: number;
+  defaultMovement?: NpcMovementMode;
 }
 
 const {
@@ -79,6 +83,7 @@ const {
   baseYaw,
   cameraY,
   cameraZ,
+  defaultMovement = "greeting",
 } = Astro.props;
 
 const SAFE_POSTER_SRC_RE = /^\/art\/[A-Za-z0-9._\-\/]+$/;
@@ -112,6 +117,7 @@ const validatedNpc = validateCharacterNpcStageProps({
   baseYaw,
   cameraY,
   cameraZ,
+  defaultMovement,
   questTitle,
   questTask,
   questWhy,
@@ -145,6 +151,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     data-npc-yaw={baseYaw !== undefined ? validatedNpc.baseYaw : undefined}
     data-npc-camera-y={cameraY !== undefined ? validatedNpc.cameraY : undefined}
     data-npc-camera-z={cameraZ !== undefined ? validatedNpc.cameraZ : undefined}
+    data-npc-movement={validatedNpc.defaultMovement ?? "greeting"}
     {...actorAttrs}
   >
     <span class="npc-stage__quest-mark" aria-hidden="true">
@@ -201,6 +208,24 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
       <span class="npc-stage__hint">{plateHint}</span>
     </span>
   </a>
+
+  <div
+    class="npc-stage__moves"
+    role="group"
+    aria-label={`Choose movement for ${name}`}
+    data-npc-moves
+    hidden
+  >
+    <button type="button" class="npc-stage__move" data-npc-move="greeting" aria-pressed="true">
+      Greet
+    </button>
+    <button type="button" class="npc-stage__move" data-npc-move="dance" aria-pressed="false">
+      Dance
+    </button>
+    <button type="button" class="npc-stage__move" data-npc-move="battle" aria-pressed="false">
+      Battle
+    </button>
+  </div>
 
   {!hidePauseButton && (
     <button
@@ -374,6 +399,59 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
     }
   }
 
+  .npc-stage__moves {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s-1);
+    margin-top: var(--s-2);
+  }
+
+  .npc-stage__moves[hidden] {
+    display: none;
+  }
+
+  .npc-stage__move {
+    min-block-size: var(--size-tap);
+    padding: 0.25rem var(--s-3);
+    border: var(--line-hair) solid color-mix(in oklab, var(--c-border) 75%, transparent);
+    border-radius: 999px;
+    background: color-mix(in oklab, var(--c-ground) 92%, transparent);
+    color: var(--c-text);
+    font: inherit;
+    font-size: var(--t-step--1);
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: border-color 180ms ease, background-color 180ms ease;
+  }
+
+  .npc-stage__move:hover {
+    border-color: var(--c-accent);
+    background: var(--c-surface);
+  }
+
+  .npc-stage__move[aria-pressed="true"] {
+    border-color: var(--c-link);
+    background: var(--c-surface-2);
+  }
+
+  .npc-stage__move:focus-visible {
+    outline: var(--line-bold) solid var(--c-focus);
+    outline-offset: var(--size-ring-offset);
+  }
+
+  .npc-stage--compact .npc-stage__moves {
+    gap: 0.25rem;
+    margin-top: var(--s-1);
+  }
+
+  .npc-stage--compact .npc-stage__move {
+    padding: 0.2rem var(--s-2);
+    font-size: 0.8125rem;
+  }
+
   .npc-stage__pause {
     margin-top: var(--s-2);
     min-block-size: var(--size-tap);
@@ -406,6 +484,7 @@ const sceneLabel = `Interactive 3D scene of ${name}, ${title}`;
   }
 
   @media (prefers-reduced-motion: reduce) {
+    .npc-stage__moves,
     .npc-stage__pause {
       display: none;
     }

@@ -217,7 +217,11 @@ vi.mock("../../../src/components/colympus/npc-props", () => ({
   }),
 }));
 
-import { mountNpcStage3D } from "../../../src/components/colympus/npc-stage-3d";
+import {
+  computeClipFloorOffsetY,
+  mountNpcStage3D,
+  partitionMovementClips,
+} from "../../../src/components/colympus/npc-stage-3d";
 
 describe("mountNpcStage3D lifecycle guards", () => {
   let nextRafId = 1;
@@ -462,6 +466,96 @@ describe("mountNpcStage3D lifecycle guards", () => {
     expect(mockHipsBone.position.x).toBeCloseTo((0.14 * 0.3) / scale, 5);
     expect(mockHipsBone.position.z).toBeCloseTo((-0.1 * 0.3) / scale, 5);
 
+    ctrl.dispose();
+  });
+
+  it("defaults multi-category GLBs to greeting without cycling into dance or battle, and switches cleanly", async () => {
+    mockAnimations = [
+      { name: "Greeting_Energetic_Welcome", duration: 2.0 },
+      { name: "Dance_Step_Hip_Hop_Dance", duration: 2.0 },
+      { name: "Dance_Breakdance_1990", duration: 0.5 },
+      { name: "Battle_Double_Blade_Spin", duration: 1.5 },
+    ];
+    const groups = partitionMovementClips(mockAnimations as never);
+    expect(groups.greeting.map((c) => c.name)).toEqual(["Greeting_Energetic_Welcome"]);
+    expect(groups.dance.map((c) => c.name)).toEqual([
+      "Dance_Step_Hip_Hop_Dance",
+      "Dance_Breakdance_1990",
+    ]);
+    expect(groups.battle.map((c) => c.name)).toEqual(["Battle_Double_Blade_Spin"]);
+
+    const { container, canvas } = makeElements(204, 272);
+    container.dataset.npcCameraZ = "3.85";
+
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/characters/linken-ocarina.glb");
+
+    expect(ctrl.getMovement()).toBe("greeting");
+    expect(ctrl.getAvailableMovements()).toEqual(["greeting", "dance", "battle"]);
+    expect(mockActions).toHaveLength(1);
+    expect(lastCamera!.position.z).toBeCloseTo(3.85, 4);
+
+    // Advance well past greeting duration: must NOT cycle into Dance or Battle (#719).
+    for (let i = 0; i < 60; i += 1) {
+      now += 50;
+      const cb = [...rafCallbacks.values()][0];
+      cb?.(now);
+    }
+    expect(ctrl.getMovement()).toBe("greeting");
+    expect(mockActions).toHaveLength(1);
+
+    // Switch to Dance: builds 2-clip dance playlist and widens narrow-card camera.
+    ctrl.setMovement("dance");
+    expect(ctrl.getMovement()).toBe("dance");
+    expect(container.dataset.npcMovement).toBe("dance");
+    expect(mockActions).toHaveLength(3);
+    const expectedNarrowZ = 3.85 * 1.08 * Math.min(1.22, 0.85 / (204 / 272));
+    expect(lastCamera!.position.z).toBeCloseTo(expectedNarrowZ, 4);
+
+    // Switch to Battle: stays wide; switching back to Greeting restores close cameraZ.
+    ctrl.setMovement("battle");
+    expect(ctrl.getMovement()).toBe("battle");
+    expect(lastCamera!.position.z).toBeCloseTo(expectedNarrowZ, 4);
+
+    ctrl.setMovement("greeting");
+    expect(ctrl.getMovement()).toBe("greeting");
+    expect(lastCamera!.position.z).toBeCloseTo(3.85, 4);
+
+    ctrl.dispose();
+  });
+
+  it("rebases inverted breakdance clips via computeClipFloorOffsetY without shifting upright clips", () => {
+    const mkClip = (ys: number[]) => ({
+      tracks: [
+        {
+          name: "mixamorig:Hips.position",
+          values: new Float32Array(ys.flatMap((y) => [0, y, 0])),
+        },
+      ],
+    });
+    expect(computeClipFloorOffsetY(mkClip([0.525, 0.526]) as never, 0.5251)).toBe(0);
+    expect(computeClipFloorOffsetY(mkClip([0.222, 0.516]) as never, 0.5251)).toBe(0);
+    expect(computeClipFloorOffsetY(mkClip([-0.0813, -0.0713]) as never, 0.5251)).toBeCloseTo(
+      0.5251 - -0.0713,
+      4,
+    );
+  });
+
+  it("honors a movement selection changed during async mountNpcStage3D", async () => {
+    mockAnimations = [
+      { name: "Greeting_Energetic_Welcome", duration: 2.0 },
+      { name: "Dance_Step_Hip_Hop_Dance", duration: 2.0 },
+      { name: "Battle_Double_Blade_Spin", duration: 1.5 },
+    ];
+    const { container, canvas } = makeElements();
+    container.dataset.npcMovement = "greeting";
+    const pending = mountNpcStage3D(container, canvas, "/art/characters/linken-ocarina.glb");
+    // Simulate visitor clicking Dance while GLB is still downloading.
+    container.dataset.npcMovement = "dance";
+    const ctrl = await pending;
+    expect(ctrl.getMovement()).toBe("dance");
+    expect(container.dataset.npcMovement).toBe("dance");
     ctrl.dispose();
   });
 });

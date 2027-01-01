@@ -1294,5 +1294,100 @@ describe("CharacterNpcStage component and runtime contracts", () => {
       "utf8",
     );
     expect(runtime3dSource).toContain('getExtension?.("WEBGL_lose_context")?.loseContext?.()');
+    expect(astroSource).toContain("data-npc-moves");
+    expect(astroSource).toContain("role=\"group\"");
+    expect(astroSource).toContain('data-npc-move="greeting"');
+    expect(astroSource).toContain('data-npc-move="dance"');
+    expect(astroSource).toContain('data-npc-move="battle"');
+  });
+
+  it("wires sibling movement buttons, hides under reduced motion, promotes defer3D, unpauses, and passes axe", async () => {
+    const doc = new DOMParser().parseFromString(
+      `<section class="lp-hero">
+        <div data-character-npc="linken" role="group" aria-label="Interactive 3D scene of Linken, LinkedIn Hero">
+          <a href="/colympus/" class="npc-stage__actor" data-npc-open data-npc-model="/art/characters/linken-ocarina.glb" data-npc-defer="interaction" data-npc-movement="greeting">
+            <canvas aria-hidden="true"></canvas>
+            <span>Linken</span>
+          </a>
+          <div class="npc-stage__moves" role="group" aria-label="Choose movement for Linken" data-npc-moves hidden>
+            <button type="button" data-npc-move="greeting" aria-pressed="true">Greet</button>
+            <button type="button" data-npc-move="dance" aria-pressed="false">Dance</button>
+            <button type="button" data-npc-move="battle" aria-pressed="false">Battle</button>
+          </div>
+          <button type="button" data-npc-pause aria-pressed="false">Pause motion</button>
+        </div>
+      </section>`,
+      "text/html",
+    );
+    const stage = doc.querySelector<HTMLElement>("[data-npc-model]")!;
+    const movesGroup = doc.querySelector<HTMLElement>("[data-npc-moves]")!;
+    const danceBtn = doc.querySelector<HTMLButtonElement>('[data-npc-move="dance"]')!;
+    const battleBtn = doc.querySelector<HTMLButtonElement>('[data-npc-move="battle"]')!;
+    const greetBtn = doc.querySelector<HTMLButtonElement>('[data-npc-move="greeting"]')!;
+    const pauseBtn = doc.querySelector<HTMLButtonElement>("[data-npc-pause]")!;
+
+    expect(movesGroup.closest("a")).toBeNull();
+
+    // Under prefers-reduced-motion: reduce, movement controls stay hidden.
+    const rmDispose = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: true }),
+      hasWebGL: () => true,
+      loadStage3D: vi.fn(),
+    });
+    expect(movesGroup.hidden).toBe(true);
+    rmDispose();
+
+    const setMovement = vi.fn();
+    const setVisible = vi.fn();
+    const mountNpcStage3D = vi.fn(async () => ({
+      setPointer: vi.fn(),
+      celebrate: vi.fn(),
+      setMovement,
+      getMovement: () => "greeting" as const,
+      getAvailableMovements: () => ["greeting", "dance", "battle"] as const,
+      setVisible,
+      dispose: vi.fn(),
+    }));
+    const dispose = initCharacterNpcs(doc, {
+      matchMedia: () => ({ matches: false }),
+      hasWebGL: () => true,
+      createObserver: () => ({ observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() }),
+      loadStage3D: async () => ({ mountNpcStage3D }),
+    });
+
+    expect(movesGroup.hidden).toBe(false);
+    // Clicking Dance promotes the defer3D stage and persists data-npc-movement.
+    danceBtn.click();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(stage.dataset.npcMovement).toBe("dance");
+    expect(danceBtn.getAttribute("aria-pressed")).toBe("true");
+    expect(greetBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(mountNpcStage3D).toHaveBeenCalledTimes(1);
+    expect(setMovement).toHaveBeenCalledWith("dance");
+
+    // Pause, then click Battle: unpauses and switches movement.
+    pauseBtn.click();
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("true");
+    battleBtn.click();
+    expect(pauseBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(stage.dataset.npcMovement).toBe("battle");
+    expect(setMovement).toHaveBeenCalledWith("battle");
+
+    // External shared pause stays paused on movement click while updating selection.
+    const npc = doc.querySelector<HTMLElement>("[data-character-npc]")!;
+    setVisible.mockClear();
+    npc.dispatchEvent(new CustomEvent("npc-stage:set-paused", { detail: { paused: true } }));
+    expect(setVisible).toHaveBeenCalledWith(false);
+    setVisible.mockClear();
+    greetBtn.click();
+    expect(stage.dataset.npcMovement).toBe("greeting");
+    expect(setMovement).toHaveBeenCalledWith("greeting");
+    expect(setVisible).not.toHaveBeenCalledWith(true);
+
+    const axeRes = await axe.run(doc.body, { rules: { "color-contrast": { enabled: false } } });
+    expect(axeRes.violations).toEqual([]);
+
+    dispose();
+    expect(movesGroup.hidden).toBe(true);
   });
 });

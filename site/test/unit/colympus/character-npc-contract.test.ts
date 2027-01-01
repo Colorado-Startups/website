@@ -10,7 +10,10 @@ import {
   CHARACTER_NPC_SCHEMA_ID,
   CHARACTER_NPC_SCHEMA_VERSION,
   CORE_NPC_PROP_IDS,
+  DEFAULT_NPC_MOVEMENT,
+  NPC_MOVEMENT_MODES,
   createCharacterNpcCatalog,
+  isNpcMovementMode,
   validateCharacterNpc,
   validateCharacterNpcStageProps,
 } from "../../../src/components/colympus/character-npc-contract";
@@ -24,9 +27,9 @@ const REPO = path.resolve(__dirname, "../../../..");
 const MIRROR_DIR = path.join(REPO, "site/src/lib/colympus/character-npc");
 
 const PINNED_SHA256 = {
-  "character-npc.schema.json": "9af2bb9c7214b249c90cf746e36e0f63c9beb33ba91d8f446e1cd701b034b0ae",
-  "character-npc.mjs": "433dd6b60bd1a83e0927fc22dfac3c8fd028029a8d2c955c6e69f13d48bc5a99",
-  "character-npc.d.ts": "1aa159ba81d44e1c20c59c118c737c2e7a5eb489516cc8b89d1a26b7e51a4c0d",
+  "character-npc.schema.json": "6cf2e4b473c97219280b26ce30559dd83518ac4c9a8fd7584e4618e307e04d04",
+  "character-npc.mjs": "4698a1cfba9aae26e40fb6eacbea06158ffacb4b161f110c4ab7ee40ecd3b2c6",
+  "character-npc.d.ts": "b152345f6dc88773dca97192d4c818d5afe36744a620eda4d60f1455499fb854",
 } as const;
 
 const CHARACTER_APP_SLUGS = [
@@ -68,10 +71,14 @@ function readOptionalStringField(block: string, field: string, mode: "object" | 
 }
 
 describe("character-npc.schema.json verbatim mirror & parity", () => {
-  it("matches pinned SHA-256 digests from Colorado-Startups/character-kit@0c7ac6d", () => {
+  it("matches pinned SHA-256 digests from Colorado-Startups/character-kit@e36bd6a", () => {
     for (const [file, expected] of Object.entries(PINNED_SHA256)) {
       expect(sha256(path.join(MIRROR_DIR, file)), `digest drift in ${file}`).toBe(expected);
     }
+    expect(NPC_MOVEMENT_MODES).toEqual(["greeting", "dance", "battle"]);
+    expect(DEFAULT_NPC_MOVEMENT).toBe("greeting");
+    expect(isNpcMovementMode("greeting")).toBe(true);
+    expect(isNpcMovementMode("fly")).toBe(false);
   });
 
   it("matches schema metadata, required keys, and core 10-prop runtime subset", () => {
@@ -318,6 +325,19 @@ describe("fail-closed negative validation", () => {
     expect(validateCharacterNpc({ ...validBase, baseYaw: 99 }).ok).toBe(false);
     expect(validateCharacterNpc({ ...validBase, cameraY: 0 }).ok).toBe(false);
     expect(validateCharacterNpc({ ...validBase, cameraZ: 20 }).ok).toBe(false);
+    expect(validateCharacterNpc({ ...validBase, defaultMovement: "fly" }).ok).toBe(false);
+    expect(validateCharacterNpc({ ...validBase, movements: { fly: "Nope" } }).ok).toBe(false);
+    expect(
+      validateCharacterNpc({
+        ...validBase,
+        defaultMovement: "greeting",
+        movements: {
+          greeting: "Greeting_Energetic_Welcome",
+          dance: ["Dance_Step_Hip_Hop_Dance", "Dance_Breakdance_1990"],
+          battle: "Battle_Double_Blade_Spin",
+        },
+      }).ok,
+    ).toBe(true);
     expect(validateCharacterNpc({ ...validBase, extraKey: "nope" }).ok).toBe(false);
 
     const polluted = JSON.parse(`{"__proto__":{"polluted":true}}`);
