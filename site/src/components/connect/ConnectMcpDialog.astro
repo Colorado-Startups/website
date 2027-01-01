@@ -272,7 +272,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
           hidden
           {...trackAttrs("connect_click", { where, target: "account-ai-apps" })}
         >
-          Manage paired AI apps
+          Manage AI apps
         </a>
         <a
           href="/connect/ai-rankings/"
@@ -427,7 +427,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
     text-transform: uppercase;
   }
   .connect-mcp-dialog__pole {
-    opacity: 0.86;
+    opacity: 1;
     transition: opacity 160ms ease, color 160ms ease;
   }
   .connect-mcp-dialog__pole--light {
@@ -696,7 +696,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
     color: var(--c-text-dim);
   }
   .connect-mcp-dialog__foot-copy {
-    flex: 1 1 16rem;
+    flex: 1 1 auto;
     margin: 0;
   }
   .connect-mcp-dialog__foot-actions {
@@ -706,6 +706,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
     gap: var(--s-2);
   }
   .connect-mcp-dialog__manage,
+  .connect-mcp-dialog__rankings,
   .connect-mcp-dialog__guide {
     flex: none;
     white-space: nowrap;

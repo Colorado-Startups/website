@@ -279,7 +279,8 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
           <p class="meta" data-ai-pair-expires></p>
           <p class="meta">
             Redeem via <code>POST https://coloradostartups.org/api/auth/ai-apps/pairing/redeem</code> with JSON{" "}
-            <code>{"{ \"pairing_code\": \"...\" }"}</code>. Keyless read-only <code>/mcp</code> needs no pairing code.
+            <code>{"{ \"pairing_code\": \"...\" }"}</code>. All <code>/mcp*</code> endpoints require a free Colorado Startups
+            account (OAuth 2.1 or this pairing token).
           </p>
           <div class="acct-dialog__actions">
             <button type="button" class="btn btn--gold" data-ai-pair-done>Done</button>

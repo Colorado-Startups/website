@@ -1,5 +1,10 @@
+import {
+  createPairingCode,
+  redeemPairingCode,
+} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { SELF } from "cloudflare:test";
-import { describe, expect, it } from "vitest";
+import { env } from "cloudflare:workers";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { SERVER_CARD_MEDIA_TYPE, SERVER_CARD_SCHEMA } from "../../../worker/mcp/server-cards";
 
@@ -25,6 +30,36 @@ const EXPECTED = [
 ] as const;
 
 describe("SEP-2127 Worker Server Cards", () => {
+  let sharedMemberId = "";
+  let authHeaders: Record<string, string> = RPC_HEADERS;
+
+  beforeAll(async () => {
+    sharedMemberId = `sc-test-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, 'Server Card Tester', ?, ?, ?)`,
+    )
+      .bind(sharedMemberId, `${sharedMemberId}@example.org`, nowIso, nowIso, nowIso)
+      .run();
+    const pair = await createPairingCode(env.DB, {
+      memberId: sharedMemberId,
+      aiClientId: "hermes",
+      scopes: ["mcp:read"],
+      resource: `${BASE}/mcp`,
+    });
+    if (!pair.ok) throw new Error(`pairing create failed: ${pair.code}`);
+    const redeemed = await redeemPairingCode(env.DB, { pairingCode: pair.pairingCode });
+    if (!redeemed.ok) throw new Error(`pairing redeem failed: ${redeemed.code}`);
+    authHeaders = { ...RPC_HEADERS, Authorization: `Bearer ${redeemed.accessToken}` };
+  });
+
+  afterAll(async () => {
+    if (sharedMemberId) {
+      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(sharedMemberId).run();
+    }
+  });
+
   for (const spec of EXPECTED) {
     it(`${spec.cardPath} serves a conforming SEP-2127 card matching runtime serverInfo`, async () => {
       const res = await SELF.fetch(`${BASE}${spec.cardPath}`, {
@@ -52,7 +87,7 @@ describe("SEP-2127 Worker Server Cards", () => {
 
       const initRes = await SELF.fetch(`${BASE}${spec.endpoint}`, {
         method: "POST",
-        headers: RPC_HEADERS,
+        headers: authHeaders,
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize", params: INIT }),
       });
       const initBody = await rpcBody(initRes);

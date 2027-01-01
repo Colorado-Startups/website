@@ -160,7 +160,10 @@ export function initLoginPage(deps: InitLoginPageDeps = {}): void {
     showStatus(banner, "Your account and sessions have been deleted.", "ok");
   } else if (params.get("signed_out") === "1") {
     showStatus(banner, "You have been signed out.", "ok");
-  } else if (safeNext && (safeNext.startsWith("/oauth/authorize") || safeNext.startsWith("/connect"))) {
+  } else if (
+    safeNext &&
+    (safeNext.startsWith("/oauth/authorize") || safeNext.startsWith("/connect") || safeNext === "/agents/#mcp-servers")
+  ) {
     showStatus(banner, "Sign in or create a free Colorado Startups account to connect your AI app.", "ok");
   }
 

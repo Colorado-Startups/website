@@ -156,31 +156,52 @@ export function dataDates(dataDir = DATA_DIR) {
   if (newestLeaderboard !== null) dates.set("/leaderboards/", newestLeaderboard);
 
   // Perks and startup credits carry per-entry `checked` dates in open-perks.json.
+  // Keep /perks/ and /startup-credits/ separate using the same category split as
+  // partitionPerks() in site/src/lib/perks/perk-views.ts, and fold the credits
+  // calculator snapshot date into /startup-credits/.
+  const PERK_VIEW_CATEGORIES = new Set(["dev-tools", "design-productivity", "finance-legal"]);
+  /** @type {string | null} */
+  let newestPerksPage = null;
+  /** @type {string | null} */
+  let newestCreditsPage = null;
+
   const perksRaw = readText(path.join(dataDir, "perks/open-perks.json"));
   if (perksRaw !== null) {
     try {
       const perks = JSON.parse(perksRaw);
       if (Array.isArray(perks)) {
-        /** @type {string | null} */
-        let newestPerk = null;
         for (const perk of perks) {
           if (!perk || typeof perk !== "object") continue;
           const id = typeof perk.id === "string" ? perk.id.trim() : "";
           const checked = calendarDate(perk.checked);
+          const category = typeof perk.category === "string" ? perk.category : "";
           if (id && checked !== null) {
             dates.set(`/perks/${id}/`, checked);
-            newestPerk = later(newestPerk, checked);
+            if (PERK_VIEW_CATEGORIES.has(category)) {
+              newestPerksPage = later(newestPerksPage, checked);
+            } else {
+              newestCreditsPage = later(newestCreditsPage, checked);
+            }
           }
-        }
-        if (newestPerk !== null) {
-          dates.set("/perks/", newestPerk);
-          dates.set("/startup-credits/", newestPerk);
         }
       }
     } catch {
       // Ignore malformed fixture data; never block the build.
     }
   }
+
+  const creditsRaw = readText(path.join(dataDir, "credits/startup-programs.json"));
+  if (creditsRaw !== null) {
+    try {
+      const credits = JSON.parse(creditsRaw);
+      newestCreditsPage = later(newestCreditsPage, calendarDate(credits?.export?.checked));
+    } catch {
+      // Ignore malformed fixture data; never block the build.
+    }
+  }
+
+  if (newestPerksPage !== null) dates.set("/perks/", newestPerksPage);
+  if (newestCreditsPage !== null) dates.set("/startup-credits/", newestCreditsPage);
 
   return dates;
 }

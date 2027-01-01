@@ -8,15 +8,13 @@
 // No tool spends money: they read the /data/*.json files through ASSETS
 // (data.ts), and event tools lazily merge live auto-published community events
 // from D1 (live-events.ts).
-import {
-  buildWwwAuthenticateHeader,
-  verifyAiConnectorAccessToken,
-} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { verifyAiConnectorAccessToken } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
+import { appendVaryToken, buildMcpAuthChallengeResponse, extractBearerToken } from "./auth-response";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { WRITE_MCP_TOOLS, type McpAuthContext } from "./member-tools";
@@ -42,33 +40,14 @@ function bearerErrorResponse(
   error?: "invalid_token" | "insufficient_scope",
   opts: { errorDescription?: string; scope?: string } = {},
 ): Response {
-  const loginUrl = `${origin}/login/?mode=signup&next=%2Fconnect%2F`;
-  const connectUrl = `${origin}/connect/`;
-  const errorDescription =
-    opts.errorDescription ??
-    "A free Colorado Startups account is required to connect an AI application. Sign in or create an account via OAuth 2.1.";
-  return Response.json(
-    {
-      error: error ?? "unauthorized",
-      error_description: errorDescription,
-      login_url: loginUrl,
-      connect_url: connectUrl,
-    },
-    {
-      status,
-      headers: {
-        "WWW-Authenticate": buildWwwAuthenticateHeader({
-          resourceMetadataUrl: prmUrl,
-          ...(error ? { error } : {}),
-          ...(error && opts.errorDescription ? { errorDescription: opts.errorDescription } : {}),
-          ...(opts.scope ? { scope: opts.scope } : {}),
-        }),
-        "Access-Control-Expose-Headers": "WWW-Authenticate",
-        "Cache-Control": "no-store",
-        Vary: "Authorization",
-      },
-    },
-  );
+  return buildMcpAuthChallengeResponse({
+    status,
+    prmUrl,
+    origin,
+    error,
+    errorDescription: opts.errorDescription,
+    scope: opts.scope,
+  });
 }
 
 async function detectRequiredWriteScope(request: Request): Promise<string | null> {
@@ -166,11 +145,6 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   }
   if (!isRoot && !keeper) return unknownServer();
 
-  if (request.method === "OPTIONS") {
-    const preflight = new Response(null, { status: 204, headers: MCP_PREFLIGHT_HEADERS });
-    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(preflight) : preflight;
-  }
-
   const accept = request.headers.get("Accept") ?? "";
   if (request.method === "GET" && accept.includes("text/html")) {
     if (keeper === "leaderbeard") {
@@ -185,6 +159,10 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return isLegacyKnowstor ? withLegacyKnowstorDeprecation(rejected) : rejected;
+  if (request.method === "OPTIONS") {
+    const preflight = new Response(null, { status: 204, headers: MCP_PREFLIGHT_HEADERS });
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(preflight) : preflight;
+  }
   const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
   const oauthResourcePath = isLegacyKnowstor ? `${MCP_PATH}/${LEGACY_KNOWSTOR_SLUG}` : canonicalPath;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
@@ -200,19 +178,18 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   // headers immediately with 0 D1 reads and an RFC 9728 WWW-Authenticate
   // challenge so compliant AI apps launch login and consent automatically.
   const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${oauthResourcePath}`;
-  const authHeader = request.headers.get("Authorization");
-  if (authHeader === null) {
+  const parsedBearer = extractBearerToken(request.headers.get("Authorization"));
+  if (parsedBearer.status === "missing") {
     const err = bearerErrorResponse(401, prmUrl, url.origin, undefined, { scope: "mcp:read" });
     return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
   }
-  const trimmed = authHeader.trim();
-  const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
-  if (!bearerToken) {
+  if (parsedBearer.status === "malformed") {
     const err = bearerErrorResponse(401, prmUrl, url.origin, "invalid_token", {
       errorDescription: "Malformed Authorization Bearer header",
     });
     return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
   }
+  const bearerToken = parsedBearer.token;
 
   const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
     expectedResource: `${url.origin}${oauthResourcePath}`,
@@ -273,6 +250,6 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   }
   const headers = new Headers(finalRes.headers);
   headers.set("Cache-Control", "no-store");
-  headers.append("Vary", "Authorization");
+  appendVaryToken(headers, "Authorization");
   return new Response(finalRes.body, { status: finalRes.status, statusText: finalRes.statusText, headers });
 }

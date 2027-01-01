@@ -20,7 +20,7 @@ export const SAFE_RETURN_PATH_PREFIXES = [
   "/oauth/authorize/",
 ] as const;
 
-export const SAFE_RETURN_EXACT_PATHS = ["/#join"] as const;
+export const SAFE_RETURN_EXACT_PATHS = ["/#join", "/agents/#mcp-servers"] as const;
 
 const CANONICAL_ORIGIN = "https://coloradostartups.org";
 const DEFAULT_MAX_RETURN_PATH_LENGTH = 512;

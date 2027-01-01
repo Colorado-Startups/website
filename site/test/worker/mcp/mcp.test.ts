@@ -138,11 +138,17 @@ describe("/mcp", () => {
     }
   });
 
-  it("handles CORS OPTIONS preflight cleanly", async () => {
+  it("handles CORS OPTIONS preflight cleanly and rejects disallowed browser Origins", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, { method: "OPTIONS" });
     expect(res.status).toBe(204);
     expect(res.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
     expect(res.headers.get("Access-Control-Expose-Headers")).toContain("WWW-Authenticate");
+
+    const badPreflight = await SELF.fetch(`${BASE}/mcp`, {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.example" },
+    });
+    expect(badPreflight.status).toBe(403);
   });
 
   it("refuses a browser Origin from another site with 403", async () => {
@@ -181,9 +187,10 @@ describe("/mcp", () => {
     expect(rootWww).toContain(`resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`);
     expect(rootWww).toContain('scope="mcp:read"');
     expect(rootWww).not.toContain('error="invalid_token"');
+    expect(anonRoot.headers.get("Access-Control-Allow-Origin")).toBe("*");
     expect(anonRoot.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
     expect(anonRoot.headers.get("Cache-Control")).toContain("no-store");
-    expect(anonRoot.headers.get("Vary")).toContain("Authorization");
+    expect(anonRoot.headers.get("Vary")).toBe("Authorization");
     const anonBody = (await anonRoot.json()) as { error: string; login_url: string; connect_url: string };
     expect(anonBody.error).toBe("unauthorized");
     expect(anonBody.login_url).toBe(`${BASE}/login/?mode=signup&next=%2Fconnect%2F`);
@@ -202,19 +209,22 @@ describe("/mcp", () => {
       expect(anonKeeper.headers.get("X-Open-State"), keeper).toBe("light-side");
     }
 
-    // 2. Malformed Bearer header returns 401 with RFC 9728 WWW-Authenticate (never downgrades).
-    const malformed = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: "Basic abc123" },
-      body: rpc("initialize", INIT),
-    });
-    expect(malformed.status).toBe(401);
-    expect(malformed.headers.get("WWW-Authenticate")).toContain(
-      `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
-    );
-    expect(malformed.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
-    expect(malformed.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
-    expect(malformed.headers.get("Cache-Control")).toContain("no-store");
+    // 2. Malformed Bearer headers (non-Bearer scheme or internal whitespace) return 401 with RFC 9728 WWW-Authenticate.
+    for (const badAuth of ["Basic abc123", "Bearer tok en"]) {
+      const malformed = await SELF.fetch(`${BASE}/mcp`, {
+        method: "POST",
+        headers: { ...HEADERS, Authorization: badAuth },
+        body: rpc("initialize", INIT),
+      });
+      expect(malformed.status, badAuth).toBe(401);
+      expect(malformed.headers.get("WWW-Authenticate"), badAuth).toContain(
+        `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
+      );
+      expect(malformed.headers.get("WWW-Authenticate"), badAuth).toContain('error="invalid_token"');
+      expect(malformed.headers.get("Access-Control-Allow-Origin"), badAuth).toBe("*");
+      expect(malformed.headers.get("Access-Control-Expose-Headers"), badAuth).toBe("WWW-Authenticate");
+      expect(malformed.headers.get("Cache-Control"), badAuth).toContain("no-store");
+    }
 
     // 3. Unknown Bearer token returns 401.
     const bogus = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {

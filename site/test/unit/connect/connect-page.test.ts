@@ -618,15 +618,49 @@ describe("initConnectAuthGate & syncConnectGateSelection", () => {
     expect(document.querySelector<HTMLElement>("[data-connect-guest-gate]")?.hidden).toBe(false);
   });
 
-  it("updates gate app name and return links when selecting an AI app", () => {
-    mountGate();
+  it("updates gate app name and return links when selecting an AI app without touching #any-mcp links", () => {
+    document.body.innerHTML = `
+      <div data-connect-guest-gate data-connect-gate-workbench>
+        <span data-connect-gate-app-name>OpenCode</span>
+        <a data-connect-gate-signup href="/login/?mode=signup&next=%2Fconnect%2F">Sign up</a>
+        <a data-connect-gate-login href="/login/?next=%2Fconnect%2F">Sign in</a>
+      </div>
+      <div data-connect-guest-gate id="any-mcp-gate">
+        <a data-connect-gate-signup href="/login/?mode=signup&next=%2Fconnect%2F%23any-mcp">Sign up any</a>
+        <a data-connect-gate-login href="/login/?next=%2Fconnect%2F%23any-mcp">Sign in any</a>
+      </div>
+    `;
     syncConnectGateSelection(document, "zed");
     expect(document.querySelector("[data-connect-gate-app-name]")?.textContent).toBe("Zed");
-    expect(document.querySelector<HTMLAnchorElement>("[data-connect-gate-signup]")?.getAttribute("href")).toBe(
-      "/login/?mode=signup&next=%2Fconnect%2F%3Fclient%3Dzed%23setup",
-    );
-    expect(document.querySelector<HTMLAnchorElement>("[data-connect-gate-login]")?.getAttribute("href")).toBe(
-      "/login/?next=%2Fconnect%2F%3Fclient%3Dzed%23setup",
-    );
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-connect-gate-workbench] [data-connect-gate-signup]")?.getAttribute("href"),
+    ).toBe("/login/?mode=signup&next=%2Fconnect%2F%3Fclient%3Dzed%23setup");
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-connect-gate-workbench] [data-connect-gate-login]")?.getAttribute("href"),
+    ).toBe("/login/?next=%2Fconnect%2F%3Fclient%3Dzed%23setup");
+    expect(
+      document.querySelector<HTMLAnchorElement>("#any-mcp-gate [data-connect-gate-signup]")?.getAttribute("href"),
+    ).toBe("/login/?mode=signup&next=%2Fconnect%2F%23any-mcp");
+    expect(
+      document.querySelector<HTMLAnchorElement>("#any-mcp-gate [data-connect-gate-login]")?.getAttribute("href"),
+    ).toBe("/login/?next=%2Fconnect%2F%23any-mcp");
+  });
+
+  it("handles cs:auth-state loggedIn=false directly without re-probing /api/auth/me", async () => {
+    mountGate();
+    const target = new EventTarget();
+    const fetchSessionMeFn = vi.fn(async () => ({ ok: true, status: 200, member: { email_verified: true } }));
+    const state = await initConnectAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn,
+      win: target,
+    });
+    expect(state).toBe("verified");
+    expect(fetchSessionMeFn).toHaveBeenCalledTimes(1);
+
+    target.dispatchEvent(new CustomEvent("cs:auth-state", { detail: { loggedIn: false } }));
+    expect(fetchSessionMeFn).toHaveBeenCalledTimes(1);
+    expect(document.querySelector<HTMLElement>("[data-connect-guest-gate]")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>("[data-connect-auth-unlocked]")?.hidden).toBe(true);
   });
 });

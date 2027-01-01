@@ -175,6 +175,9 @@ export function initConnectMcpDialog(
     return made;
   };
 
+  // Intentionally uses the cs_logged_in=1 presence cookie hint for zero-latency
+  // dialog open without an extra /api/auth/me round-trip. Server-side /mcp*
+  // endpoints enforce verified OAuth 2.1 tokens on every request.
   const syncAuthView = (el: HTMLDialogElement) => {
     const loggedIn = hasLoggedInCookie(getCookie());
     const gate = el.querySelector<HTMLElement>("[data-mcp-auth-gate]");

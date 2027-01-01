@@ -789,13 +789,14 @@ export function syncConnectGateSelection(root: Document | HTMLElement, clientId:
   const signupHref = `/login/?mode=signup&next=${encodeURIComponent(nextPath)}`;
   const loginHref = `/login/?next=${encodeURIComponent(nextPath)}`;
 
-  for (const nameEl of root.querySelectorAll<HTMLElement>("[data-connect-gate-app-name]")) {
+  const gateRoot = root.querySelector<HTMLElement>("[data-connect-gate-workbench]") ?? root;
+  for (const nameEl of gateRoot.querySelectorAll<HTMLElement>("[data-connect-gate-app-name]")) {
     nameEl.textContent = app?.name ?? "your AI app";
   }
-  for (const link of root.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-signup]")) {
+  for (const link of gateRoot.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-signup]")) {
     link.href = signupHref;
   }
-  for (const link of root.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-login]")) {
+  for (const link of gateRoot.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-login]")) {
     link.href = loginHref;
   }
 }
@@ -857,7 +858,12 @@ export async function initConnectAuthGate(
   const target = deps.win === undefined ? (typeof window !== "undefined" ? window : null) : deps.win;
   if (target && !boundConnectGateTargets.has(target)) {
     boundConnectGateTargets.add(target);
-    target.addEventListener("cs:auth-state", () => {
+    target.addEventListener("cs:auth-state", (event) => {
+      const detail = (event as CustomEvent<{ loggedIn?: boolean }>).detail;
+      if (detail?.loggedIn === false) {
+        applyView("guest");
+        return;
+      }
       void evaluate();
     });
   }

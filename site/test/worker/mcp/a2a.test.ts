@@ -45,9 +45,24 @@ describe("A2A v1.0 /mcp/message:send", () => {
       body: JSON.stringify({ message: { role: "ROLE_USER", parts: [{ text: "Boulder" }] } }),
     });
     expect(anon.status).toBe(401);
+    expect(anon.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(anon.headers.get("Access-Control-Expose-Headers")).toContain("WWW-Authenticate");
+    expect(anon.headers.get("Vary")).toBe("Authorization");
     expect(anon.headers.get("WWW-Authenticate")).toContain(
       `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
     );
+
+    const ws = await SELF.fetch(`${BASE}/mcp/message:send`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/a2a+json",
+        Accept: "application/json",
+        Authorization: "Bearer tok en",
+      },
+      body: JSON.stringify({ message: { role: "ROLE_USER", parts: [{ text: "Boulder" }] } }),
+    });
+    expect(ws.status).toBe(401);
+    expect(ws.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
 
     const bad = await SELF.fetch(`${BASE}/mcp/message:send`, {
       method: "POST",

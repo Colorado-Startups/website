@@ -52,15 +52,16 @@ test("opens the Connect your AI popup with guest login gate first, then unlocks 
   await expect(details).not.toHaveAttribute("open", "");
   await details.locator(".connect-mcp-dialog__details-summary").click();
   await expect(details).toHaveAttribute("open", "");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Live Colorado data");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Contribute to the community");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("GitHub repos");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Leaderboards");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Resources");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Events");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Colympus");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Founders Guild");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("OAuth 2.1 setup");
+  const memberBenefits = dialog(page).locator("[data-mcp-auth-content] .connect-mcp-dialog__benefits");
+  await expect(memberBenefits).toContainText("Live Colorado data");
+  await expect(memberBenefits).toContainText("Contribute to the community");
+  await expect(memberBenefits).toContainText("GitHub repos");
+  await expect(memberBenefits).toContainText("Leaderboards");
+  await expect(memberBenefits).toContainText("Resources");
+  await expect(memberBenefits).toContainText("Events");
+  await expect(memberBenefits).toContainText("Colympus");
+  await expect(memberBenefits).toContainText("Founders Guild");
+  await expect(memberBenefits).toContainText("OAuth 2.1 setup");
   await details.locator(".connect-mcp-dialog__details-summary").click();
   await expect(details).not.toHaveAttribute("open", "");
 

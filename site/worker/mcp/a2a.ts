@@ -2,13 +2,11 @@
 // /mcp/message:send. Routes authenticated text queries to the existing
 // open-data search() and siteDirectory() helpers with zero AI/Neuron spend
 // and zero mutation.
-import {
-  buildWwwAuthenticateHeader,
-  verifyAiConnectorAccessToken,
-} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { verifyAiConnectorAccessToken } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
+import { appendVaryToken, buildMcpAuthChallengeResponse, extractBearerToken } from "./auth-response";
 import { loadOpenData } from "./data";
 import { recordMcpTelemetry } from "./telemetry";
 import { search, siteDirectory } from "./tools";
@@ -91,47 +89,32 @@ export async function handleA2aSendMessage(
 
   // Require OAuth 2.1 Bearer auth with 0 D1 reads when Authorization is absent.
   const prmUrl = `${url.origin}/.well-known/oauth-protected-resource/mcp`;
-  const authHeader = request.headers.get("Authorization");
   const authChallenge = (
     status: 401 | 403,
     error?: "invalid_token" | "insufficient_scope",
     description?: string,
     scope?: string,
   ) =>
-    new Response(
-      JSON.stringify({
-        error: error ?? "unauthorized",
-        error_description:
-          description ??
-          "A free Colorado Startups account is required to connect an AI agent. Sign in or create an account via OAuth 2.1.",
-        login_url: `${url.origin}/login/?mode=signup&next=%2Fconnect%2F`,
-        connect_url: `${url.origin}/connect/`,
-      }),
-      {
-        status,
-        headers: a2aHeaders([
-          [
-            "WWW-Authenticate",
-            buildWwwAuthenticateHeader({
-              resourceMetadataUrl: prmUrl,
-              ...(error ? { error } : {}),
-              ...(error && description ? { errorDescription: description } : {}),
-              ...(scope ? { scope } : {}),
-            }),
-          ],
-          ["Vary", "Authorization"],
-        ]),
-      },
-    );
+    buildMcpAuthChallengeResponse({
+      status,
+      prmUrl,
+      origin: url.origin,
+      error,
+      errorDescription:
+        description ??
+        "A free Colorado Startups account is required to connect an AI agent. Sign in or create an account via OAuth 2.1.",
+      scope,
+      extraHeaders: a2aHeaders(),
+    });
 
-  if (authHeader === null) {
+  const parsedBearer = extractBearerToken(request.headers.get("Authorization"));
+  if (parsedBearer.status === "missing") {
     return authChallenge(401, undefined, undefined, "mcp:read");
   }
-  const trimmed = authHeader.trim();
-  const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
-  if (!bearerToken) {
+  if (parsedBearer.status === "malformed") {
     return authChallenge(401, "invalid_token", "Malformed Authorization Bearer header");
   }
+  const bearerToken = parsedBearer.token;
 
   const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
     expectedResource: `${url.origin}/mcp`,
@@ -177,6 +160,8 @@ export async function handleA2aSendMessage(
         ].join("\n")
       : `Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. No direct open-data matches found for "${extracted.query}". Explore ${directory.discovery.llms_txt} or query the 5 OAuth 2.1 MCP servers listed in parts[1].data.mcp_servers.`;
 
+  const okHeaders = a2aHeaders();
+  appendVaryToken(okHeaders, "Authorization");
   const response = new Response(
     JSON.stringify({
       message: {
@@ -196,7 +181,7 @@ export async function handleA2aSendMessage(
         ],
       },
     }),
-    { status: 200, headers: a2aHeaders([["Vary", "Authorization"]]) },
+    { status: 200, headers: okHeaders },
   );
   recordMcpTelemetry({
     request,

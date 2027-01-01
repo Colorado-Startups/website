@@ -2,6 +2,10 @@
 // growth fields and account-gated fan ratings. Runs against real D1 with the
 // migrations applied, and uses fixed example.com contact data only.
 
+import {
+  createPairingCode,
+  redeemPairingCode,
+} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { EmailMessage } from "cloudflare:email";
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
@@ -43,6 +47,23 @@ const DAY = 86_400_000;
 const region = REGION_IDS[0];
 let ipSeq = 0;
 const nextIp = () => `203.0.113.${++ipSeq}`;
+
+async function createMcpAuthHeaders(memberId: string): Promise<Record<string, string>> {
+  const pair = await createPairingCode(env.DB, {
+    memberId,
+    aiClientId: "hermes",
+    scopes: ["mcp:read"],
+    resource: `${ORIGIN}/mcp`,
+  });
+  if (!pair.ok) throw new Error(`pairing create failed: ${pair.code}`);
+  const redeemed = await redeemPairingCode(env.DB, { pairingCode: pair.pairingCode });
+  if (!redeemed.ok) throw new Error(`pairing redeem failed: ${redeemed.code}`);
+  return {
+    "Content-Type": "application/json",
+    Accept: "application/json, text/event-stream",
+    Authorization: `Bearer ${redeemed.accessToken}`,
+  };
+}
 
 function formBody(fields: Record<string, string>): FormData {
   const body = new FormData();
@@ -341,7 +362,7 @@ describe("POST /api/event-submit", () => {
     expect(icsText).not.toContain("events@example.com");
 
     // Immediately visible in /mcp (events tool) and /mcp/calendriel (search_events tool)
-    const mcpHeaders = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
+    const mcpHeaders = await createMcpAuthHeaders(member.id);
     const readRpc = async (r: Response) => {
       const t = await r.text();
       return r.headers.get("Content-Type")?.includes("text/event-stream")
@@ -1186,12 +1207,11 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
     expect(apiBody.entries[0]!.tier.id).toBe("basecamp-ally");
     expect(apiBody.gated_target_ids).toEqual([]);
 
+    const mcpMember = await seedFanRatingMember("mcp-investor-reader@example.com", true);
+    const mcpHeaders = await createMcpAuthHeaders(mcpMember.id);
     const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/leaderbeard`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json, text/event-stream",
-      },
+      headers: mcpHeaders,
       body: JSON.stringify({
         jsonrpc: "2.0",
         id: 1,
@@ -1365,16 +1385,15 @@ describe("live D1 investor ratings & Venturus MCP (#167)", () => {
       expect(res.headers.get("Location")).toBe(`${ORIGIN}/sponsor-leaderboard/rate/thanks/`);
     }
 
+    const mcpMember = await seedFanRatingMember("mcp-reader@example.com", true);
+    const mcpHeaders = await createMcpAuthHeaders(mcpMember.id);
     for (const [kind, targetId, expectedTier] of [
       ["startup", "peak-robotics", "trail-partner"],
       ["sponsor", "example-sponsor", "basecamp-ally"],
     ] as const) {
       const mcpRes = await SELF.fetch(`${ORIGIN}/mcp/leaderbeard`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json, text/event-stream",
-        },
+        headers: mcpHeaders,
         body: JSON.stringify({
           jsonrpc: "2.0",
           id: 1,

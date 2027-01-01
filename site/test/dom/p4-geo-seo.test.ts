@@ -118,9 +118,13 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(agentCard.schemaVersion).toBe("a2a/1.0");
     expect(agentCard.url).toBe("https://coloradostartups.org/mcp");
     expect(agentCard.mcpUrl).toBe("https://coloradostartups.org/mcp");
-    expect(agentCard.securitySchemes?.oauth2?.type).toBe("oauth2");
+    const oauth2Scheme = agentCard.securitySchemes?.oauth2?.oauth2SecurityScheme;
+    expect(oauth2Scheme?.oauth2MetadataUrl).toBe(
+      "https://coloradostartups.org/.well-known/oauth-authorization-server",
+    );
+    expect(oauth2Scheme?.flows?.authorizationCode?.pkceRequired).toBe(true);
     expect(agentCard.securitySchemes?.none).toBeUndefined();
-    expect(agentCard.security).toEqual([{ oauth2: ["mcp:read"] }]);
+    expect(agentCard.securityRequirements?.[0]?.schemes?.oauth2?.list).toContain("mcp:read");
     expect(agentCard.skills.length).toBeGreaterThanOrEqual(5);
     expect(agentCard.handoffTargets).toEqual(["leaderbeard", "knowstor", "perkules", "calendriel"]);
     expect(agentCard.mcpServers).toHaveLength(5);

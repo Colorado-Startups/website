@@ -31,22 +31,31 @@
   "defaultOutputModes": ["text/plain", "application/json"],
   "securitySchemes": {
     "oauth2": {
-      "type": "oauth2",
-      "description": "Free Colorado Startups account required via OAuth 2.1 authorization code flow with PKCE S256.",
-      "flows": {
-        "authorizationCode": {
-          "authorizationUrl": "https://coloradostartups.org/oauth/authorize/",
-          "tokenUrl": "https://coloradostartups.org/api/ai-oauth/token",
-          "scopes": {
-            "mcp:read": "Read Colorado Startups MCP resources, open data, and member-scoped read views.",
-            "mcp:tools": "Run Colorado Startups MCP tools on your behalf."
+      "oauth2SecurityScheme": {
+        "description": "Free Colorado Startups account required via OAuth 2.1 authorization code flow with PKCE S256.",
+        "oauth2MetadataUrl": "https://coloradostartups.org/.well-known/oauth-authorization-server",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://coloradostartups.org/oauth/authorize/",
+            "tokenUrl": "https://coloradostartups.org/api/ai-oauth/token",
+            "pkceRequired": true,
+            "scopes": {
+              "mcp:read": "Read Colorado Startups MCP resources, open data, and member-scoped read views.",
+              "mcp:tools": "Run Colorado Startups MCP tools on your behalf."
+            }
           }
         }
       }
     }
   },
-  "security": [
-    { "oauth2": ["mcp:read"] }
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth2": {
+          "list": ["mcp:read"]
+        }
+      }
+    }
   ],
   "skills": [
     {

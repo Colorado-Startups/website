@@ -175,7 +175,7 @@ export function buildLlmsTxt(
     `- [API Catalog](${link("/.well-known/api-catalog")}): RFC 9727 linkset listing all 5 MCP endpoints, server cards, ARD manifest, A2A agent card, and 14 CC0 JSON data files.`,
     `- [Agentic Resource Discovery](${link("/.well-known/ard.json")}): ARD v0.91 manifest indexing all 5 canonical MCP server cards and the read-only A2A agent card with representative queries.`,
     `- [AI Catalog](${link("/.well-known/ai-catalog.json")}): AI Catalog 0.9 index pointing to all 5 SEP-2127 MCP server cards.`,
-    `- [A2A Agent Card](${link("/.well-known/agent-card.json")}): Keyless, read-only A2A v1.0 discovery card for Colorado Startups open-data interfaces and Hero Agent handoff targets.`,
+    `- [A2A Agent Card](${link("/.well-known/agent-card.json")}): Public read-only A2A v1.0 discovery card for Colorado Startups open-data interfaces and Hero Agent handoff targets. Calling \`/mcp/message:send\` requires a free Colorado Startups account via OAuth 2.1 (\`securitySchemes.oauth2\`).`,
     `- [Full machine digest](${link("/llms-full.txt")}): A compact digest of the MCP servers, Hero Agents, guides, startups, investors, angels, sponsors, mentors, economic development orgs, contributors, perks, resources and events.`,
     `- [Markdown content negotiation](${link("/")}): Send Accept: text/markdown on any HTML page to receive clean Markdown instead of HTML.`,
     `- [Dispatches JSON Feed](${link("/feed.json")}): News from Colorado Startups as a JSON Feed.`,

@@ -84,6 +84,29 @@ const facts = [
 const DEFAULT_CLIENT_ID = "opencode";
 const site = Astro.site!;
 const abs = (p: string) => new URL(p, site).toString();
+const CONNECT_FAQS = [
+  {
+    question: "How do I connect my AI application to Colorado Startups?",
+    answer:
+      "Create a free Colorado Startups community account, sign in, and connect any supported AI desktop app or CLI using OAuth 2.1 or a one-time pairing code from Account Settings.",
+  },
+  {
+    question: "Is a Colorado Startups account free?",
+    answer:
+      "Yes. Community accounts are free and support passkeys, Light Side and standard OAuth sign-in providers, passwords, and one-time email links.",
+  },
+  {
+    question: "Which Hero Agent MCP servers are included?",
+    answer:
+      "Your account unlocks the all-in-one Colorado Startups MCP server (/mcp) plus four specialist Hero Agent servers: Leaderbeard (/mcp/leaderbeard), Knowstor (/mcp/knowstor), Perkules (/mcp/perkules), and Calendriel (/mcp/calendriel).",
+  },
+  {
+    question: "Can search engines and AI search tools read Colorado Startups data without logging in?",
+    answer:
+      "Yes. All public web pages, 14 CC0 1.0 JSON datasets under /data/, /llms.txt, /llms-full.txt, feeds, and Markdown twins remain 100% open for Brave, DuckDuckGo, Bing, Google, and AI search tools without sign-in.",
+  },
+] as const;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@graph": [
@@ -115,40 +138,14 @@ const jsonLd = {
     },
     {
       "@type": "FAQPage",
-      mainEntity: [
-        {
-          "@type": "Question",
-          name: "How do I connect my AI application to Colorado Startups?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Create a free Colorado Startups community account, sign in, and connect any supported AI desktop app or CLI using OAuth 2.1 or a one-time pairing code from Account Settings.",
-          },
+      mainEntity: CONNECT_FAQS.map((faq) => ({
+        "@type": "Question",
+        name: faq.question,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: faq.answer,
         },
-        {
-          "@type": "Question",
-          name: "Is a Colorado Startups account free?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. Community accounts are free and support passkeys, Light Side and standard OAuth sign-in providers, passwords, and one-time email links.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Which Hero Agent MCP servers are included?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Your account unlocks the all-in-one Colorado Startups MCP server (/mcp) plus four specialist Hero Agent servers: Leaderbeard (/mcp/leaderbeard), Knowstor (/mcp/knowstor), Perkules (/mcp/perkules), and Calendriel (/mcp/calendriel).",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Can search engines and AI search tools read Colorado Startups data without logging in?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Yes. All public web pages, 14 CC0 1.0 JSON datasets under /data/, /llms.txt, /llms-full.txt, feeds, and Markdown twins remain 100% open for Brave, DuckDuckGo, Bing, Google, and AI search tools without sign-in.",
-          },
-        },
-      ],
+      })),
     },
   ],
 };
@@ -497,7 +494,7 @@ const jsonLd = {
         </div>
 
         <aside class="workbench-pane" aria-label="Selected AI app setup instructions">
-          <div class="panel stack connect-auth-gate" data-connect-guest-gate>
+          <div class="panel stack connect-auth-gate" data-connect-guest-gate data-connect-gate-workbench>
             <p class="connect-step-badge">Free account required</p>
             <h3>Log in to connect <span data-connect-gate-app-name>OpenCode</span></h3>
             <p class="meta">
@@ -879,6 +876,24 @@ const jsonLd = {
       <p class="meta"><a href="/data/">The open data</a> behind it is free under CC0 1.0.</p>
     </div>
   </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="wrap stack">
+      <div class="connect-step-head">
+        <h2 id="faq-title">Frequently asked questions</h2>
+      </div>
+      <div class="stack">
+        {
+          CONNECT_FAQS.map((faq) => (
+            <details class="panel connect-faq-item">
+              <summary>{faq.question}</summary>
+              <p class="meta">{faq.answer}</p>
+            </details>
+          ))
+        }
+      </div>
+    </div>
+  </section>
   <p class="visually-hidden" role="status" data-copy-status></p>
 </BaseLayout>
 
@@ -916,6 +931,17 @@ const jsonLd = {
     display: flex;
     flex-wrap: wrap;
     gap: var(--s-3);
+  }
+  .connect-faq-item {
+    padding: var(--s-3) var(--s-4);
+  }
+  .connect-faq-item summary {
+    cursor: pointer;
+    font-weight: 800;
+    color: var(--c-text);
+  }
+  .connect-faq-item p {
+    margin: var(--s-2) 0 0;
   }
   .connect-hero {
     padding-block: var(--s-5) var(--s-4);

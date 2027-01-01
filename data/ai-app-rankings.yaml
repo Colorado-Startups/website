@@ -1,6 +1,6 @@
 # Canonical Q4 2026 AI App Usage & Rankings dataset backing /connect/ai-rankings/.
 # Ordered strictly by Q4 2026 (Oct 1 to Dec 31, 2026) real downloads and active usage
-# among apps with verified keyless remote Streamable HTTP MCP support (except Ollama,
+# among apps with verified remote Streamable HTTP MCP support (except Ollama,
 # listed with its ollmcp / UI bridge note).
 # No "&" or "/" combined app names. Zero em dashes or spaced en dashes.
 
@@ -200,7 +200,7 @@ lightSide:
     secondaryMetric: "1.9k Brew 90d · +9.7k Q4 stars · large Docker base"
     barScore: 62
     trend: rising
-    rationale: "Leading open-source ChatGPT replacement for Ollama and open-weight models, with native keyless Streamable HTTP MCP since v0.6.31."
+    rationale: "Leading open-source ChatGPT replacement for Ollama and open-weight models, with native Streamable HTTP MCP since v0.6.31."
   - id: goose
     rank: 6
     name: Goose
@@ -466,7 +466,7 @@ darkSide:
     secondaryMetric: "~90M web visits/mo · 3.7k Brew 90d"
     barScore: 46
     trend: steady
-    rationale: "Leading AI answer engine. Custom MCP only uses remote HTTPS Streamable HTTP, making keyless /mcp a clean fit."
+    rationale: "Leading AI answer engine. Custom MCP only uses remote HTTPS Streamable HTTP, making OAuth 2.1 /mcp a clean fit."
   - id: antigravity
     rank: 9
     name: Antigravity
