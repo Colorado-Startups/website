@@ -41,6 +41,9 @@ REQUIRED_BONES = (
     "RightHand",
 )
 
+REQUIRED_HERO_MOVEMENTS = ("Greeting", "Dance", "Battle")
+_MOVEMENT_RE = re.compile(r"^(Greeting|Dance|Battle)_", re.I)
+
 
 class BadGlb(Exception):
     pass
@@ -157,6 +160,45 @@ def _is_rigged_character(rel):
     return "/art/quests/" in norm or "/art/characters/" in norm or norm.startswith("art/quests/") or norm.startswith("art/characters/")
 
 
+def _is_hero_agent_glb(rel):
+    norm = rel.replace("\\", "/")
+    return (
+        "/art/quests/" in norm
+        or norm.startswith("art/quests/")
+        or norm.endswith("/art/characters/linken-ocarina.glb")
+        or norm == "art/characters/linken-ocarina.glb"
+    )
+
+
+def _animation_has_positive_duration(anim, accessors):
+    channels = anim.get("channels")
+    samplers = anim.get("samplers")
+    if not isinstance(channels, list) or not channels or not isinstance(samplers, list) or not samplers:
+        return False
+    for sampler in samplers:
+        if not isinstance(sampler, dict):
+            continue
+        inp = sampler.get("input")
+        if not _is_int(inp) or not 0 <= inp < len(accessors):
+            continue
+        acc = accessors[inp]
+        if not isinstance(acc, dict):
+            continue
+        count = acc.get("count", 0)
+        if not _is_int(count) or count < 2:
+            continue
+        amin = acc.get("min")
+        amax = acc.get("max")
+        if isinstance(amin, list) and isinstance(amax, list) and amin and amax:
+            try:
+                if float(amax[0]) <= float(amin[0]):
+                    continue
+            except (TypeError, ValueError):
+                continue
+        return True
+    return False
+
+
 def check_file(path, rel=None):
     rel = rel or os.path.relpath(path, REPO)
     with open(path, "rb") as f:
@@ -268,6 +310,23 @@ def check_file(path, rel=None):
             if missing:
                 findings.append(f"{rel}: bound skin missing required Mixamo bones: {', '.join(missing)}")
 
+    if _is_hero_agent_glb(rel):
+        valid_moves = set()
+        for anim in doc.get("animations", []):
+            if not isinstance(anim, dict):
+                continue
+            name = str(anim.get("name", ""))
+            m = _MOVEMENT_RE.match(name)
+            if not m:
+                continue
+            if not _animation_has_positive_duration(anim, accessors):
+                findings.append(f"{rel}: animation {name!r} has zero or invalid duration")
+                continue
+            valid_moves.add(m.group(1).lower())
+        missing_moves = [move for move in REQUIRED_HERO_MOVEMENTS if move.lower() not in valid_moves]
+        if missing_moves:
+            findings.append(f"{rel}: Hero Agent GLB missing required movement clip(s): {', '.join(missing_moves)}")
+
     return findings
 
 
@@ -333,6 +392,41 @@ def _base_doc(meshopt=False, rigged=False, extra=None):
             nodes.append({"name": f"mixamorig:{b}"})
         doc["scenes"][0]["nodes"].extend(joint_indices)
         doc["skins"] = [{"joints": joint_indices}]
+
+        t_bytes = struct.pack("<2f", 0.0, 1.0)
+        v_bytes = struct.pack("<6f", 0.0, 0.0, 0.0, 0.0, 1.0, 0.0)
+        t_off = len(bin_bytes)
+        v_off = t_off + len(t_bytes)
+        bin_bytes += t_bytes + v_bytes
+        buffers[0]["byteLength"] = len(bin_bytes)
+        t_bv = len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": t_off, "byteLength": len(t_bytes)})
+        v_bv = len(doc["bufferViews"])
+        doc["bufferViews"].append({"buffer": 0, "byteOffset": v_off, "byteLength": len(v_bytes)})
+        t_acc = len(doc["accessors"])
+        doc["accessors"].append({
+            "bufferView": t_bv,
+            "componentType": 5126,
+            "count": 2,
+            "type": "SCALAR",
+            "min": [0.0],
+            "max": [1.0],
+        })
+        v_acc = len(doc["accessors"])
+        doc["accessors"].append({
+            "bufferView": v_bv,
+            "componentType": 5126,
+            "count": 2,
+            "type": "VEC3",
+        })
+        doc["animations"] = [
+            {
+                "name": f"{move}_Test",
+                "channels": [{"sampler": 0, "target": {"node": joint_indices[0], "path": "translation"}}],
+                "samplers": [{"input": t_acc, "output": v_acc, "interpolation": "LINEAR"}],
+            }
+            for move in REQUIRED_HERO_MOVEMENTS
+        ]
     if extra:
         extra(doc)
     return _build_glb(doc, bin_bytes)
@@ -366,6 +460,22 @@ def self_test():
     def off_scene_joints(d):
         d["scenes"][0]["nodes"] = [0]
 
+    def drop_move(prefix):
+        def _mut(d):
+            d["animations"] = [a for a in d["animations"] if not a["name"].startswith(prefix)]
+        return _mut
+
+    def zero_duration_greet(d):
+        for a in d["animations"]:
+            if a["name"].startswith("Greeting_"):
+                inp = a["samplers"][0]["input"]
+                d["accessors"][inp]["count"] = 1
+                d["accessors"][inp]["min"] = [0.0]
+                d["accessors"][inp]["max"] = [0.0]
+
+    def drop_all_anims(d):
+        d["animations"] = []
+
     cases = [
         ("clean uncompressed crest", "site/public/art/brand/3d/test.glb", _base_doc(), False),
         ("clean EXT_meshopt_compression character", "site/public/art/quests/test.glb", _base_doc(meshopt=True, rigged=True), False),
@@ -380,6 +490,12 @@ def self_test():
         ("unbound character skin", "site/public/art/quests/unbound.glb", _base_doc(rigged=True, extra=unbound_skin), True),
         ("off-scene character joints", "site/public/art/quests/detached.glb", _base_doc(rigged=True, extra=off_scene_joints), True),
         ("oversized character GLB", "site/public/art/quests/big.glb", _base_doc(rigged=True, extra=lambda d: d.update({"pad": "x" * (CHARACTER_MAX_BYTES + 10)})), True),
+        ("missing Greeting clip", "site/public/art/quests/nogreet.glb", _base_doc(rigged=True, extra=drop_move("Greeting_")), True),
+        ("missing Dance clip", "site/public/art/quests/nodance.glb", _base_doc(rigged=True, extra=drop_move("Dance_")), True),
+        ("missing Battle clip", "site/public/art/quests/nobattle.glb", _base_doc(rigged=True, extra=drop_move("Battle_")), True),
+        ("zero-duration Greeting clip", "site/public/art/quests/zeroanim.glb", _base_doc(rigged=True, extra=zero_duration_greet), True),
+        ("non-Hero duel fighter exempt from movement gate", "site/public/art/characters/ray-sunwalker.glb", _base_doc(rigged=True, extra=drop_all_anims), False),
+        ("linken-ocarina missing Battle clip", "site/public/art/characters/linken-ocarina.glb", _base_doc(rigged=True, extra=drop_move("Battle_")), True),
     ]
     errors = []
     with tempfile.TemporaryDirectory() as td:
