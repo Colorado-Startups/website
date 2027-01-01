@@ -220,6 +220,7 @@ vi.mock("../../../src/components/colympus/npc-props", () => ({
 import {
   computeClipFloorOffsetY,
   mountNpcStage3D,
+  needsLoopCrossfade,
   partitionMovementClips,
 } from "../../../src/components/colympus/npc-stage-3d";
 
@@ -556,6 +557,70 @@ describe("mountNpcStage3D lifecycle guards", () => {
     const ctrl = await pending;
     expect(ctrl.getMovement()).toBe("dance");
     expect(container.dataset.npcMovement).toBe("dance");
+    ctrl.dispose();
+  });
+
+  it("detects loop seams with needsLoopCrossfade and self-crossfades single snapping greeting clips at close cameraZ", async () => {
+    const q30 = Math.sin((30 * Math.PI) / 360);
+    const w30 = Math.cos((30 * Math.PI) / 360);
+    const seamlessClip = {
+      name: "Greeting_Seamless",
+      duration: 2.0,
+      tracks: [
+        { name: "mixamorig:Hips.quaternion", values: new Float32Array([0, 0, 0, 1, 0, 0, 0, 1]) },
+        { name: "mixamorig:Hips.position", values: new Float32Array([0, 0.5, 0, 0.01, 0.5, 0]) },
+      ],
+    };
+    const rotGapClip = {
+      name: "Greeting_Wave_One_Hand",
+      duration: 2.0,
+      tracks: [
+        { name: "mixamorig:RightArm.quaternion", values: new Float32Array([0, 0, 0, 1, 0, q30, 0, w30]) },
+      ],
+      clone() {
+        return { ...this, name: `${this.name}_clone` };
+      },
+    };
+    const posGapClip = {
+      name: "Battle_Double_Blade_Spin",
+      duration: 2.0,
+      tracks: [
+        { name: "mixamorig:Hips.position", values: new Float32Array([0, 0.5, 0, 0.25, 0.5, 0]) },
+      ],
+    };
+    const shortClip = {
+      name: "Short_Loop",
+      duration: 0.5,
+      tracks: [
+        { name: "mixamorig:RightArm.quaternion", values: new Float32Array([0, 0, 0, 1, 0, q30, 0, w30]) },
+      ],
+    };
+
+    expect(needsLoopCrossfade(undefined)).toBe(false);
+    expect(needsLoopCrossfade(seamlessClip as never)).toBe(false);
+    expect(needsLoopCrossfade(rotGapClip as never)).toBe(true);
+    expect(needsLoopCrossfade(posGapClip as never)).toBe(true);
+    expect(needsLoopCrossfade(shortClip as never)).toBe(false);
+
+    mockAnimations = [rotGapClip as never];
+    const { container, canvas } = makeElements(204, 272);
+    container.dataset.npcCameraZ = "3.85";
+
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/characters/assistwen.glb");
+
+    expect(mockActions).toHaveLength(2);
+    expect(lastCamera!.position.z).toBeCloseTo(3.85, 4);
+
+    // Advance past fade threshold (2.0 - min(0.35, 2.0 * 0.15) = 1.70s).
+    for (let i = 0; i < 35; i += 1) {
+      now += 50;
+      const cb = [...rafCallbacks.values()][0];
+      cb?.(now);
+    }
+    expect(mockActions[0]!.crossFadeTo).toHaveBeenCalledWith(mockActions[1], expect.closeTo(0.3, 5), false);
+
     ctrl.dispose();
   });
 });
