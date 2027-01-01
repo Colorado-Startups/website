@@ -129,10 +129,8 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
 
   if (subpath === A2A_SEND_MESSAGE_SUBPATH) {
-    if (request.method !== "OPTIONS") {
-      const rejected = originValidationResponse(request, allowedHosts(url.hostname));
-      if (rejected) return rejected;
-    }
+    const rejected = originValidationResponse(request, allowedHosts(url.hostname));
+    if (rejected) return rejected;
     return handleA2aSendMessage(request, env, url, ctx);
   }
 

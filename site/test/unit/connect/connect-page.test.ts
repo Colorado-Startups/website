@@ -646,6 +646,35 @@ describe("initConnectAuthGate & syncConnectGateSelection", () => {
     ).toBe("/login/?next=%2Fconnect%2F%23any-mcp");
   });
 
+  it("syncs workbench guest gate for non-featured deep links with mode while leaving #any-mcp intact", () => {
+    document.body.innerHTML = `
+      <div data-connect-guest-gate data-connect-gate-workbench>
+        <span data-connect-gate-app-name>OpenCode</span>
+        <a data-connect-gate-signup href="/login/?mode=signup&next=%2Fconnect%2F">Sign up</a>
+        <a data-connect-gate-login href="/login/?next=%2Fconnect%2F">Sign in</a>
+      </div>
+      <div data-connect-guest-gate id="any-mcp-gate">
+        <a data-connect-gate-signup href="/login/?mode=signup&next=%2Fconnect%2F%23any-mcp">Sign up any</a>
+      </div>
+      <div data-connect-auth-unlocked hidden>
+        <ul data-connector-stage><li data-client="opencode" data-app-group="open"></li></ul>
+        <div data-deeplink-card hidden></div>
+      </div>
+    `;
+    const applied = applyConnectorSelection(document, "jan", { scrollToAnyOnMissing: true, mode: "cli" });
+    expect(applied).toBe("jan");
+    expect(document.querySelector("[data-connect-gate-app-name]")?.textContent).toBe("Jan");
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-connect-gate-workbench] [data-connect-gate-signup]")?.getAttribute("href"),
+    ).toBe("/login/?mode=signup&next=%2Fconnect%2F%3Fclient%3Djan%26mode%3Dcli%23setup");
+    expect(
+      document.querySelector<HTMLAnchorElement>("[data-connect-gate-workbench] [data-connect-gate-login]")?.getAttribute("href"),
+    ).toBe("/login/?next=%2Fconnect%2F%3Fclient%3Djan%26mode%3Dcli%23setup");
+    expect(
+      document.querySelector<HTMLAnchorElement>("#any-mcp-gate [data-connect-gate-signup]")?.getAttribute("href"),
+    ).toBe("/login/?mode=signup&next=%2Fconnect%2F%23any-mcp");
+  });
+
   it("handles cs:auth-state loggedIn=false directly without re-probing /api/auth/me", async () => {
     mountGate();
     const target = new EventTarget();

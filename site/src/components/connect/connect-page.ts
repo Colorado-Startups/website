@@ -393,6 +393,7 @@ export function applyConnectorSelection(
       const app = CONNECTOR_APP_BY_ID[canonical];
       deeplinkSlot.dataset.appGroup = app.group;
       syncOpenStatePoles(root, app.group === "desktop" ? "dark" : "light");
+      syncConnectGateSelection(root, canonical, options.mode);
       renderDeeplinkCard(root, deeplinkSlot, app, options.mode);
       return canonical;
     }
@@ -424,7 +425,7 @@ export function applyConnectorSelection(
   }
 
   syncOpenStatePoles(root, targetCard.dataset.appGroup === "desktop" ? "dark" : "light");
-  syncConnectGateSelection(root, resolvedClientId);
+  syncConnectGateSelection(root, resolvedClientId, options.mode);
 
   if (options.mode) {
     applyVariantSelection(targetCard, options.mode);
@@ -782,10 +783,15 @@ export function initConnectPage(doc: Document = document): void {
   void initConnectAuthGate(doc);
 }
 
-export function syncConnectGateSelection(root: Document | HTMLElement, clientId: string): void {
+export function syncConnectGateSelection(
+  root: Document | HTMLElement,
+  clientId: string,
+  mode?: string,
+): void {
   const canonical = resolveAiClientId(clientId) ?? clientId;
   const app = isValidAiClientId(canonical) ? CONNECTOR_APP_BY_ID[canonical] : undefined;
-  const nextPath = app ? `/connect/?client=${encodeURIComponent(canonical)}#setup` : "/connect/";
+  const modeParam = mode && mode.trim() ? `&mode=${encodeURIComponent(mode.trim())}` : "";
+  const nextPath = app ? `/connect/?client=${encodeURIComponent(canonical)}${modeParam}#setup` : "/connect/";
   const signupHref = `/login/?mode=signup&next=${encodeURIComponent(nextPath)}`;
   const loginHref = `/login/?next=${encodeURIComponent(nextPath)}`;
 

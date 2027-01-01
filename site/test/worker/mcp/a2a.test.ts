@@ -133,6 +133,12 @@ describe("A2A v1.0 /mcp/message:send", () => {
     const opt = await SELF.fetch(`${BASE}/mcp/message:send`, { method: "OPTIONS" });
     expect(opt.status).toBe(204);
     expect(opt.headers.get("Access-Control-Allow-Methods")).toBe("POST, OPTIONS");
+
+    const badOpt = await SELF.fetch(`${BASE}/mcp/message:send`, {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.example" },
+    });
+    expect(badOpt.status).toBe(403);
     expect(opt.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
 
     const getRes = await SELF.fetch(`${BASE}/mcp/message:send`, { method: "GET" });
