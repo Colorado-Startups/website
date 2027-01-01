@@ -157,7 +157,11 @@ test("regional Connect AI matches all 37 approved clients from data/ai-clients.y
     assert.equal("configJson" in card || "configYaml" in card || "configToml" in card, false, `${card.id} must not ship raw config`);
     if (card.effort === "one-command") {
       assert.ok(card.command, `${card.id} missing command`);
-      assert.ok(card.command.includes(expectedEndpoint), `${card.id} missing endpoint`);
+      const commandUrls = card.command.match(/https?:\/\/[^\s),"]+/g) ?? [];
+      assert.ok(
+        commandUrls.length > 0 && commandUrls.every((u) => new URL(u).href === expectedEndpoint),
+        `${card.id} command endpoint mismatch`,
+      );
     } else {
       assert.ok(card.prompt, `${card.id} missing prompt`);
       const promptUrls = card.prompt.match(/https:\/\/[^\s),"]+/g) ?? [];
