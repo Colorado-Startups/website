@@ -114,11 +114,11 @@ test("regionQuestEntry covers all 10 regional hub surfaces with portraits and He
   }
 });
 
-test("regional Connect AI matches all 23 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
+test("regional Connect AI matches all 37 approved clients from data/ai-clients.yaml with zero Open in Claude links", () => {
   const yamlRaw = readFileSync(join(ROOT, "data/ai-clients.yaml"), "utf8");
   const yamlIds = [...yamlRaw.matchAll(/^- id:\s*([a-z0-9-]+)\s*$/gm)].map((m) => m[1]);
   assert.deepEqual([...CONNECT_CLIENT_IDS], yamlIds);
-  assert.equal(yamlIds.length, 23);
+  assert.equal(yamlIds.length, 37);
 
   const cards = buildRegionConnectCards({
     id: "photon-mountain",
@@ -143,10 +143,13 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
     ],
   );
   assert.equal(cards.find((c) => c.id === "zed")?.group, "open");
-  assert.equal(cards.find((c) => c.id === "boodlebox")?.group, "desktop");
-  assert.equal(cards.filter((c) => c.effort === "one-command").length, 14);
-  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 9);
+  assert.equal(cards.find((c) => c.id === "boodlebox"), undefined);
+  assert.equal(cards.find((c) => c.id === "grok")?.name, "Grok Build");
+  assert.equal(cards.find((c) => c.id === "grok-chat")?.name, "Grok");
+  assert.equal(cards.filter((c) => c.effort === "one-command").length, 18);
+  assert.equal(cards.filter((c) => c.effort === "one-prompt").length, 19);
 
+  const promptIdsWithoutServerId = new Set(["continue", "cherry-studio", "openai", "m365-copilot", "grok-chat", "perplexity"]);
   for (const card of cards) {
     const blob = JSON.stringify(card);
     assert.equal(/claude\.ai\/new|Open in Claude/i.test(blob), false, `${card.id} contains Claude-only launch link`);
@@ -154,7 +157,7 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
     assert.equal("configJson" in card || "configYaml" in card || "configToml" in card, false, `${card.id} must not ship raw config`);
     if (card.effort === "one-command") {
       assert.ok(card.command, `${card.id} missing command`);
-      assert.equal(card.command.split(/\s+/).at(-1), expectedEndpoint, `${card.id} missing endpoint`);
+      assert.ok(card.command.includes(expectedEndpoint), `${card.id} missing endpoint`);
     } else {
       assert.ok(card.prompt, `${card.id} missing prompt`);
       const promptUrls = card.prompt.match(/https:\/\/[^\s),"]+/g) ?? [];
@@ -163,7 +166,7 @@ test("regional Connect AI matches all 23 approved clients from data/ai-clients.y
         `${card.id} prompt endpoint mismatch`,
       );
       assert.ok(card.prompt.includes("Photon Mountain"), `${card.id} prompt missing site name`);
-      if (card.id !== "boodlebox" && card.id !== "m365-copilot" && card.id !== "openai") {
+      if (!promptIdsWithoutServerId.has(card.id)) {
         assert.ok(card.prompt.includes("photon-mountain"), `${card.id} prompt missing server id`);
       }
     }

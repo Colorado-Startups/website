@@ -748,7 +748,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     const member = await signupMember("split-dcr@example.com");
     const redirectUri = "http://127.0.0.1:43123/callback";
 
-    for (const badId of ["codex", "codex-cli", "grok-chat", "grok-web", "grok-desktop", "deepseek-harness", "boodlebox"]) {
+    for (const badId of ["codex", "codex-cli", "grok-chat", "grok-web", "deepseek-harness", "boodlebox"]) {
       const regRes = await handleRegister(
         makeReq("/api/ai-oauth/register", "POST", {
           origin: null,
@@ -800,6 +800,23 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(okGrokRes.status).toBe(201);
     const okGrok = (await okGrokRes.json()) as { client_id: string; ai_client_id: string };
     expect(okGrok.ai_client_id).toBe("grok");
+
+    // Legacy published Grok Build alias ("grok-desktop") also registers cleanly under "grok".
+    const okGrokDesktopRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "Grok Build Desktop",
+          redirect_uris: [redirectUri],
+          ai_client_id: "grok-desktop",
+          scope: "mcp:read",
+        },
+      }),
+      env,
+    );
+    expect(okGrokDesktopRes.status).toBe(201);
+    const okGrokDesktop = (await okGrokDesktopRes.json()) as { client_id: string; ai_client_id: string };
+    expect(okGrokDesktop.ai_client_id).toBe("grok");
 
     const pkce = await createPkcePair();
     for (const badId of ["codex", "grok-chat", "boodlebox"]) {

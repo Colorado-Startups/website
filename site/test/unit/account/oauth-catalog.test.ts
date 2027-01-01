@@ -95,13 +95,13 @@ describe("oauth-catalog", () => {
     expect(resolveAiClientId("codex-desktop")).toBe("codex");
     expect(resolveAiClientId("codex-cli")).toBe("codex");
     expect(resolveAiClientId("grok")).toBe("grok");
+    expect(resolveAiClientId("grok-desktop")).toBe("grok");
     expect(resolveAiClientId("grok-build")).toBe("grok");
     expect(resolveAiClientId("cursor")).toBe("grok");
     expect(resolveAiClientId("cursor-ide")).toBe("grok");
     expect(resolveAiClientId("grok-cli")).toBe("grok");
     expect(resolveAiClientId("grok-chat")).toBe("grok-chat");
     expect(resolveAiClientId("grok-web")).toBe("grok-chat");
-    expect(resolveAiClientId("grok-desktop")).toBe("grok-chat");
     expect(resolveAiClientId("windsurf")).toBe("antigravity");
     expect(resolveAiClientId("agy")).toBe("antigravity");
     expect(resolveAiClientId("dsh")).toBe("deepseek-harness");

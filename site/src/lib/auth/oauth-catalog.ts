@@ -282,7 +282,7 @@ export const AI_DESKTOP_CLIENT_ALIASES: Readonly<Record<string, AiDesktopClientI
   "microsoft-copilot": "m365-copilot",
   wiqd: "m365-copilot",
   "grok-web": "grok-chat",
-  "grok-desktop": "grok-chat",
+  "grok-desktop": "grok",
   "perplexity-ai": "perplexity",
   comet: "perplexity",
   windsurf: "antigravity",
