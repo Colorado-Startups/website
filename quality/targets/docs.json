@@ -40,7 +40,6 @@
             "site/",
             "data/",
             "packages/",
-            "workers/",
             "quality/config.json"
           ]
         },
