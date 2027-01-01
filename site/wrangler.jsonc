@@ -1,7 +1,7 @@
 {
   // coloradostartups.org: static Astro build served from Workers static assets,
   // plus one small Worker for /api/*, the /mcp server, the /download/ page
-  // (website#181) and the ResourcusRPC entrypoint.
+  // and /download/ (website#181).
   // Orchestrator-owned. Lanes request binding changes.
   //
   // Environments (bindings do not inherit, so each block declares its own):

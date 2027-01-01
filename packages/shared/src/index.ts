@@ -5,7 +5,7 @@ export * from "./resource";
 export * from "./leaderboard";
 export * from "./ask";
 export * from "./team";
-export * from "./communitas";
+export * from "./guildalf";
 export * from "./feed";
 export * from "./regions";
 export * from "./apply";

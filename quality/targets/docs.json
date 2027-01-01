@@ -40,7 +40,6 @@
             "site/",
             "data/",
             "packages/",
-            "workers/",
             "quality/config.json"
           ]
         },
@@ -68,8 +67,7 @@
         {
           "doc": "THREAT-MODEL.md",
           "area": [
-            "site/worker/",
-            "workers/communitas/src/"
+            "site/worker/"
           ]
         },
         {

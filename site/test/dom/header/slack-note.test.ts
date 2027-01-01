@@ -3,7 +3,7 @@
 // (/community/ fallback, Gameia quest dialog via JS) with no Slack note.
 import { describe, expect, it } from "vitest";
 
-import { SLACK_JOIN } from "../../../src/lib/communitas/join";
+import { SLACK_JOIN } from "../../../src/lib/guildalf/join";
 import { contentPages } from "../pages";
 
 const parse = (html: string) => new DOMParser().parseFromString(html, "text/html");

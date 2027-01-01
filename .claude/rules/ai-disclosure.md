@@ -1,11 +1,11 @@
 ---
 paths:
   - "data/team/**"
-  - "data/communitas/**"
+  - "data/guildalf/**"
   - "site/src/components/art/keepers.ts"
   - "site/src/components/team/**"
   - "site/src/components/resourcus/**"
-  - "site/src/components/communitas/**"
+  - "site/src/components/guildalf/**"
   - "site/src/components/hall/**"
   - "site/src/components/agents/**"
   - "site/src/components/ui/SiteFooter.astro"
@@ -19,7 +19,6 @@ paths:
   - "site/src/pages/llms.txt.ts"
   - "art/og/**"
   - "scripts/og/**"
-  - "workers/communitas/**"
 ---
 
 # AI disclosure surfaces
@@ -37,4 +36,4 @@ Every keeper (the dwarves and the gnome) is labeled cleanly as a **Hero Agent** 
 | The model-readable site summary | `site/src/pages/llms.txt.ts` |
 | Open Graph cards whose art is a keeper portrait; the card text must say "Hero Agent" | `art/og/cards.txt`, built by `scripts/og/build.mjs` |
 | The colophon AI-art notice on every page (`"Site art is AI-generated."`) | `site/src/components/ui/SiteFooter.astro` |
-| The Guildalf Slack app profile and its welcome DM (`cs-communitas` Worker) | `workers/communitas/`, `data/communitas/` |
+| The Guildalf welcome desk and weekly thread openers | `data/guildalf/`, `site/src/components/guildalf/` |

@@ -3,9 +3,6 @@
 // /download/ page), so this file only routes those to one handler per file
 // and /mcp to the MCP server (worker/mcp/), adds security headers, and runs
 // the weekly retention jobs.
-//
-// It also exports ResourcusRPC, the named entrypoint the Communitas Worker
-// binds to for Slack answers.
 
 import { purgeDeliveryCheckouts } from "./delivery/store";
 import { purgeExpiredMemberSessions } from "./lib/auth";
@@ -32,7 +29,6 @@ import { sweepSponsorNominations } from "./routes/sponsor-nominate";
 import { purgeSpotlightRequests } from "./routes/spotlight";
 import { purgeWaitlist } from "./routes/waitlist";
 
-export { ResourcusRPC } from "./rpc";
 
 // Weekly retention (wrangler.jsonc triggers). Jobs implementing the deletions
 // promised by the privacy policy:

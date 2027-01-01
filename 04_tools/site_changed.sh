@@ -140,7 +140,6 @@ site-tests region/src/tabs.ts run
 e2e region/src/tabs.ts run
 site-tests sites/contract.json run
 e2e sites/contract.json skip
-site-tests workers/communitas/src/index.ts run
 site-tests packages/shared/src/index.ts run
 site-tests package-lock.json run
 site-tests .github/workflows/site-tests.yml run
@@ -158,7 +157,6 @@ e2e data/team/dwarves.yaml run
 e2e .nvmrc run
 e2e .github/workflows/e2e.yml run
 e2e 04_tools/site_changed.sh run
-e2e workers/communitas/src/index.ts skip
 e2e .github/workflows/site-tests.yml skip
 e2e quality/collectors/evals.mjs skip
 site-tests 01_doctrine/brand_tokens.yaml run

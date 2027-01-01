@@ -3,6 +3,5 @@
 declare namespace Cloudflare {
   interface Env {
     TEST_MIGRATIONS: import("cloudflare:test").D1Migration[];
-    RESOURCUS_SELF: Service<import("../../worker/rpc").ResourcusRPC>;
   }
 }

@@ -26,7 +26,6 @@ flowchart LR
 | One source for the security headers and CSP; no inline scripts | [`security-headers.ts`](site/worker/lib/security-headers.ts), [`_headers`](site/public/_headers) |
 | Every form: rate limit, honeypot, timing check, schema, Turnstile | [`forms.ts`](site/worker/lib/forms.ts) |
 | Resourcus, an AI agent: rate limit and Turnstile; retrieved text is data; no tools that change anything | [`site/worker/resourcus/`](site/worker/resourcus/) |
-| Communitas, an AI agent: Slack signatures on every request; mentions stripped; user ids hashed | [`workers/communitas/src/`](workers/communitas/src/) |
 | No Worker fetches a URL a visitor supplied | [`site/worker/`](site/worker/) |
 | D1 holds inbound queues only, never an IP | [`site/migrations/`](site/migrations/) |
 | Secrets live in Cloudflare, never in the repo; the hooks run a secret scan | [`.secretlintrc.json`](.secretlintrc.json), [`.githooks/`](.githooks/) |

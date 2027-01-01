@@ -5,14 +5,12 @@
       "areas": [
         "site/src",
         "site/worker",
-        "workers/communitas/src",
         "packages/shared",
         "scripts",
         "04_tools"
       ],
       "workers": [
-        "site",
-        "workers/communitas"
+        "site"
       ],
       "client_dist": {
         "dir": "site/dist",
@@ -31,14 +29,6 @@
           "cover": {
             "site/src": "src/**/*.{ts,mjs}",
             "site/worker": "worker/**/*.ts"
-          }
-        },
-        {
-          "label": "communitas",
-          "cwd": "workers/communitas",
-          "args": [],
-          "cover": {
-            "workers/communitas/src": "src/**/*.ts"
           }
         }
       ],

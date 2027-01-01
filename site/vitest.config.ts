@@ -54,11 +54,6 @@ export default defineConfig(async () => {
                   DOWNLOAD_LINK_SECRET: "test-download-link-secret",
                   PASSWORD_PEPPER: "test-password-pepper-32-bytes-minimum",
                 },
-                // Calls this same Worker's named entrypoint, the way the
-                // Communitas Worker does in production.
-                serviceBindings: {
-                  RESOURCUS_SELF: { name: "coloradostartups-site", entrypoint: "ResourcusRPC" },
-                },
               },
             }),
           ],

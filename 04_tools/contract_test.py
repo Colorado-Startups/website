@@ -44,7 +44,7 @@ REQUIRED_DENY = [
 
 MAINTAINER_ONLY_PINNED = [
     "package.json", "site/package.json", "package-lock.json", "site/wrangler.jsonc",
-    "site/astro.config.mjs", "site/worker/index.ts", "workers/communitas/src/index.ts",
+    "site/astro.config.mjs", "site/worker/index.ts",
     "packages/shared/src/team.ts", "site/migrations/0001_init.sql", "scripts/people/overlay.mjs",
     "data/team/people.yaml", "site/src/content.config.ts", ".claude/settings.json",
 ]

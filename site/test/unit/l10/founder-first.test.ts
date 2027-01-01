@@ -6,7 +6,7 @@ import { VISITOR_KINDS, WAYS_IN, WelcomeRouteSchema } from "@cs/shared";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { deskSteps, FOUNDER_KINDS } from "../../../src/lib/communitas/route";
+import { deskSteps, FOUNDER_KINDS } from "../../../src/lib/guildalf/route";
 import { SYSTEM_PROMPT } from "../../../worker/resourcus/prompt";
 
 // L10's founder-first contract (decisions 46 and 49). The L5 tests hold
@@ -17,9 +17,8 @@ import { SYSTEM_PROMPT } from "../../../worker/resourcus/prompt";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const read = (rel: string) => readFileSync(path.join(ROOT, rel), "utf8");
 
-const routes = (parse(read("data/communitas/routes.yaml")) as unknown[]).map((r) => WelcomeRouteSchema.parse(r));
-const slack = parse(read("data/communitas/slack.yaml")) as { welcome: { lines: string[] }; help: { lines: string[] } };
-const threads = parse(read("data/communitas/threads.yaml")) as { id: string; body: string }[];
+const routes = (parse(read("data/guildalf/routes.yaml")) as unknown[]).map((r) => WelcomeRouteSchema.parse(r));
+const threads = parse(read("data/guildalf/threads.yaml")) as { id: string; body: string }[];
 
 describe("the welcome desk doors", () => {
   it("run founders first, then the startup community, then everyone else", () => {
@@ -61,17 +60,7 @@ describe("the welcome desk doors", () => {
   });
 });
 
-describe("Communitas in Slack", () => {
-  it("speaks to founders before anyone else in the welcome DM", () => {
-    const text = slack.welcome.lines.join(" ");
-    const founders = text.search(/founder/i);
-    expect(founders).toBeGreaterThanOrEqual(0);
-    for (const other of [/service provider/i, /talent/i, /investor/i]) {
-      const at = text.search(other);
-      if (at >= 0) expect(founders, String(other)).toBeLessThan(at);
-    }
-  });
-
+describe("Guildalf weekly openers", () => {
   it("addresses founders in every weekly opener", () => {
     for (const t of threads) expect(t.body, t.id).toMatch(/\bfounders?\b/i);
   });

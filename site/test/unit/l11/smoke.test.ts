@@ -41,11 +41,9 @@ describe("smoke-lib data sources", () => {
     expect(parsed).toEqual(ALL_SECURITY_HEADERS.map(([n, v]) => [n, v]));
   });
 
-  it("parses both wrangler.jsonc files, URLs in strings included", () => {
+  it("parses wrangler.jsonc, URLs in strings included", () => {
     const site = parseJsonc(read("../../../wrangler.jsonc")) as Record<string, any>;
-    const communitas = parseJsonc(read("../../../../workers/communitas/wrangler.jsonc")) as Record<string, any>;
     expect(site.name).toBe("coloradostartups-site");
-    expect(communitas.vars.SITE_ORIGIN).toBe("https://coloradostartups.org");
   });
 
   it("finds both rate limits at the top level and in staging", () => {

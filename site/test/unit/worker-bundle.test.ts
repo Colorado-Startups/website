@@ -10,9 +10,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 const REPO = fileURLToPath(new URL("../../../", import.meta.url));
-// The source both Worker entry points reach: the site Worker, the shared
-// contracts and the Communitas Worker.
-const ROOTS = ["site/worker/", "packages/shared/src/", "workers/communitas/src/"];
+// The source the Worker entry point reaches: the site Worker and shared contracts.
+const ROOTS = ["site/worker/", "packages/shared/src/"];
 const NAMED_Z = /\bimport\s*(?:type\s*)?\{[^}]*\bz\b[^}]*\}\s*from\s*["']zod(?:\/[^"']*)?["']/;
 
 function sources(root: string): string[] {

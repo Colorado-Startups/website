@@ -71,11 +71,11 @@
     "01_doctrine/**",
     "data/team/**",
     "site/src/components/team/**",
-    "data/communitas/**",
+    "data/guildalf/**",
     "data/legal/**",
     "site/src/components/art/keepers.ts",
     "site/src/components/resourcus/**",
-    "site/src/components/communitas/**",
+    "site/src/components/guildalf/**",
     "site/src/components/hall/**",
     "site/src/components/agents/**",
     "site/src/pages/community/**",
@@ -136,7 +136,7 @@
       ["data/brand/brand.json"],
       ["04_tools/merge_policy.json"],
       ["site/migrations/0009_new.sql"],
-      ["workers/communitas/src/index.ts"]
+      ["site/worker/index.ts"]
     ],
     "default_deny": [
       ["README.md"],

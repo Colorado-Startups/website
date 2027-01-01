@@ -66,9 +66,6 @@ flowchart LR
   V --> W["Worker<br/>/api/* and /mcp/*"]
   W --> D["D1"]
   W --> K["Hero Agent MCPs<br/>Leaderbeard · Knowstor<br/>Perkules · Calendriel"]
-  S["Slack"] --> C["Guildalf (id: communitas)<br/>its own Worker"]
-  C --> R["ResourcusRPC<br/>Service binding"]
-  R --> W
 ```
 
 | Node | Code |
@@ -77,7 +74,6 @@ flowchart LR
 | Worker | [`site/worker/`](site/worker/) |
 | D1 | [`site/migrations/`](site/migrations/) |
 | Resourcus | [`site/worker/resourcus/`](site/worker/resourcus/) |
-| Guildalf (`communitas`) | [`workers/communitas/`](workers/communitas/) |
 
 ## Run it
 
