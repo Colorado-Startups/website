@@ -92,5 +92,86 @@ describe("createBattleVfxRig (mother_earth)", () => {
     expect(spy).toHaveBeenCalledTimes(2);
     expect(scene.getObjectByName("mother_earth_battle_vfx")).toBeUndefined();
     expect(scene.children.length).toBe(1);
+
+    // Double dispose and post-dispose calls are idempotent no-ops.
+    rig.dispose();
+    expect(spy).toHaveBeenCalledTimes(2);
+    rig.setActive(true);
+    expect(rig.isActive()).toBe(false);
+    rig.update(0.2, 1.25);
+    expect(scene.children.length).toBe(1);
+  });
+
+  it("hides halo sprites when 2D canvas context is unavailable and falls back cleanly with null hands", () => {
+    const scene = new Scene();
+    const pivot = new Group();
+    scene.add(pivot);
+
+    const rig = createBattleVfxRig("mother_earth", {
+      scene,
+      pivot,
+      bones: { leftHand: null, rightHand: null, hips: null },
+      scale: 1,
+    });
+
+    const vfxRoot = scene.getObjectByName("mother_earth_battle_vfx")!;
+    const sprites = vfxRoot.children.filter((child) => child.type === "Sprite");
+    expect(sprites).toHaveLength(2);
+    for (const sprite of sprites) {
+      expect(sprite.visible).toBe(false);
+    }
+
+    rig.setActive(true);
+    rig.update(0.4, 0.4);
+
+    // Left and right orb cores fall back to (-0.55, 1.15, 0.12) and (0.55, 1.15, 0.12).
+    const leftFallback = vfxRoot.children.find(
+      (child) =>
+        Math.abs(child.position.x - -0.55) < 0.01 &&
+        Math.abs(child.position.y - 1.15) < 0.01 &&
+        Math.abs(child.position.z - 0.12) < 0.01,
+    );
+    const rightFallback = vfxRoot.children.find(
+      (child) =>
+        Math.abs(child.position.x - 0.55) < 0.01 &&
+        Math.abs(child.position.y - 1.15) < 0.01 &&
+        Math.abs(child.position.z - 0.12) < 0.01,
+    );
+    expect(leftFallback).toBeDefined();
+    expect(rightFallback).toBeDefined();
+
+    rig.dispose();
+  });
+
+  it("works safely when document is undefined", () => {
+    const origDocument = globalThis.document;
+    vi.stubGlobal("document", undefined);
+    try {
+      const scene = new Scene();
+      const pivot = new Group();
+      scene.add(pivot);
+
+      const rig = createBattleVfxRig("mother_earth", {
+        scene,
+        pivot,
+        bones: { leftHand: null, rightHand: null, hips: null },
+        scale: 1,
+      });
+
+      const vfxRoot = scene.getObjectByName("mother_earth_battle_vfx")!;
+      const sprites = vfxRoot.children.filter((child) => child.type === "Sprite");
+      expect(sprites).toHaveLength(2);
+      for (const sprite of sprites) {
+        expect(sprite.visible).toBe(false);
+      }
+
+      rig.setActive(true);
+      rig.update(0.4, 0.4);
+      expect(vfxRoot.visible).toBe(true);
+      rig.dispose();
+      expect(scene.children.length).toBe(1);
+    } finally {
+      vi.stubGlobal("document", origDocument);
+    }
   });
 });
