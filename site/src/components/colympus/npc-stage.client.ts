@@ -14,6 +14,12 @@ import {
 
 export { MAX_ACTIVE_WEBGL_CONTEXTS };
 
+type MovementMode = "greeting" | "dance" | "battle";
+
+function isMovementMode(value: string | undefined): value is MovementMode {
+  return value === "greeting" || value === "dance" || value === "battle";
+}
+
 export interface NpcStageDeps {
   matchMedia: (query: string) => {
     matches: boolean;
@@ -116,6 +122,7 @@ export function initCharacterNpcs(
   const visibleStages = new Set<HTMLElement>();
   const pausedStages = new Set<HTMLElement>();
   const pauseButtons: HTMLButtonElement[] = [];
+  const moveGroups: Array<{ group: HTMLElement; hasModel: boolean }> = [];
   const stageToContainer = new Map<Element, HTMLElement>();
   let mountQueue: Promise<void> = Promise.resolve();
   let disposed = false;
@@ -272,6 +279,10 @@ export function initCharacterNpcs(
           return;
         }
         ctrl.setVisible(isVisibleAfterMount && !pausedStages.has(stage));
+        const desiredMove = stage.dataset.npcMovement;
+        if (isMovementMode(desiredMove)) {
+          ctrl.setMovement?.(desiredMove);
+        }
         controllers.set(stage, ctrl);
       };
 
@@ -341,6 +352,9 @@ export function initCharacterNpcs(
   const handleMotionChange = (event: { matches: boolean }) => {
     reduceMotion = event.matches;
     for (const btn of pauseButtons) btn.hidden = reduceMotion;
+    for (const item of moveGroups) {
+      item.group.hidden = reduceMotion || !webglAvailable || !item.hasModel;
+    }
     if (reduceMotion) {
       observer?.disconnect();
       stopAll3D();
@@ -359,12 +373,34 @@ export function initCharacterNpcs(
     const openButtons = [...npc.querySelectorAll<HTMLElement>("[data-npc-open]")];
     const closeButtons = [...npc.querySelectorAll<HTMLButtonElement>("[data-npc-close]")];
     const pauseBtn = npc.querySelector<HTMLButtonElement>("[data-npc-pause]");
+    const movesGroup = npc.querySelector<HTMLElement>("[data-npc-moves]");
+    const moveButtons = [...npc.querySelectorAll<HTMLButtonElement>("button[data-npc-move]")];
     const trackTarget = npc.closest<HTMLElement>(".lp-hero") ?? npc;
     let lastTrigger: HTMLElement | null = null;
     let celebrateTimeout = 0;
     let hoverTimer = 0;
     let userPaused = npc.dataset.npcPaused === "true";
+    let selectedMovement: MovementMode = isMovementMode(stage?.dataset.npcMovement)
+      ? stage.dataset.npcMovement
+      : "greeting";
     if (userPaused && stage) pausedStages.add(stage);
+
+    const syncMoveButtons = (mode: MovementMode) => {
+      selectedMovement = mode;
+      if (stage) stage.dataset.npcMovement = mode;
+      for (const btn of moveButtons) {
+        btn.setAttribute("aria-pressed", btn.dataset.npcMove === mode ? "true" : "false");
+      }
+    };
+
+    if (movesGroup) {
+      const hasModel = Boolean(stage?.dataset.npcModel);
+      moveGroups.push({ group: movesGroup, hasModel });
+      movesGroup.hidden = reduceMotion || !webglAvailable || !hasModel;
+      if (moveButtons.length > 0) {
+        syncMoveButtons(selectedMovement);
+      }
+    }
 
     if (pauseBtn) {
       pauseButtons.push(pauseBtn);
@@ -408,6 +444,29 @@ export function initCharacterNpcs(
     const handleTogglePause = () => {
       setUserPaused(!userPaused);
     };
+
+    const moveClickHandlers: Array<{ btn: HTMLButtonElement; fn: () => void }> = [];
+    for (const btn of moveButtons) {
+      const fn = () => {
+        if (reduceMotion || !webglAvailable || !stage?.dataset.npcModel) return;
+        const mode = btn.dataset.npcMove;
+        if (!isMovementMode(mode)) return;
+        syncMoveButtons(mode);
+        if (userPaused) {
+          setUserPaused(false);
+        }
+        const existing = controllers.get(stage);
+        if (existing) {
+          touchStage(stage);
+          existing.setMovement?.(mode);
+          existing.setVisible(!observer || visibleStages.has(stage));
+        } else {
+          promoteStage(stage);
+        }
+      };
+      btn.addEventListener("click", fn);
+      moveClickHandlers.push({ btn, fn });
+    }
 
     const handleExternalPause = (event: Event) => {
       const detail = (event as CustomEvent<{ paused?: boolean }>).detail;
@@ -570,6 +629,7 @@ export function initCharacterNpcs(
         btn.removeEventListener("focusin", handleFocusIn);
       }
       for (const btn of closeButtons) btn.removeEventListener("click", handleClose);
+      for (const { btn, fn } of moveClickHandlers) btn.removeEventListener("click", fn);
       pauseBtn?.removeEventListener("click", handleTogglePause);
       npc.removeEventListener("npc-stage:set-paused", handleExternalPause);
       npc.removeEventListener("npc-stage:promote", handlePromoteEvent);
@@ -584,6 +644,9 @@ export function initCharacterNpcs(
       trackTarget.removeEventListener("pointerleave", handlePointerLeave);
       if (trackTarget !== npc) {
         npc.removeEventListener("pointerleave", clearHoverTimer);
+      }
+      if (movesGroup) {
+        movesGroup.hidden = true;
       }
       if (pauseBtn) {
         pauseBtn.setAttribute("aria-pressed", "false");
