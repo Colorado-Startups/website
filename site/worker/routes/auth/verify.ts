@@ -282,7 +282,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     console.error("auth verify quest completion failed:", errText(err));
   }
 
-  if (matchedPurpose === "verify_email") {
+  if (!hasNewEmail && matchedPurpose === "verify_email") {
     forwardServerEvent(request, env, ctx, "signup_step", { where: "auth-verify", step: "email_verified" }, now);
   }
 

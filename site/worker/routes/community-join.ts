@@ -271,6 +271,15 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
     return respondError(request, isForm, 503, "unavailable");
   }
 
+  // Emit first-time quest_complete right after D1 commits so a later email 503
+  // cannot permanently drop completions that INSERT OR IGNORE will skip on retry.
+  if (joinQuestInserted) {
+    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "join_community" }, now);
+  }
+  if (profileQuestInserted) {
+    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "complete_profile" }, now);
+  }
+
   if (wantNewsletter) {
     try {
       await syncResendContactGuarded(
@@ -304,12 +313,6 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext)
   }
 
   forwardServerEvent(request, env, ctx, "signup_step", { where: "community-join", step: "onboarding_done" }, now);
-  if (joinQuestInserted) {
-    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "join_community" }, now);
-  }
-  if (profileQuestInserted) {
-    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "complete_profile" }, now);
-  }
 
   return respondSuccess(request, isForm);
 }

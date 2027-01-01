@@ -231,7 +231,7 @@ How we use what you send:
 - **Click events.** Some buttons, such as a join button, can record a click as an anonymous event. When they do, we use these counts only to see which parts of the site help people.
   - An event holds a name from a fixed list and up to two short labels, such as which page the button is on. It never holds free text, an email address, a web address or anything you typed.
   - Using the same fixed allow-list and limits, we also count anonymous section scroll visibility (once a section stays in view), repeated-click or dead-click UI friction signals, and anonymous quest or sign-up step milestones.
-  - Your browser sends the event to our own server, which passes it on to PostHog, a product analytics service.
+  - Your browser sends the event to our own server, which passes it on to PostHog, a product analytics service. Server-verified quest and sign-up milestones are sent directly from our server.
   - Our server sets no cookie. It does not store your IP address with the event, and it does not send your IP address to PostHog.
   - PostHog gets only a random-looking id in place of you. The id changes each day, and PostHog cannot trace it back to you.
   - If your browser sends Global Privacy Control or Do Not Track, the site sends no click events at all.

@@ -67,8 +67,8 @@ async function sentBodies(): Promise<unknown[]> {
   return Promise.all(beacon.mock.calls.map(async ([, blob]) => JSON.parse(await blob.text())));
 }
 
-function mouseClick(el: Element, clientX = 10, clientY = 10): void {
-  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX, clientY }));
+function mouseClick(el: Element, clientX = 10, clientY = 10, detail = 1): void {
+  el.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, clientX, clientY, detail }));
 }
 
 describe("viewportBucket", () => {
@@ -162,6 +162,33 @@ describe("installFrictionDetector", () => {
     expect(await sentBodies()).toEqual([
       { name: "ui_friction", props: { where: "home-explore", kind: "rage_click" } },
     ]);
+    stop();
+  });
+
+  it("ignores keyboard-synthesized clicks (detail === 0) and cross-section clicks at identical coords", () => {
+    document.body.innerHTML = `
+      <section data-engage-section="hero">
+        <button id="a">A</button>
+      </section>
+      <section data-engage-section="explore">
+        <button id="b">B</button>
+      </section>
+    `;
+    const stop = installFrictionDetector(document);
+    const a = document.getElementById("a")!;
+    const b = document.getElementById("b")!;
+
+    // 3 keyboard activations at (0, 0) with detail === 0 must not emit rage_click.
+    mouseClick(a, 0, 0, 0);
+    mouseClick(a, 0, 0, 0);
+    mouseClick(a, 0, 0, 0);
+    expect(beacon).not.toHaveBeenCalled();
+
+    // 2 pointer clicks in hero + 1 pointer click in explore at the exact same coords must not combine.
+    mouseClick(a, 100, 100, 1);
+    mouseClick(a, 100, 100, 1);
+    mouseClick(b, 100, 100, 1);
+    expect(beacon).not.toHaveBeenCalled();
     stop();
   });
 

@@ -91,6 +91,29 @@ async function forward(payload: unknown): Promise<void> {
   }
 }
 
+async function buildPostHogPayload(
+  request: Request,
+  env: Env,
+  name: EventName,
+  props: unknown,
+  now: Date,
+): Promise<unknown | null> {
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip || !env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT) return null;
+  const distinctId = await anonId(env.ANON_ID_SALT, ip, request.headers.get("User-Agent") ?? "", now);
+  return {
+    api_key: env.POSTHOG_PROJECT_TOKEN,
+    event: name,
+    distinct_id: distinctId,
+    timestamp: now.toISOString(),
+    properties: {
+      ...cleanProps(name, props),
+      $process_person_profile: false,
+      $geoip_disable: true,
+    },
+  };
+}
+
 /**
  * Forwards one anonymous server-verified event to PostHog inside waitUntil.
  * Respects Sec-GPC and DNT headers, sends no IP/cookie/User-Agent/Referer,
@@ -106,24 +129,11 @@ export function forwardServerEvent(
   now: Date = new Date(),
 ): void {
   if (request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1") return;
-  if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT) return;
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip) return;
+  if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT || !request.headers.get("CF-Connecting-IP")) return;
 
   const task = (async () => {
-    const distinctId = await anonId(env.ANON_ID_SALT!, ip, request.headers.get("User-Agent") ?? "", now);
-    const payload = {
-      api_key: env.POSTHOG_PROJECT_TOKEN,
-      event: name,
-      distinct_id: distinctId,
-      timestamp: now.toISOString(),
-      properties: {
-        ...cleanProps(name, props),
-        $process_person_profile: false,
-        $geoip_disable: true,
-      },
-    };
-    await forward(payload);
+    const payload = await buildPostHogPayload(request, env, name, props, now);
+    if (payload) await forward(payload);
   })().catch((err) => {
     console.error(`${PATH}: server forward failed:`, errText(err));
   });
@@ -155,23 +165,11 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext,
 
   // Cloudflare sets this on every request it serves. Without it, every visitor
   // would hash to one id, so the event is dropped instead of merged.
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip) {
+  const payload = await buildPostHogPayload(request, env, name, event.props, now);
+  if (!payload) {
     console.error(`${PATH}: no CF-Connecting-IP; event dropped`);
     return new Response(null, { status: 204 });
   }
-  const distinctId = await anonId(env.ANON_ID_SALT, ip, request.headers.get("User-Agent") ?? "", now);
-  const payload = {
-    api_key: env.POSTHOG_PROJECT_TOKEN,
-    event: name,
-    distinct_id: distinctId,
-    timestamp: now.toISOString(),
-    properties: {
-      ...cleanProps(name, event.props),
-      $process_person_profile: false,
-      $geoip_disable: true,
-    },
-  };
 
   // The reply does not wait for PostHog: waitUntil keeps the forward running
   // after the 204 goes out. Without a context (a direct call), it is awaited.

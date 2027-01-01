@@ -101,6 +101,7 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
                 const timer = setTimeout(() => {
                   timers.delete(el);
                   if (seen.has(slug)) return;
+                  if (doc.visibilityState === "hidden") return;
                   seen.add(slug);
                   observer.unobserve(el);
                   track("section_seen", {
@@ -149,7 +150,7 @@ export function installFrictionDetector(doc: Document = document): () => void {
     if (frictionDocs.has(doc)) return () => {};
     frictionDocs.add(doc);
 
-    const recent: ClickPoint[] = [];
+    const recentByWhere = new Map<string, ClickPoint[]>();
     const reportedRage = new Set<string>();
     const reportedDead = new Set<string>();
 
@@ -159,12 +160,20 @@ export function installFrictionDetector(doc: Document = document): () => void {
         const target = event.target;
         if (!(target instanceof Element)) return;
 
+        const me = event as MouseEvent;
+        // Skip keyboard-synthesized click events (Enter/Space have detail === 0 and coords 0,0).
+        if (me.detail === 0) return;
+
         const where = sectionWhere(target);
         const now = Date.now();
-        const me = event as MouseEvent;
         const x = typeof me.clientX === "number" ? me.clientX : 0;
         const y = typeof me.clientY === "number" ? me.clientY : 0;
 
+        let recent = recentByWhere.get(where);
+        if (!recent) {
+          recent = [];
+          recentByWhere.set(where, recent);
+        }
         while (recent.length > 0 && now - recent[0]!.t > RAGE_WINDOW_MS) {
           recent.shift();
         }
