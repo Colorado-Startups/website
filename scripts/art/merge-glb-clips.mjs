@@ -140,21 +140,149 @@ function readPackedAccessorBytes(doc, bin, accIdx, label) {
       throw new Error(`${label}: accessor ${accIdx} exceeds bufferView byteLength`);
     }
   }
+  const start = bvOff + accOff;
+  if (start + span > bin.length) {
+    throw new Error(`${label}: accessor ${accIdx} out of BIN bounds`);
+  }
   const out = Buffer.alloc(acc.count * elemSize);
   if (stride === elemSize) {
-    const start = bvOff + accOff;
-    const end = start + out.length;
-    if (end > bin.length) throw new Error(`${label}: accessor ${accIdx} out of BIN bounds`);
-    bin.copy(out, 0, start, end);
+    bin.copy(out, 0, start, start + out.length);
   } else {
     for (let i = 0; i < acc.count; i += 1) {
-      const srcStart = bvOff + accOff + i * stride;
-      const srcEnd = srcStart + elemSize;
-      if (srcEnd > bin.length) throw new Error(`${label}: strided accessor ${accIdx} out of BIN bounds`);
-      bin.copy(out, i * elemSize, srcStart, srcEnd);
+      const srcStart = start + i * stride;
+      bin.copy(out, i * elemSize, srcStart, srcStart + elemSize);
     }
   }
   return { acc, bytes: out };
+}
+
+function qMul(a, b) {
+  const [ax, ay, az, aw] = a;
+  const [bx, by, bz, bw] = b;
+  return [
+    aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+    aw * bw - ax * bx - ay * by - az * bz,
+  ];
+}
+
+function qNorm(q) {
+  const len = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / len, q[1] / len, q[2] / len, q[3] / len];
+}
+
+function qInv(q) {
+  const n = qNorm(q);
+  return [-n[0], -n[1], -n[2], n[3]];
+}
+
+function qRot(q, v) {
+  const r = qMul(qMul(q, [v[0], v[1], v[2], 0]), qInv(q));
+  return [r[0], r[1], r[2]];
+}
+
+function buildParentMap(doc) {
+  const parent = new Map();
+  for (let i = 0; i < (doc.nodes?.length ?? 0); i += 1) {
+    for (const c of doc.nodes[i]?.children ?? []) {
+      parent.set(c, i);
+    }
+  }
+  return parent;
+}
+
+function parentWorldTrs(doc, parentMap, nodeIdx) {
+  const chain = [];
+  let cur = parentMap.get(nodeIdx);
+  while (cur !== undefined) {
+    chain.push(doc.nodes[cur]);
+    cur = parentMap.get(cur);
+  }
+  chain.reverse();
+  let t = [0, 0, 0];
+  let q = [0, 0, 0, 1];
+  let s = [1, 1, 1];
+  for (const node of chain) {
+    if (node.matrix) {
+      throw new Error(`node "${node.name ?? "?"}" uses matrix transform; TRS required for animation retargeting`);
+    }
+    const nt = node.translation ?? [0, 0, 0];
+    const nq = node.rotation ? qNorm(node.rotation) : [0, 0, 0, 1];
+    const ns = node.scale ?? [1, 1, 1];
+    const rt = qRot(q, [nt[0] * s[0], nt[1] * s[1], nt[2] * s[2]]);
+    t = [t[0] + rt[0], t[1] + rt[1], t[2] + rt[2]];
+    q = qNorm(qMul(q, nq));
+    s = [s[0] * ns[0], s[1] * ns[1], s[2] * ns[2]];
+  }
+  return { t, q, s };
+}
+
+function computeParentDelta(baseTrs, donorTrs) {
+  const invBq = qInv(baseTrs.q);
+  const dq = qNorm(qMul(invBq, donorTrs.q));
+  const ds = [
+    donorTrs.s[0] / (baseTrs.s[0] || 1),
+    donorTrs.s[1] / (baseTrs.s[1] || 1),
+    donorTrs.s[2] / (baseTrs.s[2] || 1),
+  ];
+  const diffT = [
+    donorTrs.t[0] - baseTrs.t[0],
+    donorTrs.t[1] - baseTrs.t[1],
+    donorTrs.t[2] - baseTrs.t[2],
+  ];
+  const rotDiff = qRot(invBq, diffT);
+  const dt = [
+    rotDiff[0] / (baseTrs.s[0] || 1),
+    rotDiff[1] / (baseTrs.s[1] || 1),
+    rotDiff[2] / (baseTrs.s[2] || 1),
+  ];
+  const rotAngle = 2 * Math.acos(Math.min(1, Math.abs(dq[3])));
+  const hasDelta =
+    rotAngle > 1e-4 ||
+    Math.hypot(dt[0], dt[1], dt[2]) > 1e-4 ||
+    Math.hypot(ds[0] - 1, ds[1] - 1, ds[2] - 1) > 1e-4;
+  return { dt, dq, ds, hasDelta };
+}
+
+function transformOutputBytes(acc, bytes, pathKind, delta, label) {
+  if (!delta.hasDelta || pathKind === "weights") return { bytes, min: acc.min, max: acc.max };
+  if (acc.componentType !== 5126) {
+    throw new Error(`${label}: cannot reorient non-FLOAT32 ${pathKind} accessor (componentType ${acc.componentType})`);
+  }
+  const out = Buffer.from(bytes);
+  if (pathKind === "translation" && acc.type === "VEC3") {
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < acc.count; i += 1) {
+      const o = i * 12;
+      const v = [out.readFloatLE(o) * delta.ds[0], out.readFloatLE(o + 4) * delta.ds[1], out.readFloatLE(o + 8) * delta.ds[2]];
+      const r = qRot(delta.dq, v);
+      const next = [r[0] + delta.dt[0], r[1] + delta.dt[1], r[2] + delta.dt[2]];
+      for (let k = 0; k < 3; k += 1) {
+        out.writeFloatLE(next[k], o + k * 4);
+        if (next[k] < min[k]) min[k] = next[k];
+        if (next[k] > max[k]) max[k] = next[k];
+      }
+    }
+    return { bytes: out, min, max };
+  }
+  if (pathKind === "rotation" && acc.type === "VEC4") {
+    const min = [Infinity, Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < acc.count; i += 1) {
+      const o = i * 16;
+      const q = [out.readFloatLE(o), out.readFloatLE(o + 4), out.readFloatLE(o + 8), out.readFloatLE(o + 12)];
+      const next = qNorm(qMul(delta.dq, q));
+      for (let k = 0; k < 4; k += 1) {
+        out.writeFloatLE(next[k], o + k * 4);
+        if (next[k] < min[k]) min[k] = next[k];
+        if (next[k] > max[k]) max[k] = next[k];
+      }
+    }
+    return { bytes: out, min, max };
+  }
+  return { bytes, min: acc.min, max: acc.max };
 }
 
 function spliceClipsIntoBase(baseBlob, clipSpecs) {
@@ -174,14 +302,15 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
     if (norm && !normNodeMap.has(norm)) normNodeMap.set(norm, i);
   }
 
+  const baseParents = buildParentMap(baseDoc);
+  const baseSkinJoints = new Set((baseDoc.skins ?? []).flatMap((s) => s.joints ?? []));
   const binParts = [pad4(baseBin, 0x00)];
   let binOffset = binParts[0].length;
   baseDoc.bufferViews = Array.isArray(baseDoc.bufferViews) ? [...baseDoc.bufferViews] : [];
   baseDoc.accessors = Array.isArray(baseDoc.accessors) ? [...baseDoc.accessors] : [];
   baseDoc.animations = [];
 
-  const appendAccessor = (donorDoc, donorBin, accIdx, label) => {
-    const { acc, bytes } = readPackedAccessorBytes(donorDoc, donorBin, accIdx, label);
+  const appendBytes = (acc, bytes, minOverride, maxOverride) => {
     const padded = pad4(bytes, 0x00);
     const bvIdx = baseDoc.bufferViews.length;
     baseDoc.bufferViews.push({
@@ -199,8 +328,10 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
       type: acc.type,
     };
     if (acc.normalized) newAcc.normalized = true;
-    if (Array.isArray(acc.min)) newAcc.min = [...acc.min];
-    if (Array.isArray(acc.max)) newAcc.max = [...acc.max];
+    const min = minOverride ?? acc.min;
+    const max = maxOverride ?? acc.max;
+    if (Array.isArray(min)) newAcc.min = [...min];
+    if (Array.isArray(max)) newAcc.max = [...max];
     const newAccIdx = baseDoc.accessors.length;
     baseDoc.accessors.push(newAcc);
     return newAccIdx;
@@ -210,6 +341,8 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
   for (const spec of clipSpecs) {
     const { prefix, clipLabel, blob, label } = spec;
     const { doc: donorDoc, bin: donorBin } = splitGlb(blob, label);
+    const donorParents = buildParentMap(donorDoc);
+    const donorSkinJoints = new Set((donorDoc.skins ?? []).flatMap((s) => s.joints ?? []));
     const donorAnims = donorDoc.animations ?? [];
     if (donorAnims.length === 0) {
       throw new Error(`${label}: donor GLB contains 0 animations`);
@@ -219,6 +352,7 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
       const anim = donorAnims[ai];
       const remappedChannels = [];
       const samplerMap = new Map();
+      const inputAccCache = new Map();
       const newSamplers = [];
 
       for (const ch of anim.channels ?? []) {
@@ -233,17 +367,36 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
         const origSampler = anim.samplers?.[ch.sampler];
         if (!origSampler) continue;
 
-        let newSamplerIdx = samplerMap.get(ch.sampler);
+        const baseNodeParent = baseParents.get(baseNodeIdx);
+        const donorNodeParent = donorParents.get(donorNodeIdx);
+        const baseParentIsBone = baseNodeParent !== undefined && baseSkinJoints.has(baseNodeParent);
+        const donorParentIsBone = donorNodeParent !== undefined && donorSkinJoints.has(donorNodeParent);
+        // Apply parent-chain transform delta at root joints whose parent is a non-bone node
+        // (e.g., Hips under Armature where donor Armature carries a 90 deg X rotation).
+        const isRootJoint = !baseParentIsBone && !donorParentIsBone;
+        const delta = isRootJoint
+          ? computeParentDelta(parentWorldTrs(baseDoc, baseParents, baseNodeIdx), parentWorldTrs(donorDoc, donorParents, donorNodeIdx))
+          : { dt: [0, 0, 0], dq: [0, 0, 0, 1], ds: [1, 1, 1], hasDelta: false };
+
+        const cacheKey = `${ch.sampler}:${ch.target.path}:${delta.hasDelta ? baseNodeIdx : "id"}`;
+        let newSamplerIdx = samplerMap.get(cacheKey);
         if (newSamplerIdx === undefined) {
-          const inputIdx = appendAccessor(donorDoc, donorBin, origSampler.input, `${label}.anim[${ai}].in`);
-          const outputIdx = appendAccessor(donorDoc, donorBin, origSampler.output, `${label}.anim[${ai}].out`);
+          let inputIdx = inputAccCache.get(origSampler.input);
+          if (inputIdx === undefined) {
+            const inData = readPackedAccessorBytes(donorDoc, donorBin, origSampler.input, `${label}.anim[${ai}].in`);
+            inputIdx = appendBytes(inData.acc, inData.bytes);
+            inputAccCache.set(origSampler.input, inputIdx);
+          }
+          const outData = readPackedAccessorBytes(donorDoc, donorBin, origSampler.output, `${label}.anim[${ai}].out`);
+          const transformed = transformOutputBytes(outData.acc, outData.bytes, ch.target.path, delta, `${label}.anim[${ai}].out`);
+          const outputIdx = appendBytes(outData.acc, transformed.bytes, transformed.min, transformed.max);
           newSamplerIdx = newSamplers.length;
           newSamplers.push({
             input: inputIdx,
             output: outputIdx,
             interpolation: origSampler.interpolation ?? "LINEAR",
           });
-          samplerMap.set(ch.sampler, newSamplerIdx);
+          samplerMap.set(cacheKey, newSamplerIdx);
         }
 
         remappedChannels.push({
@@ -386,7 +539,78 @@ function selfTest() {
   reqMeshopt.doc.extensionsRequired = ["EXT_meshopt_compression"];
   assertThrows(() => spliceClipsIntoBase(buildGlb(reqMeshopt.doc, reqMeshopt.bin), [{ prefix: "Greeting", blob: greet, label: "g" }]), "extensionsRequired meshopt");
 
-  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match, 6 guard checks)");
+  // Mismatched Armature 90-degree X rotation test: verify world-space Hips pose matches!
+  const s2 = Math.SQRT1_2;
+  const makeArmRig = (armRot, hipsT, hipsQ) => {
+    const pos = Buffer.alloc(36);
+    const tIn = Buffer.alloc(8); tIn.writeFloatLE(0, 0); tIn.writeFloatLE(1, 4);
+    const tOut = Buffer.alloc(24);
+    tOut.writeFloatLE(hipsT[0], 0); tOut.writeFloatLE(hipsT[1], 4); tOut.writeFloatLE(hipsT[2], 8);
+    tOut.writeFloatLE(hipsT[0], 12); tOut.writeFloatLE(hipsT[1], 16); tOut.writeFloatLE(hipsT[2], 20);
+    const rOut = Buffer.alloc(32);
+    for (const off of [0, 16]) {
+      rOut.writeFloatLE(hipsQ[0], off); rOut.writeFloatLE(hipsQ[1], off + 4);
+      rOut.writeFloatLE(hipsQ[2], off + 8); rOut.writeFloatLE(hipsQ[3], off + 12);
+    }
+    const bin = Buffer.concat([pos, tIn, tOut, rOut]);
+    const doc = {
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { mesh: 0 },
+        { name: "Armature", ...(armRot ? { rotation: armRot } : {}), children: [2] },
+        { name: "mixamorig:Hips" },
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ byteLength: bin.length }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: pos.length },
+        { buffer: 0, byteOffset: pos.length, byteLength: tIn.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length, byteLength: tOut.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length + tOut.length, byteLength: rOut.length },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0, 0, 0] },
+        { bufferView: 1, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+        { bufferView: 2, componentType: 5126, count: 2, type: "VEC3" },
+        { bufferView: 3, componentType: 5126, count: 2, type: "VEC4" },
+      ],
+      animations: [{
+        name: "HipHop",
+        channels: [
+          { sampler: 0, target: { node: 2, path: "translation" } },
+          { sampler: 1, target: { node: 2, path: "rotation" } },
+        ],
+        samplers: [
+          { input: 1, output: 2, interpolation: "LINEAR" },
+          { input: 1, output: 3, interpolation: "LINEAR" },
+        ],
+      }],
+    };
+    return buildGlb(doc, bin);
+  };
+  const armBase = makeArmRig(null, [0, 0.52, 0.01], [0, 0, 0, 1]);
+  const armDonor = makeArmRig([s2, 0, 0, s2], [0, 0.01, -0.52], [-s2, 0, 0, s2]);
+  const reoriented = spliceClipsIntoBase(armBase, [{ prefix: "Dance", blob: armDonor, label: "armDonor" }]);
+  const rd = splitGlb(reoriented.glb, "reoriented");
+  const rAnim = rd.doc.animations[0];
+  const tCh = rAnim.channels.find((c) => c.target.path === "translation");
+  const rCh = rAnim.channels.find((c) => c.target.path === "rotation");
+  const tAcc = rd.doc.accessors[rAnim.samplers[tCh.sampler].output];
+  const rAcc = rd.doc.accessors[rAnim.samplers[rCh.sampler].output];
+  const tOff = rd.doc.bufferViews[tAcc.bufferView].byteOffset;
+  const rOff = rd.doc.bufferViews[rAcc.bufferView].byteOffset;
+  const gotT = [rd.bin.readFloatLE(tOff), rd.bin.readFloatLE(tOff + 4), rd.bin.readFloatLE(tOff + 8)];
+  const gotR = [rd.bin.readFloatLE(rOff), rd.bin.readFloatLE(rOff + 4), rd.bin.readFloatLE(rOff + 8), rd.bin.readFloatLE(rOff + 12)];
+  if (Math.hypot(gotT[0] - 0, gotT[1] - 0.52, gotT[2] - 0.01) > 1e-4) {
+    throw new Error(`Armature reorient translation mismatch: ${gotT}`);
+  }
+  if (Math.abs(Math.abs(gotR[3]) - 1) > 1e-4) {
+    throw new Error(`Armature reorient rotation mismatch: ${gotR}`);
+  }
+
+  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match, 6 guard checks, Armature reorient)");
 }
 
 function runCmd(cmd, args, label) {
