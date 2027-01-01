@@ -92,10 +92,17 @@ describe("POST /api/e", () => {
     expect(res.status).toBe(405);
   });
 
-  it("answers 400 for a name off the allow-list, and forwards nothing", async () => {
+  it("answers 400 for a name off the allow-list or server-only quest_complete, and forwards nothing", async () => {
     const seen = capture();
     errors();
-    for (const body of [{ name: "page_view" }, { name: "" }, { props: {} }, "{not json", "[]"]) {
+    for (const body of [
+      { name: "page_view" },
+      { name: "quest_complete", props: { where: "home", quest: "explore_perks" } },
+      { name: "" },
+      { props: {} },
+      "{not json",
+      "[]",
+    ]) {
       const res = await handle(post(body), configured, undefined, DAY1);
       expect(res.status).toBe(400);
     }

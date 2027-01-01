@@ -14,7 +14,7 @@
 // forward, after the reply (waitUntil). Answers 204 when accepted or dropped
 // after the name check.
 
-import { cleanProps, isEventName, type EventName, type PropValue } from "@cs/shared";
+import { cleanProps, isClientEventName, isEventName, type EventName, type PropValue } from "@cs/shared";
 
 import { anonId } from "../lib/anon-id";
 import { errText } from "../lib/errors";
@@ -128,6 +128,7 @@ export function forwardServerEvent(
   props?: Record<string, PropValue>,
   now: Date = new Date(),
 ): void {
+  if (!isEventName(name)) return;
   if (request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1") return;
   if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT || !request.headers.get("CF-Connecting-IP")) return;
 
@@ -148,7 +149,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext,
   const body = await readBodyCapped(request, EVENT_MAX_BYTES);
   const event = body ? parse(body) : null;
   if (!event) return json({ error: "invalid" }, 400);
-  if (!isEventName(event.name)) {
+  if (!isClientEventName(event.name)) {
     logRefused(now);
     return json({ error: "invalid" }, 400);
   }

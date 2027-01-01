@@ -42,6 +42,14 @@ export function isEventName(name: unknown): name is EventName {
   return typeof name === "string" && Object.hasOwn(EVENT_PROPS, name);
 }
 
+// Events emitted strictly by verified server-side routes, never accepted from
+// anonymous browser POSTs to /api/e.
+export const SERVER_ONLY_EVENTS: ReadonlySet<EventName> = new Set(["quest_complete"]);
+
+export function isClientEventName(name: unknown): name is EventName {
+  return isEventName(name) && !SERVER_ONLY_EVENTS.has(name);
+}
+
 // Keeps only the keys EVENT_PROPS lists for this event, with a slug, a finite
 // number or a boolean as the value. Everything else is dropped, "$" keys
 // ($ip among them) included, since no event lists one.

@@ -130,6 +130,34 @@ describe("observeSections", () => {
     stop();
   });
 
+  it("cancels section dwell when tab becomes hidden and restarts when visible again", async () => {
+    setProp(document, "visibilityState", "visible");
+    document.body.innerHTML = `<section data-engage-section="explore"></section>`;
+    const explore = document.querySelector('[data-engage-section="explore"]')!;
+    const stop = observeSections(document, 800);
+
+    ioCallback!([
+      { target: explore, isIntersecting: true, intersectionRatio: 0.6, boundingClientRect: { height: 400 } as DOMRectReadOnly },
+    ]);
+    vi.advanceTimersByTime(300);
+
+    setProp(document, "visibilityState", "hidden");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(1000);
+    expect(beacon).not.toHaveBeenCalled();
+
+    setProp(document, "visibilityState", "visible");
+    document.dispatchEvent(new Event("visibilitychange"));
+    vi.advanceTimersByTime(799);
+    expect(beacon).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(beacon).toHaveBeenCalledTimes(1);
+    expect(await sentBodies()).toEqual([
+      { name: "section_seen", props: { where: "home-desktop", section: "explore" } },
+    ]);
+    stop();
+  });
+
   it("sends nothing under GPC or Do Not Track", () => {
     setProp(navigator, "globalPrivacyControl", true);
     document.body.innerHTML = `<section data-engage-section="hero"></section>`;
@@ -192,12 +220,14 @@ describe("installFrictionDetector", () => {
     stop();
   });
 
-  it("reports dead_click on non-interactive visual affordances and ignores links/buttons/text selections", async () => {
+  it("reports dead_click on non-interactive visual affordances inside <main tabindex='-1'> and ignores links/buttons/text selections", async () => {
     document.body.innerHTML = `
-      <section data-engage-section="hero">
-        <span class="hero__pill" id="pill">13,000+ Startupers</span>
-        <a id="cta" href="/join/slack/"><span id="inner">Join</span></a>
-      </section>
+      <main id="main" tabindex="-1">
+        <section data-engage-section="hero">
+          <span class="hero__pill" id="pill">13,000+ Startupers</span>
+          <a id="cta" href="/join/slack/"><span id="inner">Join</span></a>
+        </section>
+      </main>
     `;
     const stop = installFrictionDetector(document);
     // Clicking inside an interactive link does not report dead_click

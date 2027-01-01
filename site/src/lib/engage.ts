@@ -25,7 +25,7 @@ const INTERACTIVE_SELECTOR = [
   '[role="button"]',
   '[role="link"]',
   '[role="tab"]',
-  "[tabindex]",
+  '[tabindex]:not([tabindex="-1"]):not(main)',
   "[data-npc-open]",
   "[data-track]",
 ].join(", ");
@@ -70,6 +70,7 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
     if (sections.length === 0) return () => {};
 
     const seen = new Set<string>();
+    const inViewEls = new Map<Element, string>();
     const timers = new Map<Element, ReturnType<typeof setTimeout>>();
 
     const clearTimer = (el: Element) => {
@@ -80,6 +81,22 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
       }
     };
 
+    const schedule = (el: Element, slug: string) => {
+      if (!slug || seen.has(slug) || doc.visibilityState === "hidden" || timers.has(el)) return;
+      const timer = setTimeout(() => {
+        timers.delete(el);
+        if (seen.has(slug) || doc.visibilityState === "hidden") return;
+        seen.add(slug);
+        inViewEls.delete(el);
+        observer.unobserve(el);
+        track("section_seen", {
+          where: shortSlug(`${whereOf(location.pathname)}-${viewportBucket()}`),
+          section: shortSlug(slug),
+        });
+      }, dwellMs);
+      timers.set(el, timer);
+    };
+
     const observer = new IntersectionObserver(
       (entries) => {
         try {
@@ -88,6 +105,7 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
             const el = entry.target;
             const slug = el.getAttribute("data-engage-section") ?? "";
             if (!slug || seen.has(slug)) {
+              inViewEls.delete(el);
               clearTimer(el);
               continue;
             }
@@ -97,21 +115,10 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
             const inView = entry.isIntersecting && entry.intersectionRatio >= needed;
 
             if (inView) {
-              if (!timers.has(el)) {
-                const timer = setTimeout(() => {
-                  timers.delete(el);
-                  if (seen.has(slug)) return;
-                  if (doc.visibilityState === "hidden") return;
-                  seen.add(slug);
-                  observer.unobserve(el);
-                  track("section_seen", {
-                    where: shortSlug(`${whereOf(location.pathname)}-${viewportBucket()}`),
-                    section: shortSlug(slug),
-                  });
-                }, dwellMs);
-                timers.set(el, timer);
-              }
+              inViewEls.set(el, slug);
+              schedule(el, slug);
             } else {
+              inViewEls.delete(el);
               clearTimer(el);
             }
           }
@@ -122,11 +129,29 @@ export function observeSections(doc: Document = document, dwellMs = 800): () => 
       { threshold: [TALL_THRESHOLD, STANDARD_THRESHOLD] },
     );
 
+    const onVisibilityChange = () => {
+      try {
+        if (doc.visibilityState === "hidden") {
+          for (const id of timers.values()) clearTimeout(id);
+          timers.clear();
+        } else {
+          for (const [el, slug] of inViewEls.entries()) {
+            schedule(el, slug);
+          }
+        }
+      } catch {
+        // Never interrupt tab switching.
+      }
+    };
+
+    doc.addEventListener("visibilitychange", onVisibilityChange);
     for (const el of sections) observer.observe(el);
 
     return () => {
+      doc.removeEventListener("visibilitychange", onVisibilityChange);
       for (const id of timers.values()) clearTimeout(id);
       timers.clear();
+      inViewEls.clear();
       observer.disconnect();
     };
   } catch {

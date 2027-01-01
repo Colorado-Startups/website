@@ -225,6 +225,23 @@ export function initCommunityJoinForm(
     dialogDialogue: heroDialogDialogue?.textContent?.trim() ?? "",
   };
 
+  // Emit signup_open once on every closed-to-open transition of Gameia's dialog
+  // (covers hero button, direct Gameia click, header Join, and /#join).
+  if (heroDialog && typeof MutationObserver === "function") {
+    let wasOpen = heroDialog.hasAttribute("open");
+    const openObserver = new MutationObserver(() => {
+      const isOpen = heroDialog.hasAttribute("open");
+      if (!wasOpen && isOpen) {
+        track("signup_open", { where: "home-hero", kind: heroCta?.dataset.heroQuestKind || "guest" });
+      }
+      wasOpen = isOpen;
+    });
+    openObserver.observe(heroDialog, { attributes: true, attributeFilter: ["open"] });
+    cleanups.push(() => {
+      openObserver.disconnect();
+    });
+  }
+
   // Wire hero gold button to trigger Gameia's quest dialog (or navigate directly for Main Quests 3-10 / Champion).
   for (const ctaNode of root.querySelectorAll("[data-hero-quest-open]")) {
     if (!(ctaNode instanceof HTMLAnchorElement)) continue;
@@ -245,8 +262,6 @@ export function initCommunityJoinForm(
       if (!cta.id) cta.id = "hero-quest-open";
       const dialog = document.getElementById(cta.getAttribute("aria-controls") ?? "");
       if (dialog) dialog.dataset.npcReturnFocus = cta.id;
-      const openKind = cta.dataset.heroQuestKind || "guest";
-      track("signup_open", { where: "home-hero", kind: openKind });
       npcTrigger.click();
     };
     cta.addEventListener("click", onCtaClick);
