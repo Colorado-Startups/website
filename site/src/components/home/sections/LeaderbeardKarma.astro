@@ -6,6 +6,7 @@
 // Zero Worker calls for anonymous visitors (gated on cs_logged_in=1).
 import { INVESTOR_RATING_TIERS, KARMA_TIER_MASCOTS } from "@cs/shared";
 
+import { trackAttrs } from "../../../lib/track-attrs";
 import { brandArt } from "../../art/art-assets";
 import CharacterNpcStage from "../../colympus/CharacterNpcStage.astro";
 import { KARMA_QUESTS } from "../leaderbeard-karma";
@@ -23,6 +24,7 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
   id="karma-quests"
   aria-labelledby="karma-quests-title"
   data-leaderbeard-karma
+  data-engage-section="karma_quests"
 >
   <div class="wrap leaderbeard-karma__grid">
     <div class="leaderbeard-karma__stage">
@@ -46,6 +48,8 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
         questReward="7 Karma Quest Badges"
         ctaHref="/leaderboards/"
         ctaLabel="View All Leaderboards"
+        ctaAttrs={trackAttrs("quest_click", { where: "home-karma", quest: "explore_leaderboards" })}
+        actorAttrs={trackAttrs("quest_click", { where: "home-karma-npc", quest: "explore_leaderboards" })}
         plateHint="7 Karma Quests"
         dialogWide
       >
@@ -58,7 +62,7 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
             {
               KARMA_QUESTS.map((quest) => (
                 <li>
-                  <a href={quest.href}>
+                  <a href={quest.href} {...trackAttrs("quest_click", { where: "home-karma-dialog", quest: quest.id })}>
                     <strong>{quest.label}</strong>
                     <span>{quest.title}</span>
                   </a>
@@ -144,6 +148,7 @@ const MASCOT_LADDER = KARMA_TIER_MASCOTS.map((mascot) => ({
                 href={quest.href}
                 data-karma-quest-rate={quest.id}
                 aria-label={`Rate ${quest.label}`}
+                {...trackAttrs("quest_click", { where: "home-karma", quest: quest.id })}
               >
                 <span>Rate</span>{" "}
                 <span class="karma-quest-card__cta-arrow" aria-hidden="true">→</span>

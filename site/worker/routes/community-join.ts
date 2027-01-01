@@ -29,6 +29,7 @@ import {
 } from "../lib/resend";
 import { verifyTurnstile } from "../lib/turnstile";
 import { singleLine } from "../lib/validate";
+import { forwardServerEvent } from "./e";
 import {
   CommunityJoinPayloadSchema,
   normalizeLinkedInUrl,
@@ -84,7 +85,7 @@ function respondSuccess(request: Request, isForm: boolean): Response {
   return json(NEUTRAL_RESPONSE, 200);
 }
 
-export async function handle(request: Request, env: Env): Promise<Response> {
+export async function handle(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   const isForm = isFormRequest(request);
 
   if (!checkSameOriginCsrf(request)) {
@@ -193,6 +194,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
   const memberId = sessionMember.id;
   const wantNewsletter = data.newsletter_opt_in === true;
 
+  let joinQuestInserted = false;
+  let profileQuestInserted = false;
+
   try {
     const suppressed = wantNewsletter ? await isEmailSuppressed(env.DB, email) : false;
 
@@ -259,7 +263,9 @@ export async function handle(request: Request, env: Env): Promise<Response> {
       ).bind(memberId, nowIso),
     ];
 
-    await env.DB.batch(statements);
+    const batchResults = await env.DB.batch(statements);
+    joinQuestInserted = (batchResults[3]?.meta?.changes ?? 0) > 0;
+    profileQuestInserted = (batchResults[4]?.meta?.changes ?? 0) > 0;
   } catch (err) {
     console.error("community join db failed:", errText(err));
     return respondError(request, isForm, 503, "unavailable");
@@ -295,6 +301,14 @@ export async function handle(request: Request, env: Env): Promise<Response> {
     if (sent !== "ok") {
       return respondError(request, isForm, 503, "unavailable");
     }
+  }
+
+  forwardServerEvent(request, env, ctx, "signup_step", { where: "community-join", step: "onboarding_done" }, now);
+  if (joinQuestInserted) {
+    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "join_community" }, now);
+  }
+  if (profileQuestInserted) {
+    forwardServerEvent(request, env, ctx, "quest_complete", { where: "community-join", quest: "complete_profile" }, now);
   }
 
   return respondSuccess(request, isForm);

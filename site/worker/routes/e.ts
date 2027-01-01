@@ -14,7 +14,7 @@
 // forward, after the reply (waitUntil). Answers 204 when accepted or dropped
 // after the name check.
 
-import { cleanProps, isEventName } from "@cs/shared";
+import { cleanProps, isEventName, type EventName, type PropValue } from "@cs/shared";
 
 import { anonId } from "../lib/anon-id";
 import { errText } from "../lib/errors";
@@ -25,7 +25,7 @@ const PATH = "/api/e";
 
 export const POSTHOG_CAPTURE_URL = "https://us.i.posthog.com/i/v0/e/";
 
-// The 12 events and their prop keys live in @cs/shared (events.ts), the same
+// The 18 events and their prop keys live in @cs/shared (events.ts), the same
 // list the page helper (src/lib/track.ts) sends from, so the site can never
 // send a name this route refuses. Re-exported for the tests.
 export { cleanProps, EVENT_NAMES, EVENT_PROPS, PROP_TOKEN, type EventName } from "@cs/shared";
@@ -89,6 +89,46 @@ async function forward(payload: unknown): Promise<void> {
   } catch (err) {
     console.error(`${PATH}: forward failed:`, errText(err));
   }
+}
+
+/**
+ * Forwards one anonymous server-verified event to PostHog inside waitUntil.
+ * Respects Sec-GPC and DNT headers, sends no IP/cookie/User-Agent/Referer,
+ * uses the daily rotating anonId, and silently no-ops when secrets or
+ * CF-Connecting-IP are absent so dev/tests never fail.
+ */
+export function forwardServerEvent(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext | undefined,
+  name: EventName,
+  props?: Record<string, PropValue>,
+  now: Date = new Date(),
+): void {
+  if (request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1") return;
+  if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT) return;
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip) return;
+
+  const task = (async () => {
+    const distinctId = await anonId(env.ANON_ID_SALT!, ip, request.headers.get("User-Agent") ?? "", now);
+    const payload = {
+      api_key: env.POSTHOG_PROJECT_TOKEN,
+      event: name,
+      distinct_id: distinctId,
+      timestamp: now.toISOString(),
+      properties: {
+        ...cleanProps(name, props),
+        $process_person_profile: false,
+        $geoip_disable: true,
+      },
+    };
+    await forward(payload);
+  })().catch((err) => {
+    console.error(`${PATH}: server forward failed:`, errText(err));
+  });
+
+  if (ctx) ctx.waitUntil(task);
 }
 
 export async function handle(request: Request, env: Env, ctx?: ExecutionContext, now: Date = new Date()): Promise<Response> {

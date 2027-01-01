@@ -6,7 +6,7 @@
 // No zod and no other import: the page helper loads this file directly, so
 // it must stay a few hundred bytes in the browser bundle.
 
-// The 12 events, each with at most two prop keys. No key holds free text:
+// The 18 events, each with at most two prop keys. No key holds free text:
 // search_used sends a result count, never the query.
 export const EVENT_PROPS = {
   join_click: ["where"],
@@ -21,6 +21,12 @@ export const EVENT_PROPS = {
   resource_out: ["where", "resource"],
   event_out: ["where", "source"],
   step_done: ["where", "step"],
+  section_seen: ["where", "section"],
+  quest_click: ["where", "quest"],
+  quest_complete: ["where", "quest"],
+  signup_open: ["where", "kind"],
+  signup_step: ["where", "step"],
+  ui_friction: ["where", "kind"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type EventName = keyof typeof EVENT_PROPS;

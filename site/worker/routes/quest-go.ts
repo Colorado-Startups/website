@@ -116,6 +116,7 @@ export async function handleQuestGo(
   questId: string,
   request: Request,
   env: Env,
+  ctx?: ExecutionContext,
 ): Promise<Response> {
   const url = new URL(request.url);
   const target = url.searchParams.get("target");
@@ -126,7 +127,12 @@ export async function handleQuestGo(
   }
 
   if (isVerifiableSameOriginNavigation(request)) {
-    await recordVerifiedQuestFromSession(request, env.DB, questId);
+    await recordVerifiedQuestFromSession(request, env.DB, questId, undefined, {
+      request,
+      env,
+      ctx,
+      where: "quest-go",
+    });
   }
 
   return new Response(null, {

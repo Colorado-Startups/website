@@ -17,12 +17,14 @@ const { band } = Astro.props;
 const sectionClass = band.surface === "band" ? "section section--band hq-band" : "section section--lit hq-band";
 const isLinkedIn = band.questId === "join_linkedin_group";
 const isMcp = band.questId === "connect_mcp";
-const actorTrackProps = isLinkedIn ? joinAttrs("home-quest", "linkedin-group") : undefined;
+const actorTrackProps = isLinkedIn
+  ? joinAttrs("home-quest", "linkedin-group")
+  : trackAttrs("quest_click", { where: "home-quest-npc", quest: band.questId });
 const ctaTrackProps = isLinkedIn
   ? joinAttrs("home-quest", "linkedin-group")
   : isMcp
     ? trackAttrs("connect_click", { where: "home-mcp", target: "connect-page" })
-    : undefined;
+    : trackAttrs("quest_click", { where: "home-quest", quest: band.questId });
 const externalAttrs = band.primaryExternal
   ? {
       target: "_blank",
@@ -42,6 +44,7 @@ const ctaAttrs = {
   id={band.sectionId}
   aria-labelledby={band.headingId}
   data-home-quest-band={band.questId}
+  data-engage-section={band.questId}
   data-quest-state="pending"
 >
   <div class="wrap hq-band__grid">

@@ -276,7 +276,7 @@ describe("one event list for the site and the Worker", () => {
   it("the package index and the file track.ts loads are the same list", () => {
     expect(sharedIndex.EVENT_PROPS).toBe(sharedEvents.EVENT_PROPS);
     expect(sharedIndex.cleanProps).toBe(sharedEvents.cleanProps);
-    expect(sharedEvents.EVENT_NAMES).toHaveLength(12);
+    expect(sharedEvents.EVENT_NAMES).toHaveLength(18);
   });
 
   it("track.ts and worker/routes/e.ts both import it, and neither keeps a list of its own", () => {

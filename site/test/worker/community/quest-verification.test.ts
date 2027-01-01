@@ -5,10 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { REGION_META, WAYS_IN } from "@cs/shared";
 
 import { calendarSubscribeUrl, LUMA_CS } from "../../../src/components/info/links";
+import { http, HttpResponse } from "msw";
 import { createMemberSession, SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
+import { POSTHOG_CAPTURE_URL } from "../../../worker/routes/e";
 import { handleCalendarIcs } from "../../../worker/routes/events";
 import { handleQuestGo, resolveQuestGoDestination } from "../../../worker/routes/quest-go";
-import { listMemberQuests, recordVerifiedQuestFromSession } from "../../../worker/routes/quests";
+import { listMemberQuests, recordVerifiedQuest, recordVerifiedQuestFromSession } from "../../../worker/routes/quests";
 import { handle as handleWaitlist } from "../../../worker/routes/waitlist";
 import { handle as handleFanRate } from "../../../worker/routes/fan-rate";
 import { server } from "../server";
@@ -315,5 +317,53 @@ describe("real Worker hooks verify quests automatically", () => {
     expect(done.has("karma_startups")).toBe(true);
     expect(done.has("explore_leaderboards")).toBe(true);
     await env.DB.prepare("DELETE FROM fan_ratings WHERE member_id = ?").bind(member.id).run();
+  });
+
+  it("emits quest_complete telemetry only on first insertion, never on duplicate completions", async () => {
+    const seen: Record<string, unknown>[] = [];
+    server.use(
+      http.post(POSTHOG_CAPTURE_URL, async ({ request }) => {
+        seen.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ status: "Ok" });
+      }),
+    );
+    const member = await seedMember();
+    const testEnv = {
+      ...env,
+      POSTHOG_PROJECT_TOKEN: "phc_test_token",
+      ANON_ID_SALT: "test-salt-quest-telemetry",
+    } as unknown as Env;
+    const req = new Request(`${ORIGIN}/api/quests/go/explore_perks`, {
+      headers: { "CF-Connecting-IP": "198.51.100.88", "User-Agent": "Mozilla/5.0" },
+    });
+
+    const ctx1 = createExecutionContext();
+    const first = await recordVerifiedQuest(env.DB, member.id, "explore_perks", undefined, {
+      request: req,
+      env: testEnv,
+      ctx: ctx1,
+      where: "quest-go",
+    });
+    await waitOnExecutionContext(ctx1);
+    expect(first).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.event).toBe("quest_complete");
+    expect(seen[0]?.properties).toEqual({
+      where: "quest-go",
+      quest: "explore_perks",
+      $process_person_profile: false,
+      $geoip_disable: true,
+    });
+
+    const ctx2 = createExecutionContext();
+    const second = await recordVerifiedQuest(env.DB, member.id, "explore_perks", undefined, {
+      request: req,
+      env: testEnv,
+      ctx: ctx2,
+      where: "quest-go",
+    });
+    await waitOnExecutionContext(ctx2);
+    expect(second).toBe(false);
+    expect(seen).toHaveLength(1);
   });
 });

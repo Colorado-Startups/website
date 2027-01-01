@@ -17,6 +17,7 @@ import {
 import { errText } from "../lib/errors";
 import { json } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
+import { forwardServerEvent } from "./e";
 
 const COMPLETE_PATH = "/api/quests/complete";
 const SESSION_COOKIE_RE = new RegExp(`(?:^|;\\s*)${SESSION_COOKIE_NAME}=[^;\\s]`);
@@ -54,20 +55,36 @@ export type CompleteQuestResult =
     }
   | { ok: false; error: "invalid_quest" | "server_action_required" };
 
+export interface QuestTelemetry {
+  request: Request;
+  env: Env;
+  ctx?: ExecutionContext;
+  where: string;
+}
+
 /** Idempotently records completion of a server-verified quest. */
 export async function recordVerifiedQuest(
   db: D1Database,
   memberId: string,
   questId: string,
   completedAt: string = new Date().toISOString(),
-): Promise<void> {
-  if (!isValidQuestId(questId)) return;
-  await db
+  telemetry?: QuestTelemetry,
+): Promise<boolean> {
+  if (!isValidQuestId(questId)) return false;
+  const res = await db
     .prepare(
       "INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at) VALUES (?, ?, ?)",
     )
     .bind(memberId, questId, completedAt)
     .run();
+  const inserted = (res.meta.changes ?? 0) > 0;
+  if (inserted && telemetry) {
+    forwardServerEvent(telemetry.request, telemetry.env, telemetry.ctx, "quest_complete", {
+      where: telemetry.where,
+      quest: questId,
+    });
+  }
+  return inserted;
 }
 
 /**
@@ -80,6 +97,7 @@ export async function recordVerifiedQuestFromSession(
   db: D1Database,
   questId: string,
   completedAt: string = new Date().toISOString(),
+  telemetry?: QuestTelemetry,
 ): Promise<boolean> {
   if (!isValidQuestId(questId)) return false;
   const cookieHeader = request.headers.get("Cookie");
@@ -89,7 +107,7 @@ export async function recordVerifiedQuestFromSession(
   try {
     const member = await readSessionMember(db, request);
     if (!member) return false;
-    await recordVerifiedQuest(db, member.id, questId, completedAt);
+    await recordVerifiedQuest(db, member.id, questId, completedAt, telemetry);
     return true;
   } catch (err) {
     console.error(`quest verification failed (${questId}):`, errText(err));

@@ -245,6 +245,8 @@ export function initCommunityJoinForm(
       if (!cta.id) cta.id = "hero-quest-open";
       const dialog = document.getElementById(cta.getAttribute("aria-controls") ?? "");
       if (dialog) dialog.dataset.npcReturnFocus = cta.id;
+      const openKind = cta.dataset.heroQuestKind || "guest";
+      track("signup_open", { where: "home-hero", kind: openKind });
       npcTrigger.click();
     };
     cta.addEventListener("click", onCtaClick);
@@ -731,6 +733,7 @@ export function initCommunityJoinForm(
         event.preventDefault();
         event.stopImmediatePropagation();
         showSummary("Please fix the highlighted fields before joining.");
+        track("signup_step", { where: "home", step: "err_validation" });
         firstInvalid.focus();
       }
     };
@@ -741,6 +744,7 @@ export function initCommunityJoinForm(
       event.preventDefault();
 
       submitting = true;
+      track("signup_step", { where: "home", step: "onboarding_submit" });
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.setAttribute("aria-busy", "true");
@@ -806,11 +810,21 @@ export function initCommunityJoinForm(
         summary?.focus();
         resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
+        const stepByErr: Record<string, string> = {
+          invalid: "err_validation",
+          verification: "err_turnstile",
+          "rate-limit": "err_rate_limit",
+          ratelimit: "err_rate_limit",
+          auth_required: "err_auth",
+          verification_required: "err_auth",
+        };
+        track("signup_step", { where: "home", step: stepByErr[errCode] ?? "err_server" });
       } catch {
         showSummary(ERROR_MESSAGES.network);
         summary?.focus();
         resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
+        track("signup_step", { where: "home", step: "err_server" });
       } finally {
         submitting = false;
         if (submitBtn) {

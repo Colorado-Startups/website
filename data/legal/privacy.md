@@ -230,6 +230,7 @@ How we use what you send:
 - **Strictly necessary auth cookies.** When you sign in to a community member account, we set two strictly necessary first-party cookies for up to 30 days: `cs_session` (an `HttpOnly`, `Secure`, `SameSite=Lax` random session token) and `cs_logged_in` (a non-sensitive `1` presence hint for the interface). Both clear immediately when you sign out or delete your account. Our site analytics remain cookieless.
 - **Click events.** Some buttons, such as a join button, can record a click as an anonymous event. When they do, we use these counts only to see which parts of the site help people.
   - An event holds a name from a fixed list and up to two short labels, such as which page the button is on. It never holds free text, an email address, a web address or anything you typed.
+  - Using the same fixed allow-list and limits, we also count anonymous section scroll visibility (once a section stays in view), repeated-click or dead-click UI friction signals, and anonymous quest or sign-up step milestones.
   - Your browser sends the event to our own server, which passes it on to PostHog, a product analytics service.
   - Our server sets no cookie. It does not store your IP address with the event, and it does not send your IP address to PostHog.
   - PostHog gets only a random-looking id in place of you. The id changes each day, and PostHog cannot trace it back to you.

@@ -4,6 +4,7 @@
 // retired circular keeper strip with zero Rive/portrait cards and zero
 // redundant disclaimer strip.
 import { PROJECT_AGENTS } from "../../../lib/agents/agents";
+import { trackAttrs } from "../../../lib/track-attrs";
 import ExploreTile from "../ExploreTile.astro";
 
 const heroAgentsCount = PROJECT_AGENTS.length;
@@ -13,6 +14,7 @@ const heroAgentsCount = PROJECT_AGENTS.length;
   class="section section--lit explore-team-agents"
   aria-label="Meet the team and Hero Agents"
   data-explore-team-agents
+  data-engage-section="team_agents"
 >
   <div class="wrap">
     <ul class="explore-team-agents__grid" role="list">
@@ -22,6 +24,7 @@ const heroAgentsCount = PROJECT_AGENTS.length;
           label="Meet the Team"
           detail="The people who run Colorado Startups and open community seats."
           icon="users"
+          track={trackAttrs("door_pick", { where: "home-explore-bottom", door: "team" })}
         />
       </li>
       <li>
@@ -31,6 +34,7 @@ const heroAgentsCount = PROJECT_AGENTS.length;
           label="Meet the Hero Agents"
           detail="All 10 Hero Agents powering this site, Colympus, and live MCP."
           icon="spark"
+          track={trackAttrs("door_pick", { where: "home-explore-bottom", door: "agents" })}
         />
       </li>
     </ul>
