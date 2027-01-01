@@ -118,7 +118,7 @@ const DATA_PATH_HEADERS: ReadonlyArray<readonly [string, ReadonlyArray<readonly 
 const ROOT_DISCOVERY_HEADERS: ReadonlyArray<readonly [string, string]> = [
   [
     "Link",
-    '</.well-known/api-catalog>; rel="api-catalog", </.well-known/ard.json>; rel="ard", </llms.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json", </.well-known/agent-card.json>; rel="describedby"; type="application/a2a-agent-card+json"',
+    '</.well-known/api-catalog>; rel="api-catalog", </.well-known/ard.json>; rel="ard", </llms.txt>; rel="describedby"; type="text/plain", </llms-full.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json", </.well-known/agent-card.json>; rel="describedby"; type="application/a2a-agent-card+json"',
   ],
 ];
 

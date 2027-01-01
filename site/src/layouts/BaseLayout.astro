@@ -47,7 +47,8 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
     <meta name="description" content={description} />
     {/* A noindex page names no canonical, so no page asks to be indexed and dropped at once (GO-LIVE B5). */}
     {!noindex && <link rel="canonical" href={canonical} />}
-    {noindex && <meta name="robots" content="noindex" />}
+    {!noindex && <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />}
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
     {/* Two Search Console properties verify by these tags, copied from the old home page (curl, 2026-10-18); DNS holds neither (GO-LIVE B9). */}
     <meta name="google-site-verification" content="MasSRxNF93yU-Ejfs2kjL-sEXttLYOLkZV-3CtlkBHY" />
     <meta name="google-site-verification" content="F7Z7mKLCmYVKSVe98UjyfnvYoTKlnuy8snAhkuMUXfQ" />
@@ -76,6 +77,8 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
     <link rel="alternate" type="application/feed+json" title="Colorado Startups dispatches" href="/feed.json" />
     <link rel="alternate" type="application/rss+xml" href="/rss.xml" title="Colorado Startups dispatches" />
     <link rel="alternate" type="text/plain" title="Colorado Startups LLMs summary" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="Colorado Startups full machine digest" href="/llms-full.txt" />
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="/sitemap-index.xml" />
     <link rel="ard" type="application/json" href="/.well-known/ard.json" />
     {/* Only the faces the first screen draws: Aileron 700 for h1 and h2, Atkinson Hyperlegible 400 and 700 for text. */}
     <Font cssVariable="--font-display" preload={[{ weight: 700, style: "normal" }]} />

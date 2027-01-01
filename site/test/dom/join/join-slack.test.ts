@@ -117,7 +117,9 @@ describe("/join/slack/", () => {
   });
 
   it("is indexable and included in the sitemap", () => {
-    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe(
+      "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+    );
     expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
       "https://coloradostartups.org/join/slack/",
     );
@@ -143,7 +145,7 @@ describe("/join/slack/thanks/", () => {
   });
 
   it("stays out of search and out of the sitemap", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain("/join/slack/thanks/");
   });
 

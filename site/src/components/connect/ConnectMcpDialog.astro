@@ -66,14 +66,43 @@ const legalPage = isLegalPage(Astro.url.pathname);
         <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
       </form>
     </div>
-    <p class="connect-mcp-dialog__lede">Give your AI live access to Colorado Startups data and contribution guides. Free, read-only, no key or sign in.</p>
+    <p class="connect-mcp-dialog__lede">Give your AI live access to Colorado Startups data, Hero Agents, and contribution guides with a free Colorado Startups account.</p>
 
+    <div class="connect-mcp-dialog__gate" data-mcp-auth-gate>
+      <h3>Log in or create a free account to connect your AI</h3>
+      <p class="connect-mcp-dialog__gate-copy">
+        Unlock OAuth 2.1 and 1-time pairing across all 5 Colorado Startups and Hero Agent MCP servers (Colorado Startups, Leaderbeard, Knowstor, Perkules, and Calendriel), plus 37 AI desktop apps and CLIs.
+      </p>
+      <ul class="connect-mcp-dialog__benefits">
+        <li><strong>Live Colorado data &amp; Hero Agents:</strong> Search Startup Resources, Startup Perks, all 7 Leaderboards, all 10 Hero Agents, founder guides, and events across all 7 regions.</li>
+        <li><strong>Earn the Connect your AI Quest badge:</strong> Pair an app once via OAuth 2.1 or a 1-time code and manage or revoke it anytime in Account Settings.</li>
+        <li><strong>Public open data stays open:</strong> Web pages, CC0 <code>/data/*.json</code>, <code>/llms.txt</code>, and <code>/llms-full.txt</code> remain free to browse and crawl without sign-in.</li>
+      </ul>
+      <div class="connect-mcp-dialog__gate-actions">
+        <a
+          href="/login/?mode=signup&next=%2Fconnect%2F"
+          class="btn btn--gold"
+          {...trackAttrs("connect_click", { where, target: "signup" })}
+        >
+          Create free account
+        </a>
+        <a
+          href="/login/?next=%2Fconnect%2F"
+          class="btn btn--stone"
+          {...trackAttrs("connect_click", { where, target: "login" })}
+        >
+          Sign in
+        </a>
+      </div>
+    </div>
+
+    <div data-mcp-auth-content hidden>
     <details class="connect-mcp-dialog__details">
       <summary class="connect-mcp-dialog__details-summary">What your AI can access and do</summary>
       <ul class="connect-mcp-dialog__benefits">
         <li><strong>Live Colorado data:</strong> Search Startup Resources, Startup Perks, all 7 Leaderboards, all 10 Hero Agents, founder &amp; community guides, and events across all 7 regions right here (plus specialized Hero Agent and regional .co MCP servers via the Full setup guide below).</li>
         <li><strong>Contribute to the community:</strong> Ask your AI how to join Colorado Startups and the Founders Guild, contribute with or without coding across all 50 active public GitHub repos (including Region Games opt-in), back us via GitHub Sponsors, take one of 33 open community seats, suggest or review on Leaderboards, suggest or edit Resources, add Events and subscribe in Google, Apple, or Outlook Calendar, and download Colympus and unlock Hero Agents once live.</li>
-        <li><strong>Zero manual setup:</strong> Pick your AI app below, copy one prompt, and paste it in. Your AI connects itself.</li>
+        <li><strong>OAuth 2.1 setup:</strong> Pick your AI app below, copy one prompt, and sign in with your Colorado Startups account when prompted.</li>
       </ul>
     </details>
 
@@ -229,6 +258,7 @@ const legalPage = isLegalPage(Astro.url.pathname);
       }
     </div>
 
+    </div>
     <p class="visually-hidden" role="status" data-mcp-copy-status></p>
     <div class="connect-mcp-dialog__foot">
       <p class="connect-mcp-dialog__foot-copy">
@@ -300,6 +330,28 @@ const legalPage = isLegalPage(Astro.url.pathname);
   .connect-mcp-dialog__lede {
     margin: var(--s-2) 0 0;
     color: var(--c-text-dim);
+  }
+  .connect-mcp-dialog__gate {
+    display: grid;
+    gap: var(--s-3);
+    margin-top: var(--s-4);
+    padding: var(--s-4);
+    border: var(--line-edge) solid var(--c-accent);
+    border-radius: var(--r-bevel-sm);
+    background: var(--c-surface);
+  }
+  .connect-mcp-dialog__gate[hidden],
+  [data-mcp-auth-content][hidden] {
+    display: none;
+  }
+  .connect-mcp-dialog__gate h3,
+  .connect-mcp-dialog__gate-copy {
+    margin: 0;
+  }
+  .connect-mcp-dialog__gate-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
   }
   .connect-mcp-dialog__details {
     margin: var(--s-2) 0 0;

@@ -36,8 +36,8 @@ const copyAttrs = trackAttrs("connect_copy", { where, target: "prompt" });
 const connectAttrs = trackAttrs("connect_click", { where, target: "connect-page" });
 const prompt = askAiPrompt({ subject, path, question });
 const field = `${id}-prompt`;
-const COMPACT_NOTE = "Paste the copied prompt into any connected MCP AI app.";
-const NOTE = "Paste the copied prompt into any MCP-compatible AI app, or follow the setup guide on Connect your AI.";
+const COMPACT_NOTE = "Paste the copied prompt into any connected MCP AI app (free Colorado Startups account required).";
+const NOTE = "Paste the copied prompt into any MCP-compatible AI app, or sign in via Connect your AI to pair with OAuth 2.1.";
 ---
 
 <div class:list={["ask-ai", compact && "ask-ai--compact"]} data-ask-ai>
@@ -45,7 +45,7 @@ const NOTE = "Paste the copied prompt into any MCP-compatible AI app, or follow 
   {
     !compact && (
       <p>
-        The prompt tells your AI to look things up on our public MCP server, so its answer uses this site's listings.
+        The prompt tells your AI to look things up on the Colorado Startups MCP server (free account sign-in via OAuth 2.1 required), so its answer uses this site's listings.
       </p>
     )
   }

@@ -1,11 +1,14 @@
+import { createPairingCode, redeemPairingCode } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { keeperMcpHandler, leaderbeardMcpHandler } from "../../../worker/mcp/keepers";
 
 const BASE = "https://coloradostartups.org";
 const HEADERS = { "Content-Type": "application/json", Accept: "application/json, text/event-stream" };
 const INIT = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } };
+let sharedMemberId = "";
+let authHeaders: Record<string, string> = HEADERS;
 
 async function rpcBody(res: Response): Promise<any> {
   const text = await res.text();
@@ -18,7 +21,7 @@ async function rpcBody(res: Response): Promise<any> {
 
 const rpc = (method: string, params: unknown = {}, id = 1) => JSON.stringify({ jsonrpc: "2.0", id, method, params });
 const post = (path: string, method: string, params: unknown = {}) =>
-  SELF.fetch(`${BASE}${path}`, { method: "POST", headers: HEADERS, body: rpc(method, params) });
+  SELF.fetch(`${BASE}${path}`, { method: "POST", headers: authHeaders, body: rpc(method, params) });
 const callTool = (path: string, name: string, args: unknown) => post(path, "tools/call", { name, arguments: args });
 
 const KEEPERS = {
@@ -43,6 +46,33 @@ const KEEPERS = {
 } as const;
 
 describe("/mcp/<keeper>", () => {
+  beforeAll(async () => {
+    sharedMemberId = `mcp-keepers-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, 'Keepers Tester', ?, ?, ?)`,
+    )
+      .bind(sharedMemberId, `${sharedMemberId}@example.org`, nowIso, nowIso, nowIso)
+      .run();
+    const pair = await createPairingCode(env.DB, {
+      memberId: sharedMemberId,
+      aiClientId: "hermes",
+      scopes: ["mcp:read", "mcp:tools"],
+      resource: `${BASE}/mcp`,
+    });
+    if (!pair.ok) throw new Error(`pairing create failed: ${pair.code}`);
+    const redeemed = await redeemPairingCode(env.DB, { pairingCode: pair.pairingCode });
+    if (!redeemed.ok) throw new Error(`pairing redeem failed: ${redeemed.code}`);
+    authHeaders = { ...HEADERS, Authorization: `Bearer ${redeemed.accessToken}` };
+  });
+
+  afterAll(async () => {
+    if (sharedMemberId) {
+      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(sharedMemberId).run();
+    }
+  });
+
   for (const [keeper, spec] of Object.entries(KEEPERS)) {
     it(`${keeper} initializes with its name, title and Hero Agent disclosure`, async () => {
       const res = await post(`/mcp/${keeper}`, "initialize", INIT);
@@ -52,6 +82,19 @@ describe("/mcp/<keeper>", () => {
       expect(body.result.serverInfo.title).toBe(`${spec.title} by Colorado Startups`);
       expect(body.result.instructions).toContain(`${spec.title} is an AI-powered Hero Agent run by Colorado Startups.`);
       expect(body.result.instructions).toContain("read-only");
+      expect(body.result.instructions).toContain("Colorado Startups account");
+    });
+
+    it(`${keeper} requires OAuth 2.1 Bearer auth when Authorization header is missing`, async () => {
+      const res = await SELF.fetch(`${BASE}/mcp/${keeper}`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("initialize", INIT),
+      });
+      expect(res.status).toBe(401);
+      expect(res.headers.get("WWW-Authenticate")).toContain(
+        `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/${keeper}"`,
+      );
     });
 
     it(`${keeper} lists exactly its five read-only tools`, async () => {

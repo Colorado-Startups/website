@@ -130,14 +130,57 @@ export function dataDates(dataDir = DATA_DIR) {
   const terms = calendarDate(frontMatter(readText(path.join(dataDir, "legal/terms.md")))?.updated);
   if (terms !== null) dates.set("/terms/", terms);
 
-  // The Leaderboard shows the newest edition by `published` (lib/leaderboard/board.ts).
-  const editionDir = path.join(dataDir, "leaderboard/editions");
+  // Leaderboard editions publish dates per directory; /leaderboards/ gets the newest.
+  const leaderboardDirs = [
+    ["leaderboard", "/leaderboard/"],
+    ["investors", "/investors/"],
+    ["angel-investors", "/angel-investors/"],
+    ["sponsor-leaderboard", "/sponsor-leaderboard/"],
+    ["mentor-leaderboard", "/mentors/"],
+    ["economic-development", "/economic-development/"],
+  ];
   /** @type {string | null} */
-  let newestEdition = null;
-  for (const f of filesIn(editionDir, /\.ya?ml$/)) {
-    newestEdition = later(newestEdition, calendarDate(yamlRecord(readText(path.join(editionDir, f)))?.published));
+  let newestLeaderboard = null;
+  for (const [dirName, route] of leaderboardDirs) {
+    const editionDir = path.join(dataDir, dirName, "editions");
+    /** @type {string | null} */
+    let newestEdition = null;
+    for (const f of filesIn(editionDir, /\.ya?ml$/)) {
+      newestEdition = later(newestEdition, calendarDate(yamlRecord(readText(path.join(editionDir, f)))?.published));
+    }
+    if (newestEdition !== null) {
+      dates.set(route, newestEdition);
+      newestLeaderboard = later(newestLeaderboard, newestEdition);
+    }
   }
-  if (newestEdition !== null) dates.set("/leaderboard/", newestEdition);
+  if (newestLeaderboard !== null) dates.set("/leaderboards/", newestLeaderboard);
+
+  // Perks and startup credits carry per-entry `checked` dates in open-perks.json.
+  const perksRaw = readText(path.join(dataDir, "perks/open-perks.json"));
+  if (perksRaw !== null) {
+    try {
+      const perks = JSON.parse(perksRaw);
+      if (Array.isArray(perks)) {
+        /** @type {string | null} */
+        let newestPerk = null;
+        for (const perk of perks) {
+          if (!perk || typeof perk !== "object") continue;
+          const id = typeof perk.id === "string" ? perk.id.trim() : "";
+          const checked = calendarDate(perk.checked);
+          if (id && checked !== null) {
+            dates.set(`/perks/${id}/`, checked);
+            newestPerk = later(newestPerk, checked);
+          }
+        }
+        if (newestPerk !== null) {
+          dates.set("/perks/", newestPerk);
+          dates.set("/startup-credits/", newestPerk);
+        }
+      }
+    } catch {
+      // Ignore malformed fixture data; never block the build.
+    }
+  }
 
   return dates;
 }

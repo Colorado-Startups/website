@@ -16,7 +16,9 @@
 //   - Browser-session mutations (/pairing/create, /grants/revoke) enforce
 //     same-origin CSRF checks, per-IP and per-member AUTH_RATE_LIMIT, capped
 //     body reads, and strict Zod validation.
-//   - All 5 public read-only /mcp* endpoints stay completely open and keyless.
+//   - All 5 /mcp* endpoints require a verified Colorado Startups account token
+//     (OAuth 2.1 Bearer or pairing-code token). Public HTML, /data/*.json,
+//     /llms.txt, and /llms-full.txt remain open for search and AI crawlers.
 //   - Pairing codes and local access/refresh tokens are stored exclusively as
 //     SHA-256 digests in D1. Raw third-party OAuth tokens and IPs are never stored.
 //   - Responses containing codes or tokens set Cache-Control: no-store.

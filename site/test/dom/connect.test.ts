@@ -149,19 +149,18 @@ describe("/connect/", () => {
     expect(card("claude").hasAttribute("hidden")).toBe(true);
     expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
 
-    // No-JS fallback reveals alternate CLI panels and labels while hiding JS tabs and empty deep-link slot.
+    expect(page.querySelector("[data-connect-guest-gate]")?.hasAttribute("hidden")).toBe(false);
+    expect(page.querySelector("[data-connect-auth-unlocked]")?.hasAttribute("hidden")).toBe(true);
+    // No-JS fallback keeps guest gate visible and hides JS tabs.
     const noscriptCss = page.querySelector(".workbench-pane noscript")?.innerHTML ?? "";
-    expect(noscriptCss).toContain(".connect-card:not(.connect-deeplink-card)[hidden]");
-    expect(noscriptCss).toContain(".connect-variant-panel[hidden]");
-    expect(noscriptCss).toContain(".connect-variant-panel__noscript-label");
     expect(noscriptCss).toContain(".workbench-tabs");
-    expect(card("opencode").querySelectorAll(".connect-variant-panel__noscript-label")).toHaveLength(2);
+    expect(noscriptCss).not.toContain("[data-connect-auth-unlocked]");
   });
 
   it("pins its tool and prompt counts to the server", () => {
     expect(fact("Tools")).toBe(String(count(/server\.registerTool\(/g)));
     expect(fact("Prompts")).toBe(String(count(/server\.registerPrompt\(/g)));
-    expect(fact("Key or sign in")).toBe("None");
+    expect(fact("Account")).toBe("Free sign-in (OAuth 2.1)");
   });
 
   it("mounts the 3D Knowstor quest giver with AI disclosure and optional quest card", () => {
@@ -223,8 +222,9 @@ describe("/connect/", () => {
     expect(directHrefs).toContain("/mcp/perkules");
   });
 
-  it("includes Claude Desktop skill ZIP and Claude Code plugin", () => {
-    expect(card("claude").textContent).toContain("No sign in");
+  it("includes Claude Desktop skill ZIP and Claude Code plugin without keyless claims", () => {
+    expect(card("claude").textContent).not.toContain("No sign in");
+    expect(card("claude").textContent).toContain("OAuth 2.1");
     expect(card("claude").querySelector('a[href="/downloads/colorado-startups-skill.zip"]')).not.toBeNull();
     expect(page.getElementById("plugin-claude")?.textContent).toBe(
       "claude plugin marketplace add Colorado-Startups/website\n" +
@@ -242,13 +242,17 @@ describe("/connect/", () => {
     expect(any.querySelector("#prompt-any")?.hasAttribute("data-prompt-template")).toBe(true);
     expect(any.querySelector('button[data-copy="mcp-url"]')).not.toBeNull();
     expect(any.querySelector('button[data-copy="prompt-any"]')?.textContent?.trim()).toBe("Copy prompt");
-    expect(any.textContent).toContain("No key and no sign in");
+    expect(any.textContent).toContain("free Colorado Startups account");
     expect(any.textContent).toContain("remote MCP");
     const modes = any.querySelector<HTMLElement>("[data-mcp-modes-callout]");
     expect(modes).not.toBeNull();
-    expect(modes?.textContent).toContain("Keyless public MCP");
+    expect(modes?.textContent).toContain("OAuth 2.1 sign-in");
     expect(modes?.querySelector('a[href="/account/#ai-apps"]')).not.toBeNull();
-    expect(any.querySelectorAll("a")).toHaveLength(1);
+    expect(any.querySelectorAll("a[href='/account/#ai-apps']")).toHaveLength(1);
+    const jsonLd = JSON.parse(page.querySelector('script[type="application/ld+json"]')?.textContent ?? "{}");
+    const faq = jsonLd["@graph"].find((n: { "@type": string }) => n["@type"] === "FAQPage");
+    expect(faq).toBeDefined();
+    expect(faq.mainEntity.length).toBeGreaterThanOrEqual(4);
   });
 
   it("lists 5 asks, each a shared row with Copy prompt only, and is linked from /ask/#connect and home", () => {
@@ -313,6 +317,8 @@ describe("/connect/", () => {
     expect(manageLink).not.toBeNull();
     expect(manageLink?.getAttribute("href")).toBe("/account/#ai-apps");
     expect(manageLink?.hasAttribute("hidden")).toBe(true);
+    expect(dialog.querySelector<HTMLElement>("[data-mcp-auth-gate]")?.hasAttribute("hidden")).toBe(false);
+    expect(dialog.querySelector<HTMLElement>("[data-mcp-auth-content]")?.hasAttribute("hidden")).toBe(true);
 
     expect(dialog.querySelectorAll('[data-mcp-side="light"]')).toHaveLength(7);
     expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);

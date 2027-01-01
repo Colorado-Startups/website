@@ -47,6 +47,7 @@ export function organizationJsonLd(site: URL): Record<string, unknown> {
     "@type": "Organization",
     "@id": orgId(site),
     name: ORG_NAME,
+    alternateName: ["CO Startups", "Colorado Startups Community"],
     legalName: "Colorado Startups, Ltd.",
     url: abs("/"),
     logo: abs("/art/brand/emblem-512.png"),
@@ -54,6 +55,25 @@ export function organizationJsonLd(site: URL): Record<string, unknown> {
     // The BRIEF, section 1: founded in 2014 by Paul Foley.
     foundingDate: "2014",
     founder: { "@type": "Person", "@id": personId(site, "paul-foley"), name: "Paul Foley" },
+    areaServed: {
+      "@type": "State",
+      name: "Colorado",
+      sameAs: "https://en.wikipedia.org/wiki/Colorado",
+    },
+    knowsAbout: [
+      "Colorado startups",
+      "Colorado venture capital",
+      "Colorado angel investors",
+      "Colorado startup events",
+      "Colorado startup resources",
+      "Colorado startup credits and perks",
+      "Boulder startups",
+      "Denver startups",
+      "Colorado Springs startups",
+      "Fort Collins startups",
+      "open-source AI",
+    ],
+    publishingPrinciples: abs("/code-of-conduct/"),
     address: { "@type": "PostalAddress", ...ADDRESS },
     sameAs: [WAYS_IN["linkedin-page"], WAYS_IN["linkedin-group"], GITHUB_ORG],
   };

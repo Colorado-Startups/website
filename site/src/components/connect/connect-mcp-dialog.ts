@@ -175,17 +175,20 @@ export function initConnectMcpDialog(
     return made;
   };
 
-  const syncAccountLink = (el: HTMLDialogElement) => {
+  const syncAuthView = (el: HTMLDialogElement) => {
+    const loggedIn = hasLoggedInCookie(getCookie());
+    const gate = el.querySelector<HTMLElement>("[data-mcp-auth-gate]");
+    const content = el.querySelector<HTMLElement>("[data-mcp-auth-content]");
     const accountLink = el.querySelector<HTMLAnchorElement>("[data-mcp-account-link]");
-    if (accountLink) {
-      accountLink.hidden = !hasLoggedInCookie(getCookie());
-    }
+    if (gate) gate.hidden = loggedIn;
+    if (content) content.hidden = !loggedIn;
+    if (accountLink) accountLink.hidden = !loggedIn;
   };
 
   const open = () => {
     dialog ??= build();
     if (!dialog || dialog.open) return;
-    syncAccountLink(dialog);
+    syncAuthView(dialog);
     // Safari does not focus clicked buttons, so focus the trigger explicitly
     // before opening so closing returns keyboard focus to the launch point.
     button.focus();

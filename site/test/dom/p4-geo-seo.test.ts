@@ -118,7 +118,9 @@ describe("P4 GEO and programmatic SEO", () => {
     expect(agentCard.schemaVersion).toBe("a2a/1.0");
     expect(agentCard.url).toBe("https://coloradostartups.org/mcp");
     expect(agentCard.mcpUrl).toBe("https://coloradostartups.org/mcp");
-    expect(agentCard.securitySchemes?.none?.type).toBe("none");
+    expect(agentCard.securitySchemes?.oauth2?.type).toBe("oauth2");
+    expect(agentCard.securitySchemes?.none).toBeUndefined();
+    expect(agentCard.security).toEqual([{ oauth2: ["mcp:read"] }]);
     expect(agentCard.skills.length).toBeGreaterThanOrEqual(5);
     expect(agentCard.handoffTargets).toEqual(["leaderbeard", "knowstor", "perkules", "calendriel"]);
     expect(agentCard.mcpServers).toHaveLength(5);
@@ -149,6 +151,11 @@ describe("P4 GEO and programmatic SEO", () => {
     for (const file of ["index.html", "webseidon-app/index.html"]) {
       const page = doc(file);
       expect(page.querySelector('link[rel="ard"][href="/.well-known/ard.json"]'), file).not.toBeNull();
+      expect(page.querySelector('link[rel="sitemap"][href="/sitemap-index.xml"]'), file).not.toBeNull();
+      expect(page.querySelector('link[rel="alternate"][href="/llms-full.txt"]'), file).not.toBeNull();
+      expect(page.querySelector('meta[name="robots"]')?.getAttribute("content"), file).toBe(
+        "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+      );
     }
   });
 

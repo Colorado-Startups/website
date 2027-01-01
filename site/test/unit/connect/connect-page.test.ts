@@ -11,11 +11,13 @@ import {
   applyVariantSelection,
   buildKeeperPrompt,
   hasLoggedInCookie,
+  initConnectAuthGate,
   initConnectorSwitcher,
   initConnectQuest,
   renderKeeperPrompt,
   replaceKeeperInCommand,
   replaceKeeperInPlugin,
+  syncConnectGateSelection,
 } from "../../../src/components/connect/connect-page";
 import { KEEPER_BY_ID, KEEPER_IDS } from "../../../src/components/connect/keepers-data";
 import { SERVER_CARD_TARGETS } from "../../../worker/mcp/server-cards";
@@ -547,5 +549,84 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     const picked = applyKeeperSelection(document, "resourzeus");
     expect(picked.id).toBe("knowstor");
     expect(document.getElementById("mcp-url")?.textContent).toBe("https://coloradostartups.org/mcp/knowstor");
+  });
+});
+
+describe("initConnectAuthGate & syncConnectGateSelection", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  function mountGate(): void {
+    document.body.innerHTML = `
+      <button type="button" data-show-all-clients hidden>Show all</button>
+      <div data-connect-guest-gate>
+        <span data-connect-gate-app-name>OpenCode</span>
+        <a data-connect-gate-signup href="/login/?mode=signup&next=%2Fconnect%2F">Sign up</a>
+        <a data-connect-gate-login href="/login/?next=%2Fconnect%2F">Sign in</a>
+      </div>
+      <div data-connect-unverified-gate hidden>Verify</div>
+      <div data-connect-auth-unlocked hidden>Unlocked</div>
+    `;
+  }
+
+  it("stays gated with 0 fetch calls when cs_logged_in=1 is absent", async () => {
+    mountGate();
+    const fetchSessionMeFn = vi.fn();
+    const state = await initConnectAuthGate(document, { cookie: "", fetchSessionMeFn, win: null });
+    expect(state).toBe("guest");
+    expect(fetchSessionMeFn).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLElement>("[data-connect-guest-gate]")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>("[data-connect-auth-unlocked]")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLButtonElement>("[data-show-all-clients]")?.hidden).toBe(true);
+  });
+
+  it("shows unverified gate for unverified members and unlocks for verified members", async () => {
+    mountGate();
+    const unverified = await initConnectAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn: vi.fn(async () => ({ ok: true, status: 200, member: { email_verified: false } })),
+      win: null,
+    });
+    expect(unverified).toBe("unverified");
+    expect(document.querySelector<HTMLElement>("[data-connect-unverified-gate]")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>("[data-connect-auth-unlocked]")?.hidden).toBe(true);
+
+    const verified = await initConnectAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn: vi.fn(async () => ({ ok: true, status: 200, member: { email_verified: true } })),
+      win: null,
+    });
+    expect(verified).toBe("verified");
+    expect(document.querySelector<HTMLElement>("[data-connect-guest-gate]")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("[data-connect-unverified-gate]")?.hidden).toBe(true);
+    expect(document.querySelector<HTMLElement>("[data-connect-auth-unlocked]")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLButtonElement>("[data-show-all-clients]")?.hidden).toBe(false);
+  });
+
+  it("clears the hint cookie and stays gated on 401", async () => {
+    mountGate();
+    const clearCookieFn = vi.fn();
+    const state = await initConnectAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn: vi.fn(async () => ({ ok: false, status: 401, member: null })),
+      clearCookieFn,
+      win: null,
+    });
+    expect(state).toBe("guest");
+    expect(clearCookieFn).toHaveBeenCalledTimes(1);
+    expect(document.querySelector<HTMLElement>("[data-connect-guest-gate]")?.hidden).toBe(false);
+  });
+
+  it("updates gate app name and return links when selecting an AI app", () => {
+    mountGate();
+    syncConnectGateSelection(document, "zed");
+    expect(document.querySelector("[data-connect-gate-app-name]")?.textContent).toBe("Zed");
+    expect(document.querySelector<HTMLAnchorElement>("[data-connect-gate-signup]")?.getAttribute("href")).toBe(
+      "/login/?mode=signup&next=%2Fconnect%2F%3Fclient%3Dzed%23setup",
+    );
+    expect(document.querySelector<HTMLAnchorElement>("[data-connect-gate-login]")?.getAttribute("href")).toBe(
+      "/login/?next=%2Fconnect%2F%3Fclient%3Dzed%23setup",
+    );
   });
 });

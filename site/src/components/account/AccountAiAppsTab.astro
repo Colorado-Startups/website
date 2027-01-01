@@ -29,7 +29,7 @@ const GROUPS = [
   {
     id: "open",
     title: "Light Side · Open Models & Open Data",
-    lede: "Pair an app with a 1-time code, or connect keyless via /connect/.",
+    lede: "Pair an app with a 1-time code, or connect via OAuth 2.1 on /connect/.",
   },
   {
     id: "desktop",
@@ -93,12 +93,12 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
       </p>
       <div class="acct-modes-note" data-ai-apps-modes-note>
         <p class="meta">
-          <strong>Public read-only <code>/mcp</code>:</strong> Always open and keyless on{" "}
-          <a href="/connect/">/connect/</a> (no pairing code or OAuth grant needed).
+          <strong>OAuth 2.1 <code>/mcp</code> (recommended):</strong> All 5 <code>/mcp*</code> endpoints require a free
+          Colorado Startups account and open consent via <code>/oauth/authorize/</code>.
         </p>
         <p class="meta">
-          <strong>Paired member apps (opt-in):</strong> Use a 1-time pairing code below or OAuth 2.1 consent to link an
-          app to your account with 1-click revocation.
+          <strong>1-time pairing codes:</strong> Use a pairing code below for CLIs or apps without native OAuth 2.1,
+          with 1-click revocation anytime.
         </p>
       </div>
     </div>
@@ -110,7 +110,7 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
         </span>
         <span class="hall-badge" data-ai-apps-connected-badge>0 connected</span>
         <span class="hall-badge hall-badge--sky">{TOTAL_APP_COUNT} AI apps</span>
-        <span class="hall-badge hall-badge--pine">5 keyless /mcp endpoints</span>
+        <span class="hall-badge hall-badge--pine">5 OAuth 2.1 /mcp endpoints</span>
       </div>
       <p class="acct-feedback" data-ai-apps-verify-note hidden>
         Verify your email address on <a href="#settings">Account Settings</a> before creating pairing codes for AI apps.
@@ -120,7 +120,7 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
         <button type="button" class="btn btn--stone acct-danger-btn" data-ai-apps-revoke-all-open hidden>
           Revoke all connections
         </button>
-        <a class="btn btn--quiet" href="/connect/">Open keyless /mcp explorer</a>
+        <a class="btn btn--quiet" href="/connect/">Open /connect/ AI explorer</a>
         <a class="btn btn--quiet" href="/connect/ai-rankings/">View Q4 2026 usage rankings</a>
       </div>
     </div>
@@ -293,7 +293,7 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
         <h2 id="ai-revoke-all-title">Revoke all AI app connections?</h2>
         <p>
           This immediately disconnects every paired AI app and invalidates its local access and refresh tokens. Public
-          keyless <code>/mcp</code> endpoints keep working.
+          open-data pages and <code>/data/*.json</code> keep working.
         </p>
         <p class="acct-feedback" data-ai-revoke-all-status role="status" aria-live="polite" hidden></p>
         <div class="acct-dialog__actions">

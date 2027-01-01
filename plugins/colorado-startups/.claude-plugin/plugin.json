@@ -2,7 +2,7 @@
   "name": "colorado-startups",
   "displayName": "Colorado Startups",
   "version": "1.0.0",
-  "description": "The read-only Colorado Startups MCP server, which needs no key, and a skill for questions about starting or growing a company in Colorado.",
+  "description": "The read-only Colorado Startups MCP server (free account via OAuth 2.1) and a skill for questions about starting or growing a company in Colorado.",
   "author": {
     "name": "Colorado Startups",
     "email": "info@coloradostartups.org",

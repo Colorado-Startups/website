@@ -34,7 +34,7 @@ describe("/download/", () => {
   });
 
   it("stays out of search and the sitemap", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain("/download/");
   });
 

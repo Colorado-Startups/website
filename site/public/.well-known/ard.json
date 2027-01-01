@@ -63,7 +63,7 @@
       "url": "https://coloradostartups.org/.well-known/agent-card.json",
       "representativeQueries": [
         "Discover Colorado Startups A2A capabilities and Hero Agent handoff targets",
-        "Connect an autonomous AI agent to Colorado Startups open data without an API key",
+        "Connect an AI agent to Colorado Startups open data using a free OAuth 2.1 account",
         "Inspect supported A2A interfaces and skills for coloradostartups.org"
       ]
     }

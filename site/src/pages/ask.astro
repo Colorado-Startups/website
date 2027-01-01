@@ -2,7 +2,7 @@
 // /ask/: one page to find anything on the site. Pagefind's Component UI
 // searches every page, filtered by the type each page tags (type:Resources,
 // Companies, Guides, Events). Then the Resourcus box, then a link to
-// /connect/, which connects an AI client to the keyless /mcp server
+// /connect/, which connects an AI client to the OAuth 2.1 /mcp server
 // (worker/mcp/). #connect stays for old links; the worker now sends a browser
 // that opens /mcp to /connect/. Pagefind indexes dist/ after the build, so the search is empty in
 // `astro dev`.
@@ -54,7 +54,7 @@ import { trackAttrs } from "../lib/track-attrs";
   <section class="section section--lit" id="connect" aria-labelledby="connect-title" data-pagefind-ignore>
     <div class="wrap stack">
       <h2 id="connect-title">Connect your AI</h2>
-      <p>Works with ChatGPT, Claude, Gemini, OpenCode, or any MCP-compatible AI app. Free, no key. <a href="/connect/" {...trackAttrs("connect_click", { where: "ask", target: "connect-page" })}>See how to connect yours</a>.</p>
+      <p>Works with ChatGPT, Claude, Gemini, OpenCode, or any MCP-compatible AI app. Free with a Colorado Startups account (OAuth 2.1). <a href="/connect/" {...trackAttrs("connect_click", { where: "ask", target: "connect-page" })}>See how to connect yours</a>.</p>
     </div>
   </section>
 </BaseLayout>

@@ -617,7 +617,7 @@ const LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS = [
 ] as const;
 
 const REGIONAL_MCP_NOTE =
-  "Each of the 7 Colorado regions runs its own standalone .co website and keyless read-only /mcp server listed below.";
+  "Each of the 7 Colorado regions runs its own standalone .co website and read-only /mcp server listed below.";
 
 const COMMUNITY_GUIDE_LINKS = [
   { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", path: "/guides/how-to-get-involved/" },
@@ -838,7 +838,7 @@ export function howToContribute(origin: string, area: ContributionArea = "all") 
       ],
     },
     hero_agent_mcp_servers_note:
-      "Each specialized Hero Agent MCP server below is free, read-only, keyless, and requires its own MCP connection.",
+      "Each specialized Hero Agent MCP server below is free, read-only, requires a Colorado Startups account (OAuth 2.1 or member pairing token), and uses its own MCP connection.",
     hero_agent_mcp_servers: [
       {
         name: "Leaderbeard",

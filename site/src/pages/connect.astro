@@ -60,7 +60,7 @@ const Client = z
 const clients = z.array(Client).min(1).parse(parse(clientsRaw));
 
 const ANY_APP_PROMPT =
-  'Add the {name} remote MCP server ({url}, Streamable HTTP, no key or sign-in required) under "{id}" in my MCP configuration, preserving existing servers. Then verify the connection.';
+  'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) under "{id}" in my MCP configuration, preserving existing servers. Then verify the connection.';
 
 function renderPrompt(template: string, id: string, name: string, url: string): string {
   return template.replaceAll("{url}", url).replaceAll("{id}", id).replaceAll("{name}", name);
@@ -75,7 +75,7 @@ const skillAttrs = (id: string) => trackAttrs("connect_click", { where: "connect
 
 const facts = [
   ["Cost", "Free"],
-  ["Key or sign in", "None"],
+  ["Account", "Free sign-in (OAuth 2.1)"],
   ["Access", "Read-only"],
   ["Tools", String(TOOLS)],
   ["Prompts", String(PROMPTS)],
@@ -112,6 +112,43 @@ const jsonLd = {
           provider: organizationRef(site),
         },
       })),
+    },
+    {
+      "@type": "FAQPage",
+      mainEntity: [
+        {
+          "@type": "Question",
+          name: "How do I connect my AI application to Colorado Startups?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Create a free Colorado Startups community account, sign in, and connect any supported AI desktop app or CLI using OAuth 2.1 or a one-time pairing code from Account Settings.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Is a Colorado Startups account free?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. Community accounts are free and support passkeys, Light Side and standard OAuth sign-in providers, passwords, and one-time email links.",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Which Hero Agent MCP servers are included?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Your account unlocks the all-in-one Colorado Startups MCP server (/mcp) plus four specialist Hero Agent servers: Leaderbeard (/mcp/leaderbeard), Knowstor (/mcp/knowstor), Perkules (/mcp/perkules), and Calendriel (/mcp/calendriel).",
+          },
+        },
+        {
+          "@type": "Question",
+          name: "Can search engines and AI search tools read Colorado Startups data without logging in?",
+          acceptedAnswer: {
+            "@type": "Answer",
+            text: "Yes. All public web pages, 14 CC0 1.0 JSON datasets under /data/, /llms.txt, /llms-full.txt, feeds, and Markdown twins remain 100% open for Brave, DuckDuckGo, Bing, Google, and AI search tools without sign-in.",
+          },
+        },
+      ],
     },
   ],
 };
@@ -181,7 +218,7 @@ const jsonLd = {
           dialogAvatarAlt="Knowstor, an open-source open-data Hero Agent in a sunlit crest frame."
           questTitle="Connect your AI"
           questBadge="MCP Quest"
-          questTask="Pair an AI app in Account Settings (or connect via OAuth 2.1) to complete this quest. Keyless read-only setup is also open below."
+          questTask="Sign in or create a free Colorado Startups account, then pair an AI app via OAuth 2.1 or a 1-time code to unlock setup below and complete this quest."
           questWhy="Search 758 startup resources, live Colorado events, founder guides, and all 7 regions right inside your AI."
           questReward="Live CO Data + Connect your AI Quest"
           ctaHref="/account/#ai-apps"
@@ -207,6 +244,7 @@ const jsonLd = {
           class="btn btn--stone connect-show-all-btn"
           data-show-all-clients
           aria-expanded="false"
+          hidden
         >
           Show all {CONNECT_TOTAL_COUNT} setup cards
         </button>
@@ -459,6 +497,49 @@ const jsonLd = {
         </div>
 
         <aside class="workbench-pane" aria-label="Selected AI app setup instructions">
+          <div class="panel stack connect-auth-gate" data-connect-guest-gate>
+            <p class="connect-step-badge">Free account required</p>
+            <h3>Log in to connect <span data-connect-gate-app-name>OpenCode</span></h3>
+            <p class="meta">
+              Connecting your AI app to Colorado Startups and our Hero Agents requires a free Colorado Startups account
+              (OAuth 2.1 sign-in or a 1-time pairing code). Public web pages, CC0 <code>/data/*.json</code>, and{" "}
+              <code>/llms.txt</code> stay open for everyone.
+            </p>
+            <div class="connect-auth-gate__actions">
+              <a
+                class="btn btn--gold"
+                href="/login/?mode=signup&next=%2Fconnect%2F%3Fclient%3Dopencode%23setup"
+                data-connect-gate-signup
+                {...trackAttrs("connect_click", { where: "connect-workbench", target: "signup" })}
+              >
+                Create free account
+              </a>
+              <a
+                class="btn btn--stone"
+                href="/login/?next=%2Fconnect%2F%3Fclient%3Dopencode%23setup"
+                data-connect-gate-login
+                {...trackAttrs("connect_click", { where: "connect-workbench", target: "login" })}
+              >
+                Sign in
+              </a>
+            </div>
+            <p class="meta">
+              Unlock copy-paste Desktop &amp; CLI setup, all 5 Hero Agent MCP servers, and the Connect your AI Quest badge.
+            </p>
+          </div>
+
+          <div class="panel stack connect-auth-gate" data-connect-unverified-gate hidden>
+            <p class="connect-step-badge">Verify email to unlock</p>
+            <h3>Confirm your email address</h3>
+            <p class="meta">
+              Before connecting an AI app to Colorado Startups or our Hero Agents, verify your email in Account Settings.
+            </p>
+            <div class="connect-auth-gate__actions">
+              <a class="btn btn--gold" href="/account/#settings">Open Account Settings</a>
+            </div>
+          </div>
+
+          <div data-connect-auth-unlocked hidden>
           <ul class="connect-cards" data-connector-stage data-show-all="false" role="list">
             {
               CONNECT_FEATURED_APPS.map((app) => {
@@ -602,18 +683,12 @@ const jsonLd = {
               })
             }
           </ul>
+          </div>
           <noscript>
             <style>
-              .connect-card:not(.connect-deeplink-card)[hidden],
-              .connect-variant-panel[hidden] {
-                display: grid !important;
-              }
               .workbench-tabs,
               .connect-card__nudge-btn {
                 display: none !important;
-              }
-              .connect-variant-panel__noscript-label {
-                display: block !important;
               }
             </style>
           </noscript>
@@ -628,41 +703,76 @@ const jsonLd = {
         <h2 id="any-title">Any other app that speaks MCP</h2>
         <p class="meta connect-step-lede">
           Add this remote MCP URL or setup prompt in any other AI desktop app or CLI (including Codex CLI, LM Studio,
-          Jan, Antigravity, or Ollama). No key and no sign in required.
+          Jan, Antigravity, or Ollama). Requires a free Colorado Startups account via OAuth 2.1 or a 1-time pairing code.
         </p>
       </div>
 
-      <div class="panel stack connect-card connect-deeplink-card" data-deeplink-card hidden></div>
+      <dl class="connect-facts" data-facts>
+        {
+          facts.map(([k, v]) => (
+            <div class="connect-fact">
+              <dt class="meta">{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))
+        }
+      </dl>
 
-      <div class="connect-top-bar">
-        <div class="connect-url connect-url--hero">
-          <span class="connect-url__label">Remote MCP URL</span>
-          <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
-          <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+      <div class="panel connect-auth-gate connect-auth-gate--inline" data-connect-guest-gate>
+        <p class="meta">
+          <strong>Ready to connect your AI?</strong> Create a free Colorado Startups account or sign in to unlock the
+          remote MCP URL, setup prompt, and OAuth 2.1 pairing.
+        </p>
+        <div class="connect-auth-gate__actions">
+          <a
+            class="btn btn--gold"
+            href="/login/?mode=signup&next=%2Fconnect%2F%23any-mcp"
+            data-connect-gate-signup
+            {...trackAttrs("connect_click", { where: "connect-any", target: "signup" })}
+          >
+            Create free account
+          </a>
+          <a
+            class="btn btn--stone"
+            href="/login/?next=%2Fconnect%2F%23any-mcp"
+            data-connect-gate-login
+            {...trackAttrs("connect_click", { where: "connect-any", target: "login" })}
+          >
+            Sign in
+          </a>
         </div>
-
-        <dl class="connect-facts" data-facts>
-          {
-            facts.map(([k, v]) => (
-              <div class="connect-fact">
-                <dt class="meta">{k}</dt>
-                <dd>{v}</dd>
-              </div>
-            ))
-          }
-        </dl>
       </div>
 
-      <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
-      <div class="connect-url">
-        <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
-        <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
+      <div class="panel connect-auth-gate connect-auth-gate--inline" data-connect-unverified-gate hidden>
+        <p class="meta">
+          <strong>Verify your email first</strong> in <a href="/account/#settings">Account Settings</a> to reveal the
+          remote MCP URL and setup prompt.
+        </p>
+      </div>
+
+      <div class="stack" data-connect-auth-unlocked hidden>
+        <div class="panel stack connect-card connect-deeplink-card" data-deeplink-card hidden></div>
+
+        <div class="connect-top-bar">
+          <div class="connect-url connect-url--hero">
+            <span class="connect-url__label">Remote MCP URL</span>
+            <pre class="connect-code connect-code--url"><code id="mcp-url" data-mcp-url>{mcpUrl}</code></pre>
+            <Button variant="secondary" data-copy="mcp-url" {...copied("mcp-url")}>Copy URL</Button>
+          </div>
+        </div>
+
+        <p class="meta connect-prompt-hint">Or paste this prompt into your AI app so it sets it up for you:</p>
+        <div class="connect-url">
+          <pre class="connect-code connect-code--url connect-code--prompt"><code id="prompt-any" data-prompt-template={ANY_APP_PROMPT}>{renderPrompt(ANY_APP_PROMPT, SERVER_ID, "Colorado Startups", mcpUrl)}</code></pre>
+          <Button variant="secondary" data-copy="prompt-any" {...copied("any-prompt", "connect-any")}>Copy prompt</Button>
+        </div>
       </div>
 
       <p class="mcp-modes-callout meta" data-mcp-modes-callout>
-        <strong>Keyless public MCP (default):</strong> All 5 served <code>/mcp*</code> endpoints work right away with
-        zero sign-in, zero API key, and zero pairing code. <strong>Optional paired member connection:</strong> Link or
-        revoke AI apps for your community account in <a href="/account/#ai-apps">/account/#ai-apps</a>.
+        <strong>OAuth 2.1 sign-in (recommended):</strong> All 5 served <code>/mcp*</code> endpoints require a free
+        Colorado Startups account and automatically prompt sign-in via <code>/oauth/authorize/</code>.{" "}
+        <strong>1-time pairing code:</strong> For CLIs or apps without native OAuth 2.1, generate a token and revoke
+        connections anytime in <a href="/account/#ai-apps">/account/#ai-apps</a>.
       </p>
     </div>
   </section>
@@ -781,6 +891,31 @@ const jsonLd = {
 <style>
   :global(button[data-copy]:not([data-ready])) {
     display: none;
+  }
+  .connect-auth-gate {
+    border-color: var(--c-accent);
+    background: var(--c-surface);
+  }
+  .connect-auth-gate[hidden],
+  [data-connect-auth-unlocked][hidden],
+  .connect-show-all-btn[hidden] {
+    display: none;
+  }
+  .connect-auth-gate h3,
+  .connect-auth-gate p {
+    margin: 0;
+  }
+  .connect-auth-gate--inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+  }
+  .connect-auth-gate__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-3);
   }
   .connect-hero {
     padding-block: var(--s-5) var(--s-4);

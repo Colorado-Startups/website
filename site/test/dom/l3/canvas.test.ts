@@ -298,6 +298,6 @@ describe("/ecosystem-canvas/suggest/", () => {
 describe("/ecosystem-canvas/suggest/thanks/", () => {
   it("is kept out of search engines", () => {
     const page = doc(readDist("ecosystem-canvas/suggest/thanks/index.html"));
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
   });
 });

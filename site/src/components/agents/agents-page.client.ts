@@ -1,5 +1,6 @@
 // Lightweight CSP-safe client controller for /agents/.
 // Zero static imports of `three` or 3D stage modules so up-front JS stays lean.
+import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import { copyText } from "../kit/copy";
 
 const VALID_TRACKS = new Set(["all", "build", "growth", "community"]);
@@ -372,6 +373,7 @@ export function initAgentsPage(
 
   syncMotionToggleUi();
   applyFilters(hasUrlFilter);
+  void initAgentsMcpAuthGate(root);
 
   return () => {
     disposed = true;
@@ -380,4 +382,57 @@ export function initAgentsPage(
     for (const fn of cleanups) fn();
     delete marker.dataset.agentsPageReady;
   };
+}
+
+export interface AgentsMcpAuthGateDeps {
+  cookie?: string;
+  fetchFn?: typeof fetch;
+  clearCookieFn?: () => void;
+}
+
+export async function initAgentsMcpAuthGate(
+  root: ParentNode = document,
+  deps: AgentsMcpAuthGateDeps = {},
+): Promise<"guest" | "unverified" | "verified"> {
+  const guestGates = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-guest-gate]")];
+  const unverifiedGates = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-unverified-gate]")];
+  const unlockedBlocks = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-unlocked]")];
+
+  const applyView = (state: "guest" | "unverified" | "verified") => {
+    for (const el of guestGates) el.hidden = state !== "guest";
+    for (const el of unverifiedGates) el.hidden = state !== "unverified";
+    for (const el of unlockedBlocks) el.hidden = state !== "verified";
+  };
+
+  if (guestGates.length === 0 && unlockedBlocks.length === 0) return "guest";
+
+  const cookie = deps.cookie ?? (typeof document !== "undefined" ? document.cookie : "");
+  if (!hasLoggedInCookie(cookie)) {
+    applyView("guest");
+    return "guest";
+  }
+
+  const fetchImpl = deps.fetchFn ?? fetch;
+  try {
+    const res = await fetchImpl("/api/auth/me", {
+      credentials: "same-origin",
+      headers: { Accept: "application/json" },
+    });
+    if (res.status === 401) {
+      (deps.clearCookieFn ?? clearLoggedInCookie)();
+      applyView("guest");
+      return "guest";
+    }
+    if (!res.ok) {
+      applyView("guest");
+      return "guest";
+    }
+    const data = (await res.json()) as { member?: { email_verified?: boolean } };
+    const nextState = data.member?.email_verified === true ? "verified" : "unverified";
+    applyView(nextState);
+    return nextState;
+  } catch {
+    applyView("guest");
+    return "guest";
+  }
 }

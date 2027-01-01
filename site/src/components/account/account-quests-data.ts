@@ -212,7 +212,7 @@ export const QUEST_BADGE_SPECS: Readonly<Record<string, QuestBadgeSpec>> = {
     badgeTitle: "Edge Connector",
     icon: "trident-plug",
     tone: "sky",
-    dialogue: "Wire the keyless Colorado Startups MCP endpoint straight into your AI app.",
+    dialogue: "Connect your AI app to the Colorado Startups MCP server using your free account.",
     plateHint: "Quest: Connect MCP",
   },
   claim_certification: {

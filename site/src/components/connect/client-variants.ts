@@ -60,7 +60,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into OpenCode Desktop chat so it updates ~/.config/opencode/opencode.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, oauth: false, no auth required) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 enabled using my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.config/opencode/opencode.json under "mcp" as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://opencode.ai/docs/mcp-servers",
       },
@@ -98,7 +98,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Zed Agent Panel to add context_servers in settings.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my Zed settings.json (~/.config/zed/settings.json on macOS/Linux or %APPDATA%/Zed/settings.json on Windows) under "context_servers" as "{id}": { "url": "{url}" }, preserving my existing settings. If you cannot edit files directly, walk me through Settings > AI > MCP Servers. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to my Zed settings.json (~/.config/zed/settings.json on macOS/Linux or %APPDATA%/Zed/settings.json on Windows) under "context_servers" as "{id}": { "url": "{url}" }, preserving my existing settings. If you cannot edit files directly, walk me through Settings > AI > MCP Servers. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://zed.dev/docs/ai/mcp",
       },
@@ -123,7 +123,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into DeepSeek Harness chat to register @deepseek-ai/dsh-mcp-client:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) by adding a @deepseek-ai/dsh-mcp-client plugin entry in my DeepSeek Harness config with serverName: "{id}", transport: "streamable-http", and url: "{url}", preserving existing plugins. If you cannot edit files directly, show me the exact YAML snippet and where to place it. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) by adding a @deepseek-ai/dsh-mcp-client plugin entry in my DeepSeek Harness config with serverName: "{id}", transport: "streamable-http", and url: "{url}", preserving existing plugins. If you cannot edit files directly, show me the exact YAML snippet and where to place it. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://deepseek-harness.github.io/deepseek-harness/",
       },
@@ -161,7 +161,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Cline Desktop or editor chat to update cline_mcp_settings.json:",
         template:
-          'Add the {name} remote MCP server ({url}, type "streamableHttp", no auth required) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}": { "type": "streamableHttp", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, type "streamableHttp", OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.cline/data/settings/cline_mcp_settings.json under "mcpServers" as "{id}": { "type": "streamableHttp", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.cline.bot/mcp/configuring-mcp-servers",
       },
@@ -198,7 +198,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Open WebUI chat so it guides or configures the Streamable HTTP connector:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Auth Mode: None) in Open WebUI (Admin Settings > Integrations > Connectors > + Add Connection, Type: MCP (Streamable HTTP), Server URL: {url}, Connection ID: "{id}"). If you cannot change admin settings directly, walk me through each click step by step and show me how to toggle the tool on in chat. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Auth Mode: OAuth 2.1 (free Colorado Startups account) or Bearer token from https://coloradostartups.org/account/#ai-apps) in Open WebUI (Admin Settings > Integrations > Connectors > + Add Connection, Type: MCP (Streamable HTTP), Server URL: {url}, Connection ID: "{id}"). If you cannot change admin settings directly, walk me through each click step by step and show me how to toggle the tool on in chat. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.openwebui.com/features/mcp/",
       },
@@ -223,7 +223,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Goose Desktop chat to add the Streamable HTTP extension:",
         template:
-          'Add the {name} remote MCP extension ({url}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "{id}" with name "{name}", type "streamable_http", uri "{url}", and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.',
+          'Add the {name} remote MCP extension ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "{id}" with name "{name}", type "streamable_http", uri "{url}", and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.',
         copyLabel: "Copy prompt",
         docsUrl: "https://goose-docs.ai",
       },
@@ -260,7 +260,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Hermes Desktop chat so it updates shared ~/.hermes/config.yaml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) under "mcp_servers" as "{id}" in ~/.hermes/config.yaml, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) under "mcp_servers" as "{id}" in ~/.hermes/config.yaml, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://hermes-agent.org/docs",
       },
@@ -297,7 +297,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into LM Studio chat (Program tab > ~/.lmstudio/mcp.json):",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my LM Studio config (~/.lmstudio/mcp.json on macOS/Linux or %USERPROFILE%/.lmstudio/mcp.json on Windows) under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, guide me through Program tab > Install > Edit mcp.json. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to my LM Studio config (~/.lmstudio/mcp.json on macOS/Linux or %USERPROFILE%/.lmstudio/mcp.json on Windows) under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, guide me through Program tab > Install > Edit mcp.json. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://lmstudio.ai/docs/app/plugins/mcp",
         note: "Closed desktop binary running open-weight models locally.",
@@ -323,7 +323,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into OpenClaw Desktop chat so it updates ~/.openclaw/openclaw.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.openclaw/openclaw.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.openclaw/openclaw.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://openclaw.ai/docs/mcp",
       },
@@ -360,7 +360,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Mistral Vibe Desktop or CLI chat to update ~/.vibe/config.toml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) to ~/.vibe/config.toml under mcp_servers with name = "{id}", transport = "streamable-http", and url = "{url}". Use [[mcp_servers]] (replacing any empty mcp_servers = [] line), preserve existing servers, and validate the TOML before saving. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.vibe/config.toml under mcp_servers with name = "{id}", transport = "streamable-http", and url = "{url}". Use [[mcp_servers]] (replacing any empty mcp_servers = [] line), preserve existing servers, and validate the TOML before saving. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.mistral.ai/vibe/code/cli/mcp-servers",
       },
@@ -373,7 +373,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into vibe CLI (shares ~/.vibe/config.toml with Vibe Desktop):",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no OAuth, no auth headers) to ~/.vibe/config.toml using [[mcp_servers]] with name = "{id}", transport = "streamable-http", and url = "{url}". Preserve existing servers and verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.vibe/config.toml using [[mcp_servers]] with name = "{id}", transport = "streamable-http", and url = "{url}". Preserve existing servers and verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.mistral.ai/vibe/code/cli/mcp-servers",
       },
@@ -398,7 +398,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Jan Desktop chat to update shared mcp_config.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to mcp_config.json inside my active Jan data folder under "mcpServers" as "{id}": { "type": "http", "url": "{url}", "active": true }, preserving existing servers. If you cannot edit files directly, guide me through Settings > MCP Servers. After saving, tell me to relaunch Jan Desktop and verify the tools are available.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to mcp_config.json inside my active Jan data folder under "mcpServers" as "{id}": { "type": "http", "url": "{url}", "active": true }, preserving existing servers. If you cannot edit files directly, guide me through Settings > MCP Servers. After saving, tell me to relaunch Jan Desktop and verify the tools are available.',
         copyLabel: "Copy prompt",
         docsUrl: "https://jan.ai/docs",
       },
@@ -435,7 +435,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Qwen Code chat to update ~/.qwen/settings.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.qwen/settings.json under "mcpServers" as "{id}": { "httpUrl": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.qwen/settings.json under "mcpServers" as "{id}": { "httpUrl": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://qwenlm.github.io/qwen-code-docs/",
       },
@@ -472,7 +472,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Kimi Code chat to update ~/.kimi/mcp.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.kimi/mcp.json under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.kimi/mcp.json under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://moonshotai.github.io/kimi-cli/",
       },
@@ -509,7 +509,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Continue chat to update ~/.continue/config.yaml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.continue/config.yaml under "mcpServers" with name: "{name}", type: "streamable-http", and url: "{url}", preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet to paste into my config. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.continue/config.yaml under "mcpServers" with name: "{name}", type: "streamable-http", and url: "{url}", preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet to paste into my config. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.continue.dev/customize/deep-dives/mcp",
       },
@@ -522,7 +522,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Continue CLI (shares ~/.continue/config.yaml):",
         template:
-          'Add the {name} remote MCP server ({url}, type: "streamable-http", no auth required) to ~/.continue/config.yaml under "mcpServers" and verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, type: "streamable-http", OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.continue/config.yaml under "mcpServers" and verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.continue.dev/customize/deep-dives/mcp",
       },
@@ -547,7 +547,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Kilo Code Desktop or editor chat to update ~/.config/kilo/kilo.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.config/kilo/kilo.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.config/kilo/kilo.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://kilo.ai/docs/features/mcp/using-mcp-in-kilo",
       },
@@ -584,7 +584,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into OpenHands Agent Canvas chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) in OpenHands (Customize > MCP Servers > Add custom server) or ~/.openhands/mcp.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact clicks. Then verify the connection by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: OAuth 2.1 (free Colorado Startups account) or Bearer token from https://coloradostartups.org/account/#ai-apps) in OpenHands (Customize > MCP Servers > Add custom server) or ~/.openhands/mcp.json as "{id}", preserving existing servers. If you cannot edit files directly, walk me through the exact clicks. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.openhands.dev",
       },
@@ -621,7 +621,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Cherry Studio chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in Cherry Studio (Settings > MCP Server > Add Server, Name: "{name}", Type: "Streamable HTTP", URL: "{url}"). If you cannot change settings directly, walk me through each click step by step and show me how to enable it for this assistant. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in Cherry Studio (Settings > MCP Server > Add Server, Name: "{name}", Type: "Streamable HTTP", URL: "{url}"). If you cannot change settings directly, walk me through each click step by step and show me how to enable it for this assistant. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.cherry-ai.com/docs/en-us/advanced-basic/mcp",
       },
@@ -646,7 +646,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Paperclip chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in my Paperclip MCP settings as "{id}" so my agents can query live Colorado Startups data, preserving existing servers. If you cannot update settings directly, walk me through the exact Paperclip UI or CLI steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in my Paperclip MCP settings as "{id}" so my agents can query live Colorado Startups data, preserving existing servers. If you cannot update settings directly, walk me through the exact Paperclip UI or CLI steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.paperclip.ing",
       },
@@ -659,7 +659,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into your terminal agent running Paperclip:",
         template:
-          'Register the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in my Paperclip instance as "{id}" and verify the connection by listing the available tools.',
+          'Register the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in my Paperclip instance as "{id}" and verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.paperclip.ing",
       },
@@ -684,7 +684,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into LibreChat chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to librechat.yaml under "mcpServers" as "{id}": { "type": "streamable-http", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet and remind me to restart LibreChat and enable the tool in chat. Then verify by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to librechat.yaml under "mcpServers" as "{id}": { "type": "streamable-http", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet and remind me to restart LibreChat and enable the tool in chat. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://www.librechat.ai/docs/configuration/librechat_yaml/object_structure/mcp_servers",
       },
@@ -709,7 +709,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into AnythingLLM Desktop chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to my AnythingLLM MCP config (anythingllm_mcp_servers.json) under "mcpServers" as "{id}": { "type": "streamable", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, guide me step by step. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to my AnythingLLM MCP config (anythingllm_mcp_servers.json) under "mcpServers" as "{id}": { "type": "streamable", "url": "{url}" }, preserving existing servers. If you cannot edit files directly, guide me step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.anythingllm.com/mcp-compatibility/overview",
       },
@@ -734,7 +734,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into your AI chat paired with Ollama:",
         template:
-          'Help me connect my local Ollama models (on http://localhost:11434) to the {name} remote MCP server ({url}, Streamable HTTP, no auth required). Since Ollama Desktop has no built-in MCP client yet, set up ollmcp (or show me the exact command `ollmcp mcp add --transport http {id} {url}` or how to connect it in Open WebUI, Goose, or OpenCode). Then verify by listing the available tools.',
+          'Help me connect my local Ollama models (on http://localhost:11434) to the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps). Since Ollama Desktop has no built-in MCP client yet, set up ollmcp (or show me the exact command `ollmcp mcp add --transport http {id} {url}` or how to connect it in Open WebUI, Goose, or OpenCode). Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://ollama.com",
         note: "Pairs localhost:11434 local models with remote MCP via ollmcp, Open WebUI, Goose, or OpenCode.",
@@ -774,7 +774,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into ChatGPT Desktop or web chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: None) in ChatGPT (Settings > Connectors > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, Authentication: OAuth 2.1 (free Colorado Startups account) or Bearer token from https://coloradostartups.org/account/#ai-apps) in ChatGPT (Settings > Connectors > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://platform.openai.com/docs/mcp",
         note: "For Codex Desktop or Codex CLI, select Codex.",
@@ -800,7 +800,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Gemini Desktop or web chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, no auth required) as a custom MCP connector in Gemini Desktop or Workspace Enterprise (or in ~/.gemini/settings.json under "mcpServers" as "{id}": { "httpUrl": "{url}" }). If you cannot change settings directly, walk me through each click step by step. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) as a custom MCP connector in Gemini Desktop or Workspace Enterprise (or in ~/.gemini/settings.json under "mcpServers" as "{id}": { "httpUrl": "{url}" }). If you cannot change settings directly, walk me through each click step by step. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://geminicli.com/docs/tools/mcp-server/",
       },
@@ -837,10 +837,10 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Claude Desktop, Cowork, or claude.ai:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, choose No sign in) in Claude (Customize > Connectors > + Add > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Claude (Customize > Connectors > + Add > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://support.claude.com",
-        note: "Works in Claude Desktop chat, Cowork, and claude.ai. Choose No sign in when adding the custom connector.",
+        note: "Works in Claude Desktop chat, Cowork, and claude.ai. Sign in with your free Colorado Startups account via OAuth 2.1 when prompted.",
       },
       {
         mode: "cli",
@@ -875,7 +875,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Codex Desktop chat to update shared ~/.codex/config.toml:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.codex/config.toml under [mcp_servers.{id}] with url = "{url}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps or run `codex mcp add {id} --url {url}`. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.codex/config.toml under [mcp_servers.{id}] with url = "{url}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps or run `codex mcp add {id} --url {url}`. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://developers.openai.com/codex/mcp/",
       },
@@ -912,7 +912,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into GitHub Copilot Desktop or VS Code chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in GitHub Copilot Desktop (Customize > MCP > Add server) or VS Code (.vscode/mcp.json) as "{id}", preserving existing servers. If you cannot edit settings directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in GitHub Copilot Desktop (Customize > MCP > Add server) or VS Code (.vscode/mcp.json) as "{id}", preserving existing servers. If you cannot edit settings directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.github.com/en/copilot/how-tos/provide-context/use-mcp",
       },
@@ -961,7 +961,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Microsoft Copilot Desktop, Teams, or Copilot Studio chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, read-only, no auth required) in Microsoft Copilot (Copilot Studio or Desktop > Tools > Add a tool > Model Context Protocol). If you cannot register remote MCP tools directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, read-only, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in Microsoft Copilot (Copilot Studio or Desktop > Tools > Add a tool > Model Context Protocol). If you cannot register remote MCP tools directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://learn.microsoft.com/en-us/microsoft-copilot-studio/agent-extend-action-mcp",
       },
@@ -974,7 +974,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Use Work IQ Dev Tools (wiqd) or Power Platform CLI to attach this remote MCP server:",
         template:
-          'Configure the {name} remote MCP server ({url}, Streamable HTTP, read-only, no auth required) using Microsoft Copilot Work IQ Dev Tools (wiqd) or Power Platform CLI, then verify the declarative agent connection.',
+          'Configure the {name} remote MCP server ({url}, Streamable HTTP, read-only, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) using Microsoft Copilot Work IQ Dev Tools (wiqd) or Power Platform CLI, then verify the declarative agent connection.',
         copyLabel: "Copy prompt",
         docsUrl: "https://learn.microsoft.com/en-us/microsoft-365-copilot/extensibility/",
       },
@@ -999,7 +999,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Grok web or Desktop chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in Grok (grok.com/connectors > Add custom remote MCP connector). If you cannot add connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in Grok (grok.com/connectors > Add custom remote MCP connector). If you cannot add connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.x.ai",
         note: "For Grok Build Desktop or CLI, select Grok Build.",
@@ -1025,7 +1025,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Perplexity Desktop or web chat:",
         template:
-          'Connect the {name} remote MCP server ({url}, Transport: Streamable HTTP, Authentication: None) in Perplexity (Plugins > Add custom > Add MCP connector > Remote, Name: "{name}"). If you cannot add connectors directly, walk me through each click step by step and remind me to toggle it On. Then verify by listing the available tools.',
+          'Connect the {name} remote MCP server ({url}, Transport: Streamable HTTP, Authentication: OAuth 2.1 (free Colorado Startups account) or Bearer token from https://coloradostartups.org/account/#ai-apps) in Perplexity (Plugins > Add custom > Add MCP connector > Remote, Name: "{name}"). If you cannot add connectors directly, walk me through each click step by step and remind me to toggle it On. Then verify by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.perplexity.ai",
       },
@@ -1051,7 +1051,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Antigravity Desktop chat to update shared ~/.gemini/antigravity/mcp_config.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.gemini/antigravity/mcp_config.json under "mcpServers" as "{id}": { "serverUrl": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.gemini/antigravity/mcp_config.json under "mcpServers" as "{id}": { "serverUrl": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://antigravity.google/docs",
       },
@@ -1089,7 +1089,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Grok Build Desktop (shares ~/.grok/config.toml):",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.grok/config.toml under [mcp_servers.{id}] with url = "{url}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.grok/config.toml under [mcp_servers.{id}] with url = "{url}", preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.x.ai",
       },
@@ -1126,7 +1126,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into JetBrains AI Assistant chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in JetBrains AI Assistant (Settings > Tools > AI Assistant > Model Context Protocol (MCP) > Add HTTP server) with "mcpServers": { "{id}": { "url": "{url}" } }. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in JetBrains AI Assistant (Settings > Tools > AI Assistant > Model Context Protocol (MCP) > Add HTTP server) with "mcpServers": { "{id}": { "url": "{url}" } }. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://www.jetbrains.com/help/ai-assistant/mcp.html",
       },
@@ -1151,7 +1151,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Trae chat to update .trae/mcp.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to .trae/mcp.json (or Agent > MCP settings) under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to .trae/mcp.json (or Agent > MCP settings) under "mcpServers" as "{id}": { "url": "{url}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.trae.ai/ide/model-context-protocol",
       },
@@ -1176,7 +1176,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Raycast AI chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in Raycast (run "Manage MCP Servers" or edit mcp-config.json) as "{id}" with url "{url}", preserving existing servers. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in Raycast (run "Manage MCP Servers" or edit mcp-config.json) as "{id}" with url "{url}", preserving existing servers. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://manual.raycast.com/model-context-protocol",
       },
@@ -1201,7 +1201,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Warp Agent chat:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) in Warp (Settings > Agents > MCP servers or ~/.warp/.mcp.json) as "{id}" with url "{url}", preserving existing servers. If you cannot edit files directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) in Warp (Settings > Agents > MCP servers or ~/.warp/.mcp.json) as "{id}" with url "{url}", preserving existing servers. If you cannot edit files directly, walk me through each click step by step. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.warp.dev/features/mcp",
       },
@@ -1226,7 +1226,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Kiro Desktop chat to update shared ~/.kiro/settings/mcp.json:",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) under "mcpServers" as "{id}" in ~/.kiro/settings/mcp.json, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) under "mcpServers" as "{id}" in ~/.kiro/settings/mcp.json, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://kiro.dev/docs/mcp/configuration/",
       },
@@ -1263,7 +1263,7 @@ export const CONNECTOR_APPS: readonly ConnectorAppDef[] = [
         kind: "prompt",
         hint: "Paste into Devin Desktop chat (Customize > MCPs):",
         template:
-          'Add the {name} remote MCP server ({url}, Streamable HTTP, no auth required) to ~/.config/devin/mcp_config.json under "mcpServers" as "{id}", preserving existing servers. If you cannot edit files directly, walk me through Customize > MCPs. Then verify the connection by listing the available tools.',
+          'Add the {name} remote MCP server ({url}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) to ~/.config/devin/mcp_config.json under "mcpServers" as "{id}", preserving existing servers. If you cannot edit files directly, walk me through Customize > MCPs. Then verify the connection by listing the available tools.',
         copyLabel: "Copy prompt",
         docsUrl: "https://docs.devin.ai",
       },

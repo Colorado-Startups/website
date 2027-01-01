@@ -21,7 +21,11 @@ const SLOT = `
       <form method="dialog">
         <button type="submit" class="btn btn--stone connect-mcp-dialog__close">Close</button>
       </form>
-      <div class="connect-mcp-dialog__section" data-active-side="light">
+      <div data-mcp-auth-gate>
+        <a href="/login/?mode=signup&next=%2Fconnect%2F">Create free account</a>
+        <a href="/login/?next=%2Fconnect%2F">Sign in</a>
+      </div>
+      <div class="connect-mcp-dialog__section" data-active-side="light" data-mcp-auth-content hidden>
         <div class="connect-mcp-dialog__open-state">
           <p class="connect-mcp-dialog__anchor">Colorado is the Open State.</p>
           <div class="connect-mcp-dialog__gauge" data-alignment-meter data-active-side="light" aria-hidden="true"></div>
@@ -82,7 +86,7 @@ describe("Connect your AI dialog", () => {
     vi.useRealTimers();
   });
 
-  const setUp = (clipboard?: Pick<Clipboard, "writeText">, cookie = "") => {
+  const setUp = (clipboard?: Pick<Clipboard, "writeText">, cookie = "cs_logged_in=1") => {
     document.body.innerHTML = SLOT;
     const slot = document.querySelector<HTMLElement>("[data-connect-mcp-slot]")!;
     stop = initConnectMcpDialog(slot, () => clipboard, () => cookie);
@@ -229,7 +233,7 @@ describe("Connect your AI dialog", () => {
     expect(onDocEscape).not.toHaveBeenCalled();
   });
 
-  it("shows the /account/#ai-apps shortcut only when cs_logged_in=1 with zero fetch calls", () => {
+  it("gates setup content for guests and unlocks content plus /account/#ai-apps shortcut when cs_logged_in=1 with zero fetch calls", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch");
     let cookie = "";
     document.body.innerHTML = SLOT;
@@ -239,13 +243,19 @@ describe("Connect your AI dialog", () => {
     const open = slot.querySelector<HTMLButtonElement>("[data-connect-mcp-open]")!;
     open.click();
     const dialog = document.querySelector<HTMLDialogElement>("body > dialog")!;
+    const gate = dialog.querySelector<HTMLElement>("[data-mcp-auth-gate]")!;
+    const content = dialog.querySelector<HTMLElement>("[data-mcp-auth-content]")!;
     const manageLink = dialog.querySelector<HTMLAnchorElement>("[data-mcp-account-link]")!;
+    expect(gate.hidden).toBe(false);
+    expect(content.hidden).toBe(true);
     expect(manageLink.hidden).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
 
     dialog.close();
     cookie = "cs_logged_in=1";
     open.click();
+    expect(gate.hidden).toBe(true);
+    expect(content.hidden).toBe(false);
     expect(manageLink.hidden).toBe(false);
     expect(manageLink.getAttribute("href")).toBe("/account/#ai-apps");
     expect(fetchSpy).not.toHaveBeenCalled();
@@ -253,6 +263,8 @@ describe("Connect your AI dialog", () => {
     dialog.close();
     cookie = "cs_logged_in=0";
     open.click();
+    expect(gate.hidden).toBe(false);
+    expect(content.hidden).toBe(true);
     expect(manageLink.hidden).toBe(true);
 
     fetchSpy.mockRestore();

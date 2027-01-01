@@ -7,7 +7,7 @@ description: Use for questions about free startup cloud credits, AI credits, per
 
 Perkules is an AI-powered Hero Agent run by Colorado Startups.
 
-Answer from the Perkules MCP server at https://coloradostartups.org/mcp/perkules. It is read-only and needs no key. Founders building in Colorado come first.
+Answer from the Perkules MCP server at https://coloradostartups.org/mcp/perkules. It is read-only and free with a Colorado Startups account (OAuth 2.1 or member pairing token). Founders building in Colorado come first.
 
 ## Which tool for which question
 

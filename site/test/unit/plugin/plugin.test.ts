@@ -64,7 +64,7 @@ describe("the plugin", () => {
     expect(manifest.author).toMatchObject({ name: "Colorado Startups", email: "info@coloradostartups.org" });
   });
 
-  it("adds the remote /mcp server over HTTP, with no key and no OAuth", () => {
+  it("adds the remote /mcp server over HTTP (OAuth 2.1 negotiated by client)", () => {
     const server = mcp.mcpServers[SERVER_NAME];
     expect(Object.keys(mcp.mcpServers)).toEqual([SERVER_NAME]);
     expect(server).toEqual({ type: "http", url: serverJson.remotes[0].url });
