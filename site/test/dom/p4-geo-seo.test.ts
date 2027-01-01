@@ -55,7 +55,7 @@ describe("P4 GEO and programmatic SEO", () => {
     ]) {
       expect(llms).toContain(needle);
     }
-    for (const app of ["Claude", "OpenCode", "Devin", "Zed", "Goose", "Copilot", "Gemini"]) expect(llms).toContain(app);
+    for (const app of ["OpenCode", "Zed", "DeepSeek Harness", "Cline", "Open WebUI", "Goose", "Hermes", "ChatGPT", "Gemini", "Claude", "Codex", "GitHub Copilot", "Microsoft Copilot", "Grok"]) expect(llms).toContain(app);
   });
 
   it("ships a machine-readable llms-full.txt digest without contact addresses", () => {

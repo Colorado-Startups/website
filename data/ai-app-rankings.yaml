@@ -178,7 +178,7 @@ lightSide:
     secondaryMetric: "16.9k Brew 90d · +60.0k Q4 stars"
     barScore: 76
     trend: rising
-    rationale: "Fastest-growing open-weight agent harness in Q4 2026, shipping native @deepseek-ai/dsh-mcp-client Streamable HTTP support."
+    rationale: "Rapidly expanding open-weight agent harness in Q4 2026, shipping native @deepseek-ai/dsh-mcp-client Streamable HTTP support."
   - id: cline
     rank: 4
     name: Cline

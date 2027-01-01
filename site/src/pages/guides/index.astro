@@ -42,7 +42,12 @@ const answer: Part[] = [
 <BaseLayout
   title={GUIDES_INDEX.title}
   description={GUIDES_INDEX.description}
-  jsonLd={guidesIndexJsonLd([...groups.flatMap((g) => g.guides), CREDITS_GUIDE, ...COMMUNITY_GUIDES], site)}
+  jsonLd={guidesIndexJsonLd([
+    ...groups.flatMap((g) => g.guides),
+    CREDITS_GUIDE,
+    ...COMMUNITY_GUIDES,
+    { title: "Q4 2026 AI App Usage & Rankings", path: "/connect/ai-rankings/" },
+  ], site)}
 >
   {/* The /ask/ search filters by this type (Pagefind). */}
   <span data-pagefind-filter="type:Guides"></span>
