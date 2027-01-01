@@ -225,6 +225,23 @@ export function initCommunityJoinForm(
     dialogDialogue: heroDialogDialogue?.textContent?.trim() ?? "",
   };
 
+  // Emit signup_open once on every closed-to-open transition of Gameia's dialog
+  // (covers hero button, direct Gameia click, header Join, and /#join).
+  if (heroDialog && typeof MutationObserver === "function") {
+    let wasOpen = heroDialog.hasAttribute("open");
+    const openObserver = new MutationObserver(() => {
+      const isOpen = heroDialog.hasAttribute("open");
+      if (!wasOpen && isOpen) {
+        track("signup_open", { where: "home-hero", kind: heroCta?.dataset.heroQuestKind || "guest" });
+      }
+      wasOpen = isOpen;
+    });
+    openObserver.observe(heroDialog, { attributes: true, attributeFilter: ["open"] });
+    cleanups.push(() => {
+      openObserver.disconnect();
+    });
+  }
+
   // Wire hero gold button to trigger Gameia's quest dialog (or navigate directly for Main Quests 3-10 / Champion).
   for (const ctaNode of root.querySelectorAll("[data-hero-quest-open]")) {
     if (!(ctaNode instanceof HTMLAnchorElement)) continue;
@@ -731,6 +748,7 @@ export function initCommunityJoinForm(
         event.preventDefault();
         event.stopImmediatePropagation();
         showSummary("Please fix the highlighted fields before joining.");
+        track("signup_step", { where: "home", step: "err_validation" });
         firstInvalid.focus();
       }
     };
@@ -741,6 +759,7 @@ export function initCommunityJoinForm(
       event.preventDefault();
 
       submitting = true;
+      track("signup_step", { where: "home", step: "onboarding_submit" });
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.setAttribute("aria-busy", "true");
@@ -806,11 +825,21 @@ export function initCommunityJoinForm(
         summary?.focus();
         resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
+        const stepByErr: Record<string, string> = {
+          invalid: "err_validation",
+          verification: "err_turnstile",
+          "rate-limit": "err_rate_limit",
+          ratelimit: "err_rate_limit",
+          auth_required: "err_auth",
+          verification_required: "err_auth",
+        };
+        track("signup_step", { where: "home", step: stepByErr[errCode] ?? "err_server" });
       } catch {
         showSummary(ERROR_MESSAGES.network);
         summary?.focus();
         resetFormTurnstile(form);
         track("join_submit", { where: "home", ok: false });
+        track("signup_step", { where: "home", step: "err_server" });
       } finally {
         submitting = false;
         if (submitBtn) {

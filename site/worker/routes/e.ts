@@ -14,7 +14,7 @@
 // forward, after the reply (waitUntil). Answers 204 when accepted or dropped
 // after the name check.
 
-import { cleanProps, isEventName } from "@cs/shared";
+import { cleanProps, isClientEventName, isEventName, type EventName, type PropValue } from "@cs/shared";
 
 import { anonId } from "../lib/anon-id";
 import { errText } from "../lib/errors";
@@ -25,7 +25,7 @@ const PATH = "/api/e";
 
 export const POSTHOG_CAPTURE_URL = "https://us.i.posthog.com/i/v0/e/";
 
-// The 12 events and their prop keys live in @cs/shared (events.ts), the same
+// The 18 events and their prop keys live in @cs/shared (events.ts), the same
 // list the page helper (src/lib/track.ts) sends from, so the site can never
 // send a name this route refuses. Re-exported for the tests.
 export { cleanProps, EVENT_NAMES, EVENT_PROPS, PROP_TOKEN, type EventName } from "@cs/shared";
@@ -91,6 +91,57 @@ async function forward(payload: unknown): Promise<void> {
   }
 }
 
+async function buildPostHogPayload(
+  request: Request,
+  env: Env,
+  name: EventName,
+  props: unknown,
+  now: Date,
+): Promise<unknown | null> {
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (!ip || !env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT) return null;
+  const distinctId = await anonId(env.ANON_ID_SALT, ip, request.headers.get("User-Agent") ?? "", now);
+  return {
+    api_key: env.POSTHOG_PROJECT_TOKEN,
+    event: name,
+    distinct_id: distinctId,
+    timestamp: now.toISOString(),
+    properties: {
+      ...cleanProps(name, props),
+      $process_person_profile: false,
+      $geoip_disable: true,
+    },
+  };
+}
+
+/**
+ * Forwards one anonymous server-verified event to PostHog inside waitUntil.
+ * Respects Sec-GPC and DNT headers, sends no IP/cookie/User-Agent/Referer,
+ * uses the daily rotating anonId, and silently no-ops when secrets or
+ * CF-Connecting-IP are absent so dev/tests never fail.
+ */
+export function forwardServerEvent(
+  request: Request,
+  env: Env,
+  ctx: ExecutionContext | undefined,
+  name: EventName,
+  props?: Record<string, PropValue>,
+  now: Date = new Date(),
+): void {
+  if (!isEventName(name)) return;
+  if (request.headers.get("Sec-GPC") === "1" || request.headers.get("DNT") === "1") return;
+  if (!env.POSTHOG_PROJECT_TOKEN || !env.ANON_ID_SALT || !request.headers.get("CF-Connecting-IP")) return;
+
+  const task = (async () => {
+    const payload = await buildPostHogPayload(request, env, name, props, now);
+    if (payload) await forward(payload);
+  })().catch((err) => {
+    console.error(`${PATH}: server forward failed:`, errText(err));
+  });
+
+  if (ctx) ctx.waitUntil(task);
+}
+
 export async function handle(request: Request, env: Env, ctx?: ExecutionContext, now: Date = new Date()): Promise<Response> {
   if (!sameOrigin(request)) return json({ error: "forbidden" }, 403);
   if (await isRateLimited(env.EVENT_RATE_LIMIT, webKey(request, PATH))) return json({ error: "ratelimit" }, 429);
@@ -98,7 +149,7 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext,
   const body = await readBodyCapped(request, EVENT_MAX_BYTES);
   const event = body ? parse(body) : null;
   if (!event) return json({ error: "invalid" }, 400);
-  if (!isEventName(event.name)) {
+  if (!isClientEventName(event.name)) {
     logRefused(now);
     return json({ error: "invalid" }, 400);
   }
@@ -115,23 +166,11 @@ export async function handle(request: Request, env: Env, ctx?: ExecutionContext,
 
   // Cloudflare sets this on every request it serves. Without it, every visitor
   // would hash to one id, so the event is dropped instead of merged.
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!ip) {
+  const payload = await buildPostHogPayload(request, env, name, event.props, now);
+  if (!payload) {
     console.error(`${PATH}: no CF-Connecting-IP; event dropped`);
     return new Response(null, { status: 204 });
   }
-  const distinctId = await anonId(env.ANON_ID_SALT, ip, request.headers.get("User-Agent") ?? "", now);
-  const payload = {
-    api_key: env.POSTHOG_PROJECT_TOKEN,
-    event: name,
-    distinct_id: distinctId,
-    timestamp: now.toISOString(),
-    properties: {
-      ...cleanProps(name, event.props),
-      $process_person_profile: false,
-      $geoip_disable: true,
-    },
-  };
 
   // The reply does not wait for PostHog: waitUntil keeps the forward running
   // after the 204 goes out. Without a context (a direct call), it is awaited.

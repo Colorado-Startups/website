@@ -16,6 +16,7 @@ const where = "home-ask";
   id="quest-givers"
   aria-labelledby="ask"
   data-home-quest-givers
+  data-engage-section="quest_givers"
 >
   <div class="wrap hqg__wrap">
     <div class="hqg__header">
@@ -66,6 +67,20 @@ const where = "home-ask";
                 questReward=""
                 ctaHref={giver.ctaHref}
                 ctaLabel={giver.ctaLabel}
+                ctaAttrs={
+                  giver.kind === "contribute"
+                    ? trackAttrs("quest_click", { where: "home-quest-givers", quest: "contribute" })
+                    : giver.kind === "colympus"
+                      ? trackAttrs("quest_click", { where: "home-quest-givers", quest: "join_colympus" })
+                      : undefined
+                }
+                actorAttrs={
+                  giver.kind === "contribute"
+                    ? trackAttrs("quest_click", { where: "home-quest-givers-npc", quest: "contribute" })
+                    : giver.kind === "colympus"
+                      ? trackAttrs("quest_click", { where: "home-quest-givers-npc", quest: "join_colympus" })
+                      : trackAttrs("ask_used", { where: "home-ask-npc", kind: "search" })
+                }
                 plateHint={giver.plateHint}
                 compact
                 hidePauseButton

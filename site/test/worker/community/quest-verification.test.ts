@@ -5,10 +5,22 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { REGION_META, WAYS_IN } from "@cs/shared";
 
 import { calendarSubscribeUrl, LUMA_CS } from "../../../src/components/info/links";
-import { createMemberSession, SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
+import { http, HttpResponse } from "msw";
+import {
+  createAuthToken,
+  createMemberSession,
+  EMAIL_CHANGE_TOKEN_PREFIX,
+  SESSION_COOKIE_NAME,
+  sha256Hex,
+  signEmailChange,
+} from "../../../worker/lib/auth";
+import { handle as handleSignup } from "../../../worker/routes/auth/signup";
+import { handle as handleVerify } from "../../../worker/routes/auth/verify";
+import { handle as handleCommunityJoin } from "../../../worker/routes/community-join";
+import { POSTHOG_CAPTURE_URL } from "../../../worker/routes/e";
 import { handleCalendarIcs } from "../../../worker/routes/events";
 import { handleQuestGo, resolveQuestGoDestination } from "../../../worker/routes/quest-go";
-import { listMemberQuests, recordVerifiedQuestFromSession } from "../../../worker/routes/quests";
+import { listMemberQuests, recordVerifiedQuest, recordVerifiedQuestFromSession } from "../../../worker/routes/quests";
 import { handle as handleWaitlist } from "../../../worker/routes/waitlist";
 import { handle as handleFanRate } from "../../../worker/routes/fan-rate";
 import { server } from "../server";
@@ -315,5 +327,223 @@ describe("real Worker hooks verify quests automatically", () => {
     expect(done.has("karma_startups")).toBe(true);
     expect(done.has("explore_leaderboards")).toBe(true);
     await env.DB.prepare("DELETE FROM fan_ratings WHERE member_id = ?").bind(member.id).run();
+  });
+
+  it("emits quest_complete telemetry only on first insertion, never on duplicate completions", async () => {
+    const seen: Record<string, unknown>[] = [];
+    server.use(
+      http.post(POSTHOG_CAPTURE_URL, async ({ request }) => {
+        seen.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ status: "Ok" });
+      }),
+    );
+    const member = await seedMember();
+    const testEnv = {
+      ...env,
+      POSTHOG_PROJECT_TOKEN: "phc_test_token",
+      ANON_ID_SALT: "test-salt-quest-telemetry",
+    } as unknown as Env;
+    const req = new Request(`${ORIGIN}/api/quests/go/explore_perks`, {
+      headers: { "CF-Connecting-IP": "198.51.100.88", "User-Agent": "Mozilla/5.0" },
+    });
+
+    const ctx1 = createExecutionContext();
+    const first = await recordVerifiedQuest(env.DB, member.id, "explore_perks", undefined, {
+      request: req,
+      env: testEnv,
+      ctx: ctx1,
+      where: "quest-go",
+    });
+    await waitOnExecutionContext(ctx1);
+    expect(first).toBe(true);
+    expect(seen).toHaveLength(1);
+    expect(seen[0]?.event).toBe("quest_complete");
+    expect(seen[0]?.properties).toEqual({
+      where: "quest-go",
+      quest: "explore_perks",
+      $process_person_profile: false,
+      $geoip_disable: true,
+    });
+
+    const ctx2 = createExecutionContext();
+    const second = await recordVerifiedQuest(env.DB, member.id, "explore_perks", undefined, {
+      request: req,
+      env: testEnv,
+      ctx: ctx2,
+      where: "quest-go",
+    });
+    await waitOnExecutionContext(ctx2);
+    expect(second).toBe(false);
+    expect(seen).toHaveLength(1);
+  });
+
+  it("emits signup_step on signup and normal verify, but suppresses email_verified on email change", async () => {
+    const seen: Record<string, unknown>[] = [];
+    server.use(
+      http.post(POSTHOG_CAPTURE_URL, async ({ request }) => {
+        seen.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ status: "Ok" });
+      }),
+      http.post("https://api.resend.com/emails", () => HttpResponse.json({ id: "em_test" })),
+      http.delete("https://api.resend.com/contacts/:id", () => HttpResponse.json({ deleted: true })),
+      http.patch("https://api.resend.com/contacts/:id", () => HttpResponse.json({ id: "cnt_test" })),
+    );
+    const email = `tel-${crypto.randomUUID()}@example.org`;
+    const testEnv = {
+      ...env,
+      PASSWORD_PEPPER: env.PASSWORD_PEPPER || "test-pepper-1234567890",
+      POSTHOG_PROJECT_TOKEN: "phc_test_token",
+      ANON_ID_SALT: "test-salt-auth-telemetry",
+    } as unknown as Env;
+
+    const ctxSignup = createExecutionContext();
+    const signupRes = await handleSignup(
+      new Request(`${ORIGIN}/api/auth/signup`, {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "198.51.100.90",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({
+          email,
+          password: "correct-horse-battery-staple",
+          display_name: "Ada Lovelace",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+        }),
+      }),
+      testEnv,
+      ctxSignup,
+    );
+    await waitOnExecutionContext(ctxSignup);
+    expect(signupRes.status).toBe(201);
+    const signupJson = (await signupRes.json()) as { member: { id: string } };
+    createdMemberIds.push(signupJson.member.id);
+    expect(seen.map((e) => [e.event, (e.properties as Record<string, unknown>).step])).toEqual([
+      ["signup_step", "account_created"],
+    ]);
+
+    seen.length = 0;
+    const tok = await createAuthToken(env.DB, signupJson.member.id, "verify_email");
+    const ctxVerify = createExecutionContext();
+    const verifyRes = await handleVerify(
+      new Request(`${ORIGIN}/api/auth/verify`, {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "198.51.100.90",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({ token: tok.token, purpose: "verify_email" }),
+      }),
+      testEnv,
+      ctxVerify,
+    );
+    await waitOnExecutionContext(ctxVerify);
+    expect(verifyRes.status).toBe(200);
+    expect(seen.map((e) => e.event).sort()).toEqual(["quest_complete", "signup_step"]);
+    expect(
+      seen.find((e) => e.event === "signup_step")?.properties,
+    ).toMatchObject({ where: "auth-verify", step: "email_verified" });
+
+    // Email-change confirmation must NOT emit signup_step: email_verified.
+    seen.length = 0;
+    const rawChangeTok = `chg-${crypto.randomUUID()}-1234567890123456`;
+    const tokenHash = await sha256Hex(`${EMAIL_CHANGE_TOKEN_PREFIX}${rawChangeTok}`);
+    const newEmail = `new-${crypto.randomUUID()}@example.org`;
+    const nowIso = new Date().toISOString();
+    const expIso = new Date(Date.now() + 3600_000).toISOString();
+    await env.DB.prepare(
+      `INSERT INTO member_auth_tokens (token_hash, member_id, purpose, expires_at, created_at)
+       VALUES (?, ?, 'verify_email', ?, ?)`,
+    )
+      .bind(tokenHash, signupJson.member.id, expIso, nowIso)
+      .run();
+    const sig = await signEmailChange(testEnv.PASSWORD_PEPPER!, signupJson.member.id, newEmail, tokenHash);
+    const ctxChange = createExecutionContext();
+    const changeRes = await handleVerify(
+      new Request(`${ORIGIN}/api/auth/verify`, {
+        method: "POST",
+        headers: {
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "198.51.100.90",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({ token: rawChangeTok, purpose: "verify_email", new_email: newEmail, sig }),
+      }),
+      testEnv,
+      ctxChange,
+    );
+    await waitOnExecutionContext(ctxChange);
+    expect(changeRes.status).toBe(200);
+    expect(seen.filter((e) => e.event === "signup_step")).toHaveLength(0);
+  });
+
+  it("emits quest_complete on community-join even if Slack email delivery fails with 503", async () => {
+    const seen: Record<string, unknown>[] = [];
+    server.use(
+      turnstileHandler(true),
+      http.post(POSTHOG_CAPTURE_URL, async ({ request }) => {
+        seen.push((await request.json()) as Record<string, unknown>);
+        return HttpResponse.json({ status: "Ok" });
+      }),
+      http.post("https://api.resend.com/emails", () =>
+        HttpResponse.json({ message: "provider down" }, { status: 500 }),
+      ),
+    );
+    const member = await seedMember();
+    const testEnv = {
+      ...env,
+      TURNSTILE_SECRET_KEY: env.TURNSTILE_SECRET_KEY || "test-turnstile-secret",
+      RESEND_API_KEY: "re_test_key",
+      RESEND_FROM: "noreply@coloradostartups.org",
+      SLACK_INVITE_URL: "https://join.slack.com/t/coloradostartups/shared_invite/zt-test",
+      POSTHOG_PROJECT_TOKEN: "phc_test_token",
+      ANON_ID_SALT: "test-salt-cj-telemetry",
+    } as unknown as Env;
+
+    const ctx = createExecutionContext();
+    const res = await handleCommunityJoin(
+      new Request(`${ORIGIN}/api/community/join`, {
+        method: "POST",
+        headers: {
+          Cookie: member.cookie,
+          Origin: ORIGIN,
+          "Content-Type": "application/json",
+          "CF-Connecting-IP": "198.51.100.91",
+          "User-Agent": "Mozilla/5.0",
+        },
+        body: JSON.stringify({
+          first_name: "Grace",
+          last_name: "Hopper",
+          place_type: "colorado",
+          colorado_region: "photon-mountain",
+          role: "founder",
+          source_channel: "hero_quest",
+          newsletter_opt_in: false,
+          join_slack: true,
+          linkedin_url: "https://www.linkedin.com/in/grace-hopper",
+          consent_code_of_conduct: true,
+          consent_terms: true,
+          consent_privacy: true,
+          turnstileToken: "ok-token",
+        }),
+      }),
+      testEnv,
+      ctx,
+    );
+    await waitOnExecutionContext(ctx);
+    expect(res.status).toBe(503);
+    const questEvents = seen.filter((e) => e.event === "quest_complete");
+    expect(questEvents.map((e) => (e.properties as Record<string, unknown>).quest).sort()).toEqual([
+      "complete_profile",
+      "join_community",
+    ]);
+    expect(seen.filter((e) => e.event === "signup_step")).toHaveLength(0);
   });
 });

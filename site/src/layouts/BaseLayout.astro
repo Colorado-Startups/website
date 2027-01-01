@@ -93,9 +93,11 @@ const fullTitle = title === "Colorado Startups" ? title : `${title} | Colorado S
         by nature, as the CSP's script-src 'self' needs. It sends nothing on its own: only a click on an element
         marked data-track does, and only in a production build on the live host, never under GPC or Do Not Track. */}
     <script>
+      import { installEngage } from "../lib/engage";
       import { install } from "../lib/track";
 
       install();
+      installEngage();
     </script>
   </head>
   <body>

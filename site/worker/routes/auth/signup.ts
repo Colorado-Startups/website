@@ -34,6 +34,7 @@ import { json } from "../../lib/forms";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { buildVerifyEmail, sendResendEmail } from "../../lib/resend";
 import { singleLine } from "../../lib/validate";
+import { forwardServerEvent } from "../e";
 
 const ROUTE_PATH = "/api/auth/signup";
 
@@ -147,6 +148,8 @@ export async function handle(request: Request, env: Env, ctx: ExecutionContext):
   const member = await env.DB.prepare("SELECT * FROM community_members WHERE id = ?")
     .bind(id)
     .first<MemberRow>();
+
+  forwardServerEvent(request, env, ctx, "signup_step", { where: "auth-signup", step: "account_created" }, now);
 
   return jsonWithCookies(
     { ok: true, member: member ? toSafeMember(member) : { id, email, display_name: displayName, email_verified: false } },

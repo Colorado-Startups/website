@@ -107,6 +107,31 @@ const NEEDS: Need[] = [
     selector: `#mcp-quest .hq-band__actions a[href="/connect/"]`,
     want: { event: "connect_click", where: "home-mcp", target: "connect-page" },
   },
+  {
+    route: "/",
+    selector: `#resources-quest .hq-band__actions a[data-home-quest-cta="explore_resources"]`,
+    want: { event: "quest_click", where: "home-quest", quest: "explore_resources" },
+  },
+  {
+    route: "/",
+    selector: `#perks-quest .hq-band__actions a[data-home-quest-cta="explore_perks"]`,
+    want: { event: "quest_click", where: "home-quest", quest: "explore_perks" },
+  },
+  {
+    route: "/",
+    selector: `#events-quest .hq-band__actions a[data-home-quest-cta="explore_events"]`,
+    want: { event: "quest_click", where: "home-quest", quest: "explore_events" },
+  },
+  {
+    route: "/",
+    selector: `#credit-programs-quest .hq-band__actions a[data-home-quest-cta="explore_credit_programs"]`,
+    want: { event: "quest_click", where: "home-quest", quest: "explore_credit_programs" },
+  },
+  {
+    route: "/",
+    selector: `[data-karma-quest-rate="karma_startups"]`,
+    want: { event: "quest_click", where: "home-karma", quest: "karma_startups" },
+  },
   { route: "/connect/", selector: `button[data-copy="mcp-url"]`, want: { event: "connect_copy", where: "connect", target: "mcp-url" } },
   {
     route: "/connect/",
@@ -399,5 +424,26 @@ describe("the required controls", () => {
       expect(thanks.length, thanksPage).toBe(1);
       expect(thanks[0]!.getAttribute("data-submit-event"), thanksPage).toBe(event);
     }
+  });
+
+  it("marks all 12 homepage sections with data-engage-section for cookieless scroll reach", () => {
+    const doc = page("/");
+    const sections = [...doc.querySelectorAll("main > section[data-engage-section]")].map((s) =>
+      s.getAttribute("data-engage-section"),
+    );
+    expect(sections).toEqual([
+      "hero",
+      "where",
+      "karma_quests",
+      "explore",
+      "explore_resources",
+      "explore_perks",
+      "explore_events",
+      "join_linkedin_group",
+      "explore_credit_programs",
+      "connect_mcp",
+      "quest_givers",
+      "team_agents",
+    ]);
   });
 });

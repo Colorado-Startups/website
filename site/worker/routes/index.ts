@@ -200,7 +200,7 @@ export function findRoute(pathname: string): Route | undefined {
     const questId = questGoMatch[1];
     return {
       methods: ["GET"],
-      handle: (request, env) => questGo.handleQuestGo(questId, request, env),
+      handle: (request, env, ctx) => questGo.handleQuestGo(questId, request, env, ctx),
     };
   }
 

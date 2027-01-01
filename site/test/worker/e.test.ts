@@ -9,6 +9,7 @@ import {
   EVENT_MAX_BYTES,
   EVENT_NAMES,
   EVENT_PROPS,
+  forwardServerEvent,
   handle,
   POSTHOG_CAPTURE_URL,
   REFUSED_LOG,
@@ -91,10 +92,17 @@ describe("POST /api/e", () => {
     expect(res.status).toBe(405);
   });
 
-  it("answers 400 for a name off the allow-list, and forwards nothing", async () => {
+  it("answers 400 for a name off the allow-list or server-only quest_complete, and forwards nothing", async () => {
     const seen = capture();
     errors();
-    for (const body of [{ name: "page_view" }, { name: "" }, { props: {} }, "{not json", "[]"]) {
+    for (const body of [
+      { name: "page_view" },
+      { name: "quest_complete", props: { where: "home", quest: "explore_perks" } },
+      { name: "" },
+      { props: {} },
+      "{not json",
+      "[]",
+    ]) {
       const res = await handle(post(body), configured, undefined, DAY1);
       expect(res.status).toBe(400);
     }
@@ -329,8 +337,8 @@ describe("anonId", () => {
 });
 
 describe("cleanProps", () => {
-  it("lists one or two keys for exactly the 12 event names", () => {
-    expect(EVENT_NAMES).toHaveLength(12);
+  it("lists one or two keys for exactly the 18 event names", () => {
+    expect(EVENT_NAMES).toHaveLength(18);
     for (const name of EVENT_NAMES) {
       expect(EVENT_PROPS[name].length).toBeGreaterThan(0);
       expect(EVENT_PROPS[name].length).toBeLessThanOrEqual(2);
@@ -377,5 +385,48 @@ describe("cleanProps", () => {
     expect(cleanProps("join_click", null)).toEqual({});
     expect(cleanProps("join_click", ["home"])).toEqual({});
     expect(cleanProps("join_click", "home")).toEqual({});
+  });
+});
+
+describe("forwardServerEvent", () => {
+  it("forwards an anonymous server event with daily anonId and no IP/cookies", async () => {
+    const seen = capture();
+    const { ctx, pending } = fakeCtx();
+    forwardServerEvent(
+      post({}),
+      configured,
+      ctx,
+      "quest_complete",
+      { where: "quest-go", quest: "explore_perks", $ip: IP },
+      DAY1,
+    );
+    await Promise.all(pending);
+    expect(seen).toHaveLength(1);
+    const { headers, body } = seen[0];
+    expect(headers.get("Cookie")).toBeNull();
+    expect(headers.get("Referer")).toBeNull();
+    expect(headers.get("CF-Connecting-IP")).toBeNull();
+    expect(body.event).toBe("quest_complete");
+    expect(body.distinct_id).toBe(await anonId("test-salt", IP, UA, DAY1));
+    expect(body.properties).toEqual({
+      where: "quest-go",
+      quest: "explore_perks",
+      $process_person_profile: false,
+      $geoip_disable: true,
+    });
+  });
+
+  it("drops events when Sec-GPC or DNT is 1, or when secrets or IP are missing", async () => {
+    const seen = capture();
+    const { ctx, pending } = fakeCtx();
+    forwardServerEvent(post({}, { "Sec-GPC": "1" }), configured, ctx, "signup_step", { where: "auth-signup", step: "account_created" }, DAY1);
+    forwardServerEvent(post({}, { DNT: "1" }), configured, ctx, "signup_step", { where: "auth-signup", step: "account_created" }, DAY1);
+    forwardServerEvent(post({}), env as unknown as Env, ctx, "signup_step", { where: "auth-signup", step: "account_created" }, DAY1);
+    const noIp = post({});
+    noIp.headers.delete("CF-Connecting-IP");
+    forwardServerEvent(noIp, configured, ctx, "signup_step", { where: "auth-signup", step: "account_created" }, DAY1);
+    await Promise.all(pending);
+    expect(seen).toHaveLength(0);
+    expect(pending).toHaveLength(0);
   });
 });

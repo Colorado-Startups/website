@@ -31,6 +31,7 @@ import {
   syncVerifiedNewsletterIfPending,
   unsubscribeResendEmail,
 } from "../../lib/resend";
+import { forwardServerEvent } from "../e";
 
 const ROUTE_PATH = "/api/auth/verify";
 
@@ -41,7 +42,7 @@ const VerifySchema = z.object({
   sig: z.string().min(16).max(128).optional(),
 });
 
-export async function handle(request: Request, env: Env): Promise<Response> {
+export async function handle(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
   if (!checkSameOriginCsrf(request)) {
     return json({ error: "forbidden" }, 403);
   }
@@ -268,14 +269,21 @@ export async function handle(request: Request, env: Env): Promise<Response> {
 
   // Verified email completes Starter Quest 1 (Membership Badge).
   try {
-    await env.DB.prepare(
+    const questRes = await env.DB.prepare(
       `INSERT OR IGNORE INTO member_quests (member_id, quest_id, completed_at)
        VALUES (?, 'join_community', ?)`,
     )
       .bind(member.id, nowIso)
       .run();
+    if ((questRes.meta.changes ?? 0) > 0) {
+      forwardServerEvent(request, env, ctx, "quest_complete", { where: "auth-verify", quest: "join_community" }, now);
+    }
   } catch (err) {
     console.error("auth verify quest completion failed:", errText(err));
+  }
+
+  if (!hasNewEmail && matchedPurpose === "verify_email") {
+    forwardServerEvent(request, env, ctx, "signup_step", { where: "auth-verify", step: "email_verified" }, now);
   }
 
   if (!hasNewEmail) {

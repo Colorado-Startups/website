@@ -7,10 +7,11 @@ interface Props {
   label: string;
   detail?: string;
   icon: "book" | "trophy" | "calendar" | "compass" | "users" | "star" | "code" | "gift" | "map" | "spark";
+  track?: Record<string, string>;
 }
 import { countUp, countUpAttrs } from "./count-up";
 
-const { href, count, label, detail, icon } = Astro.props;
+const { href, count, label, detail, icon, track } = Astro.props;
 // The count stays as text; global.css may count up over it as it scrolls in.
 const counting = count !== undefined ? countUp(count) : null;
 
@@ -28,7 +29,7 @@ const PATHS: Record<Props["icon"], string[]> = {
 };
 ---
 
-<a class:list={["explore", "panel", detail && "explore--detailed"]} href={href} data-reveal>
+<a class:list={["explore", "panel", detail && "explore--detailed"]} href={href} data-reveal {...(track ?? {})}>
   <span class="explore__icon" aria-hidden="true">
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       {PATHS[icon].map((d) => <path d={d} />)}
