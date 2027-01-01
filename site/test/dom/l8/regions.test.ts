@@ -46,7 +46,7 @@ const positions = parse(readFileSync(path.resolve(SITE_DIR, "..", "data", "team"
   status: string;
   apply?: { open?: boolean };
 }[];
-const threads = parse(readFileSync(path.resolve(SITE_DIR, "..", "data", "communitas", "threads.yaml"), "utf8")) as {
+const threads = parse(readFileSync(path.resolve(SITE_DIR, "..", "data", "guildalf", "threads.yaml"), "utf8")) as {
   day: string;
   title: string;
 }[];

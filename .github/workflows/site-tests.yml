@@ -113,7 +113,7 @@ jobs:
       - id: install
         run: npm ci --no-audit --no-fund
 
-      - name: Type check, unit, Worker and Communitas tests
+      - name: Type check, unit and Worker tests
         run: npm run check:push
 
       - name: Build the site

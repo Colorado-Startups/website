@@ -1,7 +1,6 @@
-// The network rule both Worker test pools share (site/test/worker/msw.ts and
-// a test reaches loopback, which
-// is the pool's own traffic, and nothing else unless a handler or a fake
-// answers it. No dependencies, so the Communitas pool can import it.
+// The network rule for the Worker test pool (site/test/worker/msw.ts): a test
+// reaches loopback, which is the pool's own traffic, and nothing else unless a
+// handler or a fake answers it.
 //
 // A blocked request rejects like a network error. Code under test often
 // catches that (Turnstile fails closed, Kit reports "unavailable"), so each
@@ -30,7 +29,7 @@ export function assertNothingBlocked(): void {
   if (hits.length > 0) {
     throw new Error(
       `Unmocked request to a third party: ${hits.join(", ")}. ` +
-        "Mock it (server.use(...) in the site, a fake fetchImpl or deps in Communitas).",
+        "Mock it with server.use(...) in the site Worker tests.",
     );
   }
 }
