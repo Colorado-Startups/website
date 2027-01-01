@@ -6,6 +6,10 @@ const renderMock = vi.fn();
 const mixerPlayMock = vi.fn();
 const mixerUpdateMock = vi.fn();
 const propAttachMock = vi.fn(() => false);
+const battleVfxSetActiveMock = vi.fn();
+const battleVfxUpdateMock = vi.fn();
+const battleVfxDisposeMock = vi.fn();
+let battleVfxActive = false;
 let mockContextLost = false;
 interface MockAction {
   clip: { name: string; duration?: number };
@@ -217,6 +221,21 @@ vi.mock("../../../src/components/colympus/npc-props", () => ({
   }),
 }));
 
+vi.mock("../../../src/components/colympus/battle-vfx", () => ({
+  resolveBattleVfxId: (slug: string | null | undefined, prop: string | null | undefined) =>
+    slug === "gameia" || prop === "prism" ? "mother_earth" : null,
+  createBattleVfxRig: () => ({
+    id: "mother_earth",
+    setActive: (next: boolean) => {
+      battleVfxActive = next;
+      battleVfxSetActiveMock(next);
+    },
+    isActive: () => battleVfxActive,
+    update: battleVfxUpdateMock,
+    dispose: battleVfxDisposeMock,
+  }),
+}));
+
 import {
   computeClipFloorOffsetY,
   mountNpcStage3D,
@@ -243,6 +262,10 @@ describe("mountNpcStage3D lifecycle guards", () => {
     mixerPlayMock.mockClear();
     mixerUpdateMock.mockClear();
     propAttachMock.mockClear();
+    battleVfxSetActiveMock.mockClear();
+    battleVfxUpdateMock.mockClear();
+    battleVfxDisposeMock.mockClear();
+    battleVfxActive = false;
 
     Object.defineProperty(document, "hidden", {
       configurable: true,
@@ -622,5 +645,35 @@ describe("mountNpcStage3D lifecycle guards", () => {
     expect(mockActions[0]!.crossFadeTo).toHaveBeenCalledWith(mockActions[1], expect.closeTo(0.3, 5), false);
 
     ctrl.dispose();
+  });
+
+  it("activates Gameia mother_earth battle VFX only during battle movement and disposes cleanly", async () => {
+    mockAnimations = [
+      { name: "Greeting_Wave_One_Hand", duration: 2.0 },
+      { name: "Dance_Superlove_Pop_Dance", duration: 2.0 },
+      { name: "Battle_Mage_Spell_Cast_1", duration: 3.5 },
+    ];
+    const { container, canvas } = makeElements();
+    container.dataset.npcProp = "prism";
+    container.dataset.npcMovement = "greeting";
+
+    const ctrl = await mountNpcStage3D(container, canvas, "/art/quests/gameia.glb");
+    expect(battleVfxSetActiveMock).toHaveBeenLastCalledWith(false);
+
+    ctrl.setMovement("battle");
+    expect(battleVfxSetActiveMock).toHaveBeenLastCalledWith(true);
+
+    const cb = [...rafCallbacks.values()][0];
+    cb?.(16);
+    expect(battleVfxUpdateMock).toHaveBeenCalled();
+
+    ctrl.setMovement("dance");
+    expect(battleVfxSetActiveMock).toHaveBeenLastCalledWith(false);
+
+    ctrl.setMovement("greeting");
+    expect(battleVfxSetActiveMock).toHaveBeenLastCalledWith(false);
+
+    ctrl.dispose();
+    expect(battleVfxDisposeMock).toHaveBeenCalledTimes(1);
   });
 });

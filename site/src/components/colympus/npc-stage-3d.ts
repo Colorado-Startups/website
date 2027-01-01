@@ -44,6 +44,11 @@ import {
 
 export { needsLoopCrossfade };
 import {
+  createBattleVfxRig,
+  resolveBattleVfxId,
+  type BattleVfxRig,
+} from "./battle-vfx";
+import {
   createNpcPropRig,
   isNpcPropId,
   type NpcBones,
@@ -353,9 +358,14 @@ export async function mountNpcStage3D(
   let hipsRestZ = 0;
   let hipsRestCaptured = false;
   let propRig: NpcPropRig | null = null;
+  let battleVfx: BattleVfxRig | null = null;
 
   const propAttr = container.dataset.npcProp;
   const propId = isNpcPropId(propAttr) ? propAttr : null;
+  const slugAttr =
+    container.closest?.("[data-character-npc]")?.getAttribute("data-character-npc") ??
+    container.dataset.characterNpc;
+  const battleVfxId = resolveBattleVfxId(slugAttr, propAttr);
 
   const loader = createCspGltfLoader();
   const releasePreloadGuard = guardContextLossDuringLoad(canvas);
@@ -496,6 +506,16 @@ export async function mountNpcStage3D(
     });
   }
 
+  if (battleVfxId) {
+    battleVfx = createBattleVfxRig(battleVfxId, {
+      scene,
+      pivot,
+      bones,
+      scale,
+    });
+    battleVfx.setActive(activeMovement === "battle");
+  }
+
   let maxDriftX = MAX_ROOT_DRIFT_X / (scale > 0.001 ? scale : 1);
   let maxDriftZ = MAX_ROOT_DRIFT_Z / (scale > 0.001 ? scale : 1);
   const syncDriftLimits = () => {
@@ -601,6 +621,11 @@ export async function mountNpcStage3D(
         pivot.rotation.z = Math.sin(elapsed * 1.4) * 0.018;
       }
 
+      if (battleVfx && modelRoot) {
+        modelRoot.updateMatrixWorld(true);
+        battleVfx.update(dt, elapsed);
+      }
+
       const danceBounce = Math.abs(Math.sin(elapsed * 4.0)) * 0.04;
       const shadowScale = Math.max(0.74, 1 - hopY * 0.9) + danceBounce;
       shadowMesh.scale.setScalar(shadowScale);
@@ -642,6 +667,7 @@ export async function mountNpcStage3D(
       activeClipElapsed = 0;
       syncDriftLimits();
       syncMovementCamera(true);
+      battleVfx?.setActive(mode === "battle");
     },
     getMovement() {
       return activeMovement;
@@ -662,6 +688,10 @@ export async function mountNpcStage3D(
         playlistDurations = [];
         activeClipIndex = 0;
         activeClipElapsed = 0;
+      }
+      if (battleVfx) {
+        battleVfx.dispose();
+        battleVfx = null;
       }
       if (propRig) {
         propRig.dispose();
