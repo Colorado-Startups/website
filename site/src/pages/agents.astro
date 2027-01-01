@@ -169,7 +169,7 @@ const jsonLd = {
             <span class="wayfinder-card__title">Live open-data MCP</span>
             <span class="wayfinder-card__count">{totalMcpServers}</span>
           </span>
-          <span class="wayfinder-card__desc">Connect 758 resources, events, perks, and all 7 leaderboards with no key.</span>
+          <span class="wayfinder-card__desc">Connect 758 resources, events, perks, and all 7 leaderboards with a free account.</span>
         </a>
       </nav>
     </div>
@@ -484,8 +484,27 @@ const jsonLd = {
         <h2 id="mcp-servers-title">Live open-data MCP servers</h2>
         <p class="section-head__lede">
           Connect one all-in-one endpoint to query Colorado Startups resources, events, perks, guides, and all 7
-          leaderboards inside your Light Side (Open Models &amp; Open Data) AI app. Using a Dark Side (Closed Models
-          &amp; Closed Data) app? That&apos;s your choice, it connects here too, free, read-only, and keyless.
+          leaderboards inside your Light Side (Open Models &amp; Open Data) AI app with a free Colorado Startups
+          account (OAuth 2.1). Using a Dark Side (Closed Models &amp; Closed Data) app? That&apos;s your choice, it
+          connects here too.
+        </p>
+      </div>
+
+      <div class="panel agents-mcp-gate" data-agents-mcp-guest-gate>
+        <p class="meta">
+          <strong>Log in or create a free account to connect Hero Agent MCP servers.</strong> Public pages, CC0{" "}
+          <code>/data/*.json</code>, and <code>/llms.txt</code> stay open for search and AI crawlers without sign-in.
+        </p>
+        <div class="btn-row">
+          <a class="btn btn--gold" href="/login/?mode=signup&next=%2Fagents%2F%23mcp-servers">Create free account</a>
+          <a class="btn btn--stone" href="/login/?next=%2Fagents%2F%23mcp-servers">Sign in</a>
+        </div>
+      </div>
+
+      <div class="panel agents-mcp-gate" data-agents-mcp-unverified-gate hidden>
+        <p class="meta">
+          <strong>Verify your email address</strong> in <a href="/account/#settings">Account Settings</a> to unlock
+          direct Hero Agent MCP endpoints and copy buttons.
         </p>
       </div>
 
@@ -498,14 +517,14 @@ const jsonLd = {
           </div>
           <dl class="mcp-facts">
             <div><dt>Cost</dt><dd>Free</dd></div>
-            <div><dt>Key</dt><dd>None</dd></div>
+            <div><dt>Account</dt><dd>Free sign-in</dd></div>
             <div><dt>Access</dt><dd>Read-only</dd></div>
             <div><dt>Tools</dt><dd>11</dd></div>
             <div><dt>Prompts</dt><dd>3</dd></div>
           </dl>
         </div>
 
-        <div class="mcp-featured__url-row">
+        <div class="mcp-featured__url-row" data-agents-mcp-unlocked hidden>
           <pre class="mcp-code"><code id="agents-mcp-url">{ALL_IN_ONE_MCP_URL}</code></pre>
           <button type="button" class="btn btn--stone agent-copy-btn" data-copy="agents-mcp-url">
             Copy URL
@@ -539,15 +558,19 @@ const jsonLd = {
                 </div>
               </div>
               <p class="mcp-card__summary">{keeper.summary}</p>
-              <pre class="mcp-code mcp-code--sm"><code id={`mcp-url-${keeper.id}`}>https://coloradostartups.org{keeper.path}</code></pre>
+              <div class="mcp-card__unlocked" data-agents-mcp-unlocked hidden>
+                <pre class="mcp-code mcp-code--sm"><code id={`mcp-url-${keeper.id}`}>https://coloradostartups.org{keeper.path}</code></pre>
+                <div class="mcp-card__actions">
+                  <button
+                    type="button"
+                    class="btn btn--stone agent-copy-btn"
+                    data-copy={`mcp-url-${keeper.id}`}
+                  >
+                    Copy URL
+                  </button>
+                </div>
+              </div>
               <div class="mcp-card__actions">
-                <button
-                  type="button"
-                  class="btn btn--stone agent-copy-btn"
-                  data-copy={`mcp-url-${keeper.id}`}
-                >
-                  Copy URL
-                </button>
                 <a class="mcp-card__link" href={`/connect/#${keeper.id}`}>Connect {keeper.name}</a>
                 <a class="mcp-card__link" href={keeper.repo}>GitHub</a>
                 <a class="mcp-card__link" href={keeper.board}>Board</a>
@@ -566,7 +589,7 @@ const jsonLd = {
         <div class="agents-boundaries__head">
           <h3 class="agents-boundaries__title">Post-quantum auth, quests, and character boundaries</h3>
           <p class="meta">
-            How live auth, split-auth MCP, declarative quests, and Hero Agent ownership stay separated on coloradostartups.org.
+            How live auth, OAuth 2.1 MCP, declarative quests, and Hero Agent ownership stay separated on coloradostartups.org.
           </p>
         </div>
         <div class="agents-boundaries__scroll" tabindex="0" role="region" aria-label="Post-quantum auth, quests, and Hero Agent boundaries">
@@ -625,6 +648,26 @@ const jsonLd = {
   #in-your-ai-tool :global(button[data-copy]:not([data-ready])),
   #mcp-servers :global(button[data-copy]:not([data-ready])) {
     display: none;
+  }
+  .agents-mcp-gate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-3);
+    border-color: var(--c-accent);
+    background: var(--c-surface);
+  }
+  .agents-mcp-gate[hidden],
+  [data-agents-mcp-unlocked][hidden] {
+    display: none;
+  }
+  .agents-mcp-gate p {
+    margin: 0;
+  }
+  .mcp-card__unlocked {
+    display: grid;
+    gap: var(--s-2);
   }
 
   .section-head {

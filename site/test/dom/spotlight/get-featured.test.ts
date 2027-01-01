@@ -114,7 +114,7 @@ describe("/get-featured/", () => {
   });
 
   it("stays out of search and out of the sitemap until P3b", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(page.querySelector("link[rel='canonical']")).toBeNull();
     expect(sitemapPaths()).not.toContain("/get-featured/");
   });
@@ -137,7 +137,7 @@ describe("/get-featured/thanks/", () => {
   });
 
   it("stays out of search and out of the sitemap", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain("/get-featured/thanks/");
   });
 

@@ -1,6 +1,6 @@
 // The four named Hero Agent MCP servers (/mcp/knowstor, /mcp/perkules,
-// /mcp/calendriel, /mcp/leaderbeard). Each is keyless, read-only and stateless,
-// and reads the same open-data files as the umbrella /mcp server. Each
+// /mcp/calendriel, /mcp/leaderbeard). Each is OAuth 2.1-protected, read-only
+// and stateless, and reads the same open-data files as the umbrella /mcp
 // instruction string carries the required disclosure that the server is a Hero
 // Agent run by Colorado Startups.
 import {
@@ -269,7 +269,7 @@ function serverFor(id: string, instructions: string, displayName?: string): McpS
 function disclosure(name: string, scope: string): string {
   return [
     `${name} is an AI-powered Hero Agent run by Colorado Startups.`,
-    `This server is read-only, needs no key, and answers only from Colorado Startups open data about ${scope}.`,
+    `This server is read-only, free with a Colorado Startups account (OAuth 2.1 or member pairing token), and answers only from Colorado Startups open data about ${scope}.`,
     "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, and tell people to check each organization's own site because listings change.",
   ].join(" ");
 }
@@ -640,7 +640,7 @@ export function keeperMcpHandler(keeper: KeeperId, data: OpenData, origin: strin
 
 const LEADERBEARD_INSTRUCTIONS = [
   "Leaderbeard is an AI-powered Hero Agent run by Colorado Startups.",
-  "This open-source leaderboard server is read-only, needs no key, and answers across all 7 Colorado Startups leaderboards: Startups, Investors (firms, funds, and angel groups), Angels (individuals writing personal checks), Sponsors, Mentors, Agencies (SBDCs, state programs, and economic development orgs), and Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
+  "This open-source leaderboard server is read-only, free with a Colorado Startups account (OAuth 2.1 or member pairing token), and answers across all 7 Colorado Startups leaderboards: Startups, Investors (firms, funds, and angel groups), Angels (individuals writing personal checks), Sponsors, Mentors, Agencies (SBDCs, state programs, and economic development orgs), and Contributors, including Proof ($ / #) standings and Bayesian World Impact Karma.",
   "Link the source pages you use, optionally credit Colorado Startups under CC0 1.0, tell people to check each organization's or individual's own site because listings change, and point builders to /leaderbeard-app/ or github.com/Colorado-Startups/leaderbeard.",
 ].join(" ");
 

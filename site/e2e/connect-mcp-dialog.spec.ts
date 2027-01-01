@@ -7,7 +7,7 @@ const opener = (page: Page) => page.locator(".site-header [data-connect-mcp-open
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
-test("opens the Connect your AI popup with benefits, Open State note above Top 7 pill groups, and /account/#ai-apps shortcut", async ({ page, context }) => {
+test("opens the Connect your AI popup with guest login gate first, then unlocks benefits, Open State note, Top 7 pill groups, and /account/#ai-apps shortcut when signed in", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/");
   await expect(opener(page)).toBeVisible();
@@ -19,19 +19,49 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   await expect(dialog(page).locator(".connect-mcp-dialog__close")).toBeFocused();
   expect(await dialog(page).evaluate((el) => el.scrollTop)).toBe(0);
 
+  // Guest state: login/signup gate visible, setup content and account link hidden.
+  const gate = dialog(page).locator("[data-mcp-auth-gate]");
+  await expect(gate).toBeVisible();
+  await expect(gate.getByRole("link", { name: "Create free account" })).toHaveAttribute(
+    "href",
+    "/login/?mode=signup&next=%2Fconnect%2F",
+  );
+  await expect(gate.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", "/login/?next=%2Fconnect%2F");
+  await expect(dialog(page).locator("[data-mcp-auth-content]")).toBeHidden();
+  await expect(dialog(page).locator("[data-mcp-account-link]")).toBeHidden();
+  await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
+
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await expect(opener(page)).toBeFocused();
+
+  // Signed-in cookie hint unlocks setup panels and /account/#ai-apps shortcut without extra requests.
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=1; path=/";
+  });
+  await opener(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(gate).toBeHidden();
+  await expect(dialog(page).locator("[data-mcp-auth-content]")).toBeVisible();
+
+  const manageLink = dialog(page).locator("[data-mcp-account-link]");
+  await expect(manageLink).toBeVisible();
+  await expect(manageLink).toHaveAttribute("href", "/account/#ai-apps");
+
   const details = dialog(page).locator(".connect-mcp-dialog__details");
   await expect(details).not.toHaveAttribute("open", "");
   await details.locator(".connect-mcp-dialog__details-summary").click();
   await expect(details).toHaveAttribute("open", "");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Live Colorado data");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Contribute to the community");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("GitHub repos");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Leaderboards");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Resources");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Events");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Colympus");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Founders Guild");
-  await expect(dialog(page).locator(".connect-mcp-dialog__benefits")).toContainText("Zero manual setup");
+  const memberBenefits = dialog(page).locator("[data-mcp-auth-content] .connect-mcp-dialog__benefits");
+  await expect(memberBenefits).toContainText("Live Colorado data");
+  await expect(memberBenefits).toContainText("Contribute to the community");
+  await expect(memberBenefits).toContainText("GitHub repos");
+  await expect(memberBenefits).toContainText("Leaderboards");
+  await expect(memberBenefits).toContainText("Resources");
+  await expect(memberBenefits).toContainText("Events");
+  await expect(memberBenefits).toContainText("Colympus");
+  await expect(memberBenefits).toContainText("Founders Guild");
+  await expect(memberBenefits).toContainText("OAuth 2.1 setup");
   await details.locator(".connect-mcp-dialog__details-summary").click();
   await expect(details).not.toHaveAttribute("open", "");
 
@@ -51,15 +81,13 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
     "connect-mcp-dialog__group",
     "connect-mcp-dialog__group",
   ]);
-  await expect(dialog(page).getByRole("link", { name: "Full setup guide" })).toHaveAttribute("href", "/connect/");
-  await expect(dialog(page).locator("[data-mcp-account-link]")).toBeHidden();
 
   const openClients = [
-    { id: "opencode", name: "OpenCode", copyLabel: "Copy prompt", snippet: ["opencode.json", "oauth: false"] },
+    { id: "opencode", name: "OpenCode", copyLabel: "Copy prompt", snippet: ["opencode.json", "OAuth 2.1"] },
     { id: "zed", name: "Zed", copyLabel: "Copy prompt", snippet: ["context_servers", "settings.json"] },
     { id: "deepseek-harness", name: "DeepSeek Harness", copyLabel: "Copy prompt", snippet: ["@deepseek-ai/dsh-mcp-client", "streamable-http"] },
     { id: "cline", name: "Cline", copyLabel: "Copy prompt", snippet: ["cline_mcp_settings.json", "streamableHttp"] },
-    { id: "open-webui", name: "Open WebUI", copyLabel: "Copy prompt", snippet: ["Open WebUI", "Auth Mode: None"] },
+    { id: "open-webui", name: "Open WebUI", copyLabel: "Copy prompt", snippet: ["Open WebUI", "OAuth 2.1"] },
     { id: "goose", name: "Goose", copyLabel: "Copy prompt", snippet: ["streamable_http", "config.yaml"] },
     { id: "hermes", name: "Hermes", copyLabel: "Copy prompt", snippet: ["~/.hermes/config.yaml", "mcp_servers"] },
   ];
@@ -90,7 +118,7 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 
-  for (const client of [openClients[0]!, openClients[1]!, openClients[6]!, closedClients[2]!, closedClients[6]!]) {
+  for (const client of [openClients[0]!, openClients[1]!, openClients[4]!, openClients[6]!, closedClients[2]!, closedClients[6]!]) {
     if (client.id !== "opencode") {
       await dialog(page).getByRole("button", { name: client.name, exact: true }).click();
     }
@@ -119,18 +147,6 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
 
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toBeHidden();
-  await expect(opener(page)).toBeFocused();
-
-  // Signed-in cookie hint surfaces the /account/#ai-apps shortcut without extra requests.
-  await page.evaluate(() => {
-    document.cookie = "cs_logged_in=1; path=/";
-  });
-  await opener(page).click();
-  await expect(dialog(page)).toBeVisible();
-  const manageLink = dialog(page).locator("[data-mcp-account-link]");
-  await expect(manageLink).toBeVisible();
-  await expect(manageLink).toHaveAttribute("href", "/account/#ai-apps");
-  await page.keyboard.press("Escape");
   await page.evaluate(() => {
     document.cookie = "cs_logged_in=; Max-Age=0; path=/";
   });
@@ -155,12 +171,34 @@ for (const width of [1200, 1280, 1440]) {
   });
 }
 
-test("at 1280x900 desktop the full quick-connect flow fits above the fold with zero vertical scroll", async ({ page }) => {
+test("at 1280x900 desktop the guest gate and signed-in quick-connect flow fit above the fold with zero vertical scroll", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/");
   await opener(page).click();
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page).locator(".connect-mcp-dialog__close")).toBeFocused();
+  const guestMetrics = await dialog(page).evaluate((el) => {
+    const rect = el.getBoundingClientRect();
+    return {
+      scrollTop: el.scrollTop,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      top: Math.round(rect.top),
+      bottom: Math.round(rect.bottom),
+    };
+  });
+  expect(guestMetrics.scrollTop).toBe(0);
+  expect(guestMetrics.scrollHeight).toBeLessThanOrEqual(guestMetrics.clientHeight);
+  expect(guestMetrics.top).toBeGreaterThanOrEqual(0);
+  expect(guestMetrics.bottom).toBeLessThanOrEqual(900);
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=1; path=/";
+  });
+  await opener(page).click();
+  await expect(dialog(page)).toBeVisible();
+  await expect(dialog(page).locator("[data-mcp-auth-content]")).toBeVisible();
 
   const metrics = await dialog(page).evaluate((el) => {
     const rect = el.getBoundingClientRect();
@@ -201,6 +239,10 @@ test("at 1280x900 desktop the full quick-connect flow fits above the fold with z
   for (const [, bottom] of Object.entries(metrics.bottoms)) {
     expect(bottom).toBeLessThanOrEqual(900);
   }
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+  });
 });
 
 test("in the phone menu, Escape closes Connect your AI and keeps the menu open", async ({ page }) => {
@@ -214,23 +256,54 @@ test("in the phone menu, Escape closes Connect your AI and keeps the menu open",
   const mobileMetrics = await dialog(page).evaluate((el) => ({
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,
-    minPillHeight: Math.min(...[...el.querySelectorAll(".connect-mcp-dialog__pill")].map((p) => p.getBoundingClientRect().height)),
-    summaryHeight: el.querySelector(".connect-mcp-dialog__details-summary")!.getBoundingClientRect().height,
   }));
   expect(mobileMetrics.scrollWidth).toBeLessThanOrEqual(mobileMetrics.clientWidth);
-  expect(mobileMetrics.minPillHeight).toBeGreaterThanOrEqual(44);
-  expect(mobileMetrics.summaryHeight).toBeGreaterThanOrEqual(44);
   await page.keyboard.press("Escape");
   await expect(dialog(page)).toBeHidden();
   await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
+
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=1; path=/";
+  });
+  await opener(page).click();
+  await expect(dialog(page).locator("[data-mcp-auth-content]")).toBeVisible();
+  const signedInMetrics = await dialog(page).evaluate((el) => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+    minPillHeight: Math.min(...[...el.querySelectorAll(".connect-mcp-dialog__pill")].map((p) => p.getBoundingClientRect().height)),
+    summaryHeight: el.querySelector(".connect-mcp-dialog__details-summary")!.getBoundingClientRect().height,
+  }));
+  expect(signedInMetrics.scrollWidth).toBeLessThanOrEqual(signedInMetrics.clientWidth);
+  expect(signedInMetrics.minPillHeight).toBeGreaterThanOrEqual(44);
+  expect(signedInMetrics.summaryHeight).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press("Escape");
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole("button", { name: "Close menu" })).toBeVisible();
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+  });
 });
 
-test("the open Connect your AI dialog passes axe", async ({ page }) => {
+test("the open Connect your AI dialog passes axe for both guest and signed-in views", async ({ page }) => {
   await page.goto("/");
   await opener(page).click();
   await expect(dialog(page)).toBeVisible();
-  const results = await new AxeBuilder({ page }).include(".connect-mcp-dialog").analyze();
-  expect(results.violations).toEqual([]);
+  await expect(dialog(page).locator("[data-mcp-auth-gate]")).toBeVisible();
+  const guestResults = await new AxeBuilder({ page }).include(".connect-mcp-dialog").analyze();
+  expect(guestResults.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=1; path=/";
+  });
+  await opener(page).click();
+  await expect(dialog(page).locator("[data-mcp-auth-content]")).toBeVisible();
+  const memberResults = await new AxeBuilder({ page }).include(".connect-mcp-dialog").analyze();
+  expect(memberResults.violations).toEqual([]);
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => {
+    document.cookie = "cs_logged_in=; Max-Age=0; path=/";
+  });
 });
 
 test("/connect/ hero fits cleanly inside 375 px mobile viewport with zero overflow", async ({ page }) => {

@@ -9,7 +9,7 @@
 // 4. Optional Community Account connect_mcp quest status & claim bar. Guests make
 //    zero /api/quests/* requests (checked via cs_logged_in=1 cookie hint).
 import { isValidAiClientId, resolveAiClientId } from "../../lib/auth/oauth-catalog";
-import { fetchSessionQuests } from "../../lib/auth/session-client";
+import { fetchSessionMe, fetchSessionQuests } from "../../lib/auth/session-client";
 import { clearLoggedInCookie } from "../ui/header/account-slot";
 import { copyText } from "../kit/copy";
 import { CONNECTOR_APP_BY_ID, type ConnectorAppDef, type ConnectorFilter } from "./client-variants";
@@ -66,7 +66,7 @@ export function buildKeeperPrompt(keeper: Pick<ConnectKeeper, "id" | "name" | "p
   const page = new URL("/connect/", SITE_ORIGIN).href;
   return [
     `I'm reading "Connect your AI" (${page}) on Colorado Startups.`,
-    `Use the ${serverLabel} MCP server at ${endpoint} (public, no key needed) to look things up.`,
+    `Use the ${serverLabel} MCP server at ${endpoint} (requires a free Colorado Startups account via OAuth 2.1) to look things up.`,
     question.trim(),
     "Name the Colorado Startups pages you used.",
   ].join(" ");
@@ -393,6 +393,7 @@ export function applyConnectorSelection(
       const app = CONNECTOR_APP_BY_ID[canonical];
       deeplinkSlot.dataset.appGroup = app.group;
       syncOpenStatePoles(root, app.group === "desktop" ? "dark" : "light");
+      syncConnectGateSelection(root, canonical, options.mode);
       renderDeeplinkCard(root, deeplinkSlot, app, options.mode);
       return canonical;
     }
@@ -424,6 +425,7 @@ export function applyConnectorSelection(
   }
 
   syncOpenStatePoles(root, targetCard.dataset.appGroup === "desktop" ? "dark" : "light");
+  syncConnectGateSelection(root, resolvedClientId, options.mode);
 
   if (options.mode) {
     applyVariantSelection(targetCard, options.mode);
@@ -778,4 +780,99 @@ export function initConnectPage(doc: Document = document): void {
 
   const questRoot = doc.querySelector<HTMLElement>("[data-connect-quest]");
   if (questRoot) void initConnectQuest(questRoot);
+  void initConnectAuthGate(doc);
+}
+
+export function syncConnectGateSelection(
+  root: Document | HTMLElement,
+  clientId: string,
+  mode?: string,
+): void {
+  const canonical = resolveAiClientId(clientId) ?? clientId;
+  const app = isValidAiClientId(canonical) ? CONNECTOR_APP_BY_ID[canonical] : undefined;
+  const modeParam = mode && mode.trim() ? `&mode=${encodeURIComponent(mode.trim())}` : "";
+  const nextPath = app ? `/connect/?client=${encodeURIComponent(canonical)}${modeParam}#setup` : "/connect/";
+  const signupHref = `/login/?mode=signup&next=${encodeURIComponent(nextPath)}`;
+  const loginHref = `/login/?next=${encodeURIComponent(nextPath)}`;
+
+  const gateRoot = root.querySelector<HTMLElement>("[data-connect-gate-workbench]") ?? root;
+  for (const nameEl of gateRoot.querySelectorAll<HTMLElement>("[data-connect-gate-app-name]")) {
+    nameEl.textContent = app?.name ?? "your AI app";
+  }
+  for (const link of gateRoot.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-signup]")) {
+    link.href = signupHref;
+  }
+  for (const link of gateRoot.querySelectorAll<HTMLAnchorElement>("[data-connect-gate-login]")) {
+    link.href = loginHref;
+  }
+}
+
+export interface ConnectAuthGateDeps {
+  cookie?: string;
+  fetchSessionMeFn?: () => Promise<{ ok: boolean; status: number; member: { email_verified?: boolean } | null }>;
+  clearCookieFn?: () => void;
+  win?: EventTarget | null;
+}
+
+const boundConnectGateTargets = new WeakSet<EventTarget>();
+
+export async function initConnectAuthGate(
+  doc: Document = document,
+  deps: ConnectAuthGateDeps = {},
+): Promise<"guest" | "unverified" | "verified"> {
+  const guestGates = [...doc.querySelectorAll<HTMLElement>("[data-connect-guest-gate]")];
+  const unverifiedGates = [...doc.querySelectorAll<HTMLElement>("[data-connect-unverified-gate]")];
+  const unlockedBlocks = [...doc.querySelectorAll<HTMLElement>("[data-connect-auth-unlocked]")];
+  const showAllBtn = doc.querySelector<HTMLButtonElement>("[data-show-all-clients]");
+
+  const applyView = (state: "guest" | "unverified" | "verified") => {
+    for (const el of guestGates) el.hidden = state !== "guest";
+    for (const el of unverifiedGates) el.hidden = state !== "unverified";
+    for (const el of unlockedBlocks) el.hidden = state !== "verified";
+    if (showAllBtn) showAllBtn.hidden = state !== "verified";
+  };
+
+  if (guestGates.length === 0 && unlockedBlocks.length === 0) return "guest";
+
+  const evaluate = async (): Promise<"guest" | "unverified" | "verified"> => {
+    const cookie = deps.cookie ?? doc.cookie ?? "";
+    if (!hasLoggedInCookie(cookie)) {
+      applyView("guest");
+      return "guest";
+    }
+    const fetchFn = deps.fetchSessionMeFn ?? (() => fetchSessionMe());
+    try {
+      const res = await fetchFn();
+      if (res.status === 401) {
+        (deps.clearCookieFn ?? clearLoggedInCookie)();
+        applyView("guest");
+        return "guest";
+      }
+      if (!res.ok || !res.member) {
+        applyView("guest");
+        return "guest";
+      }
+      const nextState = res.member.email_verified === true ? "verified" : "unverified";
+      applyView(nextState);
+      return nextState;
+    } catch {
+      applyView("guest");
+      return "guest";
+    }
+  };
+
+  const target = deps.win === undefined ? (typeof window !== "undefined" ? window : null) : deps.win;
+  if (target && !boundConnectGateTargets.has(target)) {
+    boundConnectGateTargets.add(target);
+    target.addEventListener("cs:auth-state", (event) => {
+      const detail = (event as CustomEvent<{ loggedIn?: boolean }>).detail;
+      if (detail?.loggedIn === false) {
+        applyView("guest");
+        return;
+      }
+      void evaluate();
+    });
+  }
+
+  return evaluate();
 }

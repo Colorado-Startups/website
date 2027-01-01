@@ -228,7 +228,7 @@ describe("/get-involved/apply/thanks/", () => {
     expect(text(page.querySelector("h1"))).toBe("Thank you");
     expect(text(page.querySelector("main"))).toContain("set up an interview");
     expect(text(page.querySelector("main"))).not.toMatch(BARRED);
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain("/get-involved/apply/thanks/");
   });
 

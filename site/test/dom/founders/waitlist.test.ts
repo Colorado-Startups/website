@@ -101,7 +101,7 @@ describe("/founders/waitlist/thanks/", () => {
   });
 
   it("stays out of search and out of the sitemap", () => {
-    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex");
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain(WAITLIST_THANKS_PATH);
   });
 

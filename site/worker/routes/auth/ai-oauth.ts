@@ -9,8 +9,10 @@
 //   POST      /api/ai-oauth/revoke     (RFC 7009: always 200)
 //
 // Security invariants:
-//   - Anonymous read-only /mcp* endpoints stay 100% keyless (split-auth only
-//     validates Bearer tokens when an Authorization header is sent).
+//   - All /mcp* endpoints require a verified Colorado Startups account token
+//     (OAuth 2.1 Bearer or pairing-code token), returning 401 with RFC 9728
+//     WWW-Authenticate and 0 D1 reads when Authorization is absent. Public
+//     HTML pages, /data/*.json, /llms.txt, and /llms-full.txt stay open.
 //   - CIMD fetches are strictly SSRF-hardened: HTTPS port 443 only, public
 //     hostnames only, zero redirects followed, 16 KiB body cap, 5s timeout, and
 //     exact client_id match.

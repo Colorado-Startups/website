@@ -108,7 +108,7 @@ describe("/newsletter/thanks/", () => {
   });
 
   it("stays out of search and the sitemap", () => {
-    expect(d.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex");
+    expect(d.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
     expect(sitemapPaths()).not.toContain("/newsletter/thanks/");
   });
 });
@@ -249,7 +249,7 @@ describe("404", () => {
   });
 
   it("stays out of search", () => {
-    expect(d.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex");
+    expect(d.querySelector('meta[name="robots"]')?.getAttribute("content")).toBe("noindex, nofollow");
   });
 });
 

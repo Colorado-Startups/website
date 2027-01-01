@@ -248,6 +248,7 @@ describe("initLoginPage tab preservation", () => {
       "/join/slack/",
       "/newsletter/",
       "/#join",
+      "/agents/#mcp-servers",
       "/account/#karma",
     ]) {
       expect(sanitizeReturnPath(valid), valid).toBe(valid);
@@ -264,6 +265,8 @@ describe("initLoginPage tab preservation", () => {
       "/other/",
       "/",
       "/?foo=bar",
+      "/agents/",
+      "/agents/#other",
       "/#other",
       "",
       null,

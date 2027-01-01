@@ -104,7 +104,7 @@ export interface HeroAgentCard {
 
 export const AGENT_SITE_ROLES: Readonly<Record<string, { summary: string; links: readonly AgentSiteLink[] }>> = {
   webseidon: {
-    summary: "Powers edge architecture, keyless /mcp, and the 23-app AI explorer.",
+    summary: "Powers edge architecture, OAuth 2.1 /mcp, and the 37-app AI explorer.",
     links: [{ label: "Connect your AI", href: "/connect/" }],
   },
   perkules: {
@@ -261,9 +261,9 @@ export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
   },
   {
     id: "split-mcp",
-    scope: "Split-Auth /mcp* & 37 AI Apps",
-    live: "All 5 open-data /mcp* endpoints stay free, read-only, and keyless. Built for Light Side (Open Weight Models & Open Training Data); using a Dark Side (Closed Weight Models & Closed Training Data) app? That's your choice, it connects here too. Opt-in account-level OAuth 2.1 and CIMD AI app pairing lives at /account/#ai-apps.",
-    boundary: "Public open data never requires sign-in, and AI app tokens never bypass your explicit consent or approval click.",
+    scope: "OAuth 2.1 /mcp* & 37 AI Apps",
+    live: "All 5 /mcp* endpoints require a free Colorado Startups account via OAuth 2.1 or a 1-time pairing code from /account/#ai-apps. Built for Light Side (Open Weight Models & Open Training Data); using a Dark Side (Closed Weight Models & Closed Training Data) app? That's your choice, it connects here too.",
+    boundary: "Public web pages, 14 CC0 /data/*.json files, /llms.txt, and /llms-full.txt remain open without sign-in. AI app tokens never bypass your explicit consent or approval click.",
   },
   {
     id: "site-quests",
@@ -279,7 +279,7 @@ export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
   },
 ] as const;
 export const ALL_IN_ONE_MCP_PROMPT =
-  'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp, Streamable HTTP, no key or sign-in required) under "coloradostartups" in my MCP configuration, preserving existing servers. Then verify the connection.';
+  'Add the Colorado Startups remote MCP server (https://coloradostartups.org/mcp, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account, or a Bearer token from https://coloradostartups.org/account/#ai-apps) under "coloradostartups" in my MCP configuration, preserving existing servers. Then verify the connection.';
 
 export const ROOT_MCP_KEEPER: ConnectKeeper = MCP_KEEPERS.find((k) => k.id === "coloradostartups")!;
 const PRIMARY_MCP_IDS: readonly ConnectKeeperId[] = ["leaderbeard", "knowstor", "perkules", "calendriel"];

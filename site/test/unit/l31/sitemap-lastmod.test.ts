@@ -54,6 +54,7 @@ describe("dataDates", () => {
       "/dispatches/": "2026-10-12",
       "/privacy/": "2026-10-18",
       "/leaderboard/": "2026-10-18",
+      "/leaderboards/": "2026-10-18",
     });
   });
 
@@ -70,6 +71,21 @@ describe("dataDates", () => {
 
   it("returns an empty map, without throwing, when the data folder is missing", () => {
     expect(dataDates(path.join(tmpdir(), "no-such-data-folder-l31")).size).toBe(0);
+  });
+
+  it("computes /perks/ and /startup-credits/ lastmod separately using category split and credits snapshot", () => {
+    const dir = fixtureData({
+      "perks/open-perks.json": JSON.stringify([
+        { id: "tool-perk", category: "dev-tools", checked: "2026-11-27" },
+        { id: "cloud-credit", category: "cloud-gpu", checked: "2026-12-12" },
+      ]),
+      "credits/startup-programs.json": JSON.stringify({ export: { checked: "2026-12-20" } }),
+    });
+    const dates = dataDates(dir);
+    expect(dates.get("/perks/")).toBe("2026-11-27");
+    expect(dates.get("/startup-credits/")).toBe("2026-12-20");
+    expect(dates.get("/perks/tool-perk/")).toBe("2026-11-27");
+    expect(dates.get("/perks/cloud-credit/")).toBe("2026-12-12");
   });
 
   it("reads the repo's data/ by default, with a date for every dispatch", () => {

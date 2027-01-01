@@ -155,7 +155,7 @@ describe("/linken-app/", () => {
   it("is indexable with canonical URL and included in sitemap-0.xml", () => {
     const robots = page.querySelector("meta[name='robots']")?.getAttribute("content") ?? null;
     const canonical = page.querySelector("link[rel='canonical']")?.getAttribute("href") ?? null;
-    expect(robots).toBeNull();
+    expect(robots).toBe("index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1");
     expect(canonical).toBe("https://coloradostartups.org/linken-app/");
     expect(sitemapPaths()).toContain("/linken-app/");
   });

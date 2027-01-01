@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 
-import { initAgentsPage } from "../../../src/components/agents/agents-page.client";
+import { initAgentsMcpAuthGate, initAgentsPage } from "../../../src/components/agents/agents-page.client";
 import { PROJECT_AGENTS } from "../../../src/lib/agents/agents";
 import {
   AGENT_COMBOS,
@@ -242,5 +242,78 @@ describe("initAgentsPage", () => {
     expect(document.activeElement).toBe(guildalf.querySelector("[data-npc-open]"));
 
     dispose();
+  });
+});
+
+describe("initAgentsMcpAuthGate", () => {
+  function mountGate() {
+    document.body.innerHTML = `
+      <div data-agents-mcp-guest-gate>Guest</div>
+      <div data-agents-mcp-unverified-gate hidden>Unverified</div>
+      <div data-agents-mcp-unlocked hidden>Unlocked</div>
+    `;
+  }
+
+  it("keeps MCP endpoints gated with 0 fetch calls when logged out", async () => {
+    mountGate();
+    const fetchFn = vi.fn();
+    const state = await initAgentsMcpAuthGate(document, { cookie: "", fetchFn: fetchFn as unknown as typeof fetch });
+    expect(state).toBe("guest");
+    expect(fetchFn).not.toHaveBeenCalled();
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-guest-gate]")?.hidden).toBe(false);
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-unlocked]")?.hidden).toBe(true);
+  });
+
+  it("unlocks for verified members and clears cookie on 401", async () => {
+    mountGate();
+    const verified = await initAgentsMcpAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(async () => new Response(JSON.stringify({ member: { email_verified: true } }), { status: 200 })) as unknown as typeof fetch,
+    });
+    expect(verified).toBe("verified");
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-unlocked]")?.hidden).toBe(false);
+
+    const clearCookieFn = vi.fn();
+    const expired = await initAgentsMcpAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchFn: vi.fn(async () => new Response("{}", { status: 401 })) as unknown as typeof fetch,
+      clearCookieFn,
+    });
+    expect(expired).toBe("guest");
+    expect(clearCookieFn).toHaveBeenCalledTimes(1);
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-guest-gate]")?.hidden).toBe(false);
+  });
+
+  it("handles cs:auth-state loggedIn=false directly and guards updates after dispose", async () => {
+    mountGate();
+    const target = new EventTarget();
+    const fetchSessionMeFn = vi.fn(async () => ({ ok: true, status: 200, member: { email_verified: true } }));
+    const state = await initAgentsMcpAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn,
+      win: target,
+    });
+    expect(state).toBe("verified");
+    expect(fetchSessionMeFn).toHaveBeenCalledTimes(1);
+
+    target.dispatchEvent(new CustomEvent("cs:auth-state", { detail: { loggedIn: false } }));
+    expect(fetchSessionMeFn).toHaveBeenCalledTimes(1);
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-guest-gate]")?.hidden).toBe(false);
+
+    let disposed = false;
+    let resolveProbe!: (value: { ok: boolean; status: number; member: { email_verified?: boolean } | null }) => void;
+    const pending = initAgentsMcpAuthGate(document, {
+      cookie: "cs_logged_in=1",
+      fetchSessionMeFn: () =>
+        new Promise((resolve) => {
+          resolveProbe = resolve;
+        }),
+      isDisposed: () => disposed,
+      win: null,
+    });
+    disposed = true;
+    resolveProbe({ ok: true, status: 200, member: { email_verified: true } });
+    expect(await pending).toBe("guest");
+    expect(document.querySelector<HTMLElement>("[data-agents-mcp-unlocked]")?.hidden).toBe(true);
   });
 });

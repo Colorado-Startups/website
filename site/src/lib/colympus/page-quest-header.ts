@@ -581,10 +581,10 @@ export function resolvePageQuestHeader(rawPathname: string): PageQuestHeaderSpec
       questTitle: "Knowstor's Open Data & MCP Quest",
       promptLine: "Query live Colorado startup data right here or inside your favorite AI app.",
       questTask:
-        "Explore CC0 open-data feeds, run a search, or connect the keyless Colorado Startups MCP endpoint to your AI tool.",
+        "Explore CC0 open-data feeds, run a search, or connect the Colorado Startups MCP endpoint (free account via OAuth 2.1) to your AI tool.",
       questWhy:
         "Open, machine-readable data keeps Colorado's community resources searchable for founders and tools alike.",
-      reward: "Keyless Colorado MCP",
+      reward: "Live Colorado MCP",
       ctaLabel: "Connect Your AI",
       ctaHref: "/connect/",
     });

@@ -1,6 +1,7 @@
+import { createPairingCode, redeemPairingCode } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { env } from "cloudflare:workers";
 import { http, HttpResponse } from "msw";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import { anonId } from "../../../worker/lib/anon-id";
 import { handleMcp } from "../../../worker/mcp";
@@ -45,6 +46,9 @@ function capture(): Array<Record<string, unknown>> {
   return seen;
 }
 
+let sharedMemberId = "";
+let sharedAuthHeader = "";
+
 function mcpReq(
   path: string,
   body: unknown,
@@ -57,6 +61,7 @@ function mcpReq(
       Accept: "application/json, text/event-stream",
       "CF-Connecting-IP": IP,
       "User-Agent": "Claude-User/1.0",
+      ...(sharedAuthHeader ? { Authorization: sharedAuthHeader } : {}),
       ...headers,
     },
     body: JSON.stringify(body),
@@ -184,6 +189,58 @@ describe("MCP PostHog telemetry helpers", () => {
 });
 
 describe("MCP PostHog telemetry integration", () => {
+  beforeAll(async () => {
+    sharedMemberId = `mcp-telemetry-${crypto.randomUUID()}`;
+    const nowIso = new Date().toISOString();
+    await env.DB.prepare(
+      `INSERT INTO community_members (id, email, display_name, created_at, updated_at, email_verified_at)
+       VALUES (?, ?, 'Telemetry Tester', ?, ?, ?)`,
+    )
+      .bind(sharedMemberId, `${sharedMemberId}@example.org`, nowIso, nowIso, nowIso)
+      .run();
+    const pair = await createPairingCode(env.DB, {
+      memberId: sharedMemberId,
+      aiClientId: "hermes",
+      scopes: ["mcp:read", "mcp:tools"],
+      resource: `${BASE}/mcp`,
+    });
+    if (!pair.ok) throw new Error(`pairing create failed: ${pair.code}`);
+    const redeemed = await redeemPairingCode(env.DB, { pairingCode: pair.pairingCode });
+    if (!redeemed.ok) throw new Error(`pairing redeem failed: ${redeemed.code}`);
+    sharedAuthHeader = `Bearer ${redeemed.accessToken}`;
+  });
+
+  afterAll(async () => {
+    sharedAuthHeader = "";
+    if (sharedMemberId) {
+      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(sharedMemberId).run();
+    }
+  });
+
+  it("does not emit tool telemetry on unauthenticated 401 requests", async () => {
+    const seen = capture();
+    const { ctx, pending } = fakeCtx();
+    const anonReq = new Request(`${BASE}/mcp`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        "CF-Connecting-IP": IP,
+        "User-Agent": "Claude-User/1.0",
+      },
+      body: JSON.stringify({
+        jsonrpc: "2.0",
+        id: 1,
+        method: "tools/call",
+        params: { name: "search", arguments: { words: "startup" } },
+      }),
+    });
+    const res = await handleMcp(anonReq, configured, ctx);
+    expect(res.status).toBe(401);
+    await Promise.all(pending);
+    expect(seen).toHaveLength(0);
+  });
+
   it("forwards qualifying tools/call, initialize, resources/read, and prompts/get with zero PII", async () => {
     const seen = capture();
     const { ctx, pending } = fakeCtx();
@@ -248,7 +305,7 @@ describe("MCP PostHog telemetry integration", () => {
     expect(props.mcp_server).toBe("coloradostartups");
     expect(props.tool_name).toBe("search");
     expect(props.client_name).toBe("claude-user");
-    expect(props.auth_mode).toBe("anonymous");
+    expect(props.auth_mode).toBe("oauth21");
     expect(props.region_filter).toBe("photon-mountain");
     expect(props.target_type).toBe("company");
     expect(props.ok).toBe(true);
@@ -411,7 +468,11 @@ describe("MCP PostHog telemetry integration", () => {
     // Missing CF-Connecting-IP
     const noIpReq = new Request(`${BASE}/mcp`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json, text/event-stream",
+        Authorization: sharedAuthHeader,
+      },
       body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "regions_ranking", arguments: {} } }),
     });
     expect((await handleMcp(noIpReq, configured, ctx)).status).toBe(200);

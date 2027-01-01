@@ -18,7 +18,7 @@ describe("/login/ and /account/ built pages", () => {
       ["oauth/authorize/index.html", "/oauth/authorize/"],
     ] as const) {
       const doc = parse(readDist(file));
-      expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content"), route).toBe("noindex");
+      expect(doc.querySelector('meta[name="robots"]')?.getAttribute("content"), route).toBe("noindex, nofollow");
       expect(doc.querySelector('link[rel="canonical"]'), route).toBeNull();
       expect(sitemap, route).not.toContain(route);
     }
@@ -148,8 +148,8 @@ describe("/login/ and /account/ built pages", () => {
     expect(aiAppsPanel.querySelector('[data-ai-apps-filter="open"]')?.textContent).toContain("Light Side");
     expect(aiAppsPanel.querySelector('[data-ai-apps-filter="desktop"]')?.textContent).toContain("Dark Side");
     const modesNote = aiAppsPanel.querySelector("[data-ai-apps-modes-note]")?.textContent ?? "";
-    expect(modesNote).toContain("keyless");
-    expect(modesNote).toContain("/connect/");
+    expect(modesNote).toContain("OAuth 2.1");
+    expect(modesNote).toContain("/oauth/authorize/");
     expect(modesNote).toContain("1-time pairing code");
 
     // Account Settings lists Open Core 7 first, then 6 standard IdPs, with zero Claude/ChatGPT links.
@@ -244,7 +244,7 @@ describe("/login/ and /account/ built pages", () => {
     expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
   });
 
-  it("renders Open Core 7 primary providers, 6 standard IdPs, keyless /mcp link, and email forms on /login/", async () => {
+  it("renders Open Core 7 primary providers, 6 standard IdPs, /connect/ OAuth 2.1 link, and email forms on /login/", async () => {
     const doc = parse(readDist("login/index.html"));
 
     const primaryGroup = doc.querySelector('[data-oauth-group="primary"]')!;

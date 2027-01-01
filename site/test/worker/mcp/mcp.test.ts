@@ -6,7 +6,7 @@ import {
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { SELF } from "cloudflare:test";
 import { env } from "cloudflare:workers";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { handleMcp } from "../../../worker/mcp";
 import type { OpenData } from "../../../worker/mcp/data";
@@ -31,23 +31,72 @@ const rpc = (method: string, params: unknown = {}, id = 1) => JSON.stringify({ j
 
 const INIT = { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "0" } };
 
+async function createTestAuthHeaders(scopes: string[] = ["mcp:read", "mcp:tools"]): Promise<{
+  memberId: string;
+  headers: Record<string, string>;
+  accessToken: string;
+  grantId: string;
+}> {
+  const memberId = `mcp-test-${crypto.randomUUID()}`;
+  const nowIso = new Date().toISOString();
+  await env.DB.prepare(
+    `INSERT INTO community_members (id, email, display_name, created_at, updated_at, email_verified_at)
+     VALUES (?, ?, 'MCP Tester', ?, ?, ?)`,
+  )
+    .bind(memberId, `${memberId}@example.org`, nowIso, nowIso, nowIso)
+    .run();
+  const pair = await createPairingCode(env.DB, {
+    memberId,
+    aiClientId: "hermes",
+    scopes,
+    resource: `${BASE}/mcp`,
+  });
+  if (!pair.ok) throw new Error(`pairing create failed: ${pair.code}`);
+  const redeemed = await redeemPairingCode(env.DB, { pairingCode: pair.pairingCode });
+  if (!redeemed.ok) throw new Error(`pairing redeem failed: ${redeemed.code}`);
+  return {
+    memberId,
+    accessToken: redeemed.accessToken,
+    grantId: redeemed.grantId,
+    headers: { ...HEADERS, Authorization: `Bearer ${redeemed.accessToken}` },
+  };
+}
+
 describe("/mcp", () => {
+  let sharedMemberId = "";
+  let authHeaders: Record<string, string> = HEADERS;
+
+  beforeAll(async () => {
+    const created = await createTestAuthHeaders();
+    sharedMemberId = created.memberId;
+    authHeaders = created.headers;
+  });
+
+  afterAll(async () => {
+    if (sharedMemberId) {
+      await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(sharedMemberId).run();
+    }
+  });
+
   it("initializes with the server's name, Light/Dark Side instructions, and X-Open-State header", async () => {
-    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("initialize", INIT) });
+    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: authHeaders, body: rpc("initialize", INIT) });
     expect(res.status).toBe(200);
     expect(res.headers.get("X-Open-State")).toBe("light-side");
+    expect(res.headers.get("Vary")).toContain("Authorization");
+    expect(res.headers.get("Cache-Control")).toContain("no-store");
     const body = await rpcBody(res);
     expect(body.result.serverInfo.name).toBe(SERVER_NAME);
     expect(body.result.instructions).toContain("Colorado Startups");
     expect(body.result.instructions).toContain("Light Side");
     expect(body.result.instructions).toContain("Dark Side");
+    expect(body.result.instructions).toContain("Colorado Startups account");
     expect(body.result.instructions).toContain("how_to_contribute");
     expect(body.result.instructions).toContain("Google Calendar, Apple Calendar, or Outlook Calendar");
     expect(body.result.instructions).toContain("Colympus");
   });
 
-  it("lists eleven read-only tools, each with a title", async () => {
-    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") });
+  it("lists eleven core read-only tools plus two member-scoped read tools when authenticated", async () => {
+    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: authHeaders, body: rpc("tools/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
     expect(result.tools.map((t: { name: string }) => t.name).sort()).toEqual([
@@ -56,6 +105,8 @@ describe("/mcp", () => {
       "guide",
       "hero_agents",
       "how_to_contribute",
+      "my_account_summary",
+      "my_quests",
       "path",
       "region",
       "regions_ranking",
@@ -70,7 +121,7 @@ describe("/mcp", () => {
   });
 
   it("lists three prompts, with region/stage args on founder prompts and optional area on contribute", async () => {
-    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("prompts/list") });
+    const res = await SELF.fetch(`${BASE}/mcp`, { method: "POST", headers: authHeaders, body: rpc("prompts/list") });
     expect(res.status).toBe(200);
     const { result } = await rpcBody(res);
     const prompts = [...result.prompts].sort((a: { title: string }, b: { title: string }) => a.title.localeCompare(b.title));
@@ -87,10 +138,23 @@ describe("/mcp", () => {
     }
   });
 
+  it("handles CORS OPTIONS preflight cleanly and rejects disallowed browser Origins", async () => {
+    const res = await SELF.fetch(`${BASE}/mcp`, { method: "OPTIONS" });
+    expect(res.status).toBe(204);
+    expect(res.headers.get("Access-Control-Allow-Headers")).toContain("Authorization");
+    expect(res.headers.get("Access-Control-Expose-Headers")).toContain("WWW-Authenticate");
+
+    const badPreflight = await SELF.fetch(`${BASE}/mcp`, {
+      method: "OPTIONS",
+      headers: { Origin: "https://evil.example" },
+    });
+    expect(badPreflight.status).toBe(403);
+  });
+
   it("refuses a browser Origin from another site with 403", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, {
       method: "POST",
-      headers: { ...HEADERS, Origin: "https://evil.example" },
+      headers: { ...authHeaders, Origin: "https://evil.example" },
       body: rpc("tools/list"),
     });
     expect(res.status).toBe(403);
@@ -99,7 +163,7 @@ describe("/mcp", () => {
   it("accepts the site's own Origin", async () => {
     const res = await SELF.fetch(`${BASE}/mcp`, {
       method: "POST",
-      headers: { ...HEADERS, Origin: BASE },
+      headers: { ...authHeaders, Origin: BASE },
       body: rpc("tools/list"),
     });
     expect(res.status).toBe(200);
@@ -111,35 +175,56 @@ describe("/mcp", () => {
     expect(res.headers.get("Location")).toBe("/connect/");
   });
 
-  it("keeps anonymous /mcp and /mcp/leaderbeard keyless while strictly validating Bearer tokens when sent", async () => {
-    // 1. Anonymous requests stay 200 keyless.
+  it("requires OAuth 2.1 Bearer auth on /mcp and all /mcp/<keeper> routes with RFC 9728 challenges", async () => {
+    // 1. Missing Authorization returns 401 with resource_metadata and scope (no error="invalid_token").
     const anonRoot = await SELF.fetch(`${BASE}/mcp`, {
       method: "POST",
       headers: HEADERS,
       body: rpc("initialize", INIT),
     });
-    expect(anonRoot.status).toBe(200);
-    const anonKeeper = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
-      method: "POST",
-      headers: HEADERS,
-      body: rpc("initialize", INIT),
-    });
-    expect(anonKeeper.status).toBe(200);
-    expect(anonKeeper.headers.get("X-Open-State")).toBe("light-side");
+    expect(anonRoot.status).toBe(401);
+    const rootWww = anonRoot.headers.get("WWW-Authenticate") ?? "";
+    expect(rootWww).toContain(`resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`);
+    expect(rootWww).toContain('scope="mcp:read"');
+    expect(rootWww).not.toContain('error="invalid_token"');
+    expect(anonRoot.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(anonRoot.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
+    expect(anonRoot.headers.get("Cache-Control")).toContain("no-store");
+    expect(anonRoot.headers.get("Vary")).toBe("Authorization");
+    const anonBody = (await anonRoot.json()) as { error: string; login_url: string; connect_url: string };
+    expect(anonBody.error).toBe("unauthorized");
+    expect(anonBody.login_url).toBe(`${BASE}/login/?mode=signup&next=%2Fconnect%2F`);
+    expect(anonBody.connect_url).toBe(`${BASE}/connect/`);
 
-    // 2. Malformed Bearer header returns 401 with RFC 9728 WWW-Authenticate (never downgrades).
-    const malformed = await SELF.fetch(`${BASE}/mcp`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: "Basic abc123" },
-      body: rpc("initialize", INIT),
-    });
-    expect(malformed.status).toBe(401);
-    expect(malformed.headers.get("WWW-Authenticate")).toContain(
-      `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
-    );
-    expect(malformed.headers.get("WWW-Authenticate")).toContain('error="invalid_token"');
-    expect(malformed.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
-    expect(malformed.headers.get("Cache-Control")).toContain("no-store");
+    for (const keeper of ["leaderbeard", "knowstor", "perkules", "calendriel"]) {
+      const anonKeeper = await SELF.fetch(`${BASE}/mcp/${keeper}`, {
+        method: "POST",
+        headers: HEADERS,
+        body: rpc("initialize", INIT),
+      });
+      expect(anonKeeper.status, keeper).toBe(401);
+      expect(anonKeeper.headers.get("WWW-Authenticate"), keeper).toContain(
+        `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp/${keeper}"`,
+      );
+      expect(anonKeeper.headers.get("X-Open-State"), keeper).toBe("light-side");
+    }
+
+    // 2. Malformed Bearer headers (non-Bearer scheme or internal whitespace) return 401 with RFC 9728 WWW-Authenticate.
+    for (const badAuth of ["Basic abc123", "Bearer tok en"]) {
+      const malformed = await SELF.fetch(`${BASE}/mcp`, {
+        method: "POST",
+        headers: { ...HEADERS, Authorization: badAuth },
+        body: rpc("initialize", INIT),
+      });
+      expect(malformed.status, badAuth).toBe(401);
+      expect(malformed.headers.get("WWW-Authenticate"), badAuth).toContain(
+        `resource_metadata="${BASE}/.well-known/oauth-protected-resource/mcp"`,
+      );
+      expect(malformed.headers.get("WWW-Authenticate"), badAuth).toContain('error="invalid_token"');
+      expect(malformed.headers.get("Access-Control-Allow-Origin"), badAuth).toBe("*");
+      expect(malformed.headers.get("Access-Control-Expose-Headers"), badAuth).toBe("WWW-Authenticate");
+      expect(malformed.headers.get("Cache-Control"), badAuth).toContain("no-store");
+    }
 
     // 3. Unknown Bearer token returns 401.
     const bogus = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
@@ -185,7 +270,7 @@ describe("/mcp", () => {
     expect(forbidden.headers.get("WWW-Authenticate")).toContain('error="insufficient_scope"');
     expect(forbidden.headers.get("Access-Control-Expose-Headers")).toBe("WWW-Authenticate");
 
-    // 5. Valid mcp:read token succeeds on both /mcp and /mcp/leaderbeard with Vary: Authorization.
+    // 5. Valid mcp:read token succeeds on /mcp and all 4 /mcp/<keeper> servers with Vary: Authorization.
     const okPair = await createPairingCode(env.DB, {
       memberId,
       aiClientId: "hermes",
@@ -207,13 +292,15 @@ describe("/mcp", () => {
     expect(okRoot.headers.get("Vary")).toContain("Authorization");
     expect(okRoot.headers.get("Cache-Control")).toContain("no-store");
 
-    const okKeeper = await SELF.fetch(`${BASE}/mcp/leaderbeard`, {
-      method: "POST",
-      headers: { ...HEADERS, Authorization: `Bearer ${okRedeemed.accessToken}` },
-      body: rpc("initialize", INIT),
-    });
-    expect(okKeeper.status).toBe(200);
-    expect(okKeeper.headers.get("Vary")).toContain("Authorization");
+    for (const keeper of ["leaderbeard", "knowstor", "perkules", "calendriel"]) {
+      const okKeeper = await SELF.fetch(`${BASE}/mcp/${keeper}`, {
+        method: "POST",
+        headers: { ...HEADERS, Authorization: `Bearer ${okRedeemed.accessToken}` },
+        body: rpc("initialize", INIT),
+      });
+      expect(okKeeper.status, keeper).toBe(200);
+      expect(okKeeper.headers.get("Vary"), keeper).toContain("Authorization");
+    }
 
     // 6. Revoked token immediately returns 401.
     await revokeMemberAiGrant(env.DB, memberId, { grantId: okRedeemed.grantId });
@@ -229,14 +316,14 @@ describe("/mcp", () => {
     await env.DB.prepare("DELETE FROM community_members WHERE id = ?").bind(memberId).run();
   });
 
-  it("performs 0 D1 reads on anonymous /mcp requests", async () => {
+  it("performs 0 D1 reads on unauthenticated /mcp requests", async () => {
     let dbTouches = 0;
     const throwingDb = new Proxy(
       {},
       {
         get(_target, prop) {
           dbTouches += 1;
-          throw new Error(`Unexpected D1 access on anonymous /mcp: ${String(prop)}`);
+          throw new Error(`Unexpected D1 access on unauthenticated /mcp: ${String(prop)}`);
         },
       },
     ) as unknown as D1Database;
@@ -246,25 +333,17 @@ describe("/mcp", () => {
       new Request(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("initialize", INIT) }),
       anonEnv,
     );
-    expect(initRes.status).toBe(200);
+    expect(initRes.status).toBe(401);
 
-    const listRes = await handleMcp(
-      new Request(`${BASE}/mcp`, { method: "POST", headers: HEADERS, body: rpc("tools/list") }),
-      anonEnv,
-    );
-    expect(listRes.status).toBe(200);
-    const listBody = await rpcBody(listRes);
-    expect(listBody.result.tools).toHaveLength(11);
-
-    const searchRes = await handleMcp(
-      new Request(`${BASE}/mcp`, {
+    const malformedRes = await handleMcp(
+      new Request(`${BASE}/mcp/leaderbeard`, {
         method: "POST",
-        headers: HEADERS,
-        body: rpc("tools/call", { name: "search", arguments: { words: "startup" } }),
+        headers: { ...HEADERS, Authorization: "Basic nope" },
+        body: rpc("tools/list"),
       }),
       anonEnv,
     );
-    expect(searchRes.status).toBe(200);
+    expect(malformedRes.status).toBe(401);
     expect(dbTouches).toBe(0);
   });
 

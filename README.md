@@ -29,7 +29,7 @@ Each region's line follows named roads and stays strictly under 100 sq mi (0.75x
 
 ## Connect via MCP
 
-The public, keyless, read-only MCP server is live over HTTPS Streamable HTTP at `https://coloradostartups.org/mcp` (`11` tools, `3` prompts, `2` MCP Apps UI cards, CC0 1.0 open data). Four Hero Agent topic servers are also available:
+The read-only MCP server is live over HTTPS Streamable HTTP at `https://coloradostartups.org/mcp` (`11` tools, `3` prompts, `2` MCP Apps UI cards, CC0 1.0 open data). Connecting an AI app requires a free Colorado Startups account via OAuth 2.1 or a 1-time pairing code from `/account/#ai-apps`. Public web pages, `/data/*.json`, `/llms.txt`, and `/llms-full.txt` remain open without sign-in. Four Hero Agent topic servers are also available:
 
 - `https://coloradostartups.org/mcp/leaderbeard` (Leaderbeard, a Hero Agent: 7 leaderboards)
 - `https://coloradostartups.org/mcp/knowstor` (Knowstor, a Hero Agent: Startup Resources and founder paths)

@@ -17,7 +17,7 @@ Inside a session, `/plugin marketplace add Colorado-Startups/website` does the s
 
 | Part | What it does | File |
 | --- | --- | --- |
-| MCP server `coloradostartups` | Connects to https://coloradostartups.org/mcp. Read-only, and needs no key | [`.mcp.json`](.mcp.json) |
+| MCP server `coloradostartups` | Connects to https://coloradostartups.org/mcp. Read-only, free with a Colorado Startups account (OAuth 2.1) | [`.mcp.json`](.mcp.json) |
 | Skill `colorado-startups` | Tells Claude which tool to call for which founder question, the limits and how to cite | [`skills/colorado-startups/SKILL.md`](skills/colorado-startups/SKILL.md) |
 
 ## For claude.ai

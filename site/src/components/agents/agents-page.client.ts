@@ -1,5 +1,7 @@
 // Lightweight CSP-safe client controller for /agents/.
 // Zero static imports of `three` or 3D stage modules so up-front JS stays lean.
+import { fetchSessionMe } from "../../lib/auth/session-client";
+import { clearLoggedInCookie, hasLoggedInCookie } from "../ui/header/account-slot";
 import { copyText } from "../kit/copy";
 
 const VALID_TRACKS = new Set(["all", "build", "growth", "community"]);
@@ -372,12 +374,111 @@ export function initAgentsPage(
 
   syncMotionToggleUi();
   applyFilters(hasUrlFilter);
+  const mcpGate = createAgentsMcpAuthGate(root, { isDisposed: () => disposed });
 
   return () => {
     disposed = true;
+    mcpGate.dispose();
     for (const id of timers) window.clearTimeout(id);
     copyTimers.clear();
     for (const fn of cleanups) fn();
     delete marker.dataset.agentsPageReady;
+  };
+}
+
+export interface AgentsMcpAuthGateDeps {
+  cookie?: string;
+  fetchFn?: typeof fetch;
+  fetchSessionMeFn?: () => Promise<{ ok: boolean; status: number; member: { email_verified?: boolean } | null }>;
+  clearCookieFn?: () => void;
+  win?: EventTarget | null;
+  isDisposed?: () => boolean;
+}
+
+export async function initAgentsMcpAuthGate(
+  root: ParentNode = document,
+  deps: AgentsMcpAuthGateDeps = {},
+): Promise<"guest" | "unverified" | "verified"> {
+  const result = createAgentsMcpAuthGate(root, deps);
+  return result.ready;
+}
+
+function createAgentsMcpAuthGate(
+  root: ParentNode = document,
+  deps: AgentsMcpAuthGateDeps = {},
+): { ready: Promise<"guest" | "unverified" | "verified">; dispose: () => void } {
+  const guestGates = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-guest-gate]")];
+  const unverifiedGates = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-unverified-gate]")];
+  const unlockedBlocks = [...root.querySelectorAll<HTMLElement>("[data-agents-mcp-unlocked]")];
+
+  let localDisposed = false;
+  const isGone = () => localDisposed || Boolean(deps.isDisposed?.());
+
+  const applyView = (state: "guest" | "unverified" | "verified") => {
+    if (isGone()) return;
+    for (const el of guestGates) el.hidden = state !== "guest";
+    for (const el of unverifiedGates) el.hidden = state !== "unverified";
+    for (const el of unlockedBlocks) el.hidden = state !== "verified";
+  };
+
+  if (guestGates.length === 0 && unverifiedGates.length === 0 && unlockedBlocks.length === 0) {
+    return { ready: Promise.resolve("guest"), dispose: () => undefined };
+  }
+
+  const evaluate = async (): Promise<"guest" | "unverified" | "verified"> => {
+    const cookie = deps.cookie ?? (typeof document !== "undefined" ? document.cookie : "");
+    if (!hasLoggedInCookie(cookie)) {
+      applyView("guest");
+      return "guest";
+    }
+    try {
+      const res = deps.fetchSessionMeFn
+        ? await deps.fetchSessionMeFn()
+        : deps.fetchFn
+          ? await deps.fetchFn("/api/auth/me", {
+              credentials: "same-origin",
+              headers: { Accept: "application/json" },
+            }).then(async (raw) => {
+              if (!raw.ok) return { ok: false, status: raw.status, member: null };
+              const data = (await raw.json()) as { member?: { email_verified?: boolean } };
+              return { ok: true, status: raw.status, member: data.member ?? null };
+            })
+          : await fetchSessionMe();
+      if (isGone()) return "guest";
+      if (res.status === 401) {
+        (deps.clearCookieFn ?? clearLoggedInCookie)();
+        applyView("guest");
+        return "guest";
+      }
+      if (!res.ok || !res.member) {
+        applyView("guest");
+        return "guest";
+      }
+      const nextState = res.member.email_verified === true ? "verified" : "unverified";
+      applyView(nextState);
+      return nextState;
+    } catch {
+      applyView("guest");
+      return "guest";
+    }
+  };
+
+  const target = deps.win === undefined ? (typeof window !== "undefined" ? window : null) : deps.win;
+  const onAuthState = (event: Event) => {
+    const detail = (event as CustomEvent<{ loggedIn?: boolean }>).detail;
+    if (detail?.loggedIn === false) {
+      applyView("guest");
+      return;
+    }
+    void evaluate();
+  };
+  target?.addEventListener("cs:auth-state", onAuthState);
+
+  return {
+    ready: evaluate(),
+    dispose: () => {
+      localDisposed = true;
+      target?.removeEventListener("cs:auth-state", onAuthState);
+    },
   };
 }

@@ -73,7 +73,9 @@ describe("/assistwen-app/ DOM", () => {
     expect([...buySection.querySelectorAll("[data-store-note]")].map(text)).toEqual([...STORE_NOTES]);
 
     expect(buy.noindex).toBe(false);
-    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe(
+      "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+    );
     expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
       "https://coloradostartups.org/assistwen-app/",
     );

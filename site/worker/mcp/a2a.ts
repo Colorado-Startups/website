@@ -1,8 +1,12 @@
-// Read-only, keyless A2A v1.0 HTTP+JSON SendMessage handler at /mcp/message:send.
-// Routes text queries to the existing open-data search() and siteDirectory()
-// helpers with zero AI/Neuron spend and zero mutation.
+// Read-only, OAuth 2.1-protected A2A v1.0 HTTP+JSON SendMessage handler at
+// /mcp/message:send. Routes authenticated text queries to the existing
+// open-data search() and siteDirectory() helpers with zero AI/Neuron spend
+// and zero mutation.
+import { verifyAiConnectorAccessToken } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
+import { appendVaryToken, buildMcpAuthChallengeResponse, extractBearerToken } from "./auth-response";
 import { loadOpenData } from "./data";
 import { recordMcpTelemetry } from "./telemetry";
 import { search, siteDirectory } from "./tools";
@@ -18,7 +22,8 @@ const MAX_A2A_HITS = 5;
 const A2A_CORS_HEADERS: ReadonlyArray<readonly [string, string]> = [
   ["Access-Control-Allow-Origin", "*"],
   ["Access-Control-Allow-Methods", "POST, OPTIONS"],
-  ["Access-Control-Allow-Headers", "Content-Type, Accept, A2A-Version"],
+  ["Access-Control-Allow-Headers", "Content-Type, Accept, Authorization, A2A-Version"],
+  ["Access-Control-Expose-Headers", "WWW-Authenticate"],
 ];
 
 function a2aHeaders(extra?: ReadonlyArray<readonly [string, string]>): Headers {
@@ -82,6 +87,45 @@ export async function handleA2aSendMessage(
     return errorResponse(429, "Too many requests. Try again in a minute.", [["Retry-After", "60"]]);
   }
 
+  // Require OAuth 2.1 Bearer auth with 0 D1 reads when Authorization is absent.
+  const prmUrl = `${url.origin}/.well-known/oauth-protected-resource/mcp`;
+  const authChallenge = (
+    status: 401 | 403,
+    error?: "invalid_token" | "insufficient_scope",
+    description?: string,
+    scope?: string,
+  ) =>
+    buildMcpAuthChallengeResponse({
+      status,
+      prmUrl,
+      origin: url.origin,
+      error,
+      errorDescription:
+        description ??
+        "A free Colorado Startups account is required to connect an AI agent. Sign in or create an account via OAuth 2.1.",
+      scope,
+      extraHeaders: a2aHeaders(),
+    });
+
+  const parsedBearer = extractBearerToken(request.headers.get("Authorization"));
+  if (parsedBearer.status === "missing") {
+    return authChallenge(401, undefined, undefined, "mcp:read");
+  }
+  if (parsedBearer.status === "malformed") {
+    return authChallenge(401, "invalid_token", "Malformed Authorization Bearer header");
+  }
+  const bearerToken = parsedBearer.token;
+
+  const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
+    expectedResource: `${url.origin}/mcp`,
+    requiredScopes: ["mcp:read"],
+  });
+  if (!verified.ok) {
+    return verified.code === "insufficient_scope"
+      ? authChallenge(403, "insufficient_scope", "Insufficient scope", "mcp:read")
+      : authChallenge(401, "invalid_token", "Access token is invalid, expired, or revoked");
+  }
+
   const contentType = (request.headers.get("Content-Type") ?? "").toLowerCase();
   if (!contentType.includes("application/json") && !contentType.includes("application/a2a+json")) {
     return errorResponse(415, "Unsupported Media Type");
@@ -114,8 +158,10 @@ export async function handleA2aSendMessage(
           `Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. Found ${hits.length} open-data match(es) for "${extracted.query}":`,
           ...hits.map((h) => `- ${h.name} (${h.type}): ${h.url}`),
         ].join("\n")
-      : `Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. No direct open-data matches found for "${extracted.query}". Explore ${directory.discovery.llms_txt} or query the 5 keyless MCP servers listed in parts[1].data.mcp_servers.`;
+      : `Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. No direct open-data matches found for "${extracted.query}". Explore ${directory.discovery.llms_txt} or query the 5 OAuth 2.1 MCP servers listed in parts[1].data.mcp_servers.`;
 
+  const okHeaders = a2aHeaders();
+  appendVaryToken(okHeaders, "Authorization");
   const response = new Response(
     JSON.stringify({
       message: {
@@ -135,7 +181,7 @@ export async function handleA2aSendMessage(
         ],
       },
     }),
-    { status: 200, headers: a2aHeaders() },
+    { status: 200, headers: okHeaders },
   );
   recordMcpTelemetry({
     request,
@@ -145,6 +191,8 @@ export async function handleA2aSendMessage(
     calls: [{ id: null, method: "a2a/message:send", toolName: "a2a_search" }],
     response,
     durationMs: Date.now() - startedAt,
+    authAiClientId: verified.aiClientId,
+    authenticated: true,
     precomputedOutcome: { ok: true },
   });
   return response;

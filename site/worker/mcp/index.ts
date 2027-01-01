@@ -1,20 +1,20 @@
-// /mcp and /mcp/<keeper>: the site's keyless, read-only MCP servers
-// (Streamable HTTP, stateless). worker/index.ts routes the paths here;
-// wrangler.jsonc lists them in run_worker_first. Two checks: a browser Origin
-// must be this site's own host (the MCP spec's DNS-rebinding rule; AI clients
-// often send no Origin), then MCP_RATE_LIMIT per IP, which fails open like
-// every limiter here (lib/ratelimit.ts). No tool spends money: they read the
-// /data/*.json files through ASSETS (data.ts), and event tools lazily merge
-// live auto-published community events from D1 (live-events.ts).
-import {
-  buildWwwAuthenticateHeader,
-  verifyAiConnectorAccessToken,
-} from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+// /mcp and /mcp/<keeper>: the site's OAuth 2.1-protected, read-only MCP
+// servers (Streamable HTTP, stateless). worker/index.ts routes the paths here;
+// wrangler.jsonc lists them in run_worker_first. Checks: CORS OPTIONS preflight,
+// browser Origin must be this site's own host (the MCP spec's DNS-rebinding
+// rule; AI clients often send no Origin), MCP_RATE_LIMIT per IP (fails open
+// like every limiter here in lib/ratelimit.ts), and a valid Bearer token from
+// a verified Colorado Startups account (0 D1 reads when Authorization is absent).
+// No tool spends money: they read the /data/*.json files through ASSETS
+// (data.ts), and event tools lazily merge live auto-published community events
+// from D1 (live-events.ts).
+import { verifyAiConnectorAccessToken } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { originValidationResponse } from "@modelcontextprotocol/server";
 
 import { readBodyCapped } from "../lib/forms";
 import { isRateLimited, webKey } from "../lib/ratelimit";
 import { A2A_SEND_MESSAGE_SUBPATH, handleA2aSendMessage } from "./a2a";
+import { appendVaryToken, buildMcpAuthChallengeResponse, extractBearerToken } from "./auth-response";
 import { loadOpenData } from "./data";
 import { isKeeperId, keeperMcpHandler, type KeeperId } from "./keepers";
 import { WRITE_MCP_TOOLS, type McpAuthContext } from "./member-tools";
@@ -24,29 +24,30 @@ import { extractMcpTelemetryCalls, recordMcpTelemetry } from "./telemetry";
 
 const MAX_RPC_BODY_BYTES = 64 * 1024;
 
+const MCP_PREFLIGHT_HEADERS: HeadersInit = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id",
+  "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+  "Cache-Control": "no-store",
+};
+
 function bearerErrorResponse(
   status: 401 | 403,
   prmUrl: string,
-  error: "invalid_token" | "insufficient_scope",
+  origin: string,
+  error?: "invalid_token" | "insufficient_scope",
   opts: { errorDescription?: string; scope?: string } = {},
 ): Response {
-  return Response.json(
-    { error },
-    {
-      status,
-      headers: {
-        "WWW-Authenticate": buildWwwAuthenticateHeader({
-          resourceMetadataUrl: prmUrl,
-          error,
-          ...(opts.errorDescription ? { errorDescription: opts.errorDescription } : {}),
-          ...(opts.scope ? { scope: opts.scope } : {}),
-        }),
-        "Access-Control-Expose-Headers": "WWW-Authenticate",
-        "Cache-Control": "no-store",
-        Vary: "Authorization",
-      },
-    },
-  );
+  return buildMcpAuthChallengeResponse({
+    status,
+    prmUrl,
+    origin,
+    error,
+    errorDescription: opts.errorDescription,
+    scope: opts.scope,
+  });
 }
 
 async function detectRequiredWriteScope(request: Request): Promise<string | null> {
@@ -128,10 +129,8 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   if (serverCardTarget) return handleServerCard(request, serverCardTarget, env);
 
   if (subpath === A2A_SEND_MESSAGE_SUBPATH) {
-    if (request.method !== "OPTIONS") {
-      const rejected = originValidationResponse(request, allowedHosts(url.hostname));
-      if (rejected) return rejected;
-    }
+    const rejected = originValidationResponse(request, allowedHosts(url.hostname));
+    if (rejected) return rejected;
     return handleA2aSendMessage(request, env, url, ctx);
   }
 
@@ -158,6 +157,10 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
   }
   const rejected = originValidationResponse(request, allowedHosts(url.hostname));
   if (rejected) return isLegacyKnowstor ? withLegacyKnowstorDeprecation(rejected) : rejected;
+  if (request.method === "OPTIONS") {
+    const preflight = new Response(null, { status: 204, headers: MCP_PREFLIGHT_HEADERS });
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(preflight) : preflight;
+  }
   const canonicalPath = isRoot ? MCP_PATH : `${MCP_PATH}/${keeper}`;
   const oauthResourcePath = isLegacyKnowstor ? `${MCP_PATH}/${LEGACY_KNOWSTOR_SLUG}` : canonicalPath;
   if (await isRateLimited(env.MCP_RATE_LIMIT, webKey(request, canonicalPath))) {
@@ -168,55 +171,55 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
     return isLegacyKnowstor ? withLegacyKnowstorDeprecation(limited) : limited;
   }
 
-  // Split-auth: keep anonymous read-only /mcp* 100% keyless (0 D1 reads when no
-  // Authorization header is sent). When an Authorization header IS sent, validate
-  // it strictly and never downgrade an invalid/expired/revoked token to anonymous.
-  const authHeader = request.headers.get("Authorization");
-  const hasAuthHeader = authHeader !== null;
-  let authContext: McpAuthContext | undefined;
-  if (hasAuthHeader) {
-    const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${oauthResourcePath}`;
-    const trimmed = authHeader.trim();
-    const bearerToken = /^Bearer\s+/i.test(trimmed) ? trimmed.replace(/^Bearer\s+/i, "").trim() : "";
-    if (!bearerToken) {
-      const err = bearerErrorResponse(401, prmUrl, "invalid_token", {
-        errorDescription: "Malformed Authorization Bearer header",
-      });
-      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
-    }
-
-    const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
-      expectedResource: `${url.origin}${oauthResourcePath}`,
-      requiredScopes: ["mcp:read"],
-    });
-    if (!verified.ok) {
-      const err =
-        verified.code === "insufficient_scope"
-          ? bearerErrorResponse(403, prmUrl, "insufficient_scope", { scope: "mcp:read" })
-          : bearerErrorResponse(401, prmUrl, "invalid_token", {
-              errorDescription: "Access token is invalid, expired, or revoked",
-            });
-      return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
-    }
-
-    if (isRoot && request.method === "POST" && !verified.scopes.includes("mcp:write")) {
-      const requiredWriteScope = await detectRequiredWriteScope(request);
-      if (requiredWriteScope) {
-        return bearerErrorResponse(403, prmUrl, "insufficient_scope", {
-          scope: requiredWriteScope === "mcp:read" ? "mcp:read" : `mcp:read ${requiredWriteScope}`,
-        });
-      }
-    }
-
-    authContext = {
-      memberId: verified.memberId,
-      grantId: verified.grantId,
-      clientId: verified.clientId,
-      aiClientId: verified.aiClientId,
-      scopes: verified.scopes,
-      db: env.DB,
-    };
+  // OAuth 2.1 + Bearer gate: every MCP protocol request requires a verified
+  // Colorado Startups account token. Reject missing or malformed Authorization
+  // headers immediately with 0 D1 reads and an RFC 9728 WWW-Authenticate
+  // challenge so compliant AI apps launch login and consent automatically.
+  const prmUrl = `${url.origin}/.well-known/oauth-protected-resource${oauthResourcePath}`;
+  const parsedBearer = extractBearerToken(request.headers.get("Authorization"));
+  if (parsedBearer.status === "missing") {
+    const err = bearerErrorResponse(401, prmUrl, url.origin, undefined, { scope: "mcp:read" });
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
   }
+  if (parsedBearer.status === "malformed") {
+    const err = bearerErrorResponse(401, prmUrl, url.origin, "invalid_token", {
+      errorDescription: "Malformed Authorization Bearer header",
+    });
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
+  }
+  const bearerToken = parsedBearer.token;
+
+  const verified = await verifyAiConnectorAccessToken(env.DB, bearerToken, {
+    expectedResource: `${url.origin}${oauthResourcePath}`,
+    requiredScopes: ["mcp:read"],
+  });
+  if (!verified.ok) {
+    const err =
+      verified.code === "insufficient_scope"
+        ? bearerErrorResponse(403, prmUrl, url.origin, "insufficient_scope", { scope: "mcp:read" })
+        : bearerErrorResponse(401, prmUrl, url.origin, "invalid_token", {
+            errorDescription: "Access token is invalid, expired, or revoked",
+          });
+    return isLegacyKnowstor ? withLegacyKnowstorDeprecation(err) : err;
+  }
+
+  if (isRoot && request.method === "POST" && !verified.scopes.includes("mcp:write")) {
+    const requiredWriteScope = await detectRequiredWriteScope(request);
+    if (requiredWriteScope) {
+      return bearerErrorResponse(403, prmUrl, url.origin, "insufficient_scope", {
+        scope: requiredWriteScope === "mcp:read" ? "mcp:read" : `mcp:read ${requiredWriteScope}`,
+      });
+    }
+  }
+
+  const authContext: McpAuthContext = {
+    memberId: verified.memberId,
+    grantId: verified.grantId,
+    clientId: verified.clientId,
+    aiClientId: verified.aiClientId,
+    scopes: verified.scopes,
+    db: env.DB,
+  };
 
   const startedAt = Date.now();
   const telemetryEnabled =
@@ -238,14 +241,13 @@ async function handleMcpInner(request: Request, env: Env, ctx?: ExecutionContext
       calls: telemetryCalls,
       response: finalRes,
       durationMs: Date.now() - startedAt,
-      authAiClientId: authContext?.aiClientId ?? null,
-      authenticated: Boolean(authContext),
+      authAiClientId: authContext.aiClientId,
+      authenticated: true,
       legacyAlias: isLegacyKnowstor,
     });
   }
-  if (!hasAuthHeader) return finalRes;
   const headers = new Headers(finalRes.headers);
   headers.set("Cache-Control", "no-store");
-  headers.append("Vary", "Authorization");
+  appendVaryToken(headers, "Authorization");
   return new Response(finalRes.body, { status: finalRes.status, statusText: finalRes.statusText, headers });
 }

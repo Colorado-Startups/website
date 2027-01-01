@@ -84,7 +84,9 @@ describe("/knowstor-app/ DOM", () => {
     expect(main.querySelector(`#open-source a[href='${KNOWSTOR_RELEASE_LINUX}']`)).not.toBeNull();
 
     expect(buy.noindex).toBe(false);
-    expect(page.querySelector("meta[name='robots']")).toBeNull();
+    expect(page.querySelector("meta[name='robots']")?.getAttribute("content")).toBe(
+      "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1",
+    );
     expect(page.querySelector("link[rel='canonical']")?.getAttribute("href")).toBe(
       "https://coloradostartups.org/knowstor-app/",
     );

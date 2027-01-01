@@ -11,7 +11,7 @@
   Cross-Origin-Resource-Policy: cross-origin
   Content-Signal: search=yes, ai-input=yes, ai-train=yes
 /
-  Link: </.well-known/api-catalog>; rel="api-catalog", </.well-known/ard.json>; rel="ard", </llms.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json", </.well-known/agent-card.json>; rel="describedby"; type="application/a2a-agent-card+json"
+  Link: </.well-known/api-catalog>; rel="api-catalog", </.well-known/ard.json>; rel="ard", </llms.txt>; rel="describedby"; type="text/plain", </llms-full.txt>; rel="describedby"; type="text/plain", </.well-known/ai-catalog.json>; rel="describedby"; type="application/ai-catalog+json", </.well-known/agent-card.json>; rel="describedby"; type="application/a2a-agent-card+json"
 /data/resources.json
   Link: <https://creativecommons.org/publicdomain/zero/1.0/>; rel="license"
   Access-Control-Allow-Origin: *

@@ -3,7 +3,7 @@
   "slug": "colorado-startups",
   "name": "Colorado Startups",
   "role": "Colorado startup ecosystem open-data and Hero Agent discovery hub",
-  "description": "Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. Keyless, read-only discovery hub for Colorado startup resources, all 7 leaderboards, events, perks, founder guides, 7 regional sites, and 10 open-source Hero Agents (CC0 1.0 open data).",
+  "description": "Colorado Startups MCP is an AI-powered Hero Agent run by Colorado Startups. OAuth 2.1-protected, read-only discovery hub for Colorado startup resources, all 7 leaderboards, events, perks, founder guides, 7 regional sites, and 10 open-source Hero Agents (CC0 1.0 open data). Requires a free Colorado Startups account to connect.",
   "version": "1.0.2",
   "provider": {
     "organization": "Colorado Startups, Ltd.",
@@ -30,11 +30,33 @@
   "defaultInputModes": ["text/plain", "application/json"],
   "defaultOutputModes": ["text/plain", "application/json"],
   "securitySchemes": {
-    "none": {
-      "type": "none",
-      "description": "Read-only keyless public access; no API key or sign-in required."
+    "oauth2": {
+      "oauth2SecurityScheme": {
+        "description": "Free Colorado Startups account required via OAuth 2.1 authorization code flow with PKCE S256.",
+        "oauth2MetadataUrl": "https://coloradostartups.org/.well-known/oauth-authorization-server",
+        "flows": {
+          "authorizationCode": {
+            "authorizationUrl": "https://coloradostartups.org/oauth/authorize/",
+            "tokenUrl": "https://coloradostartups.org/api/ai-oauth/token",
+            "pkceRequired": true,
+            "scopes": {
+              "mcp:read": "Read Colorado Startups MCP resources, open data, and member-scoped read views.",
+              "mcp:tools": "Run Colorado Startups MCP tools on your behalf."
+            }
+          }
+        }
+      }
     }
   },
+  "securityRequirements": [
+    {
+      "schemes": {
+        "oauth2": {
+          "list": ["mcp:read"]
+        }
+      }
+    }
+  ],
   "skills": [
     {
       "id": "colorado-startups-ecosystem",

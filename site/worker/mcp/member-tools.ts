@@ -1,7 +1,7 @@
 // Authenticated Bearer member tools for /mcp (Board #13 W-MCP-1).
 // Registered ONLY when a validated Bearer token is present on the request.
 // Kept in its own module so worker/mcp/server.ts preserves the exact count of
-// 11 keyless public tools checked by site/test/dom/connect.test.ts.
+// 11 core public-data tools checked by site/test/dom/connect.test.ts.
 import { listMemberAiGrants } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import type { McpServer } from "@modelcontextprotocol/server";
 import * as z from "zod";

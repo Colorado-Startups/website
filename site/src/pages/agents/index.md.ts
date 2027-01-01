@@ -23,7 +23,7 @@ export function GET({ site }: APIContext): Response {
     `Colympus overview: ${abs("/colympus/")}`,
     `Colympus app guide: ${abs("/colympus/app/")}`,
     "",
-    "## Live Open-Data MCP Servers (Free, Read-Only, Keyless)",
+    "## Live Open-Data MCP Servers (Free, Read-Only, OAuth 2.1 Account Required)",
     "",
     `- **${ROOT_MCP_KEEPER.name} (All-in-one)**: ${ALL_IN_ONE_MCP_URL} (server card: ${abs("/mcp/server-card")})`,
     `  ${ROOT_MCP_KEEPER.summary} ${ROOT_MCP_KEEPER.disclosure}`,

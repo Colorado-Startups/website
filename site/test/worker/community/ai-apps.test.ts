@@ -537,7 +537,7 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     expect(remainingCodes?.n).toBe(0);
   });
 
-  it("keeps /mcp keyless and anonymous", async () => {
+  it("requires OAuth 2.1 Bearer auth on /mcp", async () => {
     const res = await SELF.fetch(`${ORIGIN}/mcp`, {
       method: "POST",
       headers: {
@@ -555,7 +555,10 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
         },
       }),
     });
-    expect(res.status).toBe(200);
+    expect(res.status).toBe(401);
+    expect(res.headers.get("WWW-Authenticate")).toContain(
+      `resource_metadata="${ORIGIN}/.well-known/oauth-protected-resource/mcp"`,
+    );
   });
 
   it("purgeExpiredAiPairingData deletes expired rows and preserves active ones", async () => {

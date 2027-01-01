@@ -175,17 +175,23 @@ export function initConnectMcpDialog(
     return made;
   };
 
-  const syncAccountLink = (el: HTMLDialogElement) => {
+  // Intentionally uses the cs_logged_in=1 presence cookie hint for zero-latency
+  // dialog open without an extra /api/auth/me round-trip. Server-side /mcp*
+  // endpoints enforce verified OAuth 2.1 tokens on every request.
+  const syncAuthView = (el: HTMLDialogElement) => {
+    const loggedIn = hasLoggedInCookie(getCookie());
+    const gate = el.querySelector<HTMLElement>("[data-mcp-auth-gate]");
+    const content = el.querySelector<HTMLElement>("[data-mcp-auth-content]");
     const accountLink = el.querySelector<HTMLAnchorElement>("[data-mcp-account-link]");
-    if (accountLink) {
-      accountLink.hidden = !hasLoggedInCookie(getCookie());
-    }
+    if (gate) gate.hidden = loggedIn;
+    if (content) content.hidden = !loggedIn;
+    if (accountLink) accountLink.hidden = !loggedIn;
   };
 
   const open = () => {
     dialog ??= build();
     if (!dialog || dialog.open) return;
-    syncAccountLink(dialog);
+    syncAuthView(dialog);
     // Safari does not focus clicked buttons, so focus the trigger explicitly
     // before opening so closing returns keyboard focus to the launch point.
     button.focus();

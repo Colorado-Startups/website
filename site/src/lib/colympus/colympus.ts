@@ -262,7 +262,7 @@ export const TEAMMATES: readonly Teammate[] = [
     name: "Knowstor",
     title: "Keeper of Guides & Resources",
     role: "AI-Searchable Guides & Resource Hubs",
-    focus: "Curated guides, verified directories, link freshness, and keyless /mcp.",
+    focus: "Curated guides, verified directories, link freshness, and OAuth 2.1-protected /mcp.",
     track: "growth",
     artKey: "knowstor",
     appPage: "/knowstor-app/",

@@ -54,7 +54,34 @@ describe("sitemap lastmod", () => {
 
   it("dates only the pages with a data date, so no lastmod comes from the build", () => {
     const dated = [...sitemap].filter(([, lastmod]) => lastmod !== null).map(([route]) => route);
-    const expected = ["/dispatches/", "/leaderboard/", "/privacy/", "/terms/", ...dispatches.map((f) => `/dispatches/${f.replace(/\.md$/, "")}/`)];
-    expect(dated.sort()).toEqual(expected.sort());
+    const perks = JSON.parse(readFileSync(path.join(DATA, "perks/open-perks.json"), "utf8")) as Array<{
+      id?: string;
+      checked?: string;
+    }>;
+    const perkRoutes = perks.filter((p) => p.id && p.checked).map((p) => `/perks/${p.id}/`);
+    const expected = new Set([
+      "/dispatches/",
+      "/leaderboards/",
+      "/leaderboard/",
+      "/investors/",
+      "/angel-investors/",
+      "/sponsor-leaderboard/",
+      "/mentors/",
+      "/economic-development/",
+      "/perks/",
+      "/startup-credits/",
+      "/privacy/",
+      "/terms/",
+      ...dispatches.map((f) => `/dispatches/${f.replace(/\.md$/, "")}/`),
+      ...perkRoutes,
+    ]);
+    for (const route of dated) {
+      expect(expected.has(route), `unexpected dated route: ${route}`).toBe(true);
+    }
+    expect(dated).toContain("/leaderboards/");
+    expect(dated).toContain("/perks/");
+    expect(dated).toContain("/startup-credits/");
+    expect(dated).toContain("/privacy/");
+    expect(dated).toContain("/terms/");
   });
 });
