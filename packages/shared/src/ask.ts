@@ -34,8 +34,7 @@ export const AskRequestSchema = z.object({
 });
 export type AskRequest = z.infer<typeof AskRequestSchema>;
 
-// ResourcusRPC.ask() input (Slack through the service binding). No Turnstile:
-// the binding has no public URL. userKey is a salted hash of the Slack user id.
+// Legacy RPC ask input shape (kept for shared schema compatibility).
 export const RpcAskRequestSchema = z.object({
   question: z.string().trim().min(2).max(ASK_LIMITS.maxQuestionChars),
   caller: z.literal("slack"),
@@ -56,7 +55,7 @@ export const AskResponseSchema = z.object({
 export type AskResponse = z.infer<typeof AskResponseSchema>;
 
 // The reply when an ask cannot run at all: bad input, or a failure before any
-// fallback. ResourcusRPC returns it, and Communitas formats it for Slack.
+// fallback.
 export const ASK_ERROR_RESPONSE: AskResponse = {
   answer: "",
   citations: [],

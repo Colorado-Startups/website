@@ -1,6 +1,6 @@
 # Communitas welcome desk: who the visitor is -> what Communitas recommends.
 # Compiled at build time into a static island (no API, no model). Kinds map to
-# fixed URLs in packages/shared/src/communitas.ts (WAYS_IN).
+# fixed URLs in packages/shared/src/guildalf.ts (WAYS_IN).
 # L10 owns it since 2026-10-18.
 #
 # Rules:

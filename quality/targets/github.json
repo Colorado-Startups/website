@@ -27,8 +27,7 @@
         "<!-- codesmith:footer -->[\\s\\S]*?<!-- /codesmith:footer -->"
       ],
       "threat_model_covers": [
-        "site/worker/",
-        "workers/communitas/"
+        "site/worker/"
       ],
       "project_title": "Website"
     }

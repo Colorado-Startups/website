@@ -44,5 +44,4 @@ data/         site content; data/fixtures/ for local builds
 packages/     shared schemas
 scripts/      build and data scripts
 site/         the Astro site, its Worker, and tests
-workers/      the Guildalf (internal slug: communitas) Slack Worker
 ```

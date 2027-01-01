@@ -12,7 +12,6 @@
 # Openers never mention anyone, because Communitas never pings people.
 # "The future is bright" is Paul's own closing line, so Communitas does not use it.
 #
-# After any edit, run `node workers/communitas/scripts/sync-library.mjs`.
 
 - id: mon-welcome-1
   day: mon

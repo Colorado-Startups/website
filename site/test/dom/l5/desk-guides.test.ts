@@ -11,7 +11,7 @@ import { DIST_DIR, readDist, SITE_DIR } from "../pages";
 // building doors, on the home page and on /community/. Run `npm run build`
 // first (test:content does).
 
-const routes = parse(readFileSync(path.join(SITE_DIR, "../data/communitas/routes.yaml"), "utf8")) as {
+const routes = parse(readFileSync(path.join(SITE_DIR, "../data/guildalf/routes.yaml"), "utf8")) as {
   id: string;
   label: string;
 }[];

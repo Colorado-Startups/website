@@ -21,7 +21,6 @@ on:
       - "package-lock.json"
       - "package.json"
       - "site/package.json"
-      - "workers/communitas/package.json"
       - "packages/shared/package.json"
       - "04_tools/package_age.py"
       - ".github/workflows/dependency-age.yml"

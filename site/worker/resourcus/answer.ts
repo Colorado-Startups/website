@@ -1,5 +1,4 @@
-// The Resourcus core both callers share: POST /api/ask (web) and
-// ResourcusRPC.ask() (Slack). One implementation, two doors.
+// The Resourcus core: POST /api/ask (web).
 //
 // The pipeline, in order. Every step that can fail falls back to an answer
 // built from our own data with no model involved, so a failure never reaches

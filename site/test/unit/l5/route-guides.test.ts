@@ -6,7 +6,7 @@ import { WAYS_IN, type WayInKind, type WelcomeRoute, WelcomeRouteSchema } from "
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { deskSteps, WAY_LABELS } from "../../../src/lib/communitas/route";
+import { deskSteps, WAY_LABELS } from "../../../src/lib/guildalf/route";
 import { GUIDE_SLUGS, GUIDES, guidePath, type GuideSlug } from "../../../src/lib/guides/guides";
 
 // Card #150: the idea and building doors open the matching founder guide. The
@@ -15,7 +15,7 @@ import { GUIDE_SLUGS, GUIDES, guidePath, type GuideSlug } from "../../../src/lib
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const routes: WelcomeRoute[] = (
-  parse(readFileSync(path.join(ROOT, "data/communitas/routes.yaml"), "utf8")) as unknown[]
+  parse(readFileSync(path.join(ROOT, "data/guildalf/routes.yaml"), "utf8")) as unknown[]
 ).map((r) => WelcomeRouteSchema.parse(r));
 
 const GUIDE_KINDS: [WayInKind, GuideSlug][] = [

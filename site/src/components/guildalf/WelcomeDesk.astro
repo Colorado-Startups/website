@@ -7,17 +7,17 @@
 // Full (/community/): the heading, the keeper's portrait and intro, each
 // door's steps with their notes, the Resourcus handoff and the disclosure.
 // Compact (home, step P4): the same doors in the same order and one group,
-// each opening to two rows from doorPlan() in src/lib/communitas/doors.ts:
+// each opening to two rows from doorPlan() in src/lib/guildalf/doors.ts:
 // the weekly Slack thread to start in with a Join the Slack link, and up to
 // three Startup Resources picks with a link to the rest. No keeper portrait
 // and no keeper name, so no disclosure line either; the host band
 // (PickDoor.astro) gives the heading and the next event. A door's body holds
 // at most 30 words (site/test/dom/home/home-budget.test.ts). The Join the
-// Slack links point at the hero's Google Form note (lib/communitas/join.ts),
+// Slack links point at the hero's Google Form note (lib/guildalf/join.ts),
 // so the compact desk belongs on home only.
 //
-// Static HTML compiled at build time from data/communitas/routes.yaml through
-// deskSteps() in src/lib/communitas/route.ts. No API, no model call and no
+// Static HTML compiled at build time from data/guildalf/routes.yaml through
+// deskSteps() in src/lib/guildalf/route.ts. No API, no model call and no
 // JavaScript: each answer is a <details> door, and the shared `name` makes
 // them one group, so opening a door closes the others. Every link goes
 // through WAYS_IN. Free-text questions go to Resourcus on the Canvas.
@@ -36,8 +36,8 @@
 import { VISITOR_KINDS, WAYS_IN } from "@cs/shared";
 import { getCollection } from "astro:content";
 
-import { doorPlan } from "../../lib/communitas/doors";
-import { deskSteps } from "../../lib/communitas/route";
+import { doorPlan } from "../../lib/guildalf/doors";
+import { deskSteps } from "../../lib/guildalf/route";
 import { joinAttrs, trackAttrs } from "../../lib/track-attrs";
 import { portraitAlt } from "../art/keepers";
 import Portrait from "../art/Portrait.astro";

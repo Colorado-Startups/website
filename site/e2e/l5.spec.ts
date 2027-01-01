@@ -12,13 +12,13 @@ const DESK = ".welcome-desk";
 
 // Door labels come from routes.yaml, so a copy edit there cannot leave these
 // locators looking for a door that no longer exists.
-const routes = parse(readFileSync(new URL("../../data/communitas/routes.yaml", import.meta.url), "utf8")) as {
+const routes = parse(readFileSync(new URL("../../data/guildalf/routes.yaml", import.meta.url), "utf8")) as {
   id: string;
   label: string;
 }[];
 function doorLabel(id: string): string {
   const label = routes.find((r) => r.id === id)?.label;
-  if (!label) throw new Error(`data/communitas/routes.yaml has no door "${id}"`);
+  if (!label) throw new Error(`data/guildalf/routes.yaml has no door "${id}"`);
   return label;
 }
 const IDEA = doorLabel("idea");

@@ -25,7 +25,7 @@ export interface DeskStep {
   href: string;
   /** Link text. It says exactly where the link goes. */
   label: string;
-  /** Why this step fits the visitor, from data/communitas/routes.yaml. */
+  /** Why this step fits the visitor, from data/guildalf/routes.yaml. */
   note: string;
 }
 
@@ -75,7 +75,7 @@ function toStep(rec: WelcomeRoute["recommends"][number]): DeskStep {
  * Which ways in Communitas recommends to one visitor.
  *
  * Input: the visitor's answer ("idea", "building", "talent" and so on) and
- * every route from data/communitas/routes.yaml. Output: the steps to show, in
+ * every route from data/guildalf/routes.yaml. Output: the steps to show, in
  * order. Use toStep() to turn a recommendation into a step.
  *
  * The choices this function makes:

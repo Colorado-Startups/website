@@ -8,7 +8,6 @@
     "test:unit": {"run": ["npm", "run", "test:unit"], "shard": ["--", "--shard={index}/{total}"]},
     "test:worker": {"run": ["npm", "run", "test:worker"], "shard": ["--", "--shard={index}/{total}"]},
     "test:dom": {"run": ["npm", "run", "test:dom"], "shard": ["--", "--shard={index}/{total}"], "before": [["npm", "run", "build"]], "timeout": 30},
-    "test:communitas": {"run": ["npm", "run", "test:communitas"], "shard": ["--", "--shard={index}/{total}"]},
     "test:e2e": {"run": ["npm", "run", "test:e2e"], "shard": ["--", "--shard={index}/{total}"], "before": [["npm", "run", "-w", "@cs/site", "e2e:install"]], "timeout": 30},
     "test:ai-visibility": {"run": ["npm", "run", "test:ai-visibility"]},
     "test:sites": {"run": ["npm", "run", "test:sites"]},

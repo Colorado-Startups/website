@@ -19,11 +19,6 @@
           "file": "\\.test\\.ts$"
         },
         {
-          "label": "Worker: Communitas",
-          "dir": "workers/communitas/test/",
-          "file": "\\.test\\.ts$"
-        },
-        {
           "label": "End to end",
           "dir": "site/e2e/",
           "file": "\\.(spec|test)\\.ts$",

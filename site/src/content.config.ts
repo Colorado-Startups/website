@@ -1,6 +1,6 @@
 // Every content collection, in one place. Orchestrator-owned: lanes write the
 // data files, not this config. Schemas come from @cs/shared so the build, the
-// Worker and the Communitas Worker validate the same shapes.
+// and the Worker validate the same shapes.
 //
 // Layout of data/ (repo root), one owner per folder. These are collections:
 //   resources/<stage>/<id>.yaml      L3  one resource per file
@@ -9,8 +9,8 @@
 //   team/dwarves.yaml                L10 (copy; L4, L5 and L9 read it)
 //   team/people.yaml                 L9
 //   team/positions.yaml              L9  open positions for people
-//   communitas/routes.yaml           L5  welcome desk routes
-//   communitas/threads.yaml          L5  approved Slack thread openers
+//   guildalf/routes.yaml             L5  welcome desk routes
+//   guildalf/threads.yaml            L5  approved weekly thread openers
 //   dispatches/*.md                  L1  Publicus's public log
 //   legal/*.md                       L6  privacy policy and other legal pages
 //
@@ -20,7 +20,6 @@
 //   positions/*.yaml                 lib/seats/load.ts; scripts/positions/sync-volunteers.mjs writes all but facts.yaml
 //   events/upcoming.json             components/events/events.ts; scripts/events/fetch-ics.mjs writes it
 //   credits/startup-programs.json    lib/guides/credits.ts
-//   communitas/slack.yaml            workers/communitas/scripts/library.mjs
 
 import {
   AngelInvestorEditionSchema,
@@ -129,15 +128,14 @@ const positions = defineCollection({
 });
 
 const welcomeRoutes = defineCollection({
-  loader: file(`${DATA}/communitas/routes.yaml`),
+  loader: file(`${DATA}/guildalf/routes.yaml`),
   schema: WelcomeRouteSchema,
 });
 
-// The build checks threads.yaml against ThreadOpenerSchema here, and the
-// Communitas Worker validates and posts it. The only page that reads it is
-// home, for the Slack threads behind its doors (WelcomeDesk compact, step P4).
+// The build checks threads.yaml against ThreadOpenerSchema here. Home reads
+// it for the weekly threads behind its doors (WelcomeDesk compact, step P4).
 const threads = defineCollection({
-  loader: file(`${DATA}/communitas/threads.yaml`),
+  loader: file(`${DATA}/guildalf/threads.yaml`),
   schema: ThreadOpenerSchema,
 });
 

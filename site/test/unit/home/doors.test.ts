@@ -25,13 +25,13 @@ import {
   EVENT_TITLE_WORDS,
   picksHref,
   resourceHref,
-} from "../../../src/lib/communitas/doors";
-import { SLACK_JOIN } from "../../../src/lib/communitas/join";
+} from "../../../src/lib/guildalf/doors";
+import { SLACK_JOIN } from "../../../src/lib/guildalf/join";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
 const read = (p: string) => readFileSync(path.join(ROOT, p), "utf8");
-const routes = (parse(read("data/communitas/routes.yaml")) as unknown[]).map((r) => WelcomeRouteSchema.parse(r));
-const threads = (parse(read("data/communitas/threads.yaml")) as unknown[]).map((t) => ThreadOpenerSchema.parse(t));
+const routes = (parse(read("data/guildalf/routes.yaml")) as unknown[]).map((r) => WelcomeRouteSchema.parse(r));
+const threads = (parse(read("data/guildalf/threads.yaml")) as unknown[]).map((t) => ThreadOpenerSchema.parse(t));
 
 const card = (id: string, name = id, type: ResourceCard["type"] = "education", substage = "educate"): ResourceCard =>
   ({ id, name, type, substage }) as ResourceCard;

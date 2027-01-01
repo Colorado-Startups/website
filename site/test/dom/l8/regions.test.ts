@@ -23,7 +23,7 @@ import { refreshBand } from "../../../src/components/events/this-week";
 import { REGION_CLIP, type RegionArtId } from "../../../src/components/art/keepers";
 import { THEME_REGION_IDS } from "../../../src/components/home/theme-regions";
 import { CALENDAR_TIMEZONE } from "../../../src/components/info/links";
-import { SLACK_JOIN } from "../../../src/lib/communitas/join";
+import { SLACK_JOIN } from "../../../src/lib/guildalf/join";
 import { regionForCity, REGIONS } from "../../../src/lib/regions/match";
 import { summaryAfterLede } from "../../../src/lib/regions/page";
 import { DIST_DIR, readDist, SITE_DIR } from "../pages";

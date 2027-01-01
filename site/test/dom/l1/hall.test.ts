@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
 import { STARTUP_COMMUNITY_PROJECT_URL } from "../../../src/components/hall/channels";
-import { SLACK_JOIN } from "../../../src/lib/communitas/join";
+import { SLACK_JOIN } from "../../../src/lib/guildalf/join";
 import { builtPages, DIST_DIR, readDist, SITE_DIR } from "../pages";
 
 // L1: the Hall front as it ships. Built HTML from dist/ (run `npm run build`

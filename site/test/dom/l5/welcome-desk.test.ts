@@ -12,7 +12,7 @@ import { readDist, SITE_DIR } from "../pages";
 // first; test:content does). The desk must work with no JavaScript at all, so
 // these tests read the static markup and never run a script.
 
-const routes = parse(readFileSync(path.join(SITE_DIR, "../data/communitas/routes.yaml"), "utf8")) as {
+const routes = parse(readFileSync(path.join(SITE_DIR, "../data/guildalf/routes.yaml"), "utf8")) as {
   id: string;
   label: string;
 }[];

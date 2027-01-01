@@ -1,5 +1,5 @@
 // The network rule both Worker test pools share (site/test/worker/msw.ts and
-// workers/communitas/test/net-guard-setup.ts): a test reaches loopback, which
+// a test reaches loopback, which
 // is the pool's own traffic, and nothing else unless a handler or a fake
 // answers it. No dependencies, so the Communitas pool can import it.
 //

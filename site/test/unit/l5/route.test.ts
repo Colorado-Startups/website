@@ -6,13 +6,13 @@ import { VISITOR_KINDS, WAYS_IN, type WelcomeRoute, WelcomeRouteSchema } from "@
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { deskSteps, MAX_STEPS, routeNewcomer, WAY_LABELS } from "../../../src/lib/communitas/route";
+import { deskSteps, MAX_STEPS, routeNewcomer, WAY_LABELS } from "../../../src/lib/guildalf/route";
 
 // The contract around routeNewcomer(). Any body Paul writes must keep these
 // true; deskSteps() enforces the hard rules again whatever the body returns.
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../..");
-const routes: WelcomeRoute[] = (parse(readFileSync(path.join(ROOT, "data/communitas/routes.yaml"), "utf8")) as unknown[]).map(
+const routes: WelcomeRoute[] = (parse(readFileSync(path.join(ROOT, "data/guildalf/routes.yaml"), "utf8")) as unknown[]).map(
   (r) => WelcomeRouteSchema.parse(r),
 );
 

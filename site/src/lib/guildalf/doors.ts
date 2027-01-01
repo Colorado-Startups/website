@@ -46,7 +46,7 @@ export interface DoorPlan {
     title: string;
     /** "Monday Welcome thread, weekly in the Slack." */
     line: string;
-    /** Join the Slack, described by the hero's note (lib/communitas/join.ts). */
+    /** Join the Slack, described by the hero's note (lib/guildalf/join.ts). */
     join: DoorLink & { describedBy: string };
   };
   resources: {
