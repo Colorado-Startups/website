@@ -1,0 +1,715 @@
+---
+// /connect/ai-rankings/: Permanent visual reference backing the Q4 2026 AI app
+// order on /connect/, header ConnectMcpDialog, and /account/#ai-apps.
+// Data comes directly from data/ai-app-rankings.yaml (snapshot 2026-12-31).
+import { parse } from "yaml";
+import { z } from "zod";
+
+import rankingsRaw from "../../../../data/ai-app-rankings.yaml?raw";
+import { CLIENT_LOGO_URLS } from "../../components/account/oauth-icons";
+import { organizationRef, websiteId } from "../../components/hall/org";
+import Button from "../../components/ui/Button.astro";
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import { AI_DESKTOP_CLIENT_IDS } from "../../lib/auth/oauth-catalog";
+
+const VelocityShiftSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  group: z.enum(["open", "desktop"]),
+  direction: z.enum(["rising", "cooling"]),
+  metricLabel: z.string().min(1),
+  oct: z.number().nonnegative(),
+  nov: z.number().nonnegative(),
+  dec: z.number().nonnegative(),
+  octLabel: z.string().min(1),
+  novLabel: z.string().min(1),
+  decLabel: z.string().min(1),
+  deltaLabel: z.string().min(1),
+});
+
+const RankedAppSchema = z.object({
+  id: z.enum(AI_DESKTOP_CLIENT_IDS),
+  rank: z.number().int().positive(),
+  name: z.string().min(1),
+  featured: z.boolean(),
+  license: z.string().min(1),
+  surfaces: z.string().min(1),
+  coloradoCity: z.string().optional(),
+  primaryMetric: z.string().min(1),
+  secondaryMetric: z.string().min(1),
+  barScore: z.number().min(0).max(100),
+  trend: z.enum(["rising", "steady", "cooling"]),
+  rationale: z.string().min(1),
+});
+
+const RankingsSchema = z.object({
+  snapshotDate: z.string().min(1),
+  period: z.string().min(1),
+  title: z.string().min(1),
+  summary: z.string().min(1),
+  sources: z.array(
+    z.object({
+      name: z.string().min(1),
+      metric: z.string().min(1),
+      url: z.string().url(),
+    }),
+  ),
+  velocityShifts: z.array(VelocityShiftSchema),
+  lightSide: z.array(RankedAppSchema).min(1),
+  darkSide: z.array(RankedAppSchema).min(1),
+  excludedOrWatched: z.array(
+    z.object({
+      name: z.string().min(1),
+      side: z.string().min(1),
+      q4Signal: z.string().min(1),
+      reason: z.string().min(1),
+    }),
+  ),
+});
+
+const data = RankingsSchema.parse(parse(rankingsRaw));
+const totalApps = data.lightSide.length + data.darkSide.length;
+const risers = data.velocityShifts.filter((v) => v.direction === "rising");
+const cooling = data.velocityShifts.filter((v) => v.direction === "cooling");
+
+function sparkPct(value: number, max: number): number {
+  if (max <= 0) return 0;
+  return Math.max(6, Math.round((value / max) * 100));
+}
+
+function trendLabel(trend: "rising" | "steady" | "cooling"): string {
+  if (trend === "rising") return "Rising";
+  if (trend === "cooling") return "Cooling";
+  return "Steady";
+}
+
+const site = Astro.site!;
+const pageUrl = new URL("/connect/ai-rankings/", site).toString();
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebPage",
+      name: data.title,
+      description: data.summary,
+      url: pageUrl,
+      isPartOf: { "@id": websiteId(site) },
+      publisher: organizationRef(site),
+      dateModified: data.snapshotDate,
+    },
+    {
+      "@type": "Dataset",
+      name: data.title,
+      description: data.summary,
+      url: pageUrl,
+      license: "https://creativecommons.org/publicdomain/zero/1.0/",
+      creator: organizationRef(site),
+      temporalCoverage: "2026-10-01/2026-12-31",
+    },
+  ],
+};
+---
+
+<BaseLayout title={data.title} description={data.summary} jsonLd={jsonLd}>
+  <span data-pagefind-filter="type:Guides"></span>
+
+  <section class="section section--band rank-hero" aria-labelledby="rankings-title">
+    <div class="wrap stack">
+      <p class="kicker">Open State Telemetry · {data.period}</p>
+      <h1 id="rankings-title">{data.title}</h1>
+      <p class="lede">{data.summary}</p>
+      <div class="rank-kpis" role="list" aria-label="Snapshot summary">
+        <span class="hall-badge hall-badge--gold" role="listitem">{data.lightSide.length} Light Side</span>
+        <span class="hall-badge hall-badge--fire" role="listitem">{data.darkSide.length} Dark Side</span>
+        <span class="hall-badge hall-badge--sky" role="listitem">{totalApps} MCP Apps</span>
+        <span class="hall-badge hall-badge--pine" role="listitem">{data.sources.length} Telemetry Sources</span>
+        <span class="hall-badge" role="listitem">Snapshot: {data.snapshotDate}</span>
+      </div>
+      <div class="btn-row">
+        <Button variant="primary" href="/connect/">Connect your AI</Button>
+        <Button variant="secondary" href="#light-side">Jump to Light Side</Button>
+        <Button variant="secondary" href="#dark-side">Jump to Dark Side</Button>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="momentum" aria-labelledby="momentum-title">
+    <div class="wrap stack">
+      <div class="stack rank-section-head">
+        <p class="kicker">Oct to Nov to Dec 2026</p>
+        <h2 id="momentum-title">Q4 2026 Momentum &amp; Velocity Shifts</h2>
+        <p class="meta">
+          Monthly telemetry trajectories showing why DeepSeek Harness, Open WebUI, Kilo Code, Paperclip, and Hermes
+          rose while OpenClaw, Mistral Vibe, and AnythingLLM cooled off.
+        </p>
+      </div>
+
+      <div class="rank-shift-split">
+        <div class="stack">
+          <h3 class="rank-shift-heading">Rising in Q4 2026 ({risers.length})</h3>
+          <div class="rank-spark-grid" data-velocity-risers>
+            {risers.map((item) => {
+              const peak = Math.max(item.oct, item.nov, item.dec);
+              return (
+                <article class="panel rank-spark-card" data-velocity-card={item.id}>
+                  <div class="rank-spark-card__head">
+                    <strong>{item.name}</strong>
+                    <span class="hall-badge hall-badge--pine">{item.deltaLabel}</span>
+                  </div>
+                  <p class="meta">{item.metricLabel}</p>
+                  <div class="rank-spark-bars" aria-hidden="true">
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--rise" style={`height:${sparkPct(item.oct, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Oct</span>
+                    </div>
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--rise" style={`height:${sparkPct(item.nov, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Nov</span>
+                    </div>
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--rise" style={`height:${sparkPct(item.dec, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Dec</span>
+                    </div>
+                  </div>
+                  <p class="rank-spark-values meta">
+                    Oct {item.octLabel} · Nov {item.novLabel} · Dec <strong>{item.decLabel}</strong>
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+
+        <div class="stack">
+          <h3 class="rank-shift-heading">Cooling in Q4 2026 ({cooling.length})</h3>
+          <div class="rank-spark-grid" data-velocity-cooling>
+            {cooling.map((item) => {
+              const peak = Math.max(item.oct, item.nov, item.dec);
+              return (
+                <article class="panel rank-spark-card" data-velocity-card={item.id}>
+                  <div class="rank-spark-card__head">
+                    <strong>{item.name}</strong>
+                    <span class="hall-badge hall-badge--fire">{item.deltaLabel}</span>
+                  </div>
+                  <p class="meta">{item.metricLabel}</p>
+                  <div class="rank-spark-bars" aria-hidden="true">
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--cool" style={`height:${sparkPct(item.oct, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Oct</span>
+                    </div>
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--cool" style={`height:${sparkPct(item.nov, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Nov</span>
+                    </div>
+                    <div class="rank-spark-col">
+                      <span class="rank-spark-bar rank-spark-bar--cool" style={`height:${sparkPct(item.dec, peak)}%`}></span>
+                      <span class="rank-spark-lbl">Dec</span>
+                    </div>
+                  </div>
+                  <p class="rank-spark-values meta">
+                    Oct {item.octLabel} · Nov {item.novLabel} · Dec <strong>{item.decLabel}</strong>
+                  </p>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--band" id="light-side" aria-labelledby="light-side-title">
+    <div class="wrap stack">
+      <div class="rank-group-head">
+        <div class="rank-group-intro">
+          <img
+            class="rank-mascot"
+            src="/art/open-state/light-side-128.webp"
+            srcset="/art/open-state/light-side-128.webp 1x, /art/open-state/light-side-256.webp 2x"
+            alt="Ray Sunwalker (Jedidiah Openah), Light Side heroine holding her glowing gold-yellow blade, AI-made"
+            width="56"
+            height="56"
+            loading="lazy"
+            decoding="async"
+          />
+          <div>
+            <p class="kicker">Open Weight Models &amp; Open Training Data</p>
+            <h2 id="light-side-title">Light Side ({data.lightSide.length})</h2>
+          </div>
+        </div>
+        <p class="meta">
+          Top 7 featured tiles on <a href="/connect/">/connect/</a> are 100% open-source codebases ranked by composite
+          Q4 2026 usage with verified native remote MCP support.
+        </p>
+      </div>
+
+      <ol class="rank-list" data-ranking-list="light" role="list">
+        {data.lightSide.map((app) => (
+          <li class:list={["panel rank-row", app.featured && "rank-row--featured"]} data-ranking-row={app.id}>
+            <div class="rank-row__main">
+              <span class="rank-row__num" aria-label={`Rank ${app.rank}`}>#{app.rank}</span>
+              <span class="rank-logo" aria-hidden="true">
+                <img src={CLIENT_LOGO_URLS[app.id]} alt="" width="24" height="24" loading="lazy" decoding="async" />
+              </span>
+              <div class="rank-row__title">
+                <div class="rank-row__badges">
+                  <strong>{app.name}</strong>
+                  {app.featured && <span class="hall-badge hall-badge--gold">Top 7</span>}
+                  {app.coloradoCity && <span class="hall-badge hall-badge--gold">{app.coloradoCity}</span>}
+                  <span class="hall-badge">{app.license}</span>
+                  <span class="hall-badge hall-badge--sky">{app.surfaces}</span>
+                  <span
+                    class:list={[
+                      "hall-badge",
+                      app.trend === "rising" && "hall-badge--pine",
+                      app.trend === "cooling" && "hall-badge--fire",
+                    ]}
+                  >
+                    {trendLabel(app.trend)}
+                  </span>
+                </div>
+                <p class="meta rank-row__rationale">{app.rationale}</p>
+              </div>
+              <a class="btn btn--stone rank-row__cta" href={`/connect/?client=${app.id}#setup`}>
+                Connect
+              </a>
+            </div>
+            <div class="rank-row__metrics">
+              <div class="rank-bar-track" aria-hidden="true">
+                <span class="rank-bar-fill rank-bar-fill--light" style={`width:${app.barScore}%`}></span>
+              </div>
+              <p class="rank-metric-text">
+                <strong>{app.primaryMetric}</strong> · <span class="meta">{app.secondaryMetric}</span>
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--lit" id="dark-side" aria-labelledby="dark-side-title">
+    <div class="wrap stack">
+      <div class="rank-group-head">
+        <div class="rank-group-intro">
+          <img
+            class="rank-mascot"
+            src="/art/open-state/dark-side-128.webp"
+            srcset="/art/open-state/dark-side-128.webp 1x, /art/open-state/dark-side-256.webp 2x"
+            alt="Emperor Pimpletine (Darkth Closidius), Dark Side hooded sovereign holding his glowing red blade, AI-made"
+            width="56"
+            height="56"
+            loading="lazy"
+            decoding="async"
+          />
+          <div>
+            <p class="kicker">Closed Weight Models &amp; Closed Training Data</p>
+            <h2 id="dark-side-title">Dark Side ({data.darkSide.length})</h2>
+          </div>
+        </div>
+        <p class="meta">
+          Using closed models? Well that&apos;s your choice, we&apos;re here to give you a steady nudge back toward the
+          Light Side. Ranked strictly by Q4 2026 reach and developer installs, with one distinct app per entry.
+        </p>
+      </div>
+
+      <ol class="rank-list" data-ranking-list="dark" role="list">
+        {data.darkSide.map((app) => (
+          <li class:list={["panel rank-row", app.featured && "rank-row--featured-dark"]} data-ranking-row={app.id}>
+            <div class="rank-row__main">
+              <span class="rank-row__num" aria-label={`Rank ${app.rank}`}>#{app.rank}</span>
+              <span class="rank-logo" aria-hidden="true">
+                <img src={CLIENT_LOGO_URLS[app.id]} alt="" width="24" height="24" loading="lazy" decoding="async" />
+              </span>
+              <div class="rank-row__title">
+                <div class="rank-row__badges">
+                  <strong>{app.name}</strong>
+                  {app.featured && <span class="hall-badge hall-badge--fire">Top 7</span>}
+                  <span class="hall-badge hall-badge--sky">{app.surfaces}</span>
+                  <span
+                    class:list={[
+                      "hall-badge",
+                      app.trend === "rising" && "hall-badge--pine",
+                      app.trend === "cooling" && "hall-badge--fire",
+                    ]}
+                  >
+                    {trendLabel(app.trend)}
+                  </span>
+                </div>
+                <p class="meta rank-row__rationale">{app.rationale}</p>
+              </div>
+              <a class="btn btn--stone rank-row__cta" href={`/connect/?client=${app.id}#setup`}>
+                Connect
+              </a>
+            </div>
+            <div class="rank-row__metrics">
+              <div class="rank-bar-track" aria-hidden="true">
+                <span class="rank-bar-fill rank-bar-fill--dark" style={`width:${app.barScore}%`}></span>
+              </div>
+              <p class="rank-metric-text">
+                <strong>{app.primaryMetric}</strong> · <span class="meta">{app.secondaryMetric}</span>
+              </p>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+
+  <section class="section section--band" id="methodology" aria-labelledby="methodology-title">
+    <div class="wrap stack">
+      <h2 id="methodology-title">Methodology, Inflation Guardrails &amp; Watchlist</h2>
+      <div class="rank-method-grid">
+        <article class="panel stack">
+          <h3>Single-release peak beats raw update sums</h3>
+          <p class="meta">
+            Apps that ship daily builds inflate cumulative GitHub Release download totals. Checking peak single-release
+            installers (excluding .yml, .json, .sig, and .blockmap files) isolates real active desktops: Ollama 3.3M,
+            Zed 933k, Jan 327k, Goose 146k, OpenCode 133k, Cherry Studio 66k, and AnythingLLM 23k per release.
+          </p>
+        </article>
+        <article class="panel stack">
+          <h3>Cross-checking npx and CI spikes</h3>
+          <p class="meta">
+            Tools invoked via npx or automated pipelines multiply raw npm and PyPI counts. Every ranking cross-checks
+            package downloads against Homebrew 90-day installs, VS Code Marketplace counts, and consumer MAU so one
+            noisy channel never dominates the list.
+          </p>
+        </article>
+        <article class="panel stack">
+          <h3>Open-source Top 7 &amp; remote MCP gate</h3>
+          <p class="meta">
+            Every app on /connect/ uses one prompt to connect keyless Streamable HTTP MCP. Light Side Top 7 stays 100%
+            open-source codebases (placing closed-binary LM Studio at #8). One distinct app per entry: ChatGPT and Codex
+            are separate, as are Grok and Grok Build.
+          </p>
+        </article>
+      </div>
+
+      <div class="panel stack">
+        <h3>Telemetry sources ({data.sources.length})</h3>
+        <ul class="rank-sources-list" role="list">
+          {data.sources.map((src) => (
+            <li>
+              <strong>{src.name}</strong>: <span class="meta">{src.metric}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      <div class="panel stack">
+        <h3>Watchlist &amp; excluded apps ({data.excludedOrWatched.length})</h3>
+        <div class="rank-table-wrap">
+          <table class="rank-table" data-watchlist-table>
+            <thead>
+              <tr>
+                <th scope="col">App</th>
+                <th scope="col">Status</th>
+                <th scope="col">Q4 2026 Signal</th>
+                <th scope="col">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.excludedOrWatched.map((row) => (
+                <tr>
+                  <th scope="row">{row.name}</th>
+                  <td>
+                    <span class="hall-badge">{row.side}</span>
+                  </td>
+                  <td>{row.q4Signal}</td>
+                  <td>{row.reason}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="btn-row">
+        <Button variant="primary" href="/connect/">Go to Connect your AI</Button>
+        <Button variant="secondary" href="/account/#ai-apps">Manage paired AI apps</Button>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .rank-hero .kicker {
+    margin: 0;
+  }
+
+  .rank-kpis {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .rank-section-head {
+    max-width: 48rem;
+  }
+
+  .rank-shift-split {
+    display: grid;
+    gap: 1.5rem;
+  }
+
+  @media (min-width: 60rem) {
+    .rank-shift-split {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .rank-shift-heading {
+    margin: 0;
+    font-size: 1.15rem;
+  }
+
+  .rank-spark-grid {
+    display: grid;
+    gap: 0.9rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+
+  .rank-spark-card {
+    display: grid;
+    gap: 0.5rem;
+    padding: 1rem;
+  }
+
+  .rank-spark-card__head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+
+  .rank-spark-bars {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+    align-items: end;
+    height: 4.5rem;
+    padding-top: 0.35rem;
+  }
+
+  .rank-spark-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    height: 100%;
+  }
+
+  .rank-spark-bar {
+    width: 100%;
+    max-width: 2.2rem;
+    border-radius: 0.3rem 0.3rem 0 0;
+    min-height: 0.35rem;
+  }
+
+  .rank-spark-bar--rise {
+    background: #166534;
+  }
+
+  .rank-spark-bar--cool {
+    background: #b91c1c;
+  }
+
+  .rank-spark-lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--ink-soft, #475569);
+  }
+
+  .rank-spark-values {
+    margin: 0;
+    font-size: 0.82rem;
+  }
+
+  .rank-group-head {
+    display: grid;
+    gap: 0.75rem;
+  }
+
+  .rank-group-intro {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  .rank-group-intro h2 {
+    margin: 0;
+  }
+
+  .rank-mascot {
+    width: 56px;
+    height: 56px;
+    border-radius: 999px;
+    object-fit: cover;
+    flex: none;
+  }
+
+  .rank-list {
+    display: grid;
+    gap: 0.75rem;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .rank-row {
+    display: grid;
+    gap: 0.65rem;
+    padding: 0.95rem 1.05rem;
+  }
+
+  .rank-row--featured {
+    border-left: 4px solid #b45309;
+  }
+
+  .rank-row--featured-dark {
+    border-left: 4px solid #b91c1c;
+  }
+
+  .rank-row__main {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    gap: 0.75rem;
+    align-items: center;
+  }
+
+  @media (max-width: 42rem) {
+    .rank-row__main {
+      grid-template-columns: auto auto minmax(0, 1fr);
+    }
+
+    .rank-row__cta {
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+  }
+
+  .rank-row__num {
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    min-width: 2.15rem;
+    color: var(--ink, #0f172a);
+  }
+
+  .rank-logo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 0.5rem;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    flex: none;
+  }
+
+  .rank-logo img {
+    width: 24px;
+    height: 24px;
+    object-fit: contain;
+  }
+
+  .rank-row__title {
+    display: grid;
+    gap: 0.25rem;
+    min-width: 0;
+  }
+
+  .rank-row__badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .rank-row__rationale {
+    margin: 0;
+    font-size: 0.9rem;
+  }
+
+  .rank-row__metrics {
+    display: grid;
+    gap: 0.3rem;
+  }
+
+  .rank-bar-track {
+    width: 100%;
+    height: 0.55rem;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.08);
+    overflow: hidden;
+  }
+
+  .rank-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+  }
+
+  .rank-bar-fill--light {
+    background: linear-gradient(90deg, #001970, #1d4ed8);
+  }
+
+  .rank-bar-fill--dark {
+    background: linear-gradient(90deg, #7f1d1d, #dc2626);
+  }
+
+  .rank-metric-text {
+    margin: 0;
+    font-size: 0.88rem;
+  }
+
+  .rank-method-grid {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  }
+
+  .rank-method-grid h3 {
+    margin: 0;
+    font-size: 1.05rem;
+  }
+
+  .rank-method-grid p {
+    margin: 0;
+  }
+
+  .rank-sources-list {
+    margin: 0;
+    padding-left: 1.2rem;
+    display: grid;
+    gap: 0.35rem;
+  }
+
+  .rank-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .rank-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 36rem;
+    font-size: 0.9rem;
+  }
+
+  .rank-table th,
+  .rank-table td {
+    text-align: left;
+    padding: 0.65rem 0.75rem;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.12);
+    vertical-align: top;
+  }
+
+  .rank-table thead th {
+    font-weight: 700;
+  }
+</style>

@@ -17,24 +17,29 @@ interface RawAiClient {
   command?: string;
   prompt?: string;
   prompt_hint?: string;
+  desktop_prompt?: string;
+  desktop_prompt_hint?: string;
   note?: string;
   docs?: string;
 }
 
-const clients = (parse(aiClientsYaml) as RawAiClient[]).map((c) => ({
-  id: c.id,
-  group: c.group,
-  name: c.name,
-  command: c.command ? c.command.replaceAll("{url}", MCP_URL) : undefined,
-  prompt: c.prompt
-    ? c.prompt
-        .replaceAll("{url}", MCP_URL)
-        .replaceAll("{id}", "coloradostartups")
-        .replaceAll("{name}", "Colorado Startups")
-    : undefined,
-  promptHint: c.prompt_hint,
-  note: c.note ?? "",
-}));
+const clients = (parse(aiClientsYaml) as RawAiClient[]).map((c) => {
+  const rawPrompt = c.desktop_prompt ?? c.prompt;
+  return {
+    id: c.id,
+    group: c.group,
+    name: c.name,
+    command: c.command ? c.command.replaceAll("{url}", MCP_URL) : undefined,
+    prompt: rawPrompt
+      ? rawPrompt
+          .replaceAll("{url}", MCP_URL)
+          .replaceAll("{id}", "coloradostartups")
+          .replaceAll("{name}", "Colorado Startups")
+      : undefined,
+    promptHint: c.desktop_prompt_hint ?? c.prompt_hint,
+    note: c.note ?? "",
+  };
+});
 
 const openClients = clients.filter((c) => c.group === "open");
 const desktopClients = clients.filter((c) => c.group === "desktop");

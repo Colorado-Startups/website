@@ -1054,19 +1054,19 @@ export function initAccountPortal(): void {
       const client = clients.find((c) => c.id === id) ?? clients[0];
       if (!client) return;
       if (cmdWrap && cmdEl && copyCmdBtn) {
-        if (client.command) {
-          if (cmdLabel) cmdLabel.textContent = "Setup command";
-          cmdEl.textContent = client.command;
-          delete cmdEl.dataset.promptMode;
-          copyCmdBtn.textContent = "Copy command";
-          copyCmdBtn.dataset.copyText = client.command;
-          cmdWrap.hidden = false;
-        } else if (client.prompt) {
+        if (client.prompt) {
           if (cmdLabel) cmdLabel.textContent = client.promptHint || "AI setup prompt";
           cmdEl.textContent = client.prompt;
           cmdEl.dataset.promptMode = "true";
           copyCmdBtn.textContent = "Copy prompt";
           copyCmdBtn.dataset.copyText = client.prompt;
+          cmdWrap.hidden = false;
+        } else if (client.command) {
+          if (cmdLabel) cmdLabel.textContent = "Setup command";
+          cmdEl.textContent = client.command;
+          delete cmdEl.dataset.promptMode;
+          copyCmdBtn.textContent = "Copy command";
+          copyCmdBtn.dataset.copyText = client.command;
           cmdWrap.hidden = false;
         } else {
           cmdWrap.hidden = true;

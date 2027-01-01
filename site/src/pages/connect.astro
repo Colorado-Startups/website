@@ -1,8 +1,8 @@
 ---
 // /connect/: Clear, quest-first Connect your AI page and curated Open State AI Explorer.
-// Shows the top 7 Light Side (Open Models & Open Data) apps (Hermes #1 .. Zed [Boulder] #7)
-// and top 7 Dark Side (Closed Models & Closed Data) apps (Devin #1 .. BoodleBox [Colorado Springs] #7),
-// Desktop first and CLI second inside every workbench card, plus the unified
+// Shows the top 7 Light Side (Open Models & Open Data) apps (OpenCode #1 .. Hermes #7)
+// and top 7 Dark Side (Closed Models & Closed Data) apps (ChatGPT #1 .. Grok #7),
+// prompt-first Desktop setup and secondary CLI commands inside every card, plus the unified
 // Remote MCP URL & facts block under "Any other app that speaks MCP".
 import { parse } from "yaml";
 import { z } from "zod";
@@ -81,7 +81,7 @@ const facts = [
   ["Prompts", String(PROMPTS)],
 ] as const;
 
-const DEFAULT_CLIENT_ID = "hermes";
+const DEFAULT_CLIENT_ID = "opencode";
 const site = Astro.site!;
 const abs = (p: string) => new URL(p, site).toString();
 const jsonLd = {
@@ -280,7 +280,7 @@ const jsonLd = {
             type="search"
             class="explorer-search"
             data-connector-search
-            placeholder="Search apps (Hermes, ChatGPT, Cursor...)"
+            placeholder="Search apps (OpenCode, ChatGPT, Codex...)"
             autocomplete="off"
           />
           <p class="visually-hidden" role="status" aria-live="polite" data-connector-search-status>
@@ -305,6 +305,10 @@ const jsonLd = {
             Colorado-Built ({CONNECT_COLORADO_COUNT})
           </button>
         </div>
+        <p class="meta explorer-rankings-link">
+          Ranked by Q4 2026 downloads and active usage.{" "}
+          <a href="/connect/ai-rankings/">View Q4 2026 AI App Usage &amp; Rankings</a>
+        </p>
       </div>
 
       <div class="connector-workbench">
@@ -569,7 +573,7 @@ const jsonLd = {
                                 class="btn btn--stone connect-card__nudge-btn"
                                 data-switch-light={DEFAULT_CLIENT_ID}
                               >
-                                Try Hermes (Light Side)
+                                Try OpenCode (Light Side)
                               </button>
                             )}
                           </div>

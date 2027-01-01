@@ -12,6 +12,7 @@ const CONNECT_DARK_COPY = "Using closed models? Well that's your choice, but one
 const NON_LEGAL_PAGES = [
   "index.html",
   "connect/index.html",
+  "connect/ai-rankings/index.html",
   "login/index.html",
   "account/index.html",
   "colympus/app/index.html",
@@ -63,10 +64,12 @@ describe("Light Side vs. Dark Side branding rollout", () => {
     expect(tpl.content.querySelector('img[src="/art/open-state/dark-side-128.webp"]')?.getAttribute("alt")).toContain("Emperor Pimpletine (Darkth Closidius)");
   });
 
-  it("classifies Zed as Light Side and BoodleBox as Dark Side strictly by openness", () => {
+  it("classifies Zed as Light Side and ChatGPT/Grok as Dark Side strictly by openness", () => {
     const connect = new DOMParser().parseFromString(readDist("connect/index.html"), "text/html");
     expect(connect.querySelector('[data-connector-tile="zed"]')?.getAttribute("data-app-group")).toBe("open");
-    expect(connect.querySelector('[data-connector-tile="boodlebox"]')?.getAttribute("data-app-group")).toBe("desktop");
+    expect(connect.querySelector('[data-connector-tile="openai"]')?.getAttribute("data-app-group")).toBe("desktop");
+    expect(connect.querySelector('[data-connector-tile="grok-chat"]')?.getAttribute("data-app-group")).toBe("desktop");
+    expect(connect.querySelector('[data-connector-tile="boodlebox"]')).toBeNull();
   });
 
   it("carries Light Side vs. Dark Side copy in /llms.txt, /llms-full.txt, and /agents/index.md", () => {

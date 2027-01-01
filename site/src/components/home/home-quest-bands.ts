@@ -252,7 +252,7 @@ export function buildHomeQuestBands(counts: HomeCounts): HomeQuestBandItem[] {
       statValue: "Free · No key",
       statLabel: "Light Side first · remote MCP",
       whatHeadline: "Plug in live Colorado data",
-      whatText: "Start on the Light Side (Hermes, Zed, OpenCode). Using closed models? Well that's your choice.",
+      whatText: "Start on the Light Side (OpenCode, Zed, Hermes). Using closed models? Well that's your choice.",
       whyHeadline: "May the Open Source be with you",
       whyText: "Query Colorado resources, events, perks, and leaderboards from open or closed AI.",
       codeLabel: "Remote MCP endpoint",

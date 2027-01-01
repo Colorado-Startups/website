@@ -517,11 +517,12 @@ describe("master-detail explorer switcher, search, filters, and legacy deep link
     expect(banner2.dataset.activeSide).toBe("light");
     expect(slot2.hidden).toBe(false);
     expect(slot2.querySelector("h3")?.textContent).toBe("Ollama");
-    expect(slot2.querySelector("code")?.textContent).toBe(
+    expect(slot2.querySelector('[data-variant-panel="cli"] code')?.textContent).toBe(
       "ollmcp mcp add --transport http coloradostartups https://coloradostartups.org/mcp",
     );
-    expect(slot2.textContent).toContain("Ollama Desktop has no native MCP client yet");
-    expect(slot2.querySelector("button")?.textContent).toBe("Copy command");
+    expect(slot2.textContent).toContain("Ollama Desktop has no built-in MCP client yet");
+    expect(slot2.querySelector('[data-variant-panel="desktop"] button')?.textContent).toBe("Copy prompt");
+    expect(slot2.querySelector('[data-variant-panel="cli"] button')?.textContent).toBe("Copy command");
     expect(document.activeElement).toBe(slot2.querySelector("h3"));
   });
 

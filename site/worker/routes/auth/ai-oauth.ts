@@ -38,6 +38,7 @@ import {
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import * as z from "zod";
 
+import { resolveAiClientId } from "../../../src/lib/auth/oauth-catalog";
 import { MAX_AUTH_JSON_BYTES, readJsonCapped, readSessionMember } from "../../lib/auth";
 import { errText } from "../../lib/errors";
 import { json, readBodyCapped } from "../../lib/forms";
@@ -46,6 +47,16 @@ import { OAUTH_USER_AGENT } from "../../lib/oauth";
 import { isRateLimited, webKey } from "../../lib/ratelimit";
 import { isKeeperId } from "../../mcp/keepers";
 import { recordConnectMcpQuest } from "../quests";
+import { SITE_EXTENDED_CLIENT_IDS } from "./ai-apps";
+
+// Reject site-extended/split IDs (e.g. codex, grok-chat) and retired IDs
+// (e.g. boodlebox) before calling upstream v0.2.0 DCR/authorize so upstream
+// aliases never silently collapse codex -> openai or grok-chat -> grok.
+function isSupportedDcrAiClientId(raw: string | undefined): boolean {
+  if (raw === undefined) return true;
+  const canonical = resolveAiClientId(raw);
+  return canonical !== null && !SITE_EXTENDED_CLIENT_IDS.has(canonical);
+}
 
 const ROUTE_REGISTER = "/api/ai-oauth/register";
 const ROUTE_AUTHORIZE = "/api/ai-oauth/authorize";
@@ -312,6 +323,10 @@ export async function handleRegister(request: Request, env: Env): Promise<Respon
         ? splitRawScope(parsed.data.scope)
         : undefined;
 
+  if (!isSupportedDcrAiClientId(parsed.data.ai_client_id)) {
+    return jsonPublicNoStore({ error: "invalid_ai_client" }, 400);
+  }
+
   const result = await registerDcrClient(
     env.DB,
     {
@@ -484,6 +499,10 @@ async function handleAuthorizeApprove(request: Request, env: Env): Promise<Respo
   const scopeResult = resolveScopesForClient(rawScopes, resolved.client.allowedScopes);
   if (!scopeResult.ok) {
     return jsonNoStore({ error: "invalid_scope" }, 400);
+  }
+
+  if (!isSupportedDcrAiClientId(parsed.data.ai_client_id)) {
+    return jsonNoStore({ error: "invalid_ai_client" }, 400);
   }
 
   const issued = await createAuthorizationCode(env.DB, {

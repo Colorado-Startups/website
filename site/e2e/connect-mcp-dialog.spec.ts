@@ -55,22 +55,22 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   await expect(dialog(page).locator("[data-mcp-account-link]")).toBeHidden();
 
   const openClients = [
-    { id: "hermes", name: "Hermes", copyLabel: "Copy prompt", snippet: ["~/.hermes/config.yaml", "mcp_servers"] },
-    { id: "openclaw", name: "OpenClaw", copyLabel: "Copy prompt", snippet: ["~/.openclaw/openclaw.json"] },
     { id: "opencode", name: "OpenCode", copyLabel: "Copy prompt", snippet: ["opencode.json", "oauth: false"] },
-    { id: "openhands", name: "OpenHands", copyLabel: "Copy prompt", snippet: ["Customize > MCP Servers > Add custom server", "Authentication: None"] },
-    { id: "anythingllm", name: "AnythingLLM", copyLabel: "Copy prompt", snippet: ["anythingllm_mcp_servers.json"] },
-    { id: "goose", name: "Goose", copyLabel: "Copy prompt", snippet: ["streamable_http", "config.yaml"] },
     { id: "zed", name: "Zed", copyLabel: "Copy prompt", snippet: ["context_servers", "settings.json"] },
+    { id: "deepseek-harness", name: "DeepSeek Harness", copyLabel: "Copy prompt", snippet: ["@deepseek-ai/dsh-mcp-client", "streamable-http"] },
+    { id: "cline", name: "Cline", copyLabel: "Copy prompt", snippet: ["cline_mcp_settings.json", "streamableHttp"] },
+    { id: "open-webui", name: "Open WebUI", copyLabel: "Copy prompt", snippet: ["Open WebUI", "Auth Mode: None"] },
+    { id: "goose", name: "Goose", copyLabel: "Copy prompt", snippet: ["streamable_http", "config.yaml"] },
+    { id: "hermes", name: "Hermes", copyLabel: "Copy prompt", snippet: ["~/.hermes/config.yaml", "mcp_servers"] },
   ];
   const closedClients = [
-    { id: "devin", name: "Devin", copyLabel: "Copy prompt", snippet: ["mcp_config.json"] },
-    { id: "openai", name: "ChatGPT", copyLabel: "Copy URL", snippet: ["https://coloradostartups.org/mcp"] },
-    { id: "gemini", name: "Gemini", copyLabel: "Copy URL", snippet: ["https://coloradostartups.org/mcp"] },
-    { id: "claude", name: "Claude", copyLabel: "Copy URL", snippet: ["https://coloradostartups.org/mcp"] },
-    { id: "m365-copilot", name: "Microsoft Copilot", copyLabel: "Copy URL", snippet: ["https://coloradostartups.org/mcp"] },
-    { id: "grok", name: "Grok Build", copyLabel: "Copy prompt", snippet: ["config.toml"] },
-    { id: "boodlebox", name: "BoodleBox", copyLabel: "Copy prompt", snippet: ["BoodleBox"] },
+    { id: "openai", name: "ChatGPT", copyLabel: "Copy prompt", snippet: ["ChatGPT", "https://coloradostartups.org/mcp"] },
+    { id: "gemini", name: "Gemini", copyLabel: "Copy prompt", snippet: ["Gemini", "https://coloradostartups.org/mcp"] },
+    { id: "claude", name: "Claude", copyLabel: "Copy prompt", snippet: ["Claude", "https://coloradostartups.org/mcp"] },
+    { id: "codex", name: "Codex", copyLabel: "Copy prompt", snippet: ["~/.codex/config.toml", "mcp_servers"] },
+    { id: "github-copilot", name: "GitHub Copilot", copyLabel: "Copy prompt", snippet: ["GitHub Copilot", "https://coloradostartups.org/mcp"] },
+    { id: "m365-copilot", name: "Microsoft Copilot", copyLabel: "Copy prompt", snippet: ["Microsoft Copilot", "https://coloradostartups.org/mcp"] },
+    { id: "grok-chat", name: "Grok", copyLabel: "Copy prompt", snippet: ["grok.com/connectors", "https://coloradostartups.org/mcp"] },
   ];
   const allClients = [...openClients, ...closedClients];
 
@@ -81,7 +81,8 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
 
   for (const client of allClients) {
     const img = dialog(page).locator(`[data-mcp-client='${client.id}'] .connect-mcp-dialog__pill-icon img`);
-    await expect(img).toHaveAttribute("src", `/art/clients/${client.id}.svg`);
+    const expectedIcon = client.id === "grok-chat" ? "/art/clients/grok.svg" : `/art/clients/${client.id}.svg`;
+    await expect(img).toHaveAttribute("src", expectedIcon);
   }
   await expect(dialog(page).locator(".connect-mcp-dialog__foot")).toContainText(
     "Need CLI commands, more MCP apps, or Hero Agent servers?",
@@ -89,8 +90,8 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
   await expect(dialog(page)).not.toContainText("Copy command");
   await expect(dialog(page)).not.toContainText("Copy config");
 
-  for (const client of [openClients[0]!, openClients[1]!, openClients[6]!, closedClients[3]!, closedClients[6]!]) {
-    if (client.id !== "hermes") {
+  for (const client of [openClients[0]!, openClients[1]!, openClients[6]!, closedClients[2]!, closedClients[6]!]) {
+    if (client.id !== "opencode") {
       await dialog(page).getByRole("button", { name: client.name, exact: true }).click();
     }
     const panel = dialog(page).locator(`[data-mcp-panel='${client.id}']`);
@@ -107,9 +108,9 @@ test("opens the Connect your AI popup with benefits, Open State note above Top 7
 
   await dialog(page).getByRole("button", { name: "Claude", exact: true }).click();
   await expect(dialog(page).locator("[data-alignment-meter]")).toHaveAttribute("data-active-side", "dark");
-  await dialog(page).locator("[data-mcp-panel='claude'] [data-mcp-switch-light='hermes']").click();
+  await dialog(page).locator("[data-mcp-panel='claude'] [data-mcp-switch-light='opencode']").click();
   await expect(dialog(page).locator("[data-alignment-meter]")).toHaveAttribute("data-active-side", "light");
-  await expect(dialog(page).locator("[data-mcp-panel='hermes']")).toBeVisible();
+  await expect(dialog(page).locator("[data-mcp-panel='opencode']")).toBeVisible();
 
   await dialog(page).getByRole("button", { name: "Zed", exact: true }).click();
   const copyBtn = dialog(page).locator("[data-mcp-panel='zed'] button[data-mcp-copy]");

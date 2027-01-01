@@ -96,7 +96,7 @@ export function buildLlmsTxt(
     "",
     "Colorado Startups, Ltd. runs the community and this website from Denver. Paul Foley founded it in 2014 and leads it as Founder & President. The community meets in a Slack workspace and a LinkedIn Group. Its newsletter is called Startupers.",
     "",
-    "Colorado is the Open State. Colorado Startups open-sources everything we build. Choose the Light Side (Open Weight Models & Open Training Data) first, classified strictly by model and data openness rather than geography (Boulder-built Zed and Denver's Crusoe are Light Side; Colorado Springs-based BoodleBox is Dark Side). Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Every open-data feed and MCP server connects with both Light Side and Dark Side (Closed Weight Models & Closed Training Data) apps.",
+    "Colorado is the Open State. Colorado Startups open-sources everything we build. Choose the Light Side (Open Weight Models & Open Training Data) first, classified strictly by model and data openness rather than geography (Boulder-built Zed and Denver's Crusoe are Light Side). Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Every open-data feed and MCP server connects with both Light Side and Dark Side (Closed Weight Models & Closed Training Data) apps.",
     "",
     [
       "Hero Agents (powered by AI) help on this site, and each one is disclosed as a Hero Agent wherever it appears.",
@@ -148,7 +148,8 @@ export function buildLlmsTxt(
     `- [Startupers newsletter](${link("/newsletter/")}): Colorado wins, a builder lesson and upcoming events, every other Tuesday from Nov 17, 2026.`,
     `- [Event calendar](${link("/event-calendar/")}): Startup events across Colorado in one calendar, plus Colorado Startups events on Luma and our Meetup chapters (Boulder Startups, Louisville Startups, and Denver Startups).`,
     `- [Calendar ICS](${link("/calendar.ics")}): The same public event calendar in iCalendar format.`,
-    `- [Connect your AI](${link("/connect/")}): Setup for Light Side (Open Weight Models & Open Training Data: Hermes, OpenClaw, OpenCode, OpenHands, AnythingLLM, Goose, Zed) and Dark Side (Closed Weight Models & Closed Training Data: Devin, ChatGPT, Gemini, Claude, Microsoft Copilot, Grok Build, BoodleBox) AI apps, or any MCP app.`,
+    `- [Connect your AI](${link("/connect/")}): Prompt-first setup for Light Side (Open Weight Models & Open Training Data: OpenCode, Zed, DeepSeek Harness, Cline, Open WebUI, Goose, Hermes) and Dark Side (Closed Weight Models & Closed Training Data: ChatGPT, Gemini, Claude, Codex, GitHub Copilot, Microsoft Copilot, Grok) AI apps, or any MCP app.`,
+    `- [Q4 2026 AI App Usage & Rankings](${link("/connect/ai-rankings/")}): Visual benchmark of all 37 Light Side and Dark Side MCP AI apps ranked by Q4 2026 downloads and active usage.`,
     `- [Contribute](${link("/contribute/")}): How to contribute to the website, all 7 regional sites, leaderboards, resources, events, and community open-source repos.`,
     `- [Get involved](${link("/get-involved/")}): Open moderator, organizer and project roles for people in the community.`,
     `- [Team](${link("/team/")}): The people who run Colorado Startups, and the Hero Agents that help them.`,

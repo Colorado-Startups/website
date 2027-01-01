@@ -1,7 +1,8 @@
-import { AI_CLIENT_IDS } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
 import { createExecutionContext, SELF, waitOnExecutionContext } from "cloudflare:test";
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+
+import { AI_DESKTOP_CLIENT_IDS } from "../../../src/lib/auth/oauth-catalog";
 
 import { SESSION_COOKIE_NAME } from "../../../worker/lib/auth";
 import { handle as handleDeleteAccount } from "../../../worker/routes/account/delete";
@@ -139,7 +140,7 @@ beforeEach(async () => {
 });
 
 describe("ai-apps pairing Worker API (WEB-2A)", () => {
-  it("serves all 23 canonical AI apps in open-source-first order", async () => {
+  it("serves all 37 canonical Q4 2026 AI apps in Light Side first order", async () => {
     const res = await handleCatalog();
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("public");
@@ -147,17 +148,111 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
       apps: Array<{
         id: string;
         oss: boolean;
+        localOpenWeight: boolean;
         recommendedOAuthProvider: string | null;
         fallbackOAuthProviders: string[];
       }>;
     };
-    expect(data.apps).toHaveLength(23);
-    expect(data.apps.map((a) => a.id)).toEqual([...AI_CLIENT_IDS]);
-    expect(data.apps.slice(0, 12).every((a) => a.oss)).toBe(true);
+    expect(data.apps).toHaveLength(37);
+    expect(data.apps.map((a) => a.id)).toEqual([...AI_DESKTOP_CLIENT_IDS]);
+    expect(data.apps.slice(0, 21).every((a) => a.localOpenWeight)).toBe(true);
+    expect(data.apps.slice(21).every((a) => !a.localOpenWeight)).toBe(true);
+    expect(data.apps.some((a) => a.id === "boodlebox")).toBe(false);
     const grok = data.apps.find((a) => a.id === "grok");
+    const grokChat = data.apps.find((a) => a.id === "grok-chat");
+    expect(grok?.name).toBe("Grok Build");
+    expect(grokChat?.name).toBe("Grok");
     expect(grok?.recommendedOAuthProvider).toBeNull();
+    expect(grokChat?.recommendedOAuthProvider).toBeNull();
     expect(data.apps.every((a) => a.recommendedOAuthProvider !== "x")).toBe(true);
     expect(data.apps.every((a) => !a.fallbackOAuthProviders.includes("x"))).toBe(true);
+  });
+
+  it("supports end-to-end pairing create, redeem, list, and non-colliding revoke for site-extended and split IDs", async () => {
+    const member = await signupMember("extended-pairing@example.org", { verified: true });
+    for (const id of ["deepseek-harness", "codex", "grok", "grok-chat", "perplexity"]) {
+      const createRes = await handleCreatePairing(
+        makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+          cookie: member.cookie,
+          body: { ai_client_id: id },
+        }),
+        env,
+      );
+      expect(createRes.status, id).toBe(201);
+      const created = (await createRes.json()) as { pairing_code: string; ai_client_id: string };
+      expect(created.ai_client_id, id).toBe(id);
+
+      const redeemRes = await handleRedeemPairing(
+        makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+          origin: null,
+          body: { pairing_code: created.pairing_code, ai_client_id: id },
+        }),
+        env,
+      );
+      expect(redeemRes.status, id).toBe(200);
+      const redeemed = (await redeemRes.json()) as { ai_client_id: string };
+      expect(redeemed.ai_client_id, id).toBe(id);
+    }
+
+    const listBefore = (await (
+      await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }), env)
+    ).json()) as { grants: Array<{ ai_client_id: string }> };
+    expect(listBefore.grants.map((g) => g.ai_client_id).sort()).toEqual([
+      "codex",
+      "deepseek-harness",
+      "grok",
+      "grok-chat",
+      "perplexity",
+    ]);
+
+    // Revoking grok-chat (consumer Grok) must NOT revoke pre-existing grok (Grok Build).
+    const revGrokChat = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok-chat" },
+      }),
+      env,
+    );
+    expect(revGrokChat.status).toBe(200);
+    expect(await revGrokChat.json()).toEqual({ ok: true, revoked: 1 });
+
+    const listAfter = (await (
+      await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }), env)
+    ).json()) as { grants: Array<{ ai_client_id: string }> };
+    expect(listAfter.grants.map((g) => g.ai_client_id)).toContain("grok");
+    expect(listAfter.grants.map((g) => g.ai_client_id)).not.toContain("grok-chat");
+
+    // Re-pair grok-chat and confirm revoking grok (Grok Build) does NOT revoke grok-chat.
+    const grokChatCreate = await handleCreatePairing(
+      makeReq("/api/auth/ai-apps/pairing/create", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok-chat" },
+      }),
+      env,
+    );
+    const grokChatCode = ((await grokChatCreate.json()) as { pairing_code: string }).pairing_code;
+    await handleRedeemPairing(
+      makeReq("/api/auth/ai-apps/pairing/redeem", "POST", {
+        origin: null,
+        body: { pairing_code: grokChatCode, ai_client_id: "grok-chat" },
+      }),
+      env,
+    );
+    const revGrok = await handleRevokeGrant(
+      makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
+        cookie: member.cookie,
+        body: { ai_client_id: "grok" },
+      }),
+      env,
+    );
+    expect(revGrok.status).toBe(200);
+    expect(await revGrok.json()).toEqual({ ok: true, revoked: 1 });
+
+    const listFinal = (await (
+      await handleListGrants(makeReq("/api/auth/ai-apps/grants", "GET", { cookie: member.cookie }), env)
+    ).json()) as { grants: Array<{ ai_client_id: string }> };
+    expect(listFinal.grants.map((g) => g.ai_client_id)).toContain("grok-chat");
+    expect(listFinal.grants.map((g) => g.ai_client_id)).not.toContain("grok");
   });
 
   it("enforces authentication, email verification, CSRF, and rate limiting", async () => {
@@ -332,7 +427,7 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     );
     expect(oldRefreshRes.status).toBe(400);
 
-    // 6. Pair additional apps (hermes, openclaw, jan, grok-build -> grok) and test export/revoke modes.
+    // 6. Pair additional apps (hermes, openclaw, jan, grok-build) and test export/revoke modes.
     for (const alias of ["hermes", "openclaw", "jan", "grok-build"]) {
       const c = await handleCreatePairing(
         makeReq("/api/auth/ai-apps/pairing/create", "POST", {
@@ -394,7 +489,7 @@ describe("ai-apps pairing Worker API (WEB-2A)", () => {
     expect(revId.status).toBe(200);
     expect(await revId.json()).toEqual({ ok: true, revoked: 1 });
 
-    // Revoke by ai_client_id alias (grok-build -> grok).
+    // Revoke by ai_client_id (grok-build).
     const revClient = await handleRevokeGrant(
       makeReq("/api/auth/ai-apps/grants/revoke", "POST", {
         cookie: member.cookie,

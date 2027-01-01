@@ -79,7 +79,7 @@ export const AI_HOST_GROUPS: readonly AiHostGroup[] = [
     id: "dark-side",
     label: "Dark Side · Closed Models & Closed Data",
     tone: "fire",
-    hosts: ["Devin", "Antigravity", "Gemini", "Claude", "ChatGPT & Codex", "Grok Build", "Microsoft 365 Copilot", "GitHub Copilot"],
+    hosts: ["Devin", "ChatGPT", "Gemini", "Claude", "Codex", "GitHub Copilot", "Microsoft 365 Copilot", "Grok Build", "Antigravity"],
   },
 ];
 

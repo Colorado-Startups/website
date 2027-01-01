@@ -413,7 +413,7 @@ export function applyConnectorSelection(
   }
 
   const targetCard = matchedCard ?? cards[0]!;
-  const resolvedClientId = targetCard.dataset.client ?? "hermes";
+  const resolvedClientId = targetCard.dataset.client ?? "opencode";
 
   for (const card of cards) {
     card.hidden = card !== targetCard;
@@ -512,7 +512,7 @@ export function applyExplorerFilters(
 
   const preferSurfaceKind = filter === "cli" || filter === "desktop" ? filter : undefined;
   if (!activeVisible && firstVisible) {
-    applyConnectorSelection(root, firstVisible.dataset.connectorTile ?? "hermes", {
+    applyConnectorSelection(root, firstVisible.dataset.connectorTile ?? "opencode", {
       preferSurfaceKind,
     });
   } else if (activeVisible && preferSurfaceKind) {
@@ -546,13 +546,24 @@ function inferDeepLink(rawClient: string, rawMode: string): { clientId: string; 
       clean === "copilot-cli" ||
       clean.endsWith("-cli") ||
       clean === "claude-code" ||
-      clean === "codex" ||
-      clean === "codex-cli"
+      clean === "codex-cli" ||
+      clean === "grok-cli"
     ) {
       mode = "cli";
-    } else if (clean === "codex-desktop") {
-      mode = "codex-desktop";
-    } else if (clean === "github-copilot-desktop" || clean === "chatgpt" || clean.endsWith("-desktop")) {
+    } else if (
+      clean === "codex" ||
+      clean === "codex-desktop" ||
+      clean === "grok-chat" ||
+      clean === "grok-web" ||
+      clean === "grok-desktop" ||
+      clean === "grok" ||
+      clean === "grok-build" ||
+      clean === "cursor" ||
+      clean === "cursor-ide" ||
+      clean === "github-copilot-desktop" ||
+      clean === "chatgpt" ||
+      clean.endsWith("-desktop")
+    ) {
       mode = "desktop";
     }
   }
@@ -600,7 +611,7 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
 
   for (const tile of tiles) {
     tile.addEventListener("click", () => {
-      const clientId = tile.dataset.connectorTile ?? "hermes";
+      const clientId = tile.dataset.connectorTile ?? "opencode";
       const preferSurfaceKind =
         currentFilter === "cli" || currentFilter === "desktop" ? currentFilter : undefined;
       applyConnectorSelection(doc, clientId, {
@@ -619,7 +630,7 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
     }
     for (const nudgeBtn of card.querySelectorAll<HTMLButtonElement>("button[data-switch-light]")) {
       nudgeBtn.addEventListener("click", () => {
-        const targetId = nudgeBtn.dataset.switchLight || "hermes";
+        const targetId = nudgeBtn.dataset.switchLight || "opencode";
         const targetTile = tiles.find((t) => t.dataset.connectorTile === targetId);
         if (targetTile?.hidden) {
           currentFilter = "all";
@@ -652,7 +663,7 @@ export function initConnectorSwitcher(doc: Document | HTMLElement = document): v
         for (const card of cards) card.hidden = false;
       } else {
         const activeTile = tiles.find((t) => t.getAttribute("aria-pressed") === "true");
-        applyConnectorSelection(doc, activeTile?.dataset.connectorTile ?? "hermes");
+        applyConnectorSelection(doc, activeTile?.dataset.connectorTile ?? "opencode");
       }
     });
   }

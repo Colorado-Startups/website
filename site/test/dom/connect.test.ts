@@ -1,9 +1,8 @@
 // /connect/ over the built site (run `npm run build` first):
-// quest-first hero with Knowstor, curated Top 7 Open Models & Open Data
-// apps (Hermes #1 .. Zed [Boulder] #7) and Top 7 Closed Models & Closed Data apps
-// (Devin #1 .. BoodleBox [Colorado Springs] #7), Desktop-first workbench tabs,
-// unified "Any other app that speaks MCP" block with URL/facts/modes, Keeper
-// Armory, and 5 Ask-your-AI rows.
+// quest-first hero with Knowstor, curated Q4 2026 Top 7 Light Side apps
+// (OpenCode #1 .. Hermes #7) and Top 7 Dark Side apps (ChatGPT #1 .. Grok #7),
+// prompt-first Desktop setup and secondary CLI tabs, Q4 2026 AI rankings link,
+// unified "Any other app that speaks MCP" block, Keeper Armory, and 5 Ask rows.
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
@@ -75,22 +74,22 @@ describe("/connect/", () => {
     expect(page.querySelector("[data-connector-other]")).toBeNull();
   });
 
-  it("lists the curated Top 7 open-source and Top 7 closed-weight apps in exact order", () => {
+  it("lists the Q4 2026 Top 7 Light Side and Top 7 Dark Side apps in exact usage order", () => {
     expect(cards.map((c) => c.dataset.client)).toEqual([
-      "hermes",
-      "openclaw",
       "opencode",
-      "openhands",
-      "anythingllm",
-      "goose",
       "zed",
-      "devin",
+      "deepseek-harness",
+      "cline",
+      "open-webui",
+      "goose",
+      "hermes",
       "openai",
       "gemini",
       "claude",
+      "codex",
+      "github-copilot",
       "m365-copilot",
-      "grok",
-      "boodlebox",
+      "grok-chat",
     ]);
     expect([...page.querySelectorAll<HTMLElement>("[data-group]")].map((g) => g.dataset.group)).toEqual([
       "open",
@@ -99,15 +98,16 @@ describe("/connect/", () => {
 
     const zedTile = page.querySelector('[data-connector-tile="zed"]')!;
     expect(zedTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Boulder");
-    const boodleTile = page.querySelector('[data-connector-tile="boodlebox"]')!;
-    expect(boodleTile.querySelector(".app-tile__co")?.textContent?.trim()).toBe("Colorado Springs");
-    expect(boodleTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Web");
+    expect(page.querySelector('[data-connector-tile="boodlebox"]')).toBeNull();
     const chatgptTile = page.querySelector('[data-connector-tile="openai"]')!;
     expect(chatgptTile.querySelector(".app-tile__name")?.textContent?.trim()).toBe("ChatGPT");
     expect(chatgptTile.querySelector(".app-tile__surfaces")?.textContent?.trim()).toBe("Desktop · Web");
+    const codexTile = page.querySelector('[data-connector-tile="codex"]')!;
+    expect(codexTile.querySelector(".app-tile__name")?.textContent?.trim()).toBe("Codex");
+    expect(page.querySelector('a[href="/connect/ai-rankings/"]')).not.toBeNull();
   });
 
-  it("renders 14 clean explorer tiles with local logos, zero IDE labels, zero & names, and Desktop-first tabs", () => {
+  it("renders 14 clean explorer tiles with local logos, zero IDE labels, zero & names, and prompt-first tabs", () => {
     const tiles = [...page.querySelectorAll<HTMLButtonElement>("[data-connector-tile]")];
     expect(tiles).toHaveLength(14);
     expect(page.querySelector("[data-connector-search]")).not.toBeNull();
@@ -129,14 +129,13 @@ describe("/connect/", () => {
       expect(btn.textContent ?? "").not.toMatch(/\bIDE\b/i);
     }
 
-    // Legacy names remain searchable via data-search-text.
-    expect(
-      page.querySelector('[data-connector-tile="grok"]')?.getAttribute("data-search-text")?.toLowerCase(),
-    ).toContain("cursor");
-
-    // Every featured card defaults to Desktop and orders Desktop before CLI.
+    // Every featured card defaults to Desktop with a Copy prompt action.
     for (const c of cards) {
       expect(c.dataset.defaultMode, c.dataset.client).toBe("desktop");
+      const defaultPanel = c.querySelector<HTMLElement>('[data-variant-panel="desktop"]')!;
+      expect(defaultPanel.querySelector("button[data-copy]")?.textContent?.trim(), c.dataset.client).toBe(
+        "Copy prompt",
+      );
       const tabs = [...c.querySelectorAll<HTMLButtonElement>("[data-variant-btn]")];
       if (tabs.length > 1) {
         expect(tabs[0]?.dataset.surfaceKind, c.dataset.client).toBe("desktop");
@@ -145,8 +144,8 @@ describe("/connect/", () => {
       }
     }
 
-    // Default active card is Hermes; others start hidden until chosen or Show all.
-    expect(card("hermes").hasAttribute("hidden")).toBe(false);
+    // Default active card is OpenCode; others start hidden until chosen or Show all.
+    expect(card("opencode").hasAttribute("hidden")).toBe(false);
     expect(card("claude").hasAttribute("hidden")).toBe(true);
     expect(page.querySelector("[data-show-all-clients]")?.getAttribute("aria-expanded")).toBe("false");
 
@@ -156,7 +155,7 @@ describe("/connect/", () => {
     expect(noscriptCss).toContain(".connect-variant-panel[hidden]");
     expect(noscriptCss).toContain(".connect-variant-panel__noscript-label");
     expect(noscriptCss).toContain(".workbench-tabs");
-    expect(card("hermes").querySelectorAll(".connect-variant-panel__noscript-label")).toHaveLength(2);
+    expect(card("opencode").querySelectorAll(".connect-variant-panel__noscript-label")).toHaveLength(2);
   });
 
   it("pins its tool and prompt counts to the server", () => {
@@ -281,22 +280,22 @@ describe("/connect/", () => {
       ...dialog.querySelectorAll<HTMLButtonElement>('[data-mcp-pill-group="desktop"] [data-mcp-client]'),
     ];
     expect(openPills.map((p) => p.dataset.mcpClient)).toEqual([
-      "hermes",
-      "openclaw",
       "opencode",
-      "openhands",
-      "anythingllm",
-      "goose",
       "zed",
+      "deepseek-harness",
+      "cline",
+      "open-webui",
+      "goose",
+      "hermes",
     ]);
     expect(closedPills.map((p) => p.dataset.mcpClient)).toEqual([
-      "devin",
       "openai",
       "gemini",
       "claude",
+      "codex",
+      "github-copilot",
       "m365-copilot",
-      "grok",
-      "boodlebox",
+      "grok-chat",
     ]);
     expect(openPills.map((p) => p.dataset.mcpClient).concat(closedPills.map((p) => p.dataset.mcpClient))).toEqual(
       cards.map((c) => c.dataset.client),
@@ -304,7 +303,10 @@ describe("/connect/", () => {
 
     const panels = [...dialog.querySelectorAll<HTMLElement>("[data-mcp-panel]")];
     expect(panels).toHaveLength(14);
-    expect(dialog.querySelector<HTMLElement>('[data-mcp-panel="hermes"]')?.hidden).toBe(false);
+    for (const panel of panels) {
+      expect(panel.querySelector("[data-mcp-copy]")?.textContent?.trim()).toBe("Copy prompt");
+    }
+    expect(dialog.querySelector<HTMLElement>('[data-mcp-panel="opencode"]')?.hidden).toBe(false);
     expect(dialog.querySelectorAll("[data-mcp-panel]:not([hidden])")).toHaveLength(1);
 
     const manageLink = dialog.querySelector<HTMLAnchorElement>("[data-mcp-account-link]");
@@ -316,12 +318,27 @@ describe("/connect/", () => {
     expect(dialog.querySelectorAll('[data-mcp-side="dark"]')).toHaveLength(7);
     expect(dialog.querySelector(".connect-mcp-dialog__open-state")?.textContent).not.toContain("steady nudge");
     expect(dialog.querySelector("[data-alignment-meter]")?.getAttribute("data-active-side")).toBe("light");
-    expect(dialog.querySelector('[data-mcp-panel="hermes"] [data-mcp-switch-light]')).toBeNull();
-    expect(dialog.querySelector('[data-mcp-panel="claude"] [data-mcp-switch-light="hermes"]')).not.toBeNull();
+    expect(dialog.querySelector('[data-mcp-panel="opencode"] [data-mcp-switch-light]')).toBeNull();
+    expect(dialog.querySelector('[data-mcp-panel="claude"] [data-mcp-switch-light="opencode"]')).not.toBeNull();
+    expect(dialog.querySelector('a[href="/connect/ai-rankings/"]')).not.toBeNull();
     expect(dialog.querySelector("[data-dark-side-note]")?.textContent).toContain(
       "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side.",
     );
     expect(dialog.textContent).toContain("Light Side");
     expect(dialog.textContent).toContain("Dark Side");
+  });
+
+  it("renders /connect/ai-rankings/ with all 37 ranked apps, velocity charts, and watchlist", () => {
+    const rankings = new DOMParser().parseFromString(readDist("connect/ai-rankings/index.html"), "text/html");
+    expect(rankings.querySelector("h1")?.textContent?.trim()).toBe("Q4 2026 AI App Usage & Rankings");
+    expect(rankings.querySelectorAll('[data-ranking-list="light"] [data-ranking-row]')).toHaveLength(21);
+    expect(rankings.querySelectorAll('[data-ranking-list="dark"] [data-ranking-row]')).toHaveLength(16);
+    expect(rankings.querySelectorAll("[data-velocity-risers] [data-velocity-card]")).toHaveLength(6);
+    expect(rankings.querySelectorAll("[data-velocity-cooling] [data-velocity-card]")).toHaveLength(3);
+    expect(rankings.querySelectorAll("[data-watchlist-table] tbody tr")).toHaveLength(8);
+    expect(rankings.body.textContent).not.toContain("—");
+    for (const strong of rankings.querySelectorAll("[data-ranking-row] .rank-row__badges > strong")) {
+      expect(strong.textContent ?? "").not.toContain("&");
+    }
   });
 });
