@@ -1,11 +1,30 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+interface MockQuestAction {
+  name: string;
+  time: number;
+  playing: boolean;
+  clampWhenFinished: boolean;
+  setLoop: ReturnType<typeof vi.fn>;
+  setEffectiveTimeScale: ReturnType<typeof vi.fn>;
+  setEffectiveWeight: ReturnType<typeof vi.fn>;
+  reset: ReturnType<typeof vi.fn>;
+  play: ReturnType<typeof vi.fn>;
+  crossFadeTo: ReturnType<typeof vi.fn>;
+}
+
 const disposeMock = vi.fn();
 const renderMock = vi.fn();
 const playedClips: string[] = [];
+let mockActions: MockQuestAction[] = [];
 let mockContextLost = false;
-let mockQuestAnimations: Array<{ name: string; duration?: number }> = [];
+let mockQuestAnimations: Array<{
+  name: string;
+  duration?: number;
+  tracks?: Array<{ name: string; values: Float32Array }>;
+  clone?: () => { name: string; duration?: number; tracks?: Array<{ name: string; values: Float32Array }> };
+}> = [];
 let mockModelRoot: {
   scale: { setScalar(): void };
   position: { set(): void };
@@ -80,14 +99,40 @@ vi.mock("three", () => {
   }
   class AnimationMixer {
     clipAction(clip: { name?: string }) {
-      return {
-        play() {
+      const action: MockQuestAction = {
+        name: clip?.name ?? "",
+        time: 0,
+        playing: false,
+        clampWhenFinished: false,
+        setLoop: vi.fn(() => action),
+        setEffectiveTimeScale: vi.fn(() => action),
+        setEffectiveWeight: vi.fn(() => action),
+        reset: vi.fn(() => {
+          action.time = 0;
+          return action;
+        }),
+        play: vi.fn(() => {
+          action.playing = true;
           playedClips.push(clip?.name ?? "");
-        },
+          return action;
+        }),
+        crossFadeTo: vi.fn((target: MockQuestAction) => {
+          action.playing = false;
+          target.playing = true;
+          return action;
+        }),
       };
+      mockActions.push(action);
+      return action;
     }
-    update() {}
-    stopAllAction() {}
+    update(dt: number) {
+      for (const act of mockActions) {
+        if (act.playing) act.time += dt;
+      }
+    }
+    stopAllAction() {
+      for (const act of mockActions) act.playing = false;
+    }
   }
   return {
     ACESFilmicToneMapping: 4,
@@ -96,6 +141,7 @@ vi.mock("three", () => {
     DirectionalLight: Light,
     Group: Obj,
     HemisphereLight: Light,
+    LoopOnce: 2200,
     Object3D: Obj,
     PerspectiveCamera,
     Scene: Obj,
@@ -142,6 +188,7 @@ describe("mountQuestStage3D lifecycle guards", () => {
     mockQuestAnimations = [];
     mockModelRoot = null;
     playedClips.length = 0;
+    mockActions = [];
     disposeMock.mockClear();
     renderMock.mockClear();
 
@@ -302,5 +349,59 @@ describe("mountQuestStage3D lifecycle guards", () => {
     const ctrl2 = await mountQuestStage3D(override.container, override.canvas, "/art/quests/assistwen.glb");
     expect(mockModelRoot?.rotation.y).toBe(0.25);
     ctrl2.dispose();
+  });
+
+  it("crossfades snapping single-clip quest greetings (e.g. Calendriel) instead of hard-resetting", async () => {
+    const q45 = Math.sin((83 * Math.PI) / 360);
+    const w45 = Math.cos((83 * Math.PI) / 360);
+    mockQuestAnimations = [
+      {
+        name: "Greeting_Talk_with_Left_Hand_Raised",
+        duration: 4.63,
+        tracks: [
+          {
+            name: "mixamorig:LeftForeArm.quaternion",
+            values: new Float32Array([0, 0, 0, 1, 0, q45, 0, w45]),
+          },
+        ],
+        clone() {
+          return { ...this, name: `${this.name}_clone` };
+        },
+      },
+    ];
+
+    let now = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => now);
+
+    const { container, canvas } = makeElements();
+    const ctrl = await mountQuestStage3D(container, canvas, "/art/quests/calendriel.glb");
+    expect(mockActions).toHaveLength(2);
+    expect(mockActions[0]!.setLoop).toHaveBeenCalledWith(2200, 1);
+    expect(mockActions[0]!.clampWhenFinished).toBe(true);
+
+    // Advance past fade threshold (4.63 - 0.35 = 4.28s) in 0.05s steps.
+    for (let i = 0; i < 87; i += 1) {
+      now += 50;
+      const cb = [...rafCallbacks.values()][0];
+      cb?.(now);
+    }
+    expect(mockActions[0]!.crossFadeTo).toHaveBeenCalledWith(
+      mockActions[1],
+      expect.closeTo(0.35, 5),
+      false,
+    );
+    // Advance another full loop to confirm ping-pong back to action 0.
+    for (let i = 0; i < 87; i += 1) {
+      now += 50;
+      const cb = [...rafCallbacks.values()][0];
+      cb?.(now);
+    }
+    expect(mockActions[1]!.crossFadeTo).toHaveBeenCalledWith(
+      mockActions[0],
+      expect.closeTo(0.35, 5),
+      false,
+    );
+
+    ctrl.dispose();
   });
 });

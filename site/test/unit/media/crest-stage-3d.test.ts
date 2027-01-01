@@ -75,6 +75,7 @@ vi.mock("three", () => {
     DirectionalLight: Light,
     Group: Obj,
     HemisphereLight: Light,
+    LoopOnce: 2200,
     Object3D: Obj,
     PerspectiveCamera,
     Scene: Obj,

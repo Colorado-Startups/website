@@ -38,8 +38,11 @@ import {
   disposeMaterial,
   disposeObject,
   guardContextLossDuringLoad,
+  needsLoopCrossfade,
   versionGlbUrl,
 } from "../../lib/three/stage-shared";
+
+export { needsLoopCrossfade };
 import {
   createNpcPropRig,
   isNpcPropId,
@@ -171,39 +174,6 @@ function applyClipFloorOffset(
     }
   }
   return cloned;
-}
-
-export function needsLoopCrossfade(clip: AnimationClip | undefined): boolean {
-  if (!clip || !Number.isFinite(clip.duration) || clip.duration <= 0.6) return false;
-  const tracks = clip.tracks ?? [];
-  for (const track of tracks) {
-    const name = track.name || "";
-    const values = track.values;
-    if (!values) continue;
-    if (/\.quaternion$/i.test(name) && values.length >= 8) {
-      const end = values.length - 4;
-      const dot = Math.min(
-        1,
-        Math.abs(
-          values[0]! * values[end]! +
-            values[1]! * values[end + 1]! +
-            values[2]! * values[end + 2]! +
-            values[3]! * values[end + 3]!,
-        ),
-      );
-      const deg = (2 * Math.acos(dot) * 180) / Math.PI;
-      if (deg > 12) return true;
-    } else if (/hips.*\.position$/i.test(name) && values.length >= 6) {
-      const end = values.length - 3;
-      const dist = Math.hypot(
-        values[end]! - values[0]!,
-        values[end + 1]! - values[1]!,
-        values[end + 2]! - values[2]!,
-      );
-      if (dist > 0.04) return true;
-    }
-  }
-  return false;
 }
 
 const FALLBACK_WIDTH = 360;
