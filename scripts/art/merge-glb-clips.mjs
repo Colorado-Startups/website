@@ -182,6 +182,81 @@ function qRot(q, v) {
   return [r[0], r[1], r[2]];
 }
 
+function mat4FromTrs(t, q, s) {
+  const [x, y, z, w] = qNorm(q);
+  const xx = x * x, yy = y * y, zz = z * z;
+  const xy = x * y, xz = x * z, yz = y * z;
+  const wx = w * x, wy = w * y, wz = w * z;
+  const [sx, sy, sz] = s;
+  return [
+    (1 - 2 * (yy + zz)) * sx, (2 * (xy - wz)) * sy, (2 * (xz + wy)) * sz, t[0],
+    (2 * (xy + wz)) * sx, (1 - 2 * (xx + zz)) * sy, (2 * (yz - wx)) * sz, t[1],
+    (2 * (xz - wy)) * sx, (2 * (yz + wx)) * sy, (1 - 2 * (xx + yy)) * sz, t[2],
+    0, 0, 0, 1,
+  ];
+}
+
+function mat4Mul(a, b) {
+  const out = new Array(16);
+  for (let r = 0; r < 4; r += 1) {
+    const ar = r * 4;
+    for (let c = 0; c < 4; c += 1) {
+      out[ar + c] =
+        a[ar] * b[c] +
+        a[ar + 1] * b[4 + c] +
+        a[ar + 2] * b[8 + c] +
+        a[ar + 3] * b[12 + c];
+    }
+  }
+  return out;
+}
+
+function mat4InvAffine(m) {
+  const a00 = m[0], a01 = m[1], a02 = m[2];
+  const a10 = m[4], a11 = m[5], a12 = m[6];
+  const a20 = m[8], a21 = m[9], a22 = m[10];
+  const c00 = a11 * a22 - a12 * a21;
+  const c01 = a12 * a20 - a10 * a22;
+  const c02 = a10 * a21 - a11 * a20;
+  const det = a00 * c00 + a01 * c01 + a02 * c02;
+  if (Math.abs(det) < 1e-12) {
+    throw new Error("parent transform matrix is singular; cannot reorient animation");
+  }
+  const inv = 1 / det;
+  const i00 = c00 * inv;
+  const i01 = (a02 * a21 - a01 * a22) * inv;
+  const i02 = (a01 * a12 - a02 * a11) * inv;
+  const i10 = c01 * inv;
+  const i11 = (a00 * a22 - a02 * a20) * inv;
+  const i12 = (a02 * a10 - a00 * a12) * inv;
+  const i20 = c02 * inv;
+  const i21 = (a01 * a20 - a00 * a21) * inv;
+  const i22 = (a00 * a11 - a01 * a10) * inv;
+  const tx = m[3], ty = m[7], tz = m[11];
+  return [
+    i00, i01, i02, -(i00 * tx + i01 * ty + i02 * tz),
+    i10, i11, i12, -(i10 * tx + i11 * ty + i12 * tz),
+    i20, i21, i22, -(i20 * tx + i21 * ty + i22 * tz),
+    0, 0, 0, 1,
+  ];
+}
+
+function mat4TransformPoint(m, v) {
+  return [
+    m[0] * v[0] + m[1] * v[1] + m[2] * v[2] + m[3],
+    m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7],
+    m[8] * v[0] + m[9] * v[1] + m[10] * v[2] + m[11],
+  ];
+}
+
+function mat4TransformVec(m, v) {
+  return [
+    m[0] * v[0] + m[1] * v[1] + m[2] * v[2],
+    m[4] * v[0] + m[5] * v[1] + m[6] * v[2],
+    m[8] * v[0] + m[9] * v[1] + m[10] * v[2],
+  ];
+}
+
 function buildParentMap(doc) {
   const parent = new Map();
   for (let i = 0; i < (doc.nodes?.length ?? 0); i += 1) {
@@ -194,13 +269,23 @@ function buildParentMap(doc) {
 
 function parentWorldTrs(doc, parentMap, nodeIdx) {
   const chain = [];
+  const visited = new Set([nodeIdx]);
   let cur = parentMap.get(nodeIdx);
   while (cur !== undefined) {
+    if (visited.has(cur)) {
+      throw new Error(`cycle detected in glTF node hierarchy at node index ${cur}`);
+    }
+    visited.add(cur);
     chain.push(doc.nodes[cur]);
     cur = parentMap.get(cur);
   }
   chain.reverse();
-  let t = [0, 0, 0];
+  let mat = [
+    1, 0, 0, 0,
+    0, 1, 0, 0,
+    0, 0, 1, 0,
+    0, 0, 0, 1,
+  ];
   let q = [0, 0, 0, 1];
   let s = [1, 1, 1];
   for (const node of chain) {
@@ -210,45 +295,46 @@ function parentWorldTrs(doc, parentMap, nodeIdx) {
     const nt = node.translation ?? [0, 0, 0];
     const nq = node.rotation ? qNorm(node.rotation) : [0, 0, 0, 1];
     const ns = node.scale ?? [1, 1, 1];
-    const rt = qRot(q, [nt[0] * s[0], nt[1] * s[1], nt[2] * s[2]]);
-    t = [t[0] + rt[0], t[1] + rt[1], t[2] + rt[2]];
+    mat = mat4Mul(mat, mat4FromTrs(nt, nq, ns));
     q = qNorm(qMul(q, nq));
     s = [s[0] * ns[0], s[1] * ns[1], s[2] * ns[2]];
   }
-  return { t, q, s };
+  return { mat, q, s };
 }
 
 function computeParentDelta(baseTrs, donorTrs) {
-  const invBq = qInv(baseTrs.q);
-  const dq = qNorm(qMul(invBq, donorTrs.q));
+  const posMat = mat4Mul(mat4InvAffine(baseTrs.mat), donorTrs.mat);
+  const dq = qNorm(qMul(qInv(baseTrs.q), donorTrs.q));
   const ds = [
     donorTrs.s[0] / (baseTrs.s[0] || 1),
     donorTrs.s[1] / (baseTrs.s[1] || 1),
     donorTrs.s[2] / (baseTrs.s[2] || 1),
   ];
-  const diffT = [
-    donorTrs.t[0] - baseTrs.t[0],
-    donorTrs.t[1] - baseTrs.t[1],
-    donorTrs.t[2] - baseTrs.t[2],
-  ];
-  const rotDiff = qRot(invBq, diffT);
-  const dt = [
-    rotDiff[0] / (baseTrs.s[0] || 1),
-    rotDiff[1] / (baseTrs.s[1] || 1),
-    rotDiff[2] / (baseTrs.s[2] || 1),
-  ];
+  const isUniformScale =
+    Math.abs(ds[0] - ds[1]) <= 1e-4 && Math.abs(ds[0] - ds[2]) <= 1e-4;
+  const uniformScale = isUniformScale ? ds[0] : null;
+  const ident = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  let matDiff = 0;
+  for (let i = 0; i < 16; i += 1) {
+    const d = Math.abs(posMat[i] - ident[i]);
+    if (d > matDiff) matDiff = d;
+  }
   const rotAngle = 2 * Math.acos(Math.min(1, Math.abs(dq[3])));
   const hasDelta =
+    matDiff > 1e-4 ||
     rotAngle > 1e-4 ||
-    Math.hypot(dt[0], dt[1], dt[2]) > 1e-4 ||
     Math.hypot(ds[0] - 1, ds[1] - 1, ds[2] - 1) > 1e-4;
-  return { dt, dq, ds, hasDelta };
+  return { posMat, dq, ds, uniformScale, hasDelta };
 }
 
-function transformOutputBytes(acc, bytes, pathKind, delta, label) {
+function transformOutputBytes(acc, bytes, pathKind, delta, interpolation, label) {
   if (!delta.hasDelta || pathKind === "weights") return { bytes, min: acc.min, max: acc.max };
   if (acc.componentType !== 5126) {
     throw new Error(`${label}: cannot reorient non-FLOAT32 ${pathKind} accessor (componentType ${acc.componentType})`);
+  }
+  const isCubic = interpolation === "CUBICSPLINE";
+  if (isCubic && acc.count % 3 !== 0) {
+    throw new Error(`${label}: CUBICSPLINE ${pathKind} accessor count (${acc.count}) is not a multiple of 3`);
   }
   const out = Buffer.from(bytes);
   if (pathKind === "translation" && acc.type === "VEC3") {
@@ -256,9 +342,9 @@ function transformOutputBytes(acc, bytes, pathKind, delta, label) {
     const max = [-Infinity, -Infinity, -Infinity];
     for (let i = 0; i < acc.count; i += 1) {
       const o = i * 12;
-      const v = [out.readFloatLE(o) * delta.ds[0], out.readFloatLE(o + 4) * delta.ds[1], out.readFloatLE(o + 8) * delta.ds[2]];
-      const r = qRot(delta.dq, v);
-      const next = [r[0] + delta.dt[0], r[1] + delta.dt[1], r[2] + delta.dt[2]];
+      const v = [out.readFloatLE(o), out.readFloatLE(o + 4), out.readFloatLE(o + 8)];
+      const isTangent = isCubic && i % 3 !== 1;
+      const next = isTangent ? mat4TransformVec(delta.posMat, v) : mat4TransformPoint(delta.posMat, v);
       for (let k = 0; k < 3; k += 1) {
         out.writeFloatLE(next[k], o + k * 4);
         if (next[k] < min[k]) min[k] = next[k];
@@ -273,11 +359,33 @@ function transformOutputBytes(acc, bytes, pathKind, delta, label) {
     for (let i = 0; i < acc.count; i += 1) {
       const o = i * 16;
       const q = [out.readFloatLE(o), out.readFloatLE(o + 4), out.readFloatLE(o + 8), out.readFloatLE(o + 12)];
-      const next = qNorm(qMul(delta.dq, q));
+      const isTangent = isCubic && i % 3 !== 1;
+      const mul = qMul(delta.dq, q);
+      const next = isTangent ? mul : qNorm(mul);
       for (let k = 0; k < 4; k += 1) {
         out.writeFloatLE(next[k], o + k * 4);
         if (next[k] < min[k]) min[k] = next[k];
         if (next[k] > max[k]) max[k] = next[k];
+      }
+    }
+    return { bytes: out, min, max };
+  }
+  if (pathKind === "scale" && acc.type === "VEC3") {
+    if (Math.hypot(delta.ds[0] - 1, delta.ds[1] - 1, delta.ds[2] - 1) <= 1e-4) {
+      return { bytes, min: acc.min, max: acc.max };
+    }
+    if (delta.uniformScale === null) {
+      throw new Error(`${label}: cannot reorient root scale track with non-uniform parent scale ratio [${delta.ds.join(", ")}]`);
+    }
+    const min = [Infinity, Infinity, Infinity];
+    const max = [-Infinity, -Infinity, -Infinity];
+    for (let i = 0; i < acc.count; i += 1) {
+      const o = i * 12;
+      for (let k = 0; k < 3; k += 1) {
+        const val = out.readFloatLE(o + k * 4) * delta.uniformScale;
+        out.writeFloatLE(val, o + k * 4);
+        if (val < min[k]) min[k] = val;
+        if (val > max[k]) max[k] = val;
       }
     }
     return { bytes: out, min, max };
@@ -376,7 +484,7 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
         const isRootJoint = !baseParentIsBone && !donorParentIsBone;
         const delta = isRootJoint
           ? computeParentDelta(parentWorldTrs(baseDoc, baseParents, baseNodeIdx), parentWorldTrs(donorDoc, donorParents, donorNodeIdx))
-          : { dt: [0, 0, 0], dq: [0, 0, 0, 1], ds: [1, 1, 1], hasDelta: false };
+          : { posMat: [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], dq: [0, 0, 0, 1], ds: [1, 1, 1], uniformScale: 1, hasDelta: false };
 
         const cacheKey = `${ch.sampler}:${ch.target.path}:${delta.hasDelta ? baseNodeIdx : "id"}`;
         let newSamplerIdx = samplerMap.get(cacheKey);
@@ -388,13 +496,14 @@ function spliceClipsIntoBase(baseBlob, clipSpecs) {
             inputAccCache.set(origSampler.input, inputIdx);
           }
           const outData = readPackedAccessorBytes(donorDoc, donorBin, origSampler.output, `${label}.anim[${ai}].out`);
-          const transformed = transformOutputBytes(outData.acc, outData.bytes, ch.target.path, delta, `${label}.anim[${ai}].out`);
+          const interpolation = origSampler.interpolation ?? "LINEAR";
+          const transformed = transformOutputBytes(outData.acc, outData.bytes, ch.target.path, delta, interpolation, `${label}.anim[${ai}].out`);
           const outputIdx = appendBytes(outData.acc, transformed.bytes, transformed.min, transformed.max);
           newSamplerIdx = newSamplers.length;
           newSamplers.push({
             input: inputIdx,
             output: outputIdx,
-            interpolation: origSampler.interpolation ?? "LINEAR",
+            interpolation,
           });
           samplerMap.set(cacheKey, newSamplerIdx);
         }
@@ -610,7 +719,168 @@ function selfTest() {
     throw new Error(`Armature reorient rotation mismatch: ${gotR}`);
   }
 
-  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match, 6 guard checks, Armature reorient)");
+  // Regression: CUBICSPLINE tangents must not receive translation offset or quaternion normalization.
+  {
+    const pos = Buffer.alloc(36);
+    const tIn = Buffer.alloc(8); tIn.writeFloatLE(0, 0); tIn.writeFloatLE(1, 4);
+    const tOut = Buffer.alloc(72); // 2 keyframes * 3 (inTan, val, outTan) * 3 floats
+    // Keyframe 0: in=[0,0,0], val=[0,0,0], out=[0,0,0]; Keyframe 1: same
+    const rOut = Buffer.alloc(96); // 2 keyframes * 3 * 4 floats
+    for (const kf of [0, 1]) {
+      const base = kf * 48;
+      // inTangent = [0, 0, 0, 0], val = [0, 0, 0, 1], outTangent = [0, 2, 0, 0]
+      rOut.writeFloatLE(1, base + 16 + 12);
+      rOut.writeFloatLE(2, base + 32 + 4);
+    }
+    const bin = Buffer.concat([pos, tIn, tOut, rOut]);
+    const mkSpline = (armT, armQ) => buildGlb({
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { mesh: 0 },
+        { name: "Armature", translation: armT, rotation: armQ, children: [2] },
+        { name: "mixamorig:Hips" },
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ byteLength: bin.length }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: pos.length },
+        { buffer: 0, byteOffset: pos.length, byteLength: tIn.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length, byteLength: tOut.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length + tOut.length, byteLength: rOut.length },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0, 0, 0] },
+        { bufferView: 1, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+        { bufferView: 2, componentType: 5126, count: 6, type: "VEC3" },
+        { bufferView: 3, componentType: 5126, count: 6, type: "VEC4" },
+      ],
+      animations: [{
+        name: "Spline",
+        channels: [
+          { sampler: 0, target: { node: 2, path: "translation" } },
+          { sampler: 1, target: { node: 2, path: "rotation" } },
+        ],
+        samplers: [
+          { input: 1, output: 2, interpolation: "CUBICSPLINE" },
+          { input: 1, output: 3, interpolation: "CUBICSPLINE" },
+        ],
+      }],
+    }, bin);
+    const merged = spliceClipsIntoBase(mkSpline([0, 0, 0], [0, 0, 0, 1]), [{ prefix: "Dance", blob: mkSpline([1, 0, 0], [s2, 0, 0, s2]), label: "spline" }]);
+    const sd = splitGlb(merged.glb, "splineOut");
+    const sa = sd.doc.animations[0];
+    const stAcc = sd.doc.accessors[sa.samplers[sa.channels.find((c) => c.target.path === "translation").sampler].output];
+    const srAcc = sd.doc.accessors[sa.samplers[sa.channels.find((c) => c.target.path === "rotation").sampler].output];
+    const stOff = sd.doc.bufferViews[stAcc.bufferView].byteOffset;
+    const srOff = sd.doc.bufferViews[srAcc.bufferView].byteOffset;
+    const inTanX = sd.bin.readFloatLE(stOff);
+    const valX = sd.bin.readFloatLE(stOff + 12);
+    const outRotTanLen = Math.hypot(
+      sd.bin.readFloatLE(srOff + 32), sd.bin.readFloatLE(srOff + 36),
+      sd.bin.readFloatLE(srOff + 40), sd.bin.readFloatLE(srOff + 44),
+    );
+    if (Math.abs(inTanX) > 1e-4 || Math.abs(valX - 1) > 1e-4) {
+      throw new Error(`CUBICSPLINE translation tangent corrupted: inTanX=${inTanX} valX=${valX}`);
+    }
+    if (Math.abs(outRotTanLen - 2) > 1e-4) {
+      throw new Error(`CUBICSPLINE rotation tangent normalized: len=${outRotTanLen}`);
+    }
+  }
+
+  // Regression: rotated donor + nonuniformly scaled base must compose via affine matrices.
+  {
+    const pos = Buffer.alloc(36);
+    const tIn = Buffer.alloc(8); tIn.writeFloatLE(0, 0); tIn.writeFloatLE(1, 4);
+    const tOut = Buffer.alloc(24);
+    tOut.writeFloatLE(1, 0); tOut.writeFloatLE(1, 12);
+    const bin = Buffer.concat([pos, tIn, tOut]);
+    const mkScaled = (armQ, armS) => buildGlb({
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { mesh: 0 },
+        { name: "Armature", rotation: armQ, scale: armS, children: [2] },
+        { name: "mixamorig:Hips" },
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ byteLength: bin.length }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: pos.length },
+        { buffer: 0, byteOffset: pos.length, byteLength: tIn.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length, byteLength: tOut.length },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0, 0, 0] },
+        { bufferView: 1, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+        { bufferView: 2, componentType: 5126, count: 2, type: "VEC3" },
+      ],
+      animations: [{
+        name: "Move",
+        channels: [{ sampler: 0, target: { node: 2, path: "translation" } }],
+        samplers: [{ input: 1, output: 2, interpolation: "LINEAR" }],
+      }],
+    }, bin);
+    const merged = spliceClipsIntoBase(mkScaled([0, 0, 0, 1], [2, 1, 1]), [{ prefix: "Dance", blob: mkScaled([0, 0, s2, s2], [1, 1, 1]), label: "rotScaled" }]);
+    const md = splitGlb(merged.glb, "rotScaledOut");
+    const mAcc = md.doc.accessors[md.doc.animations[0].samplers[0].output];
+    const mOff = md.doc.bufferViews[mAcc.bufferView].byteOffset;
+    const got = [md.bin.readFloatLE(mOff), md.bin.readFloatLE(mOff + 4), md.bin.readFloatLE(mOff + 8)];
+    if (Math.hypot(got[0] - 0, got[1] - 1, got[2] - 0) > 1e-4) {
+      throw new Error(`Affine root displacement mismatch: got=${got}`);
+    }
+  }
+
+  // Regression: uniform parent scale ratio applies to root scale track.
+  {
+    const pos = Buffer.alloc(36);
+    const tIn = Buffer.alloc(8); tIn.writeFloatLE(0, 0); tIn.writeFloatLE(1, 4);
+    const sOut = Buffer.alloc(24);
+    sOut.writeFloatLE(1, 0); sOut.writeFloatLE(1, 4); sOut.writeFloatLE(1, 8);
+    sOut.writeFloatLE(1, 12); sOut.writeFloatLE(1, 16); sOut.writeFloatLE(1, 20);
+    const bin = Buffer.concat([pos, tIn, sOut]);
+    const mkUni = (armS) => buildGlb({
+      asset: { version: "2.0" },
+      scene: 0,
+      scenes: [{ nodes: [0, 1] }],
+      nodes: [
+        { mesh: 0 },
+        { name: "Armature", scale: armS, children: [2] },
+        { name: "mixamorig:Hips" },
+      ],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      buffers: [{ byteLength: bin.length }],
+      bufferViews: [
+        { buffer: 0, byteOffset: 0, byteLength: pos.length },
+        { buffer: 0, byteOffset: pos.length, byteLength: tIn.length },
+        { buffer: 0, byteOffset: pos.length + tIn.length, byteLength: sOut.length },
+      ],
+      accessors: [
+        { bufferView: 0, componentType: 5126, count: 3, type: "VEC3", min: [0, 0, 0], max: [0, 0, 0] },
+        { bufferView: 1, componentType: 5126, count: 2, type: "SCALAR", min: [0], max: [1] },
+        { bufferView: 2, componentType: 5126, count: 2, type: "VEC3" },
+      ],
+      animations: [{
+        name: "Scale",
+        channels: [{ sampler: 0, target: { node: 2, path: "scale" } }],
+        samplers: [{ input: 1, output: 2, interpolation: "LINEAR" }],
+      }],
+    }, bin);
+    const merged = spliceClipsIntoBase(mkUni([1, 1, 1]), [{ prefix: "Dance", blob: mkUni([2, 2, 2]), label: "uniScale" }]);
+    const ud = splitGlb(merged.glb, "uniScaleOut");
+    const uAcc = ud.doc.accessors[ud.doc.animations[0].samplers[0].output];
+    const uOff = ud.doc.bufferViews[uAcc.bufferView].byteOffset;
+    const got = [ud.bin.readFloatLE(uOff), ud.bin.readFloatLE(uOff + 4), ud.bin.readFloatLE(uOff + 8)];
+    if (Math.hypot(got[0] - 2, got[1] - 2, got[2] - 2) > 1e-4) {
+      throw new Error(`Uniform parent scale mismatch: got=${got}`);
+    }
+    // Non-uniform parent scale ratio on a root scale track must throw cleanly.
+    assertThrows(() => spliceClipsIntoBase(mkUni([1, 1, 1]), [{ prefix: "Dance", blob: mkUni([2, 1, 1]), label: "nonUniScale" }]), "non-uniform root scale");
+  }
+
+  console.log("merge-glb-clips self-test: pass (3 clips, 1 buffer, cross-prefix bone match, 6 guard checks, Armature reorient, cubic/affine/scale)");
 }
 
 function runCmd(cmd, args, label) {
