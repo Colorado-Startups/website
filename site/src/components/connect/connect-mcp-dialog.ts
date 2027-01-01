@@ -106,7 +106,7 @@ export function initConnectMcpDialog(
 
     for (const nudgeBtn of made.querySelectorAll<HTMLButtonElement>("button[data-mcp-switch-light]")) {
       nudgeBtn.addEventListener("click", () => {
-        const targetId = nudgeBtn.dataset.mcpSwitchLight || "hermes";
+        const targetId = nudgeBtn.dataset.mcpSwitchLight || "opencode";
         selectClient(targetId);
         pills.find((pill) => pill.dataset.mcpClient === targetId)?.focus();
       });

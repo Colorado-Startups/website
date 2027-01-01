@@ -261,7 +261,7 @@ export const PLATFORM_BOUNDARIES: readonly PlatformBoundaryRow[] = [
   },
   {
     id: "split-mcp",
-    scope: "Split-Auth /mcp* & 23 AI Apps",
+    scope: "Split-Auth /mcp* & 37 AI Apps",
     live: "All 5 open-data /mcp* endpoints stay free, read-only, and keyless. Built for Light Side (Open Weight Models & Open Training Data); using a Dark Side (Closed Weight Models & Closed Training Data) app? That's your choice, it connects here too. Opt-in account-level OAuth 2.1 and CIMD AI app pairing lives at /account/#ai-apps.",
     boundary: "Public open data never requires sign-in, and AI app tokens never bypass your explicit consent or approval click.",
   },

@@ -1,0 +1,591 @@
+# Canonical Q4 2026 AI App Usage & Rankings dataset backing /connect/ai-rankings/.
+# Ordered strictly by Q4 2026 (Oct 1 to Dec 31, 2026) real downloads and active usage
+# among apps with verified keyless remote Streamable HTTP MCP support (except Ollama,
+# listed with its ollmcp / UI bridge note).
+# No "&" or "/" combined app names. Zero em dashes or spaced en dashes.
+
+snapshotDate: "2026-12-31"
+period: "Q4 2026 (Oct 1 to Dec 31, 2026)"
+title: "Q4 2026 AI App Usage & Rankings"
+summary: >-
+  How Colorado Startups ranks all 37 MCP-ready AI apps on /connect/ and
+  /account/#ai-apps using live Q4 2026 download, install, and active usage telemetry.
+
+sources:
+  - name: GitHub Archive (ClickHouse)
+    metric: Exact Oct, Nov, and Dec 2026 WatchEvents (new stars)
+    url: https://play.clickhouse.com/
+  - name: npm Registry API
+    metric: Monthly and Q4 2026 CLI and harness package downloads
+    url: https://api.npmjs.org/
+  - name: PyPI Stats API
+    metric: Monthly and Q4 2026 downloads (excluding mirrors)
+    url: https://pypistats.org/
+  - name: GitHub Releases API
+    metric: Peak single-release installer downloads (auto-update manifests excluded)
+    url: https://api.github.com/
+  - name: Homebrew Formulae Analytics
+    metric: 90-day macOS formula and cask installs (Oct to Dec 2026)
+    url: https://formulae.brew.sh/analytics/
+  - name: VS Code Marketplace
+    metric: Total installs and monthly trending scores for IDE extensions
+    url: https://marketplace.visualstudio.com/
+  - name: Public Q4 2026 MAU & Traffic Reports
+    metric: Consumer chat MAU, paid enterprise seats, and monthly web visits
+    url: https://coloradostartups.org/connect/ai-rankings/
+
+velocityShifts:
+  - id: deepseek-harness
+    name: DeepSeek Harness
+    group: open
+    direction: rising
+    metricLabel: npm downloads
+    oct: 2418259
+    nov: 3137574
+    dec: 3376878
+    octLabel: "2.42M"
+    novLabel: "3.14M"
+    decLabel: "3.38M"
+    deltaLabel: "+40% Oct to Dec"
+  - id: open-webui
+    name: Open WebUI
+    group: open
+    direction: rising
+    metricLabel: PyPI downloads
+    oct: 743621
+    nov: 1342216
+    dec: 1376003
+    octLabel: "744k"
+    novLabel: "1.34M"
+    decLabel: "1.38M"
+    deltaLabel: "+85% Oct to Dec"
+  - id: kilo
+    name: Kilo Code
+    group: open
+    direction: rising
+    metricLabel: npm downloads
+    oct: 184079
+    nov: 224613
+    dec: 382328
+    octLabel: "184k"
+    novLabel: "225k"
+    decLabel: "382k"
+    deltaLabel: "+108% Oct to Dec"
+  - id: paperclip
+    name: Paperclip
+    group: open
+    direction: rising
+    metricLabel: npm downloads
+    oct: 279678
+    nov: 266109
+    dec: 413045
+    octLabel: "280k"
+    novLabel: "266k"
+    decLabel: "413k"
+    deltaLabel: "+48% Oct to Dec"
+  - id: hermes
+    name: Hermes
+    group: open
+    direction: rising
+    metricLabel: GitHub stars added
+    oct: 9798
+    nov: 6947
+    dec: 12692
+    octLabel: "9.8k"
+    novLabel: "6.9k"
+    decLabel: "12.7k"
+    deltaLabel: "+83% Nov to Dec"
+  - id: goose
+    name: Goose
+    group: open
+    direction: rising
+    metricLabel: GitHub release assets
+    oct: 392747
+    nov: 421022
+    dec: 431770
+    octLabel: "393k"
+    novLabel: "421k"
+    decLabel: "432k"
+    deltaLabel: "+10% Oct to Dec"
+  - id: openclaw
+    name: OpenClaw
+    group: open
+    direction: cooling
+    metricLabel: npm downloads
+    oct: 16888243
+    nov: 13136363
+    dec: 7751833
+    octLabel: "16.89M"
+    novLabel: "13.14M"
+    decLabel: "7.75M"
+    deltaLabel: "-54% Oct to Dec"
+  - id: mistral-vibe
+    name: Mistral Vibe
+    group: open
+    direction: cooling
+    metricLabel: PyPI downloads
+    oct: 2031465
+    nov: 1249617
+    dec: 1115410
+    octLabel: "2.03M"
+    novLabel: "1.25M"
+    decLabel: "1.12M"
+    deltaLabel: "-45% Oct to Dec"
+  - id: anythingllm
+    name: AnythingLLM
+    group: open
+    direction: cooling
+    metricLabel: GitHub release assets
+    oct: 34183
+    nov: 24853
+    dec: 19952
+    octLabel: "34.2k"
+    novLabel: "24.9k"
+    decLabel: "20.0k"
+    deltaLabel: "-42% Oct to Dec"
+
+lightSide:
+  - id: opencode
+    rank: 1
+    name: OpenCode
+    featured: true
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "48.8M Q4 npm"
+    secondaryMetric: "458.1k Brew 90d · 133k peak release · +28.3k Q4 stars"
+    barScore: 100
+    trend: steady
+    rationale: "Clear #1 most-used open-source AI app in Q4 2026 across both npm and Homebrew, with native Streamable HTTP MCP."
+  - id: zed
+    rank: 2
+    name: Zed
+    featured: true
+    license: "GPL / Apache-2.0"
+    surfaces: "Desktop"
+    coloradoCity: "Boulder, CO"
+    primaryMetric: "933k peak release"
+    secondaryMetric: "72.1k Brew 90d · 7.54M Q4 GH installers · +7.0k Q4 stars"
+    barScore: 84
+    trend: steady
+    rationale: "Nearly 1M active desktop base per release plus Colorado's homegrown open-source editor anchor in Boulder."
+  - id: deepseek-harness
+    rank: 3
+    name: DeepSeek Harness
+    featured: true
+    license: MIT
+    surfaces: "Web · CLI"
+    primaryMetric: "8.93M Q4 npm (+40%)"
+    secondaryMetric: "16.9k Brew 90d · +60.0k Q4 stars"
+    barScore: 76
+    trend: rising
+    rationale: "Fastest-growing open-weight agent harness in Q4 2026, shipping native @deepseek-ai/dsh-mcp-client Streamable HTTP support."
+  - id: cline
+    rank: 4
+    name: Cline
+    featured: true
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "6.38M VS Code installs"
+    secondaryMetric: "1.09M Q4 npm · 1.2k Brew 90d · trending 4.3"
+    barScore: 68
+    trend: steady
+    rationale: "Massive editor and CLI footprint supporting open-weight models locally and native streamableHttp MCP."
+  - id: open-webui
+    rank: 5
+    name: Open WebUI
+    featured: true
+    license: Open-source
+    surfaces: "Web · Desktop"
+    primaryMetric: "3.46M Q4 PyPI (+85%)"
+    secondaryMetric: "1.9k Brew 90d · +9.7k Q4 stars · large Docker base"
+    barScore: 62
+    trend: rising
+    rationale: "Leading open-source ChatGPT replacement for Ollama and open-weight models, with native keyless Streamable HTTP MCP since v0.6.31."
+  - id: goose
+    rank: 6
+    name: Goose
+    featured: true
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "146k peak release"
+    secondaryMetric: "23.2k Brew 90d · 1.01M Q4 GH installers (+10%)"
+    barScore: 52
+    trend: rising
+    rationale: "AAIF-stewarded open-source desktop and CLI agent with steady Q4 release growth and strong MCP support."
+  - id: hermes
+    rank: 7
+    name: Hermes
+    featured: true
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "974k Q4 PyPI + Desktop"
+    secondaryMetric: "19.9k Brew 90d · +29.4k Q4 stars (+83% Dec)"
+    barScore: 50
+    trend: rising
+    rationale: "Strongest Q4 momentum among general personal and founder agents, sharing ~/.hermes/config.yaml across Desktop and CLI."
+  - id: lmstudio
+    rank: 8
+    name: LM Studio
+    featured: false
+    license: "Closed binary (open weights)"
+    surfaces: "Desktop"
+    primaryMetric: "54.8k Brew 90d"
+    secondaryMetric: "Direct site downloads (closed telemetry)"
+    barScore: 47
+    trend: steady
+    rationale: "Top GUI runner for local open-weight models with native ~/.lmstudio/mcp.json. Kept just outside Top 7 so Top 7 stays 100% open-source code."
+  - id: openclaw
+    rank: 9
+    name: OpenClaw
+    featured: false
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "37.8M Q4 npm (-54%)"
+    secondaryMetric: "15k peak release · 13.1k Brew 90d · +11.4k Q4 stars"
+    barScore: 44
+    trend: cooling
+    rationale: "Still widely installed on npm, but Q4 usage fell by more than half from October to December after early-2026 security churn."
+  - id: mistral-vibe
+    rank: 10
+    name: Mistral Vibe
+    featured: false
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "4.40M Q4 PyPI (-45%)"
+    secondaryMetric: "7.4k Brew 90d"
+    barScore: 38
+    trend: cooling
+    rationale: "Combines Apache-2.0 Vibe CLI and web connector flows under Mistral AI."
+  - id: jan
+    rank: 11
+    name: Jan
+    featured: false
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "327k peak release"
+    secondaryMetric: "1.1k Brew 90d · 462k Q4 GH installers"
+    barScore: 36
+    trend: steady
+    rationale: "Large offline-first desktop base (14x AnythingLLM per release), though fewer Q4 releases."
+  - id: qwen-code
+    rank: 12
+    name: Qwen Code
+    featured: false
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "2.75M Q4 npm"
+    secondaryMetric: "20.7k Brew 90d · +3.1k Q4 stars"
+    barScore: 35
+    trend: steady
+    rationale: "Fast-rising multi-model coding agent with strong Homebrew adoption and native HTTP MCP."
+  - id: kimi-code
+    rank: 13
+    name: Kimi Code
+    featured: false
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "2.36M Q4 npm"
+    secondaryMetric: "10.8k Brew 90d · 160k Q4 PyPI"
+    barScore: 31
+    trend: steady
+    rationale: "Growing open-weight coding CLI and desktop agent with MCP JSON config."
+  - id: continue
+    rank: 14
+    name: Continue
+    featured: false
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "4.77M VS Code installs"
+    secondaryMetric: "77k Q4 npm · trending 2.6"
+    barScore: 29
+    trend: steady
+    rationale: "Established open-source editor extension with native Streamable HTTP MCP config in YAML."
+  - id: kilo
+    rank: 15
+    name: Kilo Code
+    featured: false
+    license: Apache-2.0
+    surfaces: "Desktop · CLI"
+    primaryMetric: "791k Q4 npm (+108%)"
+    secondaryMetric: "1.87M VS Code installs (trending 4.5) · 3.3k Brew 90d"
+    barScore: 27
+    trend: rising
+    rationale: "Fastest-accelerating open-source VS Code extension in Q4 2026."
+  - id: openhands
+    rank: 16
+    name: OpenHands
+    featured: false
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "1.58M Q4 PyPI"
+    secondaryMetric: "3.1k peak release · +7.2k Q4 stars"
+    barScore: 25
+    trend: steady
+    rationale: "Strong autonomous software engineering agent; moved from Top 7 to full catalog based on Q4 desktop volume."
+  - id: cherry-studio
+    rank: 17
+    name: Cherry Studio
+    featured: false
+    license: AGPL-3.0
+    surfaces: "Desktop"
+    primaryMetric: "66k peak release"
+    secondaryMetric: "1.16M Q4 GH installers · 5.0k Brew 90d"
+    barScore: 24
+    trend: steady
+    rationale: "Popular cross-platform Windows and macOS AI workstation with native Streamable HTTP MCP settings."
+  - id: paperclip
+    rank: 18
+    name: Paperclip
+    featured: false
+    license: MIT
+    surfaces: "Web · CLI"
+    primaryMetric: "959k Q4 npm (+48%)"
+    secondaryMetric: "+29.2k Q4 stars"
+    barScore: 23
+    trend: rising
+    rationale: "Rapidly growing multi-agent work manager with bidirectional MCP server and client support."
+  - id: librechat
+    rank: 19
+    name: LibreChat
+    featured: false
+    license: MIT
+    surfaces: "Web"
+    primaryMetric: "48.8k GitHub stars"
+    secondaryMetric: "+3.6k Q4 stars · active self-hosted Docker base"
+    barScore: 18
+    trend: steady
+    rationale: "Battle-tested self-hosted team chat interface with mature Streamable HTTP MCP support."
+  - id: anythingllm
+    rank: 20
+    name: AnythingLLM
+    featured: false
+    license: MIT
+    surfaces: "Desktop"
+    primaryMetric: "23k peak release (-42%)"
+    secondaryMetric: "3.5k Brew 90d · 5.8M Docker total"
+    barScore: 15
+    trend: cooling
+    rationale: "Moved out of Top 7 after Q4 release downloads dropped 42% and Open WebUI pulled far ahead."
+  - id: ollama
+    rank: 21
+    name: Ollama
+    featured: false
+    license: MIT
+    surfaces: "Desktop · CLI"
+    primaryMetric: "3.3M peak release"
+    secondaryMetric: "288.5k Brew 90d · 220M Docker total (bridge required)"
+    barScore: 92
+    trend: steady
+    rationale: "Largest local open-weight model engine by a wide margin. Ranked last in MCP catalog order because remote MCP requires ollmcp or a UI frontend."
+
+darkSide:
+  - id: openai
+    rank: 1
+    name: ChatGPT
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · Web"
+    primaryMetric: "~1B MAU"
+    secondaryMetric: "5B to 6B web visits/mo · 172k Brew 90d desktop"
+    barScore: 100
+    trend: steady
+    rationale: "Global #1 consumer AI assistant by active users and web traffic. Split from Codex so each app stands alone."
+  - id: gemini
+    rank: 2
+    name: Gemini
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "750M to 1B MAU"
+    secondaryMetric: "2.5B web visits/mo · 6.76M Q4 npm · 52.7k Brew 90d"
+    barScore: 92
+    trend: rising
+    rationale: "Clear #2 global AI assistant across Android, Workspace, web, and Gemini CLI."
+  - id: claude
+    rank: 3
+    name: Claude
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "75M to 245M MAU"
+    secondaryMetric: "1.25B visits/mo · 191.6M Q4 npm · 980k Brew 90d · 33.2M VS Code"
+    barScore: 86
+    trend: rising
+    rationale: "Creator of MCP with the fastest compounding consumer growth in 2026 and dominant developer adoption."
+  - id: codex
+    rank: 4
+    name: Codex
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "361.4M Q4 npm"
+    secondaryMetric: "1.36M Brew 90d · 18.3M VS Code installs"
+    barScore: 80
+    trend: rising
+    rationale: "Separate from ChatGPT: #1 developer coding agent by npm and Homebrew 90-day installs."
+  - id: github-copilot
+    rank: 5
+    name: GitHub Copilot
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "79.9M VS Code Chat"
+    secondaryMetric: "25.9M Q4 npm · 70.1k Brew 90d"
+    barScore: 76
+    trend: steady
+    rationale: "Promoted into Top 7 as the enterprise default across VS Code, Desktop, and Copilot CLI."
+  - id: m365-copilot
+    rank: 6
+    name: Microsoft Copilot
+    featured: true
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "30M+ paid M365 seats"
+    secondaryMetric: "~85M standalone web visits/mo · Windows and Teams built in"
+    barScore: 68
+    trend: steady
+    rationale: "Core corporate desktop assistant embedded across Microsoft 365, Teams, and Windows."
+  - id: grok
+    rank: 7
+    name: Grok
+    featured: true
+    license: Commercial
+    surfaces: "Web · Desktop"
+    primaryMetric: "200M+ web visits/mo"
+    secondaryMetric: "BYO remote MCP via grok.com/connectors"
+    barScore: 54
+    trend: steady
+    rationale: "Separate from Grok Build: top-5 consumer AI assistant globally with direct remote Streamable HTTP connectors."
+  - id: perplexity
+    rank: 8
+    name: Perplexity
+    featured: false
+    license: Commercial
+    surfaces: "Desktop · Web"
+    primaryMetric: "35M to 45M MAU"
+    secondaryMetric: "~90M web visits/mo · 3.7k Brew 90d"
+    barScore: 46
+    trend: steady
+    rationale: "Leading AI answer engine. Custom MCP only uses remote HTTPS Streamable HTTP, making keyless /mcp a clean fit."
+  - id: antigravity
+    rank: 9
+    name: Antigravity
+    featured: false
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "262.0k Brew 90d"
+    secondaryMetric: "158k CLI · 71k app · 24k Linux · 9k editor"
+    barScore: 42
+    trend: rising
+    rationale: "Google's agent-first desktop app and agy CLI (replaces Windsurf), #3 macOS developer tool on Homebrew."
+  - id: grok-build
+    rank: 10
+    name: Grok Build
+    featured: false
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "101.8k Brew 90d"
+    secondaryMetric: "Former Cursor desktop base · ~/.grok/config.toml"
+    barScore: 38
+    trend: steady
+    rationale: "Split from consumer Grok so desktop coding and CLI setup stay cleanly separated."
+  - id: jetbrains-ai
+    rank: 11
+    name: JetBrains AI
+    featured: false
+    license: Commercial
+    surfaces: "Desktop"
+    primaryMetric: "12.5M+ IDE user base"
+    secondaryMetric: "6-figure paid AI users · ~65k Brew 90d JetBrains IDEs"
+    barScore: 34
+    trend: steady
+    rationale: "Built-in remote Streamable HTTP MCP support across IntelliJ IDEA, PyCharm, WebStorm, and sibling editors."
+  - id: trae
+    rank: 12
+    name: Trae
+    featured: false
+    license: Commercial
+    surfaces: "Desktop"
+    primaryMetric: "6M registered users"
+    secondaryMetric: "Native .trae/mcp.json Streamable HTTP"
+    barScore: 28
+    trend: steady
+    rationale: "Large global AI coding editor footprint from ByteDance with remote HTTP MCP configuration."
+  - id: raycast
+    rank: 13
+    name: Raycast
+    featured: false
+    license: Commercial
+    surfaces: "Desktop"
+    primaryMetric: "51.0k Brew 90d"
+    secondaryMetric: "Native Manage MCP Servers UI"
+    barScore: 22
+    trend: steady
+    rationale: "Top macOS launcher for founders and developers with built-in remote MCP server support."
+  - id: warp
+    rank: 14
+    name: Warp
+    featured: false
+    license: Commercial
+    surfaces: "Desktop"
+    primaryMetric: "42.1k Brew 90d"
+    secondaryMetric: "Native ~/.warp/.mcp.json Streamable HTTP"
+    barScore: 20
+    trend: steady
+    rationale: "Popular agentic terminal with clean local and remote Streamable HTTP MCP support."
+  - id: kiro
+    rank: 15
+    name: Kiro
+    featured: false
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "25.2k Brew 90d"
+    secondaryMetric: "16.4k CLI · 8.8k Desktop"
+    barScore: 16
+    trend: steady
+    rationale: "AWS spec-driven desktop and CLI coding agent with more than 2x Devin's Homebrew installs."
+  - id: devin
+    rank: 16
+    name: Devin
+    featured: false
+    license: Commercial
+    surfaces: "Desktop · CLI"
+    primaryMetric: "11.1k Brew 90d"
+    secondaryMetric: "7.6k CLI · 3.5k Desktop"
+    barScore: 12
+    trend: steady
+    rationale: "Demoted from #1 in Dark Side Top 7 to #16 to reflect real Q4 2026 install volume."
+
+excludedOrWatched:
+  - name: Orca
+    side: Watchlist
+    q4Signal: "71.7k Brew 90d · 358k peak release · +136.9k Q4 stars"
+    reason: "Primarily orchestrates closed-model subscriptions (Claude Code, Codex, Grok), making it an awkward fit for Light Side Top 7."
+  - name: Strata
+    side: Watchlist
+    q4Signal: "60k peak release · +66.1k Q4 stars"
+    reason: "Local open-weight runner without a clean consumer remote MCP client setup flow yet."
+  - name: Pi
+    side: Excluded
+    q4Signal: "5.89M Q4 npm · 42.6k Brew 90d · +19.6k Q4 stars"
+    reason: "Deliberately avoids built-in MCP in favor of CLI extensions."
+  - name: Freefall
+    side: Watchlist
+    q4Signal: "15k peak release · +47.6k Dec stars (launched Dec 15, 2026)"
+    reason: "Only 16 days old at snapshot time. Re-evaluate after 30 to 60 days of retention."
+  - name: Notion AI
+    side: Excluded
+    q4Signal: "41.2k Brew 90d"
+    reason: "Custom remote MCP servers are admin-gated on Business and Enterprise Custom Agents."
+  - name: BoodleBox
+    side: Retired
+    q4Signal: "Minimal global Q4 telemetry · $100/mo Power tier for custom MCP"
+    reason: "Closed commercial SaaS aggregating proprietary models. Retired from active cards (no Colorado loyalty override)."
+  - name: n8n
+    side: Excluded
+    q4Signal: "309M Docker pulls · 1.95M Q4 npm"
+    reason: "Workflow automation platform rather than an everyday chat or coding AI app."
+  - name: Dify
+    side: Excluded
+    q4Signal: "27.8M Docker pulls · +7.1k Q4 stars"
+    reason: "Visual LLM workflow builder rather than a personal desktop or CLI AI client."

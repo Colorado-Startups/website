@@ -24,7 +24,7 @@ describe("/login/ and /account/ built pages", () => {
     }
   });
 
-  it("renders all 9 accessible tabs and panels on /account/ with 23 current AI apps", async () => {
+  it("renders all 9 accessible tabs and panels on /account/ with 37 current AI apps", async () => {
     const doc = parse(readDist("account/index.html"));
     const shell = doc.querySelector("[data-account-shell]");
     const guest = doc.querySelector("[data-account-guest]");
@@ -200,10 +200,10 @@ describe("/login/ and /account/ built pages", () => {
     }
 
     const aiAppCards = [...aiAppsPanel.querySelectorAll("[data-ai-app-card]")];
-    expect(aiAppCards).toHaveLength(23);
-    expect(aiAppCards.slice(0, 13).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
-    expect(aiAppCards.slice(13).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
-    expect(aiAppsPanel.querySelectorAll(".acct-ai-logo img")).toHaveLength(23);
+    expect(aiAppCards).toHaveLength(37);
+    expect(aiAppCards.slice(0, 21).every((c) => c.getAttribute("data-ai-app-group") === "open")).toBe(true);
+    expect(aiAppCards.slice(21).every((c) => c.getAttribute("data-ai-app-group") === "desktop")).toBe(true);
+    expect(aiAppsPanel.querySelectorAll(".acct-ai-logo img")).toHaveLength(37);
     expect(aiAppsPanel.querySelectorAll(".acct-ai-app-card svg")).toHaveLength(0);
 
     // Verified dual-surface apps expose both Desktop and CLI setup links.
@@ -213,6 +213,12 @@ describe("/login/ and /account/ built pages", () => {
     const janCard = aiAppsPanel.querySelector('[data-ai-app-card="jan"]')!;
     expect(janCard.querySelector('a[href="/connect/?client=jan&mode=cli#setup"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="grok-build"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="codex"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="deepseek-harness"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="open-webui"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="perplexity"]')).not.toBeNull();
+    expect(aiAppsPanel.querySelector('[data-ai-app-pair="boodlebox"]')).toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="antigravity"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="gemini"]')).not.toBeNull();
     expect(aiAppsPanel.querySelector('[data-ai-app-pair="mistral-vibe"]')).not.toBeNull();

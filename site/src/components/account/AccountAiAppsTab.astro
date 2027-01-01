@@ -1,7 +1,7 @@
 ---
 // Tab 3: Connected AI Apps (WEB-2B).
-// Displays all 23 canonical 2026 AI app families (13 open-source & open-weight
-// first, 10 commercial & cloud) with real official logos, opt-in 1-time pairing
+// Displays all 37 canonical Q4 2026 AI apps (21 Light Side
+// first, 16 Dark Side) with real official logos, opt-in 1-time pairing
 // code initiation, active grant inspection, and one-click revocation.
 import { parse } from "yaml";
 import { z } from "zod";
@@ -34,7 +34,7 @@ const GROUPS = [
   {
     id: "desktop",
     title: "Dark Side · Closed Models & Closed Data",
-    lede: "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Alignment follows openness, never geography (including Colorado Springs's BoodleBox).",
+    lede: "Using closed models? Well that's your choice, we're here to give you a steady nudge back toward the Light Side. Alignment follows openness, never geography.",
   },
 ] as const;
 
@@ -121,6 +121,7 @@ const clientNamesJson = JSON.stringify(Object.fromEntries(aiClients.map((c) => [
           Revoke all connections
         </button>
         <a class="btn btn--quiet" href="/connect/">Open keyless /mcp explorer</a>
+        <a class="btn btn--quiet" href="/connect/ai-rankings/">View Q4 2026 usage rankings</a>
       </div>
     </div>
 
