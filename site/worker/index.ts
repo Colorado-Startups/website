@@ -11,11 +11,13 @@ import { json } from "./lib/forms";
 import { reconcilePendingResendPreferences, seedResendInventory } from "./lib/resend";
 import { applySecurityHeaders } from "./lib/security-headers";
 import { handleMcp, MCP_PATH } from "./mcp";
+import { handleServerCard } from "./mcp/server-cards";
 import { purgeResourcusData } from "./resourcus/logs";
 import { findRoute } from "./routes";
 import { sweepAngelNominations } from "./routes/angel-nominate";
 import { sweepApplications } from "./routes/apply";
 import { purgeExpiredAiPairingData } from "./routes/auth/ai-apps";
+import { handleInternalVerifyMcpToken } from "./routes/auth/ai-oauth";
 import { purgeExpiredWebAuthnChallenges } from "./routes/auth/passkey";
 import { purgeEventSourceSubmissions } from "./routes/event-source-submit";
 import { purgeEventSubmissions } from "./routes/event-submit";
@@ -87,6 +89,28 @@ function withSecurityHeaders(response: Response): Response {
 export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
+    // Internal Service-Binding route for regional Workers (never matches public hosts).
+    if (url.hostname === "internal.coloradostartups.service" && url.pathname === "/_internal/verify-mcp-token") {
+      if (request.method !== "POST") {
+        return withSecurityHeaders(
+          new Response(null, { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } }),
+        );
+      }
+      try {
+        return withSecurityHeaders(await handleInternalVerifyMcpToken(request, env));
+      } catch (err) {
+        console.error("internal verify-mcp-token failed:", errText(err));
+        return withSecurityHeaders(json({ ok: false, code: "unavailable" }, 503));
+      }
+    }
+    if (url.pathname === "/.well-known/mcp/server-card.json") {
+      try {
+        return withSecurityHeaders(await handleServerCard(request, "coloradostartups", env));
+      } catch (err) {
+        console.error("well-known server-card failed:", errText(err));
+        return withSecurityHeaders(json({ error: "unavailable" }, 503));
+      }
+    }
     if (url.pathname === MCP_PATH || url.pathname.startsWith(`${MCP_PATH}/`)) {
       try {
         return withSecurityHeaders(await handleMcp(request, env, ctx));

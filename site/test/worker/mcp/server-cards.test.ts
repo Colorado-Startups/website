@@ -143,6 +143,17 @@ describe("SEP-2127 Worker Server Cards", () => {
     expect(card.name).toBe("io.github.Colorado-Startups/knowstor");
   });
 
+  it("serves root SEP-2127 alias /.well-known/mcp/server-card.json matching /mcp/server-card", async () => {
+    const [canonical, alias] = await Promise.all([
+      SELF.fetch(`${BASE}/mcp/server-card`),
+      SELF.fetch(`${BASE}/.well-known/mcp/server-card.json`),
+    ]);
+    expect(alias.status).toBe(200);
+    expect(alias.headers.get("Access-Control-Allow-Origin")).toBe("*");
+    expect(alias.headers.get("ETag")).toBe(canonical.headers.get("ETag"));
+    expect(await alias.json()).toEqual(await canonical.json());
+  });
+
   it("returns 404 with CORS headers for unknown, retired, or malformed server-card routes", async () => {
     for (const badPath of [
       "/mcp/not-a-keeper/server-card",

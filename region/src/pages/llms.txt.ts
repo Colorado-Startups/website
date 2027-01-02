@@ -22,7 +22,7 @@ export const GET: APIRoute = () => {
     `- [3D Map](${base}/map/): Interactive 3D regional map`,
     `- [Community](${base}/community/): Founders Guild Hall, Slack (/join/slack/), Colympus app, and Level 0 to Level 5 progression`,
     `- [Search](${base}/search/): Site-wide search across all 8 Colorado Startups sites`,
-    `- [Connect your AI](${base}/ai/): Keyless MCP server at ${base}/mcp`,
+    `- [Connect your AI](${base}/ai/): OAuth 2.1 MCP server at ${base}/mcp (free Colorado Startups account required; public HTML, /data/*.json, and /llms.txt stay open without login)`,
     `- [MCP Server Card](${base}/mcp/server-card): SEP-2127 discovery card for ${base}/mcp`,
     `- [API Catalog](${base}/.well-known/api-catalog): RFC 9727 linkset of the regional MCP server and JSON datasets`,
     `- [Agentic Resource Discovery](${base}/.well-known/ard.json): ARD v0.91 manifest for the regional and statewide MCP server cards`,

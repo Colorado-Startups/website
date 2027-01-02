@@ -37,7 +37,9 @@ import {
   resolveOAuthClient,
   revokeTokenByValue,
   validateRequestedScopes,
+  verifyAiConnectorAccessToken,
 } from "@colorado-startups/post-quantum-encrypted-logins/ai-connectors";
+import { REGION_META } from "@cs/shared";
 import * as z from "zod";
 
 import { resolveAiClientId } from "../../../src/lib/auth/oauth-catalog";
@@ -196,6 +198,16 @@ async function readFormOrJson(request: Request): Promise<Record<string, unknown>
   return body.data as Record<string, unknown>;
 }
 
+const REGIONAL_MCP_RESOURCES: ReadonlySet<string> = new Set(
+  Object.values(REGION_META).map((meta) => `${meta.siteUrl}/mcp`),
+);
+
+const InternalVerifySchema = z.object({
+  token: z.string().trim().min(1).max(2048).refine((v) => !/\s/.test(v), "whitespace_in_token"),
+  expectedResource: z.string().trim().min(1).max(512),
+  requiredScopes: z.array(z.string().trim().min(1).max(64)).max(8).optional(),
+});
+
 function isAcceptedKeeperOrLegacy(slug: string): boolean {
   return isKeeperId(slug) || slug === "resourzeus";
 }
@@ -208,14 +220,56 @@ function parseCanonicalResource(raw: string | undefined, origin: string): string
   } catch {
     return null;
   }
-  if (parsed.origin !== origin || parsed.search !== "" || parsed.hash !== "") return null;
+  if (parsed.search !== "" || parsed.hash !== "") return null;
   const path = parsed.pathname.replace(/\/+$/, "");
+  const canonical = `${parsed.origin}${path}`;
+  if (REGIONAL_MCP_RESOURCES.has(canonical)) return canonical;
+  if (parsed.origin !== origin) return null;
   if (path === "/mcp") return `${origin}/mcp`;
   if (path.startsWith("/mcp/")) {
     const keeper = path.slice("/mcp/".length);
     if (!keeper.includes("/") && isAcceptedKeeperOrLegacy(keeper)) return `${origin}/mcp/${keeper}`;
   }
   return null;
+}
+
+/**
+ * Internal Service-Binding endpoint only (routed strictly when hostname is
+ * internal.coloradostartups.service in site/worker/index.ts). Never exposed
+ * on public hostnames. Allows the 7 regional Workers to verify Bearer tokens
+ * without direct D1 bindings.
+ */
+export async function handleInternalVerifyMcpToken(request: Request, env: Env): Promise<Response> {
+  const body = await readJsonCapped(request, 4096);
+  if (!body.ok) return jsonNoStore({ ok: false, code: "invalid_request" }, 400);
+  const parsed = InternalVerifySchema.safeParse(body.data);
+  if (!parsed.success) return jsonNoStore({ ok: false, code: "invalid_request" }, 400);
+
+  const canonicalResource = parseCanonicalResource(parsed.data.expectedResource, "https://coloradostartups.org");
+  if (!canonicalResource) return jsonNoStore({ ok: false, code: "invalid_resource" }, 400);
+
+  const verified = await verifyAiConnectorAccessToken(env.DB, parsed.data.token, {
+    expectedResource: canonicalResource,
+    requiredScopes:
+      parsed.data.requiredScopes && parsed.data.requiredScopes.length > 0
+        ? parsed.data.requiredScopes
+        : ["mcp:read"],
+  });
+  if (!verified.ok) {
+    const status = verified.code === "insufficient_scope" ? 403 : 401;
+    return jsonNoStore({ ok: false, code: verified.code }, status);
+  }
+  return jsonNoStore(
+    {
+      ok: true,
+      memberId: verified.memberId,
+      grantId: verified.grantId,
+      clientId: verified.clientId,
+      aiClientId: verified.aiClientId,
+      scopes: verified.scopes,
+    },
+    200,
+  );
 }
 
 function resolveScopesForClient(

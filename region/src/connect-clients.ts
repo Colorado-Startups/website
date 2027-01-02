@@ -91,7 +91,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Zed Agent Panel",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my Zed settings.json (~/.config/zed/settings.json on macOS/Linux or %APPDATA%/Zed/settings.json on Windows) under "context_servers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing settings. If you cannot edit files directly, walk me through Settings > AI > MCP Servers. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to my Zed settings.json (~/.config/zed/settings.json on macOS/Linux or %APPDATA%/Zed/settings.json on Windows) under "context_servers" as "${serverId}": { "url": "${endpoint}" }, preserving my existing settings. If you cannot edit files directly, walk me through Settings > AI > MCP Servers. Then verify the connection by listing the available tools.`,
       note: "Open-source editor built in Boulder, Colorado. Manage servers in settings.json or Settings > AI > MCP Servers.",
     },
     {
@@ -101,7 +101,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into DeepSeek Harness chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) by adding a @deepseek-ai/dsh-mcp-client plugin entry in my DeepSeek Harness config with serverName: "${serverId}", transport: "streamable-http", and url: "${endpoint}", preserving existing plugins. If you cannot edit files directly, show me the exact YAML snippet and where to place it. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) by adding a @deepseek-ai/dsh-mcp-client plugin entry in my DeepSeek Harness config with serverName: "${serverId}", transport: "streamable-http", and url: "${endpoint}", preserving existing plugins. If you cannot edit files directly, show me the exact YAML snippet and where to place it. Then verify the connection by listing the available tools.`,
       note: "Open-source plugin-based agent harness by DeepSeek AI (MIT). Web UI and CLI use @deepseek-ai/dsh-mcp-client.",
     },
     {
@@ -120,7 +120,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Open WebUI chat",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, Auth Mode: None) in Open WebUI (Admin Settings > Integrations > Connectors > + Add Connection, Type: MCP (Streamable HTTP), Server URL: ${endpoint}, Connection ID: "${serverId}"). If you cannot change admin settings directly, walk me through each click step by step and show me how to toggle the tool on in chat. Then verify by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Open WebUI (Admin Settings > Integrations > Connectors > + Add Connection, Type: MCP (Streamable HTTP), Server URL: ${endpoint}, Connection ID: "${serverId}"). If you cannot change admin settings directly, walk me through each click step by step and show me how to toggle the tool on in chat. Then verify by listing the available tools.`,
       note: "Open-source self-hosted chat interface for Ollama and open-weight models. Native Streamable HTTP MCP since v0.6.31.",
     },
     {
@@ -130,7 +130,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Goose Desktop chat",
-      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.`,
+      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", OAuth 2.1 sign-in with my free Colorado Startups account, and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.`,
       note: "Open-source agent by Block / AAIF (Apache-2.0). Both Goose Desktop and Goose CLI support Streamable HTTP MCP extensions.",
     },
     {
@@ -149,7 +149,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into LM Studio chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my LM Studio config (~/.lmstudio/mcp.json on macOS/Linux or %USERPROFILE%/.lmstudio/mcp.json on Windows) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, guide me through Program tab > Install > Edit mcp.json. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to my LM Studio config (~/.lmstudio/mcp.json on macOS/Linux or %USERPROFILE%/.lmstudio/mcp.json on Windows) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, guide me through Program tab > Install > Edit mcp.json. Then verify the connection by listing the available tools.`,
       note: "Local desktop runner for open-weight models (closed binary). MCP servers live in ~/.lmstudio/mcp.json.",
     },
     {
@@ -168,7 +168,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Mistral Vibe Desktop or CLI chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no OAuth, no auth headers) to ~/.vibe/config.toml under mcp_servers with name = "${serverId}", transport = "streamable-http", and url = "${endpoint}". Use [[mcp_servers]] (replacing any empty mcp_servers = [] line), preserve existing servers, and validate the TOML before saving. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to ~/.vibe/config.toml under mcp_servers with name = "${serverId}", transport = "streamable-http", and url = "${endpoint}". Use [[mcp_servers]] (replacing any empty mcp_servers = [] line), preserve existing servers, and validate the TOML before saving. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.`,
       note: "Open-source agent by Mistral AI (Apache-2.0). Vibe Desktop, CLI, and vibe-acp share ~/.vibe/config.toml.",
     },
     {
@@ -205,7 +205,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Continue chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to ~/.continue/config.yaml under "mcpServers" with name: "${serverName}", type: "streamable-http", and url: "${endpoint}", preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet to paste into my config. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to ~/.continue/config.yaml under "mcpServers" with name: "${serverName}", type: "streamable-http", and url: "${endpoint}", preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet to paste into my config. Then verify the connection by listing the available tools.`,
       note: "Open-source coding agent extension and CLI (Apache-2.0). Configured via ~/.continue/config.yaml.",
     },
     {
@@ -233,7 +233,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Cherry Studio chat",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in Cherry Studio (Settings > MCP Server > Add Server, Name: "${serverName}", Type: "Streamable HTTP", URL: "${endpoint}"). If you cannot change settings directly, walk me through each click step by step and show me how to enable it for this assistant. Then verify by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Cherry Studio (Settings > MCP Server > Add Server, Name: "${serverName}", Type: "Streamable HTTP", URL: "${endpoint}"). If you cannot change settings directly, walk me through each click step by step and show me how to enable it for this assistant. Then verify by listing the available tools.`,
       note: "Open-source cross-platform AI desktop workstation (AGPL-3.0) with native Streamable HTTP MCP support.",
     },
     {
@@ -243,7 +243,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Paperclip chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in my Paperclip MCP settings as "${serverId}" so my agents can query live Colorado Startups data, preserving existing servers. If you cannot update settings directly, walk me through the exact Paperclip UI or CLI steps. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in my Paperclip MCP settings as "${serverId}" so my agents can query live Colorado Startups data, preserving existing servers. If you cannot update settings directly, walk me through the exact Paperclip UI or CLI steps. Then verify the connection by listing the available tools.`,
       note: "Open-source multi-agent work manager (MIT) with bidirectional MCP client and server support.",
     },
     {
@@ -253,7 +253,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into LibreChat chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to librechat.yaml under "mcpServers" as "${serverId}": { "type": "streamable-http", "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet and remind me to restart LibreChat and enable the tool in chat. Then verify by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to librechat.yaml under "mcpServers" as "${serverId}": { "type": "streamable-http", "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, show me the exact YAML snippet and remind me to restart LibreChat and enable the tool in chat. Then verify by listing the available tools.`,
       note: "Open-source self-hosted chat workspace (MIT) with mature Streamable HTTP MCP support.",
     },
     {
@@ -263,7 +263,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into AnythingLLM Desktop chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to my AnythingLLM MCP config (anythingllm_mcp_servers.json) under "mcpServers" as "${serverId}": { "type": "streamable", "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, guide me step by step. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to my AnythingLLM MCP config (anythingllm_mcp_servers.json) under "mcpServers" as "${serverId}": { "type": "streamable", "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, guide me step by step. Then verify the connection by listing the available tools.`,
       note: "Open-source AI workspace by Mintplex Labs (MIT). Desktop app only; no native CLI MCP client.",
     },
     {
@@ -282,7 +282,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into ChatGPT Desktop or web",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, Authentication: None) in ChatGPT (Settings > Connectors > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in ChatGPT (Settings > Connectors > Add custom connector). If you cannot add Connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.`,
       note: "Consumer ChatGPT Desktop and web app. For Codex Desktop or CLI, select Codex.",
     },
     {
@@ -301,7 +301,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-command",
       effortLabel: "One command",
       command: `claude mcp add --transport http ${serverId} ${endpoint}`,
-      note: "Claude Code CLI and Claude Desktop manage MCP servers separately. In Claude Desktop, Cowork, or claude.ai, add a custom connector with No sign in.",
+      note: "Claude Code CLI and Claude Desktop manage MCP servers separately. In Claude Desktop, Cowork, or claude.ai, add a custom connector with OAuth 2.1 sign-in (free Colorado Startups account).",
     },
     {
       id: "codex",
@@ -328,7 +328,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Microsoft Copilot Desktop or Teams",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, read-only, no auth required) in Microsoft Copilot (Copilot Studio or Desktop > Tools > Add a tool > Model Context Protocol). If you cannot register remote MCP tools directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, read-only, OAuth 2.1 sign-in with my free Colorado Startups account) in Microsoft Copilot (Copilot Studio or Desktop > Tools > Add a tool > Model Context Protocol). If you cannot register remote MCP tools directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
       note: "Microsoft Copilot Desktop App, Teams, and Copilot Studio. Developers can also use Work IQ Dev Tools (wiqd) CLI.",
     },
     {
@@ -338,7 +338,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Grok web or Desktop chat",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in Grok (grok.com/connectors > Add custom remote MCP connector). If you cannot add connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Grok (grok.com/connectors > Add custom remote MCP connector). If you cannot add connectors directly, walk me through each click step by step and remind me to enable it in this chat. Then verify by listing the available tools.`,
       note: "Consumer Grok web and Desktop app. For Grok Build Desktop or CLI, select Grok Build.",
     },
     {
@@ -348,7 +348,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Perplexity Desktop or web chat",
-      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Transport: Streamable HTTP, Authentication: None) in Perplexity (Plugins > Add custom > Add MCP connector > Remote, Name: "${serverName}"). If you cannot add connectors directly, walk me through each click step by step and remind me to toggle it On. Then verify by listing the available tools.`,
+      prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Transport: Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Perplexity (Plugins > Add custom > Add MCP connector > Remote, Name: "${serverName}"). If you cannot add connectors directly, walk me through each click step by step and remind me to toggle it On. Then verify by listing the available tools.`,
       note: "Perplexity custom MCP uses remote HTTPS Streamable HTTP only, with Authentication set to None.",
     },
     {
@@ -376,7 +376,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into JetBrains AI Assistant chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in JetBrains AI Assistant (Settings > Tools > AI Assistant > Model Context Protocol (MCP) > Add HTTP server) with "mcpServers": { "${serverId}": { "url": "${endpoint}" } }. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in JetBrains AI Assistant (Settings > Tools > AI Assistant > Model Context Protocol (MCP) > Add HTTP server) with "mcpServers": { "${serverId}": { "url": "${endpoint}" } }. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
       note: "Works across IntelliJ IDEA, PyCharm, WebStorm, and sibling JetBrains editors with built-in HTTP MCP.",
     },
     {
@@ -386,7 +386,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Trae chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) to .trae/mcp.json (or Agent > MCP settings) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) to .trae/mcp.json (or Agent > MCP settings) under "mcpServers" as "${serverId}": { "url": "${endpoint}" }, preserving existing servers. If you cannot edit files directly, walk me through the exact steps. Then verify the connection by listing the available tools.`,
       note: "ByteDance AI coding desktop app with native remote Streamable HTTP MCP support.",
     },
     {
@@ -396,7 +396,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Raycast AI chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in Raycast (run "Manage MCP Servers" or edit mcp-config.json) as "${serverId}" with url "${endpoint}", preserving existing servers. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Raycast (run "Manage MCP Servers" or edit mcp-config.json) as "${serverId}" with url "${endpoint}", preserving existing servers. If you cannot change settings directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
       note: "macOS launcher and AI command bar with built-in Manage MCP Servers configuration.",
     },
     {
@@ -406,7 +406,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Warp Agent chat",
-      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, no auth required) in Warp (Settings > Agents > MCP servers or ~/.warp/.mcp.json) as "${serverId}" with url "${endpoint}", preserving existing servers. If you cannot edit files directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
+      prompt: `Add the ${serverName} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Warp (Settings > Agents > MCP servers or ~/.warp/.mcp.json) as "${serverId}" with url "${endpoint}", preserving existing servers. If you cannot edit files directly, walk me through each click step by step. Then verify the connection by listing the available tools.`,
       note: "Agentic desktop terminal with native Streamable HTTP MCP support.",
     },
     {

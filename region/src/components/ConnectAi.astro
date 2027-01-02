@@ -13,7 +13,7 @@ const { site } = Astro.props;
 const endpoint = `https://${site.domain}/mcp`;
 const cards = buildRegionConnectCards(site);
 const prompts = buildRegionPrompts(site);
-const anyAppPrompt = `Add the ${site.name} remote MCP server (${endpoint}, Streamable HTTP, no key or sign-in required) under "${site.id}" in my MCP configuration, preserving existing servers. Then verify the connection.`;
+const anyAppPrompt = `Add the ${site.name} remote MCP server (${endpoint}, Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account at https://coloradostartups.org) under "${site.id}" in my MCP configuration, preserving existing servers. Then verify the connection.`;
 const tools = [
   "list_startups",
   "list_investors",
@@ -26,7 +26,7 @@ const tools = [
 ] as const;
 const facts = [
   ["Cost", "Free"],
-  ["Key or sign in", "None"],
+  ["Account", "Free sign-in (OAuth 2.1)"],
   ["Access", "Read-only"],
   ["Tools", String(tools.length)],
   ["Default region", site.region],
@@ -36,7 +36,11 @@ const facts = [
 <section class="connect-head">
   <h1>Connect your AI to {site.name}</h1>
   <p class="lede">
-    Use our read-only, keyless MCP endpoint at <code>{endpoint}</code>. Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>.
+    Connect your AI to our read-only MCP endpoint at <code>{endpoint}</code> with a free Colorado Startups account (OAuth 2.1). Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>. Public pages, CC0 <code>/data/*.json</code>, and <code>/llms.txt</code> stay open without login.
+  </p>
+  <p class="auth-cta-row">
+    <a class="copy-btn auth-cta-primary" href={`${MAIN_SITE_URL}/login/?mode=signup&next=%2Fconnect%2F`} rel="noopener">Create free account</a>
+    <a class="copy-btn" href={`${MAIN_SITE_URL}/login/?next=%2Fconnect%2F`} rel="noopener">Sign in</a>
   </p>
   <p class="ai-note">Colorado Startups keepers are Hero Agents powered by AI and run by Colorado Startups. Open data is CC0 1.0.</p>
   <aside class="open-state-note" data-open-state-banner aria-label="Open State commitment">
@@ -154,7 +158,7 @@ const facts = [
   <h2 id="any-title">Any other app that speaks MCP</h2>
   <ul class="any-list" role="list">
     <li>Add a remote server with this URL.</li>
-    <li>It needs no key and no sign in.</li>
+    <li>Sign in with a free Colorado Startups account (OAuth 2.1).</li>
     <li>It is a streamable HTTP server.</li>
   </ul>
   <div class="connect-url">
@@ -188,7 +192,7 @@ const facts = [
     ))}
   </ul>
   <p>
-    Looking for statewide keepers (Resourcus, Leaderbeard, Venturus, Sponsorus, Mentorus, Calendriel)? See{" "}
+    Looking for statewide keepers (Leaderbeard, Knowstor, Perkules, and Calendriel)? See{" "}
     <a href={`${MAIN_SITE_URL}/connect/`} rel="noopener">coloradostartups.org/connect/</a>.{" "}
     Looking for site search? See <a href="/search/">Search {site.name}</a>.
   </p>
@@ -539,5 +543,16 @@ const facts = [
     border: var(--line-hair) solid var(--c-rule);
     border-radius: var(--r-chisel);
     background: var(--c-surface);
+  }
+  .auth-cta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s-2);
+    margin: var(--s-3) 0;
+  }
+  .auth-cta-primary {
+    background: var(--c-accent);
+    color: var(--c-text);
+    border-color: var(--c-text);
   }
 </style>
