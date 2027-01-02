@@ -919,7 +919,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     const { access_token } = (await tokenRes.json()) as { access_token: string };
 
     // Public hostname must never expose the internal verifier.
-    const publicRes = await SELF.fetch(`${ORIGIN}/_internal/verify-mcp-token`, {
+    const publicRes = await SELF.fetch(`${ORIGIN}/api/_internal/verify-mcp-token`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: access_token, expectedResource: regionalResource }),
@@ -927,13 +927,13 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(publicRes.status).toBe(404);
 
     // Internal Service Binding hostname: GET rejected with 405.
-    const getRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+    const getRes = await SELF.fetch("https://internal.coloradostartups.service/api/_internal/verify-mcp-token", {
       method: "GET",
     });
     expect(getRes.status).toBe(405);
 
     // Valid token for matching regional resource succeeds.
-    const okRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+    const okRes = await SELF.fetch("https://internal.coloradostartups.service/api/_internal/verify-mcp-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: access_token, expectedResource: regionalResource }),
@@ -945,7 +945,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(okBody.scopes).toContain("mcp:read");
 
     // Wrong audience fails with 401.
-    const wrongAudRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+    const wrongAudRes = await SELF.fetch("https://internal.coloradostartups.service/api/_internal/verify-mcp-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: access_token, expectedResource: "https://thermamesa.co/mcp" }),
@@ -953,7 +953,7 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     expect(wrongAudRes.status).toBe(401);
 
     // Whitespace token fails with 400.
-    const wsRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+    const wsRes = await SELF.fetch("https://internal.coloradostartups.service/api/_internal/verify-mcp-token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token: "bad token", expectedResource: regionalResource }),

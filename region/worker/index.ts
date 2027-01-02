@@ -168,7 +168,7 @@ const MCP_HEADERS = {
 };
 
 const MAIN_AUTH_ORIGIN = "https://coloradostartups.org";
-const INTERNAL_VERIFY_URL = "https://internal.coloradostartups.service/_internal/verify-mcp-token";
+const INTERNAL_VERIFY_URL = "https://internal.coloradostartups.service/api/_internal/verify-mcp-token";
 const MCP_PREFLIGHT_HEADERS: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",

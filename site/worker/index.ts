@@ -90,7 +90,7 @@ export default {
   async fetch(request, env, ctx): Promise<Response> {
     const url = new URL(request.url);
     // Internal Service-Binding route for regional Workers (never matches public hosts).
-    if (url.hostname === "internal.coloradostartups.service" && url.pathname === "/_internal/verify-mcp-token") {
+    if (url.hostname === "internal.coloradostartups.service" && url.pathname === "/api/_internal/verify-mcp-token") {
       if (request.method !== "POST") {
         return withSecurityHeaders(
           new Response(null, { status: 405, headers: { Allow: "POST", "Cache-Control": "no-store" } }),
