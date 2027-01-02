@@ -379,11 +379,11 @@ test("region worker enforces OAuth 2.1 Bearer auth via AUTH Service Binding and 
   assert.match(wwwAnon, /scope="mcp:read"/);
   assert.doesNotMatch(wwwAnon, /error="invalid_token"/);
 
-  // Malformed and whitespace Bearer headers -> 401 invalid_token, 0 AUTH calls
-  for (const badHeader of ["Basic abc", "Bearer tok en"]) {
+  // Malformed, whitespace, and oversized Bearer headers -> 401 invalid_token, 0 AUTH calls
+  for (const badHeader of ["Basic abc", "Bearer tok en", `Bearer ${"a".repeat(2049)}`]) {
     const mal = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, undefined, undefined, badHeader), env);
-    assert.equal(mal.status, 401, badHeader);
-    assert.equal(env.authCalls, 0, badHeader);
+    assert.equal(mal.status, 401, badHeader.slice(0, 32));
+    assert.equal(env.authCalls, 0, badHeader.slice(0, 32));
     assert.match(mal.headers.get("WWW-Authenticate") ?? "", /error="invalid_token"/);
   }
 

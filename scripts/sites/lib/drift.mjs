@@ -121,8 +121,22 @@ export function checkConfigDrift({ root = ROOT, sitesDir = SITES_DIR } = {}) {
         issues.push(`${label} assets.directory is "${cfg.assets?.directory}", expected "../../region/dist"`);
       }
       if (cfg.assets?.binding !== "ASSETS") issues.push(`${label} assets.binding is "${cfg.assets?.binding}", expected "ASSETS"`);
-      if (!sameStringArray(cfg.assets?.run_worker_first, ["/mcp", "/mcp/*"])) {
-        issues.push(`${label} assets.run_worker_first must be ["/mcp", "/mcp/*"]`);
+      if (!sameStringArray(cfg.assets?.run_worker_first, [
+        "/mcp",
+        "/mcp/*",
+        "/.well-known/oauth-protected-resource",
+        "/.well-known/oauth-protected-resource/*",
+        "/.well-known/mcp/server-card.json",
+      ])) {
+        issues.push(
+          `${label} assets.run_worker_first must be ["/mcp", "/mcp/*", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/*", "/.well-known/mcp/server-card.json"]`,
+        );
+      }
+      const hasAuthService =
+        Array.isArray(cfg.services) &&
+        cfg.services.some((s) => s?.binding === "AUTH" && s?.service === "coloradostartups-site");
+      if (!hasAuthService) {
+        issues.push(`${label} services missing AUTH binding to coloradostartups-site`);
       }
       if (cfg.assets?.html_handling !== "auto-trailing-slash") {
         issues.push(`${label} assets.html_handling is "${cfg.assets?.html_handling}", expected "auto-trailing-slash"`);

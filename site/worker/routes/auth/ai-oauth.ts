@@ -220,7 +220,7 @@ function parseCanonicalResource(raw: string | undefined, origin: string): string
   } catch {
     return null;
   }
-  if (parsed.search !== "" || parsed.hash !== "") return null;
+  if (parsed.search !== "" || parsed.hash !== "" || parsed.username !== "" || parsed.password !== "") return null;
   const path = parsed.pathname.replace(/\/+$/, "");
   const canonical = `${parsed.origin}${path}`;
   if (REGIONAL_MCP_RESOURCES.has(canonical)) return canonical;

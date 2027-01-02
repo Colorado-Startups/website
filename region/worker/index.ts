@@ -191,12 +191,14 @@ function appendVary(headers: Headers, token: string): void {
   headers.set("Vary", parts.join(", "));
 }
 
+const MAX_BEARER_TOKEN_LENGTH = 2048;
+
 function extractBearerToken(authHeader: string | null): { status: "missing" } | { status: "malformed" } | { status: "ok"; token: string } {
   if (authHeader === null) return { status: "missing" };
   const trimmed = authHeader.trim();
   if (!/^Bearer\s+/i.test(trimmed)) return { status: "malformed" };
   const token = trimmed.replace(/^Bearer\s+/i, "").trim();
-  if (!token || /\s/.test(token)) return { status: "malformed" };
+  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH || /\s/.test(token)) return { status: "malformed" };
   return { status: "ok", token };
 }
 
@@ -417,7 +419,7 @@ async function dispatchRpc(
           instructions: `Read-only, OAuth 2.1-protected MCP server for the ${regionSlug} region of Colorado Startups (free Colorado Startups account required). Public web pages and CC0 /data/*.json stay open without login. For statewide guides, perks, Hero Agents, Moonshots, and all 7 leaderboards, also query https://coloradostartups.org/mcp.`,
           serverInfo: {
             name: `colorado-startups-${regionSlug}-mcp`,
-            version: "1.1.0",
+            version: "1.2.0",
           },
         },
       },

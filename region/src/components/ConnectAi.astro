@@ -39,9 +39,10 @@ const facts = [
     Connect your AI to our read-only MCP endpoint at <code>{endpoint}</code> with a free Colorado Startups account (OAuth 2.1). Tools default to <code>{site.region}</code> and accept any Colorado region or <code>"all"</code>. Public pages, CC0 <code>/data/*.json</code>, and <code>/llms.txt</code> stay open without login.
   </p>
   <p class="auth-cta-row">
-    <a class="copy-btn auth-cta-primary" href={`${MAIN_SITE_URL}/login/?mode=signup&next=%2Fconnect%2F`} rel="noopener">Create free account</a>
-    <a class="copy-btn" href={`${MAIN_SITE_URL}/login/?next=%2Fconnect%2F`} rel="noopener">Sign in</a>
+    <a class="copy-btn auth-cta-primary" href={`${MAIN_SITE_URL}/login/?mode=signup&next=%2Faccount%2F`} rel="noopener">Create free account</a>
+    <a class="copy-btn" href={`${MAIN_SITE_URL}/login/?next=%2Faccount%2F`} rel="noopener">Sign in</a>
   </p>
+  <p class="ai-note">After signing in, return here to connect <code>{endpoint}</code> in your AI app.</p>
   <p class="ai-note">Colorado Startups keepers are Hero Agents powered by AI and run by Colorado Startups. Open data is CC0 1.0.</p>
   <aside class="open-state-note" data-open-state-banner aria-label="Open State commitment">
     <p class="open-state-note__anchor">

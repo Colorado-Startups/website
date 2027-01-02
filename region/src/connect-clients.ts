@@ -130,7 +130,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effort: "one-prompt",
       effortLabel: "One prompt",
       promptHint: "Paste into Goose Desktop chat",
-      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP, no auth headers) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", OAuth 2.1 sign-in with my free Colorado Startups account, and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.`,
+      prompt: `Add the ${serverName} remote MCP extension (${endpoint}, Streamable HTTP) to my Goose config (~/.config/goose/config.yaml on macOS/Linux or %APPDATA%/Block/goose/config/config.yaml on Windows) under "extensions" as "${serverId}" with name "${serverName}", type "streamable_http", uri "${endpoint}", OAuth 2.1 sign-in with my free Colorado Startups account, and enabled: true, preserving existing extensions. If you cannot edit files directly, walk me through the exact steps. After saving, tell me to start a new session and verify the tools are available.`,
       note: "Open-source agent by Block / AAIF (Apache-2.0). Both Goose Desktop and Goose CLI support Streamable HTTP MCP extensions.",
     },
     {
@@ -349,7 +349,7 @@ export function buildRegionConnectCards(site: Pick<SiteFile, "id" | "name" | "do
       effortLabel: "One prompt",
       promptHint: "Paste into Perplexity Desktop or web chat",
       prompt: `Connect the ${serverName} remote MCP server (${endpoint}, Transport: Streamable HTTP, OAuth 2.1 sign-in with my free Colorado Startups account) in Perplexity (Plugins > Add custom > Add MCP connector > Remote, Name: "${serverName}"). If you cannot add connectors directly, walk me through each click step by step and remind me to toggle it On. Then verify by listing the available tools.`,
-      note: "Perplexity custom MCP uses remote HTTPS Streamable HTTP only, with Authentication set to None.",
+      note: "Perplexity custom MCP uses remote HTTPS Streamable HTTP with OAuth 2.1 sign-in using your free Colorado Startups account.",
     },
     {
       id: "antigravity",
