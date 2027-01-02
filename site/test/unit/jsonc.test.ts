@@ -71,6 +71,7 @@ describe("parseJsonc", () => {
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
       "/.well-known/oauth-authorization-server",
+      "/.well-known/mcp/server-card.json",
       "/_astro/*.mp4",
       "/art/brand/*.mp4",
     ]);

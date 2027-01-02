@@ -7,7 +7,7 @@ const cfg = parseJsonc(readFileSync(new URL("../../wrangler.jsonc", import.meta.
 const staging = cfg.env?.staging ?? {};
 
 describe("wrangler.jsonc", () => {
-  it("runs the Worker only for /api/*, the MCP paths, /download/, /calendar.ics, /data/events.json, /.well-known/jwks.json, OAuth discovery, and MP4 byte-range paths", () => {
+  it("runs the Worker only for /api/*, the MCP paths, /download/, /calendar.ics, /data/events.json, /.well-known/jwks.json, OAuth discovery, the server card alias, and MP4 byte-range paths", () => {
     expect(cfg.assets.run_worker_first).toEqual([
       "/api/*",
       "/mcp",
@@ -20,6 +20,7 @@ describe("wrangler.jsonc", () => {
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
       "/.well-known/oauth-authorization-server",
+      "/.well-known/mcp/server-card.json",
       "/_astro/*.mp4",
       "/art/brand/*.mp4",
     ]);

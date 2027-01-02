@@ -842,4 +842,122 @@ describe("OAuth 2.1 + CIMD MCP authorization plane", () => {
     const codeRows = await env.DB.prepare("SELECT COUNT(*) AS n FROM ai_oauth_auth_codes").first<{ n: number }>();
     expect(codeRows?.n).toBe(0);
   });
+
+  it("verifies regional MCP tokens only via internal Service Binding hostname and accepts canonical regional resources", async () => {
+    const member = await signupMember("regional-oauth@example.com");
+    const redirectUri = "https://claude.ai/api/mcp/auth_callback";
+    const regRes = await handleRegister(
+      makeReq("/api/ai-oauth/register", "POST", {
+        origin: null,
+        body: {
+          client_name: "Regional Test Client",
+          redirect_uris: [redirectUri],
+          ai_client_id: "claude",
+          scope: "mcp:read",
+        },
+      }),
+      env,
+    );
+    expect(regRes.status).toBe(201);
+    const { client_id } = (await regRes.json()) as { client_id: string };
+
+    const pkce = await createPkcePair();
+    const regionalResource = "https://photonmountain.co/mcp";
+
+    // Reject foreign non-regional resource origins.
+    const badRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "mcp:read",
+          resource: "https://evil.example/mcp",
+        },
+      }),
+      env,
+    );
+    expect(badRes.status).toBe(400);
+
+    // Accept canonical regional resource and exchange code for token.
+    const authRes = await handleAuthorize(
+      makeReq("/api/ai-oauth/authorize", "POST", {
+        cookie: member.cookie,
+        body: {
+          response_type: "code",
+          client_id,
+          redirect_uri: redirectUri,
+          code_challenge: pkce.challenge,
+          code_challenge_method: "S256",
+          scope: "mcp:read",
+          resource: regionalResource,
+        },
+      }),
+      env,
+    );
+    expect(authRes.status).toBe(200);
+    const { code } = (await authRes.json()) as { code: string };
+
+    const tokenRes = await handleToken(
+      makeReq("/api/ai-oauth/token", "POST", {
+        origin: null,
+        form: {
+          grant_type: "authorization_code",
+          code,
+          redirect_uri: redirectUri,
+          client_id,
+          code_verifier: pkce.verifier,
+          resource: regionalResource,
+        },
+      }),
+      env,
+    );
+    expect(tokenRes.status).toBe(200);
+    const { access_token } = (await tokenRes.json()) as { access_token: string };
+
+    // Public hostname must never expose the internal verifier.
+    const publicRes = await SELF.fetch(`${ORIGIN}/_internal/verify-mcp-token`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: access_token, expectedResource: regionalResource }),
+    });
+    expect(publicRes.status).toBe(404);
+
+    // Internal Service Binding hostname: GET rejected with 405.
+    const getRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+      method: "GET",
+    });
+    expect(getRes.status).toBe(405);
+
+    // Valid token for matching regional resource succeeds.
+    const okRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: access_token, expectedResource: regionalResource }),
+    });
+    expect(okRes.status).toBe(200);
+    const okBody = (await okRes.json()) as { ok: boolean; memberId: string; scopes: string[] };
+    expect(okBody.ok).toBe(true);
+    expect(okBody.memberId).toBe(member.id);
+    expect(okBody.scopes).toContain("mcp:read");
+
+    // Wrong audience fails with 401.
+    const wrongAudRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: access_token, expectedResource: "https://thermamesa.co/mcp" }),
+    });
+    expect(wrongAudRes.status).toBe(401);
+
+    // Whitespace token fails with 400.
+    const wsRes = await SELF.fetch("https://internal.coloradostartups.service/_internal/verify-mcp-token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: "bad token", expectedResource: regionalResource }),
+    });
+    expect(wsRes.status).toBe(400);
+  });
 });

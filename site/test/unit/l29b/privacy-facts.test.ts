@@ -125,7 +125,7 @@ describe("Request logs", () => {
     }
   });
 
-  it("names the requests that reach the Worker, which run_worker_first sets to /api/, the MCP paths, /download/, /calendar.ics, /data/events.json, /.well-known/jwks.json, OAuth 2.1 discovery, and MP4 byte-range paths", () => {
+  it("names the requests that reach the Worker, which run_worker_first sets to /api/, the MCP paths, /download/, /calendar.ics, /data/events.json, /.well-known/jwks.json, OAuth 2.1 discovery, the server card alias, and MP4 byte-range paths", () => {
     const parsed = parseJsonc(wrangler) as { assets: { run_worker_first: string[] } };
     expect(parsed.assets.run_worker_first).toEqual([
       "/api/*",
@@ -139,6 +139,7 @@ describe("Request logs", () => {
       "/.well-known/oauth-protected-resource",
       "/.well-known/oauth-protected-resource/*",
       "/.well-known/oauth-authorization-server",
+      "/.well-known/mcp/server-card.json",
       "/_astro/*.mp4",
       "/art/brand/*.mp4",
     ]);
@@ -149,6 +150,7 @@ describe("Request logs", () => {
     expect(logs).toContain("and `/.well-known/jwks.json`");
     expect(logs).toContain("`/.well-known/oauth-protected-resource`");
     expect(logs).toContain("`/.well-known/oauth-authorization-server`");
+    expect(logs).toContain("`/.well-known/mcp/server-card.json`");
     expect(logs).toContain("`/_astro/*.mp4`");
     expect(logs).toContain("`/art/brand/*.mp4`");
     expect(logs).toContain("Requests for our pages and files skip it");

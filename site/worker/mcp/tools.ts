@@ -351,6 +351,21 @@ export function events(data: OpenData, input: EventsInput, now: Date): OpenEvent
 }
 
 /** One region: its page, cities and counts, then up to 25 of its listings, honorees and events. */
+const MOONSHOT_PROJECTS = (
+  ALL_PUBLIC_REPOS_GROUPS.find((g) => g.group === "7 Regional Moonshot Projects")?.repos ?? []
+).map((repo) => ({
+  id: repo.name,
+  name: repo.name,
+  region_id: repo.regionId ?? null,
+  repo_url: repo.repoUrl,
+  ...(repo.boardUrl ? { board_url: repo.boardUrl } : {}),
+  role: repo.role,
+}));
+
+const MOONSHOT_BY_REGION = new Map(
+  MOONSHOT_PROJECTS.filter((m) => m.region_id !== null).map((m) => [m.region_id!, m]),
+);
+
 export function region(data: OpenData, id: RegionId, origin: string, now: Date) {
   const r = data.regions.find((x) => x.id === id);
   if (!r) return null;
@@ -359,6 +374,7 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
   const companies = data.companies.filter((c) => c.region === id);
   const upcoming = events(data, { region: id }, now);
   const activity = r.activity || r.counts ? { ...(r.activity ?? {}), ...(r.counts ? { counts: r.counts } : {}) } : undefined;
+  const moonshot = MOONSHOT_BY_REGION.get(id);
   return {
     id: r.id,
     name: r.name,
@@ -377,6 +393,7 @@ export function region(data: OpenData, id: RegionId, origin: string, now: Date) 
     ...(r.boardUrl ? { boardUrl: r.boardUrl } : {}),
     ...(r.mcpUrl ? { mcpUrl: r.mcpUrl } : {}),
     ...(r.geography ? { geography: r.geography } : {}),
+    ...(moonshot ? { moonshot_project: moonshot } : {}),
     resources: resources.slice(0, 10).map((c) => ({
       id: c.id,
       name: c.name,
@@ -617,7 +634,7 @@ const LEGACY_COMMUNITY_AND_ECOSYSTEM_REPOS = [
 ] as const;
 
 const REGIONAL_MCP_NOTE =
-  "Each of the 7 Colorado regions runs its own standalone .co website and read-only /mcp server listed below.";
+  "Each of the 7 Colorado regions runs its own website and read-only /mcp server listed below, protected by the same free Colorado Startups OAuth 2.1 account.";
 
 const COMMUNITY_GUIDE_LINKS = [
   { slug: "how-to-get-involved", title: "How to get involved in Colorado Startups", path: "/guides/how-to-get-involved/" },
@@ -737,9 +754,11 @@ export function siteDirectory(data: OpenData, origin: string) {
       ard: abs("/.well-known/ard.json"),
       ai_catalog: abs("/.well-known/ai-catalog.json"),
       agent_card: abs("/.well-known/agent-card.json"),
+      server_card_well_known: abs("/.well-known/mcp/server-card.json"),
       markdown_negotiation: "Send Accept: text/markdown on any coloradostartups.org HTML page to receive clean Markdown.",
     },
     mcp_servers: mcpServers,
+    moonshot_projects: MOONSHOT_PROJECTS,
     pages: {
       home: abs("/"),
       agents: abs("/agents/"),

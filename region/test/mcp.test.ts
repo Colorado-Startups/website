@@ -23,7 +23,39 @@ const FIXTURES: Record<string, unknown> = {
   ],
 };
 
-function makeEnv(csRegion = "neuron-basin"): Env {
+function makeEnv(
+  csRegion = "neuron-basin",
+  authMode: "ok" | "invalid" | "forbidden" | "missing" | "down" = "ok",
+): Env & { authCalls: number } {
+  const state = { authCalls: 0 };
+  const authBinding =
+    authMode === "missing"
+      ? undefined
+      : {
+          async fetch(input: Request | string): Promise<Response> {
+            state.authCalls += 1;
+            if (authMode === "down") return new Response("boom", { status: 500 });
+            const req = typeof input === "string" ? new Request(input) : input;
+            const body = (await req.json()) as { token?: string; expectedResource?: string };
+            if (authMode === "forbidden") {
+              return Response.json({ ok: false, code: "insufficient_scope" }, { status: 403 });
+            }
+            if (authMode === "invalid" || body.token !== "valid-test-token") {
+              return Response.json({ ok: false, code: "invalid_token" }, { status: 401 });
+            }
+            return Response.json(
+              {
+                ok: true,
+                memberId: "m1",
+                grantId: "g1",
+                clientId: "c1",
+                aiClientId: "hermes",
+                scopes: ["mcp:read"],
+              },
+              { status: 200 },
+            );
+          },
+        };
   return {
     CS_REGION: csRegion,
     CS_SITE_DOMAIN: "neuron-basin.coloradostartups.org",
@@ -39,13 +71,24 @@ function makeEnv(csRegion = "neuron-basin"): Env {
         return new Response("static-asset", { status: 200 });
       },
     },
+    ...(authBinding ? { AUTH: authBinding } : {}),
+    get authCalls() {
+      return state.authCalls;
+    },
   };
 }
 
-function mcpPost(body: unknown, origin = "https://neuron-basin.coloradostartups.org", url = "https://neuron-basin.coloradostartups.org/mcp"): Request {
+function mcpPost(
+  body: unknown,
+  origin = "https://neuron-basin.coloradostartups.org",
+  url = "https://neuron-basin.coloradostartups.org/mcp",
+  auth: string | null = "Bearer valid-test-token",
+): Request {
+  const headers: Record<string, string> = { "Content-Type": "application/json", Origin: origin };
+  if (auth !== null) headers.Authorization = auth;
   return new Request(url, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Origin: origin },
+    headers,
     body: JSON.stringify(body),
   });
 }
@@ -231,7 +274,11 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
   assert.equal(badOrigin.status, 403);
 
   const badContentType = await worker.fetch(
-    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "POST", headers: { "Content-Type": "text/plain" }, body: "{}" }),
+    new Request("https://neuron-basin.coloradostartups.org/mcp", {
+      method: "POST",
+      headers: { "Content-Type": "text/plain", Authorization: "Bearer valid-test-token" },
+      body: "{}",
+    }),
     env,
   );
   assert.equal(badContentType.status, 415);
@@ -248,7 +295,21 @@ test("region worker validates Host, Origin, Content-Type, GET Accept header, and
     env,
   );
   assert.equal(clientGet.status, 405);
-  assert.equal(clientGet.headers.get("Allow"), "POST");
+  assert.equal(clientGet.headers.get("Allow"), "POST, OPTIONS");
+
+  const badPreflight = await worker.fetch(
+    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "OPTIONS", headers: { Origin: "https://evil.example" } }),
+    env,
+  );
+  assert.equal(badPreflight.status, 403);
+
+  const okPreflight = await worker.fetch(
+    new Request("https://neuron-basin.coloradostartups.org/mcp", { method: "OPTIONS" }),
+    env,
+  );
+  assert.equal(okPreflight.status, 204);
+  assert.match(okPreflight.headers.get("Access-Control-Allow-Headers") ?? "", /Authorization/);
+  assert.match(okPreflight.headers.get("Access-Control-Expose-Headers") ?? "", /WWW-Authenticate/);
 
   const malformed = await worker.fetch(mcpPost({ id: 1 }), env);
   assert.equal(malformed.status, 400);
@@ -288,6 +349,64 @@ test("region worker serves SEP-2127 /mcp/server-card with CORS, ETag, 304, HEAD,
 
   const opt = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/mcp/server-card", { method: "OPTIONS" }), env);
   assert.equal(opt.status, 204);
+
+  const wellKnownCard = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/.well-known/mcp/server-card.json"), env);
+  assert.equal(wellKnownCard.status, 200);
+  const wellKnownJson = (await wellKnownCard.json()) as { name: string; description: string };
+  assert.equal(wellKnownJson.name, card.name);
+  assert.ok(wellKnownJson.description.length <= 100);
+});
+
+test("region worker enforces OAuth 2.1 Bearer auth via AUTH Service Binding and serves RFC 9728 PRM", async () => {
+  const env = makeEnv("neuron-basin", "ok");
+
+  // RFC 9728 Protected Resource Metadata
+  const prmRes = await worker.fetch(new Request("https://neuron-basin.coloradostartups.org/.well-known/oauth-protected-resource/mcp"), env);
+  assert.equal(prmRes.status, 200);
+  const prm = (await prmRes.json()) as { resource: string; authorization_servers: string[]; scopes_supported: string[] };
+  assert.equal(prm.resource, "https://neuron-basin.coloradostartups.org/mcp");
+  assert.deepEqual(prm.authorization_servers, ["https://coloradostartups.org"]);
+  assert.deepEqual(prm.scopes_supported, ["mcp:read", "mcp:tools"]);
+
+  // Missing Authorization -> 401, 0 AUTH calls, no error="invalid_token"
+  const anon = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, undefined, undefined, null), env);
+  assert.equal(anon.status, 401);
+  assert.equal(env.authCalls, 0);
+  assert.equal(anon.headers.get("Vary"), "Authorization");
+  assert.equal(anon.headers.get("Access-Control-Allow-Origin"), "*");
+  const wwwAnon = anon.headers.get("WWW-Authenticate") ?? "";
+  assert.match(wwwAnon, /resource_metadata="https:\/\/neuron-basin\.coloradostartups\.org\/\.well-known\/oauth-protected-resource\/mcp"/);
+  assert.match(wwwAnon, /scope="mcp:read"/);
+  assert.doesNotMatch(wwwAnon, /error="invalid_token"/);
+
+  // Malformed, whitespace, and oversized Bearer headers -> 401 invalid_token, 0 AUTH calls
+  for (const badHeader of ["Basic abc", "Bearer tok en", `Bearer ${"a".repeat(2049)}`]) {
+    const mal = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, undefined, undefined, badHeader), env);
+    assert.equal(mal.status, 401, badHeader.slice(0, 32));
+    assert.equal(env.authCalls, 0, badHeader.slice(0, 32));
+    assert.match(mal.headers.get("WWW-Authenticate") ?? "", /error="invalid_token"/);
+  }
+
+  // Invalid token -> 401 invalid_token (1 AUTH call)
+  const badTokenEnv = makeEnv("neuron-basin", "invalid");
+  const badRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }, undefined, undefined, "Bearer expired-token"), badTokenEnv);
+  assert.equal(badRes.status, 401);
+  assert.equal(badTokenEnv.authCalls, 1);
+
+  // Insufficient scope -> 403 insufficient_scope
+  const scopeEnv = makeEnv("neuron-basin", "forbidden");
+  const scopeRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }), scopeEnv);
+  assert.equal(scopeRes.status, 403);
+  assert.match(scopeRes.headers.get("WWW-Authenticate") ?? "", /error="insufficient_scope"/);
+
+  // Missing AUTH binding or upstream 500 -> fail-closed 503
+  const missingEnv = makeEnv("neuron-basin", "missing");
+  const missingRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }), missingEnv);
+  assert.equal(missingRes.status, 503);
+
+  const downEnv = makeEnv("neuron-basin", "down");
+  const downRes = await worker.fetch(mcpPost({ jsonrpc: "2.0", id: 1, method: "tools/list" }), downEnv);
+  assert.equal(downRes.status, 503);
 });
 
 test("region worker forwards filtered zero-PII PostHog mcp_call events only when secrets are set", async () => {
@@ -304,6 +423,7 @@ test("region worker forwards filtered zero-PII PostHog mcp_call events only when
     const reqHeaders = {
       "Content-Type": "application/json",
       Origin: "https://neuron-basin.coloradostartups.org",
+      Authorization: "Bearer valid-test-token",
       "CF-Connecting-IP": "198.51.100.77",
       "User-Agent": "Mozilla/5.0 (compatible; Claude-User/1.0)",
     };

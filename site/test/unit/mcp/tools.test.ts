@@ -449,6 +449,12 @@ describe("expanded search, heroAgents, and siteDirectory", () => {
     expect(dir.discovery.llms_txt).toBe(`${ORIGIN}/llms.txt`);
     expect(dir.discovery.ard).toBe(`${ORIGIN}/.well-known/ard.json`);
     expect(dir.discovery.agent_card).toBe(`${ORIGIN}/.well-known/agent-card.json`);
+    expect(dir.discovery.server_card_well_known).toBe(`${ORIGIN}/.well-known/mcp/server-card.json`);
+    expect(dir.moonshot_projects).toHaveLength(7);
+    expect(dir.moonshot_projects.find((m) => m.region_id === "photon-mountain")?.id).toBe("photonic-computer");
+    const fluxonMoonshot = dir.moonshot_projects.find((m) => m.region_id === "fluxon-ridge");
+    expect(fluxonMoonshot).toBeDefined();
+    expect(region(RICH, "fluxon-ridge", ORIGIN, new Date("2026-11-01T18:00:00Z"))?.moonshot_project).toEqual(fluxonMoonshot);
     expect(dir.pages.directory).toBe(`${ORIGIN}/directory/`);
   });
 });

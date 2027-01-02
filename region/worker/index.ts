@@ -15,6 +15,7 @@ export interface Fetcher {
 
 export interface Env {
   ASSETS: Fetcher;
+  AUTH?: Fetcher;
   CS_REGION?: string;
   CS_SITE_DOMAIN?: string;
   POSTHOG_PROJECT_TOKEN?: string;
@@ -165,6 +166,82 @@ const MCP_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Cache-Control": "no-store",
 };
+
+const MAIN_AUTH_ORIGIN = "https://coloradostartups.org";
+const INTERNAL_VERIFY_URL = "https://internal.coloradostartups.service/_internal/verify-mcp-token";
+const MCP_PREFLIGHT_HEADERS: Record<string, string> = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version, Mcp-Session-Id",
+  "Access-Control-Expose-Headers": "WWW-Authenticate, Mcp-Session-Id",
+  "Access-Control-Max-Age": "86400",
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+};
+
+function appendVary(headers: Headers, token: string): void {
+  const existing = headers.get("Vary");
+  if (!existing) {
+    headers.set("Vary", token);
+    return;
+  }
+  const parts = existing.split(",").map((p) => p.trim()).filter(Boolean);
+  if (parts.some((p) => p.toLowerCase() === token.toLowerCase())) return;
+  parts.push(token);
+  headers.set("Vary", parts.join(", "));
+}
+
+const MAX_BEARER_TOKEN_LENGTH = 2048;
+
+function extractBearerToken(authHeader: string | null): { status: "missing" } | { status: "malformed" } | { status: "ok"; token: string } {
+  if (authHeader === null) return { status: "missing" };
+  const trimmed = authHeader.trim();
+  if (!/^Bearer\s+/i.test(trimmed)) return { status: "malformed" };
+  const token = trimmed.replace(/^Bearer\s+/i, "").trim();
+  if (!token || token.length > MAX_BEARER_TOKEN_LENGTH || /\s/.test(token)) return { status: "malformed" };
+  return { status: "ok", token };
+}
+
+function authChallengeResponse(
+  status: 401 | 403,
+  prmUrl: string,
+  error?: "invalid_token" | "insufficient_scope",
+  errorDescription?: string,
+  scope?: string,
+): Response {
+  const desc =
+    errorDescription ??
+    "A free Colorado Startups account is required to connect an AI application. Sign in or create an account via OAuth 2.1.";
+  const params = [`resource_metadata="${prmUrl}"`];
+  if (error) params.push(`error="${error}"`);
+  if (error && errorDescription) params.push(`error_description="${errorDescription.replace(/"/g, "'")}"`);
+  if (scope) params.push(`scope="${scope}"`);
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    "WWW-Authenticate": `Bearer ${params.join(", ")}`,
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Expose-Headers": "WWW-Authenticate",
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+  });
+  appendVary(headers, "Authorization");
+  return new Response(
+    JSON.stringify({
+      error: error ?? "unauthorized",
+      error_description: desc,
+      login_url: `${MAIN_AUTH_ORIGIN}/login/?mode=signup&next=%2Fconnect%2F`,
+      connect_url: `${MAIN_AUTH_ORIGIN}/connect/`,
+    }),
+    { status, headers },
+  );
+}
+
+function withAuthVary(res: Response): Response {
+  const headers = new Headers(res.headers);
+  headers.set("Cache-Control", "no-store");
+  appendVary(headers, "Authorization");
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+}
 
 function jsonResponse(body: unknown, status = 200, extraHeaders?: Record<string, string>): Response {
   return new Response(JSON.stringify(body), {
@@ -339,10 +416,10 @@ async function dispatchRpc(
         result: {
           protocolVersion,
           capabilities: { tools: {} },
-          instructions: `Read-only, keyless MCP server for the ${regionSlug} region of Colorado Startups (CC0 1.0 open data). For statewide guides, perks, Hero Agents, and all 7 leaderboards, also query https://coloradostartups.org/mcp.`,
+          instructions: `Read-only, OAuth 2.1-protected MCP server for the ${regionSlug} region of Colorado Startups (free Colorado Startups account required). Public web pages and CC0 /data/*.json stay open without login. For statewide guides, perks, Hero Agents, Moonshots, and all 7 leaderboards, also query https://coloradostartups.org/mcp.`,
           serverInfo: {
             name: `colorado-startups-${regionSlug}-mcp`,
-            version: "1.1.0",
+            version: "1.2.0",
           },
         },
       },
@@ -391,11 +468,6 @@ export async function handleMcpRequest(
     return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden host" } }, 403);
   }
 
-  const origin = request.headers.get("Origin");
-  if (origin && !isAllowedOrigin(origin, url, env)) {
-    return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden origin" } }, 403);
-  }
-
   if (request.method === "GET") {
     const accept = request.headers.get("Accept") ?? "";
     if (accept.includes("text/html")) {
@@ -404,14 +476,65 @@ export async function handleMcpRequest(
         headers: { Location: new URL("/ai/", url).toString(), ...MCP_HEADERS },
       });
     }
+  }
+
+  const origin = request.headers.get("Origin");
+  if (origin && !isAllowedOrigin(origin, url, env)) {
+    return jsonResponse({ jsonrpc: "2.0", id: null, error: { code: -32000, message: "Forbidden origin" } }, 403);
+  }
+
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: MCP_PREFLIGHT_HEADERS });
+  }
+
+  if (request.method === "GET") {
     return new Response(null, {
       status: 405,
-      headers: { Allow: "POST", ...MCP_HEADERS },
+      headers: { Allow: "POST, OPTIONS", ...MCP_HEADERS },
     });
   }
 
   if (request.method !== "POST") {
-    return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "POST" });
+    return jsonResponse({ error: "Method not allowed" }, 405, { Allow: "POST, OPTIONS" });
+  }
+
+  const domain = env.CS_SITE_DOMAIN ?? url.hostname;
+  const canonicalResource = `https://${domain}/mcp`;
+  const prmUrl = `https://${domain}/.well-known/oauth-protected-resource/mcp`;
+  const parsedBearer = extractBearerToken(request.headers.get("Authorization"));
+  if (parsedBearer.status === "missing") {
+    return authChallengeResponse(401, prmUrl, undefined, undefined, "mcp:read");
+  }
+  if (parsedBearer.status === "malformed") {
+    return authChallengeResponse(401, prmUrl, "invalid_token", "Malformed Authorization Bearer header");
+  }
+  if (!env.AUTH) {
+    return jsonResponse({ error: "auth_unavailable" }, 503);
+  }
+  let verifyRes: Response;
+  try {
+    verifyRes = await env.AUTH.fetch(
+      new Request(INTERNAL_VERIFY_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          token: parsedBearer.token,
+          expectedResource: canonicalResource,
+          requiredScopes: ["mcp:read"],
+        }),
+      }),
+    );
+  } catch {
+    return jsonResponse({ error: "auth_unavailable" }, 503);
+  }
+  if (verifyRes.status === 403) {
+    return authChallengeResponse(403, prmUrl, "insufficient_scope", "Insufficient scope", "mcp:read");
+  }
+  if (verifyRes.status === 401) {
+    return authChallengeResponse(401, prmUrl, "invalid_token", "Access token is invalid, expired, or revoked");
+  }
+  if (!verifyRes.ok) {
+    return jsonResponse({ error: "auth_unavailable" }, 503);
   }
 
   const contentType = request.headers.get("Content-Type") ?? "";
@@ -456,9 +579,9 @@ export async function handleMcpRequest(
       });
     }
     if (bodies.length === 0) {
-      return new Response(null, { status: 202, headers: MCP_HEADERS });
+      return withAuthVary(new Response(null, { status: 202, headers: MCP_HEADERS }));
     }
-    return jsonResponse(bodies, 200);
+    return withAuthVary(jsonResponse(bodies, 200));
   }
 
   const telemetryCalls = shouldTrack
@@ -470,7 +593,7 @@ export async function handleMcpRequest(
     : [];
   const res = await dispatchRpc(parsed, env, url.origin);
   if (res === null) {
-    return new Response(null, { status: 202, headers: MCP_HEADERS });
+    return withAuthVary(new Response(null, { status: 202, headers: MCP_HEADERS }));
   }
   if (telemetryCalls.length > 0) {
     recordRegionalMcpTelemetry({
@@ -483,7 +606,7 @@ export async function handleMcpRequest(
       durationMs: Date.now() - startedAt,
     });
   }
-  return jsonResponse(res.body, res.status);
+  return withAuthVary(jsonResponse(res.body, res.status));
 }
 
 function fnv1aHex(input: string, seed: number): string {
@@ -505,12 +628,13 @@ function handleServerCard(request: Request, env: Env, url: URL): Response {
     .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : part))
     .join(" ");
   const domain = env.CS_SITE_DOMAIN ?? url.hostname;
+  const rawDescription = `OAuth 2.1 read-only MCP server for ${regionTitle} (Colorado Startups account required).`;
   const card = {
     $schema: SERVER_CARD_SCHEMA,
     name: `io.github.Colorado-Startups/${regionSlug}`,
     title: `${regionTitle} by Colorado Startups`,
-    description: `Read-only, keyless MCP server for the ${regionTitle} region of Colorado Startups.`,
-    version: "1.1.0",
+    description: rawDescription.length <= 100 ? rawDescription : rawDescription.slice(0, 100),
+    version: "1.2.0",
     remotes: [{ type: "streamable-http", url: `https://${domain}/mcp` }],
   };
   const body = JSON.stringify(card, null, 2) + "\n";
@@ -536,10 +660,62 @@ function handleServerCard(request: Request, env: Env, url: URL): Response {
   return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
 }
 
+function handleProtectedResourceMetadata(request: Request, env: Env, url: URL): Response {
+  if (!isAllowedHost(url.hostname, env)) {
+    return jsonResponse({ error: "Forbidden host" }, 403);
+  }
+  const corsHeaders: Record<string, string> = {
+    "Access-Control-Allow-Origin": "*",
+    "Access-Control-Allow-Methods": "GET, HEAD, OPTIONS",
+    "Access-Control-Allow-Headers": "Accept, Authorization, Content-Type, MCP-Protocol-Version",
+    "Access-Control-Max-Age": "86400",
+    "Cache-Control": "public, max-age=300",
+  };
+  if (request.method === "OPTIONS") {
+    return new Response(null, { status: 204, headers: corsHeaders });
+  }
+  if (request.method !== "GET" && request.method !== "HEAD") {
+    return new Response(null, { status: 405, headers: { ...corsHeaders, Allow: "GET, HEAD, OPTIONS" } });
+  }
+  const regionSlug = env.CS_REGION ?? "region";
+  const regionTitle = regionSlug
+    .split("-")
+    .map((part) => (part ? part[0]!.toUpperCase() + part.slice(1) : part))
+    .join(" ");
+  const domain = env.CS_SITE_DOMAIN ?? url.hostname;
+  const doc = {
+    resource: `https://${domain}/mcp`,
+    authorization_servers: [MAIN_AUTH_ORIGIN],
+    bearer_methods_supported: ["header"],
+    scopes_supported: ["mcp:read", "mcp:tools"],
+    resource_name: `${regionTitle} MCP`,
+    resource_documentation: `https://${domain}/connect/`,
+  };
+  return new Response(request.method === "HEAD" ? null : JSON.stringify(doc, null, 2) + "\n", {
+    status: 200,
+    headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env, ctx?: ExecutionContextLike): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname === "/mcp/server-card" || url.pathname === "/mcp/server-card/") {
+    if (
+      url.pathname === "/.well-known/oauth-protected-resource" ||
+      url.pathname === "/.well-known/oauth-protected-resource/" ||
+      url.pathname === "/.well-known/oauth-protected-resource/mcp" ||
+      url.pathname === "/.well-known/oauth-protected-resource/mcp/"
+    ) {
+      return handleProtectedResourceMetadata(request, env, url);
+    }
+    if (url.pathname.startsWith("/.well-known/oauth-protected-resource/")) {
+      return jsonResponse({ error: "not_found" }, 404, { "Access-Control-Allow-Origin": "*" });
+    }
+    if (
+      url.pathname === "/mcp/server-card" ||
+      url.pathname === "/mcp/server-card/" ||
+      url.pathname === "/.well-known/mcp/server-card.json"
+    ) {
       return handleServerCard(request, env, url);
     }
     if (url.pathname === "/mcp" || url.pathname === "/mcp/") {
